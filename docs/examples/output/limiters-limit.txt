@@ -1,0 +1,6 @@
+$ cookbook_limiters limit
+limiter                    lowest density   cells limited
+no limiter                     -6.500E-01               0
+tau = dt (whole step)           1.156E-03             658
+tau = f_k dt (the stage)        1.000E-03             149
+[exit status 0]

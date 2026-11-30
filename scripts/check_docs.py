@@ -96,6 +96,18 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   per form) against facts.json, and each citation against a work of the Sources page (SOURCES_PAGE). The sweep
   for uncovered numbers sees digits only; a spelled-out count is checked where a rule's pattern finds it.
 
+- --examples: the example programs (EXAMPLES_SRC, docs/examples/src). Every name of the `public ::` lists of
+  src/lib/selah.F90, and every public type-bound procedure (procedure or generic binding, not `private`) of the types
+  of EXAMPLE_TYPES (`stepper`, `additive_splitting`), is used by at least one program, or is exempted in
+  EXAMPLES_EXEMPT with its reason. The programs are read with comments and character literals cut and continuation
+  lines joined. An exported name counts where it appears as a whole word, in any case, not as a component
+  (`bt%ssp_coefficient` is not a use of the free function `ssp_coefficient`), a literal's kind included (`1._R_P`
+  uses R_P); a binding counts where it is called on
+  a variable the file declares of that type (`type(stepper) :: st` ... `st%stage_time(k)`, an array element
+  `sb(1)%...` included), the file's scoping units not told apart. An exemption that names nothing exported, or a name
+  an example now uses, is a finding too. Optional, as --redirects: it reads sources only and runs in well under a
+  second, so CI can run it on every push (scripts/ci/matrix.sh, the owner's line).
+
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
 dropped mutant, a license file the License page does not list, a row with no SPDX id, an id fpm.toml does not name;
@@ -108,13 +120,18 @@ item with no reference link, a link to no page, a link to no anchor and a CITATI
 latest tag; for --facts a wrong count, a wrong bound, a wrong job and a wrong program count in facts.json, and a
 source changed under a fact; as correct, a bound changed in the source and in facts.json alike; for the landing check
 a number no rule covers, a GPU with no run, a wrong register count and a wrong citation in README's tables, a wrong
-golden count, mutant count, release, rank, fraction and Psalms count, and as correct one statement per rule) and
+golden count, mutant count, release, rank, fraction and Psalms count, and as correct one statement per rule; for
+--examples an exported name no example uses, one an example names in a comment and a string only, a stepper binding
+no example calls, one called on an additive_splitting variable only, an exemption of a name no longer exported, and
+as correct the name and the binding both used, the binding on an array element across a continuation line, and a kind
+used only as a literal's suffix) and
 requires a new finding for each, and no new finding for the correct statements it also plants.
 
 Extension point: a later check (--pages of issue #7) is a function `(root) -> list of findings` registered in
 OPTIONAL_CHECKS under its option name; main() adds the option and runs it when given.
 
 Usage: python3 scripts/check_docs.py [--root DIR] [--self-test] [--redirects] [--walk] [--about] [--facts [--write]]
+       [--examples]
        (exit status 1 on a finding)
 """
 
@@ -1537,6 +1554,132 @@ def write_facts(root: Path) -> int:
     return 1 if findings else 0
 
 
+EXAMPLES_SRC = 'docs/examples/src'  # the example programs (--examples)
+# the derived types whose public type-bound procedures --examples requires in an example: module file -> type
+EXAMPLE_TYPES = {'selah_stepper.F90': 'stepper', 'selah_additive_splitting.F90': 'additive_splitting'}
+# what no example program needs to use, with the reason: an exported name, or `type%binding`
+EXAMPLES_EXEMPT: dict[str, str] = {
+    'I8P': "PENF's 64-bit integer kind, re-exported so that a caller declares its own data with SELAH's kind names; "
+           'no SELAH procedure takes it',
+    'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
+           '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
+    'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "
+                           '13 calls the method, and a direct call has no task the method does not cover',
+}
+
+
+def fortran_code(path: Path) -> list[str]:
+    """The statements of a Fortran source with comments and character literals cut (a literal becomes ''), the
+    continuation lines joined, preprocessor lines dropped."""
+    out, buf, quote = [], '', ''
+    for raw in path.read_text(errors='replace').splitlines():
+        if not quote and raw.lstrip().startswith('#'):
+            continue
+        code = []
+        for ch in raw:
+            if quote:
+                if ch == quote:
+                    quote = ''  # a doubled quote closes and reopens: the literal stays cut either way
+                    code.append(ch)
+            elif ch in '\'"':
+                quote = ch
+                code.append(ch)
+            elif ch == '!':
+                break
+            else:
+                code.append(ch)
+        line = ''.join(code).rstrip()
+        if line.endswith('&'):
+            buf += line[:-1] + ' '
+            continue
+        stmt = (buf + line.lstrip().lstrip('&')).strip() if buf else line.strip()
+        buf = ''
+        if stmt:
+            out.append(stmt)
+    return out
+
+
+def _top_level_split(text: str) -> list[str]:
+    """text split at the commas outside parentheses and brackets."""
+    parts, depth, cur = [], 0, ''
+    for ch in text:
+        if ch in '([':
+            depth += 1
+        elif ch in ')]':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            parts.append(cur)
+            cur = ''
+        else:
+            cur += ch
+    return [*parts, cur]
+
+
+def type_bindings(path: Path, type_name: str) -> list[str]:
+    """The public type-bound procedures and generics of a derived type (their binding names)."""
+    out, inside = [], False
+    for s in fortran_statements(path):
+        if re.match(rf'(?i)type\s*(?:,[^:]*)?::\s*{type_name}\s*$', s):
+            inside = True
+        elif inside and re.match(r'(?i)end\s*type\b', s):
+            break
+        elif inside:
+            m = re.match(r'(?i)(procedure|generic)\s*(?:,([^:]*))?::\s*(.*)', s)
+            if not m or 'private' in (m.group(2) or '').lower():
+                continue
+            if m.group(1).lower() == 'generic':
+                out.append(m.group(3).split('=>')[0].strip())
+            else:
+                out += [e.split('=>')[0].strip() for e in m.group(3).split(',')]
+    return out
+
+
+def example_uses(root: Path) -> tuple[set[str], set[str]]:
+    """The exported names an example program uses (whole word, any case, not a component `%name`), and the bindings
+    `type%name` it calls on a variable it declares of that type (`type(T)` or `class(T)`, in any scope of the file)."""
+    names, bindings = set(), set()
+    types = set(EXAMPLE_TYPES.values())
+    for src in sorted((root / EXAMPLES_SRC).glob('*.[fF]90')):
+        stmts = fortran_code(src)
+        code = '\n'.join(stmts).lower()
+        # a literal's kind (1._r_p, 2_i8p) is a use of the kind's name: split it off the digits
+        code = re.sub(r'(?<![\w.])((?:\d+\.?\d*|\.\d+)(?:[ed][+-]?\d+)?)_([a-z]\w*)', r'\1 \2', code)
+        for m in re.finditer(r'(?<![\w%])\s*([a-z]\w*)', code):
+            if not code[:m.start(1)].rstrip().endswith('%'):
+                names.add(m.group(1))
+        of_type: dict[str, set[str]] = {}
+        for s in stmts:
+            m = re.match(r'(?i)(?:type|class)\s*\(\s*(\w+)\s*\)[^:]*::\s*(.*)', s)
+            if m and m.group(1).lower() in types:
+                for v in _top_level_split(m.group(2)):
+                    var = re.match(r'\s*(\w+)', v)
+                    if var:
+                        of_type.setdefault(var.group(1).lower(), set()).add(m.group(1).lower())
+        for m in re.finditer(r'\b(\w+)\s*(?:\([^()]*\)\s*)?%\s*(\w+)', code):
+            for t in of_type.get(m.group(1), ()):
+                bindings.add(f'{t}%{m.group(2)}')
+    return names, bindings
+
+
+def check_examples(root: Path) -> list[str]:
+    names, bindings = example_uses(root)
+    required = {n: 'exported by src/lib/selah.F90' for n in exported_names(root)}
+    for module, t in EXAMPLE_TYPES.items():
+        required |= {f'{t}%{b}': f'a public type-bound procedure of {LIB}/{module}'
+                     for b in type_bindings(root / LIB / module, t)}
+
+    def used(key: str) -> bool:
+        return key.lower() in (bindings if '%' in key else names)
+
+    out = [f'examples: `{k}` ({why}) is used by no program of {EXAMPLES_SRC} and is not in EXAMPLES_EXEMPT'
+           for k, why in required.items() if k not in EXAMPLES_EXEMPT and not used(k)]
+    out += [f'examples: EXAMPLES_EXEMPT names `{k}`, which is neither exported nor a public binding: drop it'
+            for k in EXAMPLES_EXEMPT if k not in required]
+    out += [f'examples: EXAMPLES_EXEMPT names `{k}`, which {EXAMPLES_SRC} now uses: drop its exemption'
+            for k in EXAMPLES_EXEMPT if k in required and used(k)]
+    return out
+
+
 # the default checks, run without options: name -> check
 CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'prose': check_prose,
@@ -1552,6 +1695,7 @@ OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'walk': check_walk,
     'about': check_about,
     'facts': check_facts,
+    'examples': check_examples,
 }
 
 
@@ -1562,7 +1706,7 @@ def run(root: Path, checks: dict[str, Callable[[Path], list[str]]]) -> list[str]
 # the files the checks read, copied by the self-test
 SELF_TEST_FILES = ('src/lib', 'src/tests', 'scripts/mutation_test.py', 'fpm.toml', 'fobos', *PROSE_PAGES,
                    *EXPORT_DIRS, *CASE_DIRS, 'docs', REDIRECTS, CONFIG, CITATION, FACTS_JSON, EXAMPLES_OUT,
-                   CATALOGUE_SRC)
+                   CATALOGUE_SRC, EXAMPLES_SRC)
 
 
 def _pages_only(directory: str, names: list[str]) -> set[str]:
@@ -1659,6 +1803,12 @@ def _plant_mode(root: Path) -> None:
             '\n[varset:cc100]\n$GPU_CC = cc100\n')
     _edit_re(root / INSTALL_PAGE, r'(?m)^(\| `static-gnu` \|.*\n)', lambda m: m.group(1) + '| `static-planted` | Planted |\n')
     _edit_re(root / INSTALL_PAGE, r'(?m)^(\| `cc80` \|.*\n)', lambda m: m.group(1) + '| `cc100` | planted |\n')
+
+
+def _plant_binding(root: Path) -> None:
+    """A public type-bound procedure of the stepper that no example calls (--examples)."""
+    _edit(root / LIB / 'selah_stepper.F90', '      procedure, pass(self) :: stage_state_is_q\n',
+          '      procedure, pass(self) :: stage_state_is_q\n      procedure, pass(self) :: planted_binding\n')
 
 
 def self_test(src: Path) -> int:
@@ -1795,14 +1945,41 @@ def self_test(src: Path) -> int:
                                                     'an RTX 4070; BSD 3-Clause, LICENSE.mit.md; three compilers; two '
                                                     'layouts; rk4, Blanes\u2013Moan S6 and S10, Williamson 2N.\n'),
                                   False),
+        # --examples: an exported name no example uses, one named in a comment and a string only, a public binding no
+        # example calls, one called on a variable of the other type; as correct, both used, and a stale exemption
+        'examples-unused-export': (lambda r: _edit(r / LIB / 'selah.F90', 'public :: stepper\n',
+                                                   'public :: stepper\npublic :: planted_export_name\n'), True),
+        'examples-comment-string-only': (lambda r: (_edit(r / LIB / 'selah.F90', 'public :: stepper\n',
+                                                          'public :: stepper\npublic :: planted_export_name\n'),
+                                                    (r / EXAMPLES_SRC / 'planted.F90').write_text(
+                                                        'program planted\n! planted_export_name\nprint *, '
+                                                        '"planted_export_name", \'planted_export_name\'\n'
+                                                        'endprogram planted\n')), True),
+        'examples-unused-binding': (lambda r: _plant_binding(r), True),
+        'examples-binding-other-type': (lambda r: (_plant_binding(r), (r / EXAMPLES_SRC / 'planted.F90').write_text(
+            'program planted\nuse selah\ntype(additive_splitting) :: st\ncall st%planted_binding()\n'
+            'endprogram planted\n')), True),
+        'examples-stale-exemption': (lambda r: _edit(r / LIB / 'selah.F90', 'public :: I4P, I8P, R4P, R8P, R_P',
+                                                     'public :: I4P, R4P, R8P, R_P'), True),
+        'examples-kind-suffix': (lambda r: (_edit(r / LIB / 'selah.F90', 'public :: stepper\n',
+                                                  'public :: stepper\npublic :: planted_kind\n'),
+                                            (r / EXAMPLES_SRC / 'planted.F90').write_text(
+                                                'program planted\nprint *, 1.5e-3_planted_kind\nendprogram planted\n')),
+                                 False),
+        'examples-correct': (lambda r: (_edit(r / LIB / 'selah.F90', 'public :: stepper\n',
+                                              'public :: stepper\npublic :: planted_export_name\n'),
+                                        _plant_binding(r), (r / EXAMPLES_SRC / 'planted.F90').write_text(
+            'program planted\nuse selah\ntype(stepper) :: sa, sb(2)\ncall sb(1) % planted_binding( &\n'
+            '  planted_export_name)\nendprogram planted\n')), False),
     }
     only = {'xfail-not-in-fpm': 'fpm:'}
     redirects, walk, about = {'redirects': check_redirects}, {'walk': check_walk}, {'about': check_about}
-    facts_check = {'facts': check_facts}
+    facts_check, examples = {'facts': check_facts}, {'examples': check_examples}
     checks_of = {n: redirects for n in planted if n.startswith(('redirect', 'link', 'relative'))}
     checks_of |= {n: walk for n in planted if n.startswith('walk')}
     checks_of |= {n: about for n in planted if n.startswith('about')}
     checks_of |= {n: facts_check for n in planted if n.startswith('facts')}
+    checks_of |= {n: examples for n in planted if n.startswith('examples')}
     fallback = {'install': functools.partial(check_install, use_fobis=False)}  # FoBiS absent: the fobos parsed
     checks_of |= {n: fallback for n in planted if n.startswith('install-fallback')}
     global TAG_REPO
@@ -1823,7 +2000,8 @@ def self_test(src: Path) -> int:
             shutil.copy2(lic, base / lic.name)
         _fake_site(base)
         _fake_reference(base)
-        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about, fallback, facts_check)}
+        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about, fallback, facts_check,
+                                                     examples)}
         for name, (plant, expect) in planted.items():
             tree = Path(d) / name
             shutil.copytree(base, tree)
@@ -1861,6 +2039,10 @@ def main() -> int:
           f'Runge-Kutta, {f["splittings"]} splittings, {f["leapfrog"]} leapfrog, {f["additive"]} additive; '
           f'{f["forms"]} storage forms; {f["mutants"]} mutants')
     findings = run(root, chosen or CHECKS)
+    if 'examples' in chosen:  # the names no example needs to use, each with its reason
+        print(f'examples: {len(EXAMPLES_EXEMPT)} exempt (EXAMPLES_EXEMPT):')
+        for name, why in EXAMPLES_EXEMPT.items():
+            print(f'    {name}: {why}')
     for line in findings:
         print(line)
     print(f'check_docs: {len(findings)} finding(s)')

@@ -1,0 +1,3 @@
+$ cookbook_splittings refused
+ERROR STOP selah additive splitting: "blanes-moan-s6" runs substeps backward in time: lie or strang for an irreversible field step or flow (reversible=.true. if both operators are reversible)
+[exit status 1]

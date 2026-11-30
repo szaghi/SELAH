@@ -1,0 +1,14 @@
+$ cookbook_absorbing_layer
+ssp-33: real-axis bound 2.5127, lambda dt in the layer 50.0
+explicit stages of the decay need dt <=  1.96E-04; dt =  3.91E-03
+    t   energy / energy(0)
+0.125       9.998E-01
+0.250       9.996E-01
+0.375       9.944E-01
+0.500       6.004E-01
+0.625       5.182E-02
+0.750       7.987E-03
+0.875       3.012E-03
+1.000       1.931E-03
+absorbed, less than 1 % of the energy left at t = 1: T
+[exit status 0]

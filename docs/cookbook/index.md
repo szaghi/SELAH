@@ -4,10 +4,11 @@ title: Cookbook
 
 # Cookbook
 
-Short recipes for specific tasks. The schemes, storage, AMR and diagnostics recipes are each one program in
-`docs/examples/src/`, with the recipe chosen on the command line. The code and output on each page are that program
-and what it printed when the documentation was built. The porting and performance pages are references, with code
-taken from the tests and the benchmarks.
+Short recipes for specific tasks. Each recipe page is one program in `docs/examples/src/`, `cookbook_<page>.F90` (a
+hyphen of the page's name an underscore), with the recipe chosen on the command line where the page has several. The
+code and output on each page are that program and what it printed when the documentation was built. The *Any rank*
+page shows the tutorial's program (`ranks.F90`); the porting and performance pages are references, with code taken
+from the tests and the benchmarks.
 
 | Page | Recipes |
 |---|---|
@@ -16,5 +17,13 @@ taken from the tests and the benchmarks.
 | [Any rank](./ranks) | a 1-D, 2-D or 3-D solver: the box and the stepper at the field's rank; a periodic field with no ghost cells |
 | [AMR](./amr) | refluxing with `stage_weight`; where the ghost cells of a stage must come from |
 | [Diagnostics](./diagnostics) | the step residual as a convergence monitor; contract checks; what happens on a request the stepper cannot honour |
-| [Porting from ADAM](./porting) | ADAM's RK calls and their SELAH equivalents, call by call |
+| [A stable step](./stable-step) | the axis stability bounds of every scheme and of a leapfrog filter of your own; the largest stable step of a spectrum off the axes |
+| [A stage limited admissibly](./limiters) | the forward-Euler step of each stage; a positivity limiter at that step, in a low-storage form |
+| [Coefficient forms](./forms) | a scheme of your own written in its published form, converted and checked; the catalogue's forms converted back |
+| [A step of your own](./own-step) | a step written with the flat kernels: two-register, Williamson 2N, the leapfrog and its start-up |
+| [Splittings](./splittings) | a composition of your own from its half sequence; the additive compositions that run backward in time |
+| [Particles](./particles) | which schemes carry PIC particles in the field's stage loop; the choice of a two-level pusher |
+| [An absorbing layer](./absorbing-layer) | a stiff auxiliary field as a companion with its decay integrated exactly |
+| [A leapfrog checkpoint](./checkpoint) | a checkpoint file of a leapfrog run and a restart that continues it bitwise |
+| [Porting from ADAM](./porting) | ADAM's RK calls and their SELAH equivalents, call by call; what FLUME and PRISM moved onto SELAH v0.3.0 |
 | [Performance](./performance) | benchmark discipline on a GPU; the paths that save memory traffic |

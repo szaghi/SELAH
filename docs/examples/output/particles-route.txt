@@ -1,0 +1,10 @@
+$ cookbook_particles route
+scheme    stage currents   largest omega dt
+ euler             T            0.0000
+ ssp-22            T            0.0000
+ ssp-33            T            1.7321
+ ssp-54            T            3.2784
+ ssp-104           T            4.9215
+ rk4               T            2.8284
+ lsrk-33           T            1.7321
+ lsrk-54           T            3.3407

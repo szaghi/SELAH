@@ -1,0 +1,8 @@
+$ cookbook_own_step
+method                  error, 16 steps    32 steps    64 steps  observed orders
+ssp-22 (axpy, lincomb)     5.308E-04   1.349E-04   3.398E-05   1.98   1.99
+SSP(4,3) (two-register)    4.174E-06   5.285E-07   6.647E-08   2.98   2.99
+lsrk-33 (Williamson 2N)    8.274E-06   1.052E-06   1.327E-07   2.97   2.99
+leapfrog, euler start      2.001E-03   4.992E-04   1.247E-04   2.00   2.00
+leapfrog, ssp-22 start     5.489E-04   1.370E-04   3.424E-05   2.00   2.00
+[exit status 0]

@@ -64,6 +64,22 @@ A30 ([Performance](/reference/performance)).
 | `blanes-moan4`, `blanes-moan6` (removed in szaghi/adam#134) | `blanes-moan-s6`, `blanes-moan-s10`, `FORM_SPLITTING` | the same digits; SELAH runs the whole palindrome, where ADAM's loop ran half of it ([A4](/verification/accuracy/splittings)) |
 | the adapter's copy of $q^n$ into the masked cells of each stage state, after `begin_stage` | `initialize(..., masked_q=.true.)` | bitwise the same, written by the stage-state kernel in the pass that builds the active cells: no extra pass over the field ([Masks](/reference/stepper#masks)) |
 
+## ADAM's applications on SELAH v0.3.0
+
+szaghi/adam#134 (steps D4 and D5) moved what FLUME and PRISM still integrated themselves onto the stepper's v0.3.0
+features. The map, for code written against the same ADAM layers:
+
+| ADAM, before | SELAH | What changes |
+|---|---|---|
+| FLUME's positivity limiter: every stage admissible for a forward-Euler step of the whole `dt` | the stage's own step, `stage_euler_fraction(k) * dt` ([Limiters](./limiters)) | bitwise for SSP-11/22/33 ($f_k = 1$); SSP-54's stages are limited less ($f_k$ from 0.392 to 0.663), so its limiter regression results move |
+| lists of scheme names choosing the integrator and the admissibility checks | the stepper's queries: its form, `ssp_coefficient() > 0`, `stage_current_admissible()` | two inputs refused by the lists only are accepted: the cell limiter with runge-kutta-1/2/3, PIC with runge-kutta-ssp-11 |
+| FLUME's cooling, Lie-split after the field step by FLUME itself | `additive_splitting`, `lie` with the field first; the flow over `substep_fraction(m) * dt` ([Splittings](./splittings)) | bitwise |
+| FLUME's sink kick-drift-kick, Strang's 1/2 typed in | a `strang` splitting stepper on the sinks packed as a field `p(6, n)`: velocities partition 1, positions partition 2 | bitwise |
+| PRISM's imaginary-axis bound typed per scheme ($\sqrt 3$, 3.278) | `imag_axis_bound()` ([A stable step](./stable-step)) | 3.2783556 for SSP-54 (the typed value was right to its four digits); 0 for Euler and SSP-22 |
+| PRISM's PML auxiliary fields on stage storage of their own (`prism_rk_pml_object`) | one companion per face (`initialize_companion`); with `[PML] exact_decay`, `decay=` ([An absorbing layer](./absorbing-layer)) | the default is the former explicit step; the exact decay is opt-in |
+| PRISM's particles on stage storage of their own (`prism_rk_pic_object`), the look-ahead state and the stage currents built from the tableau's rows in PRISM, 8 stages at most on the FNL | the particles a companion of the field stepper; `lookahead`; `stage_current` ([Particles](./particles)) | the 8-stage cap is gone |
+| the PIC leapfrog and the commutator-free Magnus integrator (CFM-4), deleted by szaghi/adam#134 | not ported: the two-level pushers are SELAH's own kernels (`selah_push`); Magnus is szaghi/SELAH#6, blocked on a consumer | — |
+
 ## The layout and the box
 
 ADAM's device fields are `(b, i, j, k, v)`, allocated `(1:nb, 1-ngc:ni+ngc, 1-ngc:nj+ngc, 1-ngc:nk+ngc, 1:nv)`: that is

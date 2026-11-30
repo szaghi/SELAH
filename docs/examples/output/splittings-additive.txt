@@ -1,0 +1,16 @@
+$ cookbook_splittings additive
+scheme           substeps  order  a substep backward
+lie                    2      1           F
+strang                 3      2           F
+yoshida-4              7      4           T
+blanes-moan-s6        13      4           T
+blanes-moan-s10       21      6           T
+
+yoshida-4  substep  operator  fraction  starts at
+                1     flow     0.6756    0.0000
+                2     field    1.3512    0.0000
+                3     flow    -0.1756    0.6756
+                4     field   -1.7024    1.3512
+                5     flow    -0.1756    0.5000
+                6     field    1.3512   -0.3512
+                7     flow     0.6756    0.3244

@@ -1,0 +1,5 @@
+$ cookbook_splittings own
+composition     flows  order  sum of fractions 1, 2   error, 8 steps  16 steps  observed order
+strang              3      2    1.0000    1.0000         1.29E-03  3.23E-04     2.00
+suzuki (own)       11      4    1.0000    1.0000         6.14E-07  3.83E-08     4.00
+blanes-moan-s6     13      4    1.0000    1.0000         2.70E-08  1.69E-09     4.00

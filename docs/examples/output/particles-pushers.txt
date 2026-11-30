@@ -1,0 +1,6 @@
+$ cookbook_particles pushers
+pusher         gyration: angle error   |u| error   drift: |u - u_E| / u_E   x / t - v_E
+boris                      2.007E-02   round-off            round-off       round-off
+boris-rel                  2.007E-02   round-off             1.88E-02        1.15E-02
+vay                        2.007E-02   round-off            round-off       round-off
+higuera-cary               5.094E-03   round-off            round-off       round-off
