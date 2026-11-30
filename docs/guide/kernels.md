@@ -59,6 +59,7 @@ the rank-5 view: pass a lower-rank field to the stepper, which takes it at its o
 | `selah_shu_osher_2r_stage`  | q = a q⁰ + b q + Δt c r: a stage of a two-register Shu–Osher form |
 | `selah_williamson_2n_stage` | ΔQ = A ΔQ + Δt r; q = q + B ΔQ: a stage of a Williamson 2N form |
 | `selah_stage_current`       | y = (h − Σₖ<ₙ coef(k) regs(k)) / coef(n): the stage current of a charge-conserving scheme (box only, no mask) |
+| `selah_leapfrog_step`       | w = h + 2Δt r; d = ν/2 (h − 2q + w); h = q + α d; q = w + (α − 1) d: a leapfrog step with its filter, in place (ν = 0: h = q, q = w, bitwise the plain leapfrog) |
 
 Each name is generic. The box form takes the box first and an optional mask. The flat form works on whole rank-1
 arrays with no ghosts and no mask, for particle data or perfectly-matched-layer slabs.

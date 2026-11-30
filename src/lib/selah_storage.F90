@@ -15,15 +15,17 @@ module selah_storage
 !<| `FORM_WILLIAMSON_2N` | 2     | lsrk-33, lsrk-54 | Delta Q and the residual |
 !<| `FORM_KETCHESON_2R`  | 2     | ssp-104 | the second register q2 and the residual |
 !<| `FORM_SPLITTING`     | 1     | every splitting scheme | the residual of the partition being advanced |
+!<| `FORM_LEAPFROG`      | 2     | leapfrog, leapfrog-raw | the history (filtered U^{n-1}, kept across steps) and the residual |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
 use selah_tableaux, only : butcher_tableau
 use selah_schemes
 use selah_splittings
+use selah_leapfrog, only : LEAPFROG_SCHEMES
 implicit none
 private
-public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING
+public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: registers_needed
 
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
@@ -31,6 +33,7 @@ character(*), parameter :: FORM_SHU_OSHER_2R  = 'shu-osher-2r'  !< Two-register 
 character(*), parameter :: FORM_WILLIAMSON_2N = 'williamson-2n' !< Williamson 2N (Delta Q and the residual).
 character(*), parameter :: FORM_KETCHESON_2R  = 'ketcheson-2r'  !< Ketcheson's two-register SSPRK(10,4).
 character(*), parameter :: FORM_SPLITTING     = 'splitting'     !< One partition residual.
+character(*), parameter :: FORM_LEAPFROG      = 'leapfrog'      !< The history and the residual.
 
 contains
    pure function registers_needed(scheme, form) result(n)
@@ -55,6 +58,8 @@ contains
       if (name == SCHEME_SSP_104) n = 2_I4P
    case(FORM_SPLITTING)
       if (any(name == SPLITTING_SCHEMES)) n = 1_I4P
+   case(FORM_LEAPFROG)
+      if (any(name == LEAPFROG_SCHEMES)) n = 2_I4P
    endselect
    endfunction registers_needed
 endmodule selah_storage

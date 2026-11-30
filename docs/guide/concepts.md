@@ -79,8 +79,10 @@ A scheme can run in several storage forms, which keep different registers and do
 | `FORM_WILLIAMSON_2N` | 2 | lsrk-33, lsrk-54 | q | `end_stage`: $\Delta Q = A\,\Delta Q + \Delta t R$; $q \mathrel{+}= B\,\Delta Q$ |
 | `FORM_KETCHESON_2R` | 2 | ssp-104 | q | `begin_step`: a copy; `end_stage`: Ketcheson's recipe |
 | `FORM_SPLITTING` | 1 | every splitting | q | `end_stage`: the flow's partition, $q_p \mathrel{+}= c_k\,\Delta t\,R$ |
+| `FORM_LEAPFROG` | 2 | leapfrog, leapfrog-raw | q | `end_stage`: $q^{n+1} = h + 2\Delta t\,R$ and the filter, $h$ (the history, kept across steps) $\leftarrow$ the filtered $q^n$; the first step: `ssp-22` in the two-register form |
 
-The low-storage forms give the same solution as the Butcher form, to round-off ([C2](/verification/contracts/forms)).
+The low-storage forms give the same solution as the Butcher form, to round-off (the leapfrog is a two-step method,
+not a form of a Runge–Kutta scheme) ([C2](/verification/contracts/forms)).
 Only the Butcher form can return the step residual `dq`, because only it holds every stage residual until the update.
 
 ## Ownership

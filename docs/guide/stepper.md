@@ -38,7 +38,7 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 
 | Procedure | What it does | Preconditions and notes |
 |---|---|---|
-| `initialize(scheme, form, lb, ub [, partitions] [, registers] [, stages_on_q] [, components] [, masked_q])` | sets the scheme and form for a field of rank `size(lb)` (1 to 5); allocates `registers_needed(scheme, form)` registers with the bounds `lb:ub` through FUNDAL (device memory in a device build), or takes the caller's | stops if the scheme has no such form, or a splitting comes without `partitions`. `partitions(:,p)` = `(v1, v2)`, the components of partition `p`. `components` is required below rank 5 ([fields of rank 1 to 4](#fields-of-rank-1-to-4)). `registers` (see below), for rank 5 only. `masked_q`: the [mask policy](#masks). Calls `destroy` first, so a stepper can be re-initialised |
+| `initialize(scheme, form, lb, ub [, partitions] [, registers] [, stages_on_q] [, components] [, masked_q] [, nu, alpha])` | sets the scheme and form for a field of rank `size(lb)` (1 to 5); allocates `registers_needed(scheme, form)` registers with the bounds `lb:ub` through FUNDAL (device memory in a device build), or takes the caller's | stops if the scheme has no such form, or a splitting comes without `partitions`. `partitions(:,p)` = `(v1, v2)`, the components of partition `p`. `components` is required below rank 5 ([fields of rank 1 to 4](#fields-of-rank-1-to-4)). `registers` (see below), for rank 5 only. `masked_q`: the [mask policy](#masks). `nu`, `alpha`: the [leapfrog](#leapfrog)'s filter, that form only. Calls `destroy` first, so a stepper can be re-initialised |
 | `begin_step(bx, q [, mask, mask_comp])` | opens a step: the two-register and Ketcheson forms keep a copy of $q^n$ | |
 | `begin_stage(k, bx, dt, q [, mask, mask_comp] [, decay])` | opens stage `k`: the Butcher form builds its state into its register (unless `stage_state_is_q(k)`) | `k` from 1 to `stages()`, in order; `decay`: [a decay integrated exactly](#a-decay-integrated-exactly) |
 | `stage_state()` | pointer to the stage state, with the field's bounds | Butcher form only; **null** on a stage evaluated on `q`, and always null in the other forms (their state is `q`). **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
@@ -58,6 +58,8 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `lookahead(k, bx, dt, q, u)` | in the window of stage `k`, after its residual: $u = q + \Delta t \sum_{r\le k} a_{k+1,r} R_r$ ($b_r$ at the last stage), the state of stage `k+1` (the step's result at the last stage) | Butcher form, any rank; see [Charge-conserving stage currents](/guide/particles#charge-conserving-stage-currents) |
 | `stage_current(k, bx, h, jr, jk)`, `stage_current_admissible()` | $J_k = (H - \sum_{r<k} a_{k+1,r} J_r)/a_{k+1,k}$ ($b$ at the last stage): the stage current whose weighted sum with the earlier ones (`jr`, the caller's registers) is `h`; whether every $a_{k+1,k}$ and $b_s$ is non-zero | Butcher form, rank 5; stops on an inadmissible scheme |
 | `initialize_companion(field, lb, ub [, partitions] [, registers] [, components])` | a stepper of the scheme, form and stages on q of the stepper `field`, for another state that advances with the field | see [Companion states](#companion-states) |
+| `history()`, `history_view(h)` | the [leapfrog](#leapfrog)'s history register, with the field's bounds (rank 5, rank k) | null outside the leapfrog form |
+| `history_is_ready()`, `restart_history()`, `resume_history(dt)` | whether the next step is a leapfrog step; forget the history (the next step is the start-up); declare the history written back valid for steps of `dt` | leapfrog form |
 | `destroy()` | frees what the stepper owns | no finalizer: call it |
 
 ## Fields of rank 1 to 4
@@ -279,6 +281,28 @@ goes negative; with $f_k \Delta t$ it does not). $f_k$ is the same in every stor
 the same. The time step itself is bounded by $\Delta t \le C\,\Delta t_{FE}$, `ssp_coefficient()` times the
 forward-Euler limit of the residual.
 
+## Leapfrog
+
+`FORM_LEAPFROG` ([schemes](./schemes#leapfrog)) is the one form whose registers are not scratch after `finish_step`:
+its history, the filtered $U^{n-1}$, carries over to the next step. Item 5 of the stage contract holds for every
+other register.
+
+- **Start-up.** The first step after `initialize` or `restart_history()` has no $U^{n-1}$. It is one `ssp-22` step in
+  the two-register form: `stages()` is 2 for that step (`stage_time` 0 and 1) and 1 afterwards, so ask `stages()` at
+  every step, as the loop above does. The start-up keeps the global order 2 and excites the computational mode at
+  $O(\Delta t^4)$ on an oscillation.
+- **A constant step.** A leapfrog step with a `dt` other than the start-up's stops the program. When `dt` changes (a CFL
+  limit), call `restart_history()`: the next step is a start-up with the new `dt`.
+- **Checkpoints.** Save `q` and `history()` (`history_view(h)` below rank 5) after `finish_step`; to restart, write both
+  back and call `resume_history(dt)`. The run continues bitwise.
+- **Regrids.** Prolong the history with `q` and call `resume_history(dt)`, or call `restart_history()`.
+- **Queries.** `stage_time` 0; `stage_weight` 0 (the filtered step is not a weighted sum of residuals, so a flux
+  register cannot telescope it); `stage_euler_fraction` 0 (1 on the start-up's stages); `ssp_coefficient` 0;
+  `imag_axis_bound` and `real_axis_bound` those of the filter.
+- **Not with the leapfrog.** `decay=`, `dq`, `lookahead` and `stage_current` are the Butcher form's. A mask works as in
+  the other forms; a masked cell's history is left untouched. A companion (`initialize_companion`) takes the field's
+  filter.
+
 ## Forms
 
 | Form | Registers | Schemes |
@@ -288,6 +312,7 @@ forward-Euler limit of the residual.
 | `FORM_WILLIAMSON_2N` | 2 | `lsrk-33`, `lsrk-54` |
 | `FORM_KETCHESON_2R` | 2 | `ssp-104` |
 | `FORM_SPLITTING` | 1 | every splitting |
+| `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 
 What each register holds, and where each form does its work: [Concepts](./concepts#storage-forms).
 

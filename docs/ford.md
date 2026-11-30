@@ -37,6 +37,7 @@ The coefficients of a scheme, built once, before any field exists.
 | [[selah_tableaux]] | the coefficient forms (Butcher, Shu–Osher, two-register, Williamson 2N) and the conversions between them |
 | [[selah_schemes]] | the Runge–Kutta catalogue: `butcher(scheme)`, `shu_osher`, `shu_osher_2r`, `williamson_2n` |
 | [[selah_splittings]] | the splitting schemes, `splitting(scheme[, first])`, and their `splitting_composition` |
+| [[selah_leapfrog]] | the leapfrog schemes, `leapfrog(scheme)` and its `leapfrog_filter`, the roots of its amplification (`leapfrog_roots`) and its axis bounds |
 | [[selah_storage]] | the storage forms and `registers_needed(scheme, form)`, the field-sized buffers a step needs |
 
 ### The integrators
@@ -64,6 +65,11 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_BLANES_MOAN_S10` | `'blanes-moan-s10'` | 21 | 6 | splitting (1) | Blanes & Moan (2002), S10 |
 | `SCHEME_LIE`             | `'lie'`          | 2  | 1 | additive splitting only (`additive_splitting`) | Trotter (1959) |
 
+| Multistep | Name | Steps | Order | Storage form | Source |
+|---|---|---|---|---|---|
+| `SCHEME_LEAPFROG`     | `'leapfrog'`     | 2 | 2 | leapfrog (2) | — |
+| `SCHEME_LEAPFROG_RAW` | `'leapfrog-raw'` | 2 | 2 (phase; amplitude 1) | leapfrog (2) | Williams (2009), the RAW filter |
+
 ### Names of forms and lists
 
 A scheme or a form is named by a character constant; an unknown name returns a form of 0 stages (0 flows).
@@ -75,8 +81,10 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `FORM_WILLIAMSON_2N` | `'williamson-2n'` |
 | `FORM_KETCHESON_2R` | `'ketcheson-2r'` |
 | `FORM_SPLITTING` | `'splitting'` |
+| `FORM_LEAPFROG` | `'leapfrog'` |
 | `RK_SCHEMES` | the 8 Runge–Kutta names, `character(7)`, blank-padded: `trim` them |
 | `SPLITTING_SCHEMES` | the 4 splitting names, `character(15)`, blank-padded |
+| `LEAPFROG_SCHEMES` | the 2 leapfrog names, `character(12)`, blank-padded; `leapfrog(name)` gives the filter's `nu`, `alpha` (`leapfrog_filter`) |
 
 Which scheme in which form, and the SSP coefficients: [Schemes](/guide/schemes).
 
@@ -87,7 +95,7 @@ The stage operations, over the part of a block-structured field a [[box]] descri
 | Module | What |
 |--------|------|
 | [[selah_box]] | the `box`, its layouts `LAYOUT_V_FIRST` and `LAYOUT_V_LAST`, `box_interior` (rank 5, or a field of rank 1 to 4), `box_range`, `box_components`, `box_dim` (a field of rank k as rank 5) |
-| [[selah_kernels]] | the generic kernels `selah_copy`, `selah_axpy`, `selah_lincomb`, `selah_stage_state`, `selah_step_update`, `selah_shu_osher_2r_stage`, `selah_williamson_2n_stage` |
+| [[selah_kernels]] | the generic kernels `selah_copy`, `selah_axpy`, `selah_lincomb`, `selah_stage_state`, `selah_step_update`, `selah_shu_osher_2r_stage`, `selah_williamson_2n_stage`, `selah_stage_current`, `selah_leapfrog_step` |
 | [[selah_kernels_box]], [[selah_kernels_flat]] | their specific procedures: the box forms (rank-5 arrays, an optional mask) and the flat forms (rank 1) |
 
 Every output is `intent(inout)`, must not alias an input, and on a device is contiguous device memory: the rules and

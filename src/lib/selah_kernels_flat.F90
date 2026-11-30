@@ -18,6 +18,7 @@ public :: lincomb_flat
 public :: stage_state_flat
 public :: step_update_flat
 public :: shu_osher_2r_stage_flat
+public :: leapfrog_flat
 public :: williamson_2n_stage_flat
 
 contains
@@ -168,4 +169,35 @@ contains
       enddo
    endif
    endsubroutine williamson_2n_stage_flat
+   subroutine leapfrog_flat(dt, nu, alpha, h, r, q)
+   !< One leapfrog step with the Robert–Asselin–Williams filter, in place: w = h + 2 dt r; d = nu/2 (h - 2 q + w);
+   !< h = q + alpha d; q = w + (alpha - 1) d. nu = 0: h = q, q = w (the plain leapfrog).
+   real(R_P), intent(in)    :: dt        !< Time step.
+   real(R_P), intent(in)    :: nu, alpha !< Filter strength (0: no filter), share on U^n.
+   real(R_P), intent(inout) :: h(1:)     !< History: filtered U^{n-1} in, filtered U^n out.
+   real(R_P), intent(in)    :: r(1:)     !< Residual at U^n.
+   real(R_P), intent(inout) :: q(1:)     !< U^n in, U^{n+1} out.
+   real(R_P)                :: two_dt, half_nu, am1, w, d !< 2 dt, nu/2, alpha - 1, unfiltered U^{n+1}, displacement.
+   integer(I4P)             :: i         !< Counter.
+
+   two_dt = 2._R_P * dt ; half_nu = 0.5_R_P * nu ; am1 = alpha - 1._R_P
+   if (nu == 0._R_P) then
+      !$acc parallel loop independent DEVICEVAR(h, r, q) private(w)
+      !$omp OMPLOOP DEVICEPTR(h, r, q) private(w)
+      do i=1, size(q, kind=I4P)
+         w = h(i) + two_dt * r(i)
+         h(i) = q(i)
+         q(i) = w
+      enddo
+   else
+      !$acc parallel loop independent DEVICEVAR(h, r, q) private(w, d)
+      !$omp OMPLOOP DEVICEPTR(h, r, q) private(w, d)
+      do i=1, size(q, kind=I4P)
+         w = h(i) + two_dt * r(i)
+         d = half_nu * (h(i) - 2._R_P * q(i) + w)
+         h(i) = q(i) + alpha * d
+         q(i) = w + am1 * d
+      enddo
+   endif
+   endsubroutine leapfrog_flat
 endmodule selah_kernels_flat

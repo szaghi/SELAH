@@ -93,6 +93,18 @@
    if (slot > 0_I4P) u(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,slot)
    endsubroutine SELAH_STATE_VIEW
 
+   subroutine SELAH_HISTORY_VIEW(self, h)
+   !< The leapfrog's history of a field of rank k < 5, with the field's bounds: null outside the leapfrog form.
+   class(stepper), intent(in)      :: self                 !< Stepper.
+   real(R_P), pointer, intent(out) :: h(SELAH_FRONT_DIMS)  !< History.
+   integer(I4P)                    :: l(5), u(5)           !< Bounds of the field.
+
+   h => null()
+   l = self%lbk ; u = self%ubk
+   if (self%rank /= SELAH_FRONT_RANK) error stop 'selah stepper: the view does not have the rank of the field'
+   if (self%form == FORM_LEAPFROG) h(SELAH_HISTORY_BOUNDS) => self%regs(:,:,:,:,:,1)
+   endsubroutine SELAH_HISTORY_VIEW
+
    subroutine SELAH_RHS_VIEW(self, r)
    !< The residual register of a field of rank k < 5, with the field's bounds: null outside a stage window.
    class(stepper), intent(in)      :: self                 !< Stepper.

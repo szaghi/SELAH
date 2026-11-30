@@ -4,14 +4,15 @@ module selah
 !<
 !< `use selah` gives the working kinds (R_P, the operators' kind, chosen at build time: selah_kind_parameters) and L0,
 !< the coefficients: the coefficient forms and their conversions (selah_tableaux), the Runge–Kutta catalogue
-!< (selah_schemes), the splitting schemes (selah_splittings) and the buffers each storage form needs
-!< (selah_storage); and L1, the kernels: the box (selah_box) and the stage operations over a box or a flat array
-!< (selah_kernels); and L2, the stepper a caller drives stage by stage (selah_stepper).
+!< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog) and the
+!< buffers each storage form needs (selah_storage); and L1, the kernels: the box (selah_box) and the stage operations
+!< over a box or a flat array (selah_kernels); and L2, the stepper a caller drives stage by stage (selah_stepper).
 use penf, only : I4P, I8P, R4P, R8P
 use selah_kind_parameters
 use selah_tableaux
 use selah_schemes
 use selah_splittings
+use selah_leapfrog
 use selah_storage
 use selah_box
 use selah_kernels
@@ -33,13 +34,16 @@ public :: butcher, shu_osher, shu_osher_2r, williamson_2n
 ! splittings
 public :: splitting_composition, palindrome, splitting
 public :: SCHEME_STRANG, SCHEME_YOSHIDA_4, SCHEME_BLANES_MOAN_S6, SCHEME_BLANES_MOAN_S10, SPLITTING_SCHEMES
+! leapfrog and its filter
+public :: SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW, LEAPFROG_SCHEMES, leapfrog_filter, leapfrog, leapfrog_roots
+public :: leapfrog_imag_axis_bound, leapfrog_real_axis_bound
 ! storage
-public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING
+public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: registers_needed
 ! L1: box and kernels
 public :: box, LAYOUT_V_FIRST, LAYOUT_V_LAST, box_interior, box_range, box_components, box_dim, component_dim
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
-public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current
+public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 ! L2: stepper
 public :: stepper
 ! L2: additive splitting of the field step and the caller's flow

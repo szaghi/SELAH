@@ -146,6 +146,11 @@ const authors = [
 | `SCHEME_BLANES_MOAN_S10` | `blanes-moan-s10` | 21 | 6 | splitting (1) | Blanes & Moan (2002), S10 |
 | `SCHEME_LIE`             | `lie`            | 2  | 1 | additive splitting only (`additive_splitting`) | Trotter (1959) |
 
+| Multistep | Name | Steps | Order | Storage form | Source |
+|---|---|---|---|---|---|
+| `SCHEME_LEAPFROG`     | `leapfrog`     | 2 | 2 | leapfrog (2) | — |
+| `SCHEME_LEAPFROG_RAW` | `leapfrog-raw` | 2 | 2 (phase; amplitude 1) | leapfrog (2) | Williams (2009), the RAW filter |
+
 ## Quick start
 
 <p class="selah-lead">Build the library and run the verification programs, or pull SELAH into your own project.</p>

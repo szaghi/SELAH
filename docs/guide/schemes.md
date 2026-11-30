@@ -64,6 +64,7 @@ buffer included:
 | `FORM_WILLIAMSON_2N` | 2 | `lsrk-33`, `lsrk-54` |
 | `FORM_KETCHESON_2R`  | 2 | `ssp-104` |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
+| `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
@@ -99,6 +100,34 @@ stepper a flow is one forward-Euler step of its partition, $y_p \mathrel{+}= c_k
 flow of partition $p$ only when $R_p$ does not depend on partition $p$ itself, as with the positions and momenta of a
 separable Hamiltonian. Otherwise the composition is first order, whatever its declared order
 ([A4](/verification/accuracy/splittings), [Tutorial 6](/tutorial/06-splittings)).
+
+## Leapfrog
+
+The leapfrog is a two-step method on three time levels, $U^{n+1} = U^{n-1} + 2\Delta t\,R(t^n, U^n)$: one residual
+evaluation per step, second order, and a second, spurious root, the **computational mode**, an oscillation between even
+and odd steps. The Robert–Asselin–Williams filter damps it (Williams 2009): with
+$d = \tfrac{\nu}{2}(\bar U^{n-1} - 2U^n + U^{n+1})$, the filter moves $U^n$ by $\alpha d$ and $U^{n+1}$ by $(\alpha-1)d$.
+
+| Name | $\nu$ | $\alpha$ | Amplitude order | Phase order | Imaginary-axis bound | Real-axis bound |
+|------|-------|----------|-----------------|-------------|----------------------|-----------------|
+| `leapfrog`     | 0   | —    | exact | 2 | 1      | 0 |
+| `leapfrog-raw` | 0.2 | 0.53 | 1, with a small constant | 2 | 0.4371 | 0.1988 |
+
+`nu=` and `alpha=` of `initialize` override the scheme's values: $\alpha = 1$ is the Robert–Asselin filter (amplitude
+first order, imaginary-axis bound 0.9045 at $\nu = 0.2$); $\alpha = 1/2$ conserves the three-level mean and makes the
+amplitude third order, but is unconditionally unstable (bound 0). The defaults are Williams's. The derivation, the
+bounds as a table in $\nu$ and $\alpha$, and the sources: `notes/integrators-adam-move.md` §2.
+
+- **The form** is `FORM_LEAPFROG`, one stage at $t^n$. Its history register (the filtered $U^{n-1}$) survives
+  `finish_step` and is part of the solution's state: see [the stepper](./stepper#leapfrog) for the start-up, a change
+  of `dt`, checkpoints and regrids.
+- **When to use it.** For an oscillatory, non-separable system that wants second order for one residual evaluation per
+  step. A separable one (Maxwell's $B$ and $D$, positions and momenta) is better served by `strang` with those
+  partitions: the staggered leapfrog (Yee), self-starting, with no computational mode and no filter.
+- **Decay.** The unfiltered leapfrog is unstable for any decay (real-axis bound 0); the filter makes decays up to
+  $\lambda\Delta t \approx \nu$ stable.
+- **ADAM's leapfrog** (`[leapfrog] is_filtered, nu, alpha`, removed in szaghi/adam#134) filtered the wrong points:
+  $\tfrac{\nu}{2}(U^n - U^{n+1})$ instead of the second difference, which a linear sequence exposes. It is not ported.
 
 ## Verification
 

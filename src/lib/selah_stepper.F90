@@ -32,7 +32,7 @@ module selah_stepper
 !<    Both `rhs_register()` and `stage_state()` are null outside that window (before `begin_stage(k)`, after
 !<    `end_stage(k)`): a caller that keeps them across stages fails at once instead of writing a register that is no
 !<    longer the one of the active stage.
-!< 5. After `finish_step` the registers are scratch.
+!< 5. After `finish_step` the registers are scratch, except the leapfrog form's history (below).
 !<
 !< `stage_weight(k)` is the effective Butcher weight b_k of stage k in every Runge–Kutta form (the weight a flux
 !< register needs to accumulate the step's boundary fluxes); for a splitting it is the fraction of the step of flow k.
@@ -85,6 +85,20 @@ module selah_stepper
 !< (`stage_current_admissible()`); the individual J_k are amplified (up to 25 times for ssp-104), only their weighted
 !< sums are physical. Butcher form.
 !<
+!< **The leapfrog.** `FORM_LEAPFROG` (schemes `leapfrog`, `leapfrog-raw`: selah_leapfrog) is a two-step method:
+!< U^{n+1} = U^{n-1} + 2 dt R(t^n, U^n), one stage at t^n, then the Robert–Asselin–Williams filter (`nu`, `alpha` of
+!< `initialize`, defaults from the scheme). Its two registers are the history (the filtered U^{n-1}), which survives
+!< `finish_step` and is part of the solution's state, and the residual. The first step after `initialize` or
+!< `restart_history()` has no U^{n-1}: it is one `ssp-22` step in the two-register form (`stages()` = 2 for that step,
+!< 1 afterwards; the caller asks `stages()` at every step), after which the history holds U^0. The step must stay the
+!< same: a leapfrog step with a dt other than the start-up's stops; call `restart_history()` when dt changes. A
+!< checkpoint saves q and `history()` (or `history_view(h)`); a restart writes both back and calls `resume_history(dt)`.
+!< A regrid prolongs the history with q, then `resume_history(dt)`, or calls `restart_history()`. `stage_weight` is 0
+!< (the filtered step is not a weighted sum of residuals: no flux telescoping), the stage's Euler fraction 0 (1 for the
+!< `ssp-22` start-up stages), the SSP coefficient 0; the axis bounds are those of the filter (selah_leapfrog: 1 and 0
+!< unfiltered, 0.4371 and 0.1988 for `leapfrog-raw`). `decay=`, `dq`, `stage_current` and `lookahead` are the Butcher
+!< form's; a mask works as in the other forms (the history of a masked cell is left untouched).
+!<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
 !< With `stages_on_q=.true.` the Butcher form does not copy q into its stage-state register for such a stage: the
 !< caller evaluates the residual on q, and `stage_state()` is null during that stage, so that a caller that does not
@@ -109,6 +123,7 @@ use selah_kind_parameters, only : R_P
 use selah_tableaux
 use selah_schemes
 use selah_splittings
+use selah_leapfrog
 use selah_storage
 use selah_box
 use selah_kernels
@@ -142,6 +157,11 @@ type :: stepper
    real(R_P), allocatable      :: ef(:)                   !< Forward-Euler fraction of each stage (Shu–Osher form).
    real(R_P)                   :: cssp = 0._R_P           !< SSP coefficient of the Shu–Osher form, 0 if none.
    logical                     :: masked_q = .false.      !< The masked cells of every stage state are q^n.
+   type(leapfrog_filter)       :: lf                      !< Leapfrog filter.
+   logical                     :: lf_ready = .false.      !< The leapfrog history holds U^{n-1}.
+   real(R_P)                   :: lf_dt = 0._R_P          !< The leapfrog's step (the start-up's).
+   real(R_P)                   :: lf_imag = 0._R_P        !< Leapfrog imaginary-axis bound.
+   real(R_P)                   :: lf_real = 0._R_P        !< Leapfrog real-axis bound.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -155,6 +175,8 @@ type :: stepper
       procedure, pass(self), private :: rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
                                         rhs_register_view_r4, rhs_register_view_r5
       procedure, pass(self), private :: lookahead_r1, lookahead_r2, lookahead_r3, lookahead_r4, lookahead_r5
+      procedure, pass(self), private :: history_view_r1, history_view_r2, history_view_r3, history_view_r4, &
+                                        history_view_r5
       generic :: begin_step => begin_step_r1, begin_step_r2, begin_step_r3, begin_step_r4, begin_step_r5
       generic :: begin_stage => begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
@@ -164,6 +186,11 @@ type :: stepper
       generic :: rhs_register_view => rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
                                       rhs_register_view_r4, rhs_register_view_r5
       generic :: lookahead => lookahead_r1, lookahead_r2, lookahead_r3, lookahead_r4, lookahead_r5
+      generic :: history_view => history_view_r1, history_view_r2, history_view_r3, history_view_r4, history_view_r5
+      procedure, pass(self) :: history
+      procedure, pass(self) :: history_is_ready
+      procedure, pass(self) :: restart_history
+      procedure, pass(self) :: resume_history
       procedure, pass(self) :: stage_current
       procedure, pass(self) :: stage_current_admissible
       procedure, pass(self) :: stage_state
@@ -181,7 +208,8 @@ type :: stepper
 endtype stepper
 
 contains
-   subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q)
+   subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
+                         alpha)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
    character(*),       intent(in)                     :: scheme        !< Scheme name (selah_schemes, selah_splittings).
@@ -195,6 +223,10 @@ contains
                                                                        !< holds its components (selah_box).
    logical,            intent(in), optional           :: masked_q      !< The masked cells of every stage state are
                                                                        !< q^n (default .false.: left untouched).
+   real(R_P),          intent(in), optional           :: nu            !< Leapfrog: filter strength, 0 <= nu < 1
+                                                                       !< (default: the scheme's).
+   real(R_P),          intent(in), optional           :: alpha         !< Leapfrog: filter share on U^n,
+                                                                       !< 0 <= alpha <= 1 (default: the scheme's).
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
@@ -243,8 +275,22 @@ contains
       self%sc = splitting(self%scheme)
       self%nstages = self%sc%flows
       self%part = partitions
+   case(FORM_LEAPFROG)
+      self%lf = leapfrog(self%scheme)
+      if (present(nu)) self%lf%nu = nu
+      if (present(alpha)) self%lf%alpha = alpha
+      if (self%lf%nu < 0._R_P .or. self%lf%nu >= 1._R_P) error stop 'selah stepper: the leapfrog filter needs 0 <= nu < 1'
+      if (self%lf%alpha < 0._R_P .or. self%lf%alpha > 1._R_P) &
+         error stop 'selah stepper: the leapfrog filter needs 0 <= alpha <= 1'
+      self%r2 = shu_osher_2r(SCHEME_SSP_22) ! the start-up step
+      self%nstages = 1_I4P
+      self%lf_ready = .false.
+      self%lf_imag = leapfrog_imag_axis_bound(self%lf)
+      self%lf_real = leapfrog_real_axis_bound(self%lf)
    endselect
-   allocate(self%on_q(self%nstages), self%ef(self%nstages))
+   if (self%form /= FORM_LEAPFROG .and. (present(nu) .or. present(alpha))) &
+      error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
+   allocate(self%on_q(max(self%nstages, self%r2%stages)), self%ef(max(self%nstages, self%r2%stages)))
    call euler_steps(self)
    if (self%form == FORM_BUTCHER) then
       self%on_q = .false.
@@ -291,8 +337,13 @@ contains
    if (field%nstages == 0_I4P) error stop 'selah stepper: a companion needs an initialised field stepper'
    if (field%form == FORM_SPLITTING .and. .not. present(partitions)) &
       error stop 'selah stepper: a companion of a splitting needs the components of its own partitions'
-   call self%initialize(field%scheme, field%form, lb, ub, partitions=partitions, registers=registers, &
-                        stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER, components=components)
+   if (field%form == FORM_LEAPFROG) then ! the field's filter, which may not be the scheme's default
+      call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
+                           nu=field%lf%nu, alpha=field%lf%alpha)
+   else
+      call self%initialize(field%scheme, field%form, lb, ub, partitions=partitions, registers=registers, &
+                           stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER, components=components)
+   endif
    endsubroutine initialize_companion
 
    subroutine euler_steps(self)
@@ -306,6 +357,9 @@ contains
    self%cssp = 0._R_P
    if (self%form == FORM_SPLITTING) then
       self%ef = max(self%sc%coefficient, 0._R_P)
+   elseif (self%form == FORM_LEAPFROG) then ! the start-up's stages (a leapfrog stage is no Euler step: 0)
+      so = shu_osher(SCHEME_SSP_22)
+      self%ef = euler_step_fractions(so)
    else
       so = shu_osher(self%scheme)
       if (so%stages == self%nstages) then
@@ -328,6 +382,9 @@ contains
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
    self%rank = 5_I4P ; self%components = .true. ; self%masked_q = .false.
+   self%lf = leapfrog_filter() ; self%lf_ready = .false. ; self%lf_dt = 0._R_P
+   self%lf_imag = 0._R_P ; self%lf_real = 0._R_P
+   self%r2 = shu_osher_2r_form()
    endsubroutine destroy
 
    subroutine begin_step_r5(self, bx, q, mask, mask_comp)
@@ -341,6 +398,8 @@ contains
    select case(self%form)
    case(FORM_SHU_OSHER_2R, FORM_KETCHESON_2R) ! u^n (two-register) or q2 (Ketcheson) start as the solution
       call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+   case(FORM_LEAPFROG) ! the start-up's u^n, which is the history U^0 after it
+      if (.not. self%lf_ready) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    endselect
    self%k_active = 0_I4P
    endsubroutine begin_step_r5
@@ -399,6 +458,15 @@ contains
       p = self%sc%partition(k)
       call selah_axpy(box_components(bx, self%part(1,p), self%part(2,p)), self%sc%coefficient(k) * dt, r1, q, &
                       mask, mask_comp)
+   case(FORM_LEAPFROG)
+      if (self%lf_ready) then ! q^{n+1} = h + 2 dt R, filtered; h = the filtered q^n
+         if (dt /= self%lf_dt) &
+            error stop 'selah stepper: the leapfrog step changed (dt): call restart_history() before such a step'
+         call selah_leapfrog_step(bx, dt, self%lf%nu, self%lf%alpha, r1, self%regs(:,:,:,:,:,2), q, mask, mask_comp)
+      else ! the start-up: ssp-22, two-register form
+         call selah_shu_osher_2r_stage(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), r1, self%regs(:,:,:,:,:,2), &
+                                       q, mask, mask_comp)
+      endif
    endselect
    endassociate
    self%k_active = 0_I4P
@@ -423,6 +491,10 @@ contains
       call selah_step_update(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
    elseif (present(dq)) then
       error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
+   endif
+   if (self%form == FORM_LEAPFROG .and. .not. self%lf_ready) then ! the start-up done: the history is U^0
+      self%lf_ready = .true.
+      self%lf_dt = dt
    endif
    endsubroutine finish_step_r5
 
@@ -620,6 +692,8 @@ contains
 #define SELAH_STATE_VIEW stage_state_view_r1
 #define SELAH_RHS_VIEW rhs_register_view_r1
 #define SELAH_LOOKAHEAD lookahead_r1
+#define SELAH_HISTORY_VIEW history_view_r1
+#define SELAH_HISTORY_BOUNDS l(1):u(1)
 #define SELAH_VIEW_BOUNDS l(1):h(1)
 #include "selah_stepper_front.INC"
 #undef SELAH_FRONT_RANK
@@ -631,6 +705,8 @@ contains
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
+#undef SELAH_HISTORY_VIEW
+#undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 #define SELAH_FRONT_RANK 2_I4P
 #define SELAH_FRONT_DIMS :,:
@@ -641,6 +717,8 @@ contains
 #define SELAH_STATE_VIEW stage_state_view_r2
 #define SELAH_RHS_VIEW rhs_register_view_r2
 #define SELAH_LOOKAHEAD lookahead_r2
+#define SELAH_HISTORY_VIEW history_view_r2
+#define SELAH_HISTORY_BOUNDS l(1):u(1),l(2):u(2)
 #define SELAH_VIEW_BOUNDS l(1):h(1),l(2):h(2)
 #include "selah_stepper_front.INC"
 #undef SELAH_FRONT_RANK
@@ -652,6 +730,8 @@ contains
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
+#undef SELAH_HISTORY_VIEW
+#undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 #define SELAH_FRONT_RANK 3_I4P
 #define SELAH_FRONT_DIMS :,:,:
@@ -662,6 +742,8 @@ contains
 #define SELAH_STATE_VIEW stage_state_view_r3
 #define SELAH_RHS_VIEW rhs_register_view_r3
 #define SELAH_LOOKAHEAD lookahead_r3
+#define SELAH_HISTORY_VIEW history_view_r3
+#define SELAH_HISTORY_BOUNDS l(1):u(1),l(2):u(2),l(3):u(3)
 #define SELAH_VIEW_BOUNDS l(1):h(1),l(2):h(2),l(3):h(3)
 #include "selah_stepper_front.INC"
 #undef SELAH_FRONT_RANK
@@ -673,6 +755,8 @@ contains
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
+#undef SELAH_HISTORY_VIEW
+#undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 #define SELAH_FRONT_RANK 4_I4P
 #define SELAH_FRONT_DIMS :,:,:,:
@@ -683,6 +767,8 @@ contains
 #define SELAH_STATE_VIEW stage_state_view_r4
 #define SELAH_RHS_VIEW rhs_register_view_r4
 #define SELAH_LOOKAHEAD lookahead_r4
+#define SELAH_HISTORY_VIEW history_view_r4
+#define SELAH_HISTORY_BOUNDS l(1):u(1),l(2):u(2),l(3):u(3),l(4):u(4)
 #define SELAH_VIEW_BOUNDS l(1):h(1),l(2):h(2),l(3):h(3),l(4):h(4)
 #include "selah_stepper_front.INC"
 #undef SELAH_FRONT_RANK
@@ -694,6 +780,8 @@ contains
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
+#undef SELAH_HISTORY_VIEW
+#undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 
    subroutine stage_state_view_r5(self, u)
@@ -736,6 +824,53 @@ contains
    endif
    endsubroutine lookahead_r5
 
+   function history(self) result(h)
+   !< The leapfrog's history register (the filtered U^{n-1}; U^n after a step), with the field's bounds; null in every
+   !< other form. Meaningful once `history_is_ready()`; a checkpoint saves it with q.
+   class(stepper), intent(in) :: self         !< Stepper.
+   real(R_P),      pointer    :: h(:,:,:,:,:) !< History.
+
+   h => null()
+   if (self%form == FORM_LEAPFROG) &
+      h(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,1)
+   endfunction history
+
+   pure function history_is_ready(self) result(yes)
+   !< The leapfrog's history holds the previous step (the next step is a leapfrog step, not the start-up).
+   class(stepper), intent(in) :: self !< Stepper.
+   logical                    :: yes  !< Ready.
+
+   yes = self%form == FORM_LEAPFROG .and. self%lf_ready
+   endfunction history_is_ready
+
+   subroutine restart_history(self)
+   !< Forget the leapfrog's history: the next step is the start-up (one ssp-22 step). After a change of dt, a regrid
+   !< that does not prolong the history, or to reset the computational mode.
+   class(stepper), intent(inout) :: self !< Stepper.
+
+   if (self%form /= FORM_LEAPFROG) error stop 'selah stepper: restart_history is the leapfrog form''s'
+   self%lf_ready = .false.
+   endsubroutine restart_history
+
+   subroutine resume_history(self, dt)
+   !< Declare the leapfrog's history valid for steps of dt: after the caller wrote it back (a restart from a checkpoint
+   !< of q and `history()`, a regrid that prolonged it).
+   class(stepper), intent(inout) :: self !< Stepper.
+   real(R_P),      intent(in)    :: dt   !< The step the history was made with.
+
+   if (self%form /= FORM_LEAPFROG) error stop 'selah stepper: resume_history is the leapfrog form''s'
+   self%lf_ready = .true.
+   self%lf_dt = dt
+   endsubroutine resume_history
+
+   subroutine history_view_r5(self, h)
+   !< The history of a rank-5 field (as history()).
+   class(stepper), intent(in)          :: self         !< Stepper.
+   real(R_P), pointer, intent(out)     :: h(:,:,:,:,:) !< History, null outside the leapfrog form.
+
+   h => self%history()
+   endsubroutine history_view_r5
+
    subroutine stage_current(self, k, bx, h, jr, jk)
    !< The stage current of stage k whose weighted sum with the earlier ones is h (see "Charge-conserving stage
    !< currents" above): jk = (h - sum_{r<k} a_{k+1,r} jr(r)) / a_{k+1,k} (b at the last stage). jr holds the stage
@@ -767,7 +902,7 @@ contains
    integer(I4P)               :: k    !< Stage.
 
    yes = .false.
-   if (self%form == FORM_SPLITTING .or. self%nstages == 0_I4P) return
+   if (self%form == FORM_SPLITTING .or. self%form == FORM_LEAPFROG .or. self%nstages == 0_I4P) return
    yes = self%bt%b(self%nstages) /= 0._R_P
    do k=1, self%nstages-1
       yes = yes .and. self%bt%a(k+1,k) /= 0._R_P
@@ -780,6 +915,7 @@ contains
    integer(I4P)               :: n    !< Stages.
 
    n = self%nstages
+   if (self%form == FORM_LEAPFROG .and. .not. self%lf_ready) n = self%r2%stages ! the start-up step
    endfunction stages
 
    pure function stage_time(self, k) result(c)
@@ -791,6 +927,9 @@ contains
 
    if (self%form == FORM_SPLITTING) then
       c = sum(self%sc%coefficient(1:k-1), mask=self%sc%partition(1:k-1) /= self%sc%partition(k))
+   elseif (self%form == FORM_LEAPFROG) then ! t^n; the start-up's ssp-22 stages at 0 and 1
+      c = 0._R_P
+      if (.not. self%lf_ready) c = real(k - 1_I4P, R_P)
    else
       c = self%bt%c(k)
    endif
@@ -804,6 +943,8 @@ contains
 
    if (self%form == FORM_SPLITTING) then
       w = self%sc%coefficient(k)
+   elseif (self%form == FORM_LEAPFROG) then ! no one-step flux telescoping (see "The leapfrog" above)
+      w = 0._R_P
    else
       w = self%bt%b(k)
    endif
@@ -827,6 +968,7 @@ contains
    real(R_P)                  :: f    !< Fraction of the step.
 
    f = self%ef(k)
+   if (self%form == FORM_LEAPFROG .and. self%lf_ready) f = 0._R_P
    endfunction stage_euler_fraction
 
    pure function stepper_ssp_coefficient(self) result(c)
@@ -845,7 +987,11 @@ contains
    real(R_P)                  :: beta !< Bound.
 
    beta = 0._R_P
-   if (self%form /= FORM_SPLITTING) beta = imag_axis_bound(self%bt)
+   if (self%form == FORM_LEAPFROG) then
+      beta = self%lf_imag
+   elseif (self%form /= FORM_SPLITTING) then
+      beta = imag_axis_bound(self%bt)
+   endif
    endfunction stepper_imag_axis_bound
 
    pure function stepper_real_axis_bound(self) result(beta)
@@ -855,7 +1001,11 @@ contains
    real(R_P)                  :: beta !< Bound.
 
    beta = 0._R_P
-   if (self%form /= FORM_SPLITTING) beta = real_axis_bound(self%bt)
+   if (self%form == FORM_LEAPFROG) then
+      beta = self%lf_real
+   elseif (self%form /= FORM_SPLITTING) then
+      beta = real_axis_bound(self%bt)
+   endif
    endfunction stepper_real_axis_bound
 
    pure function state_aliases_q(self) result(yes)

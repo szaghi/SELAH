@@ -48,9 +48,46 @@ public :: step_update_box
 public :: shu_osher_2r_stage_box
 public :: williamson_2n_stage_box
 public :: stage_current_box
+public :: leapfrog_box
 
 contains
    ! ---- the kernels: each dispatches to the private procedure of its variant (the end of the module)
+   subroutine leapfrog_box(bx, dt, nu, alpha, h, r, q, mask, mask_comp)
+   !< One leapfrog step with the Robert–Asselin–Williams filter over the box, in place (selah_leapfrog): w = h + 2 dt r;
+   !< d = nu/2 (h - 2 q + w); h = q + alpha d; q = w + (alpha - 1) d. nu = 0: h = q, q = w (the plain leapfrog).
+   type(box),    intent(in)           :: bx                  !< Box.
+   real(R_P),    intent(in)           :: dt                  !< Time step.
+   real(R_P),    intent(in)           :: nu                  !< Filter strength (0: no filter).
+   real(R_P),    intent(in)           :: alpha               !< Filter share on U^n.
+   real(R_P),    intent(inout)        :: h(SELAH_BOUNDS)     !< History: filtered U^{n-1} in, filtered U^n out.
+   real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual at U^n.
+   real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< U^n in, U^{n+1} out.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
+
+   if (nu == 0._R_P) then
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call leapfrog_box_unfiltered_masked_first(bx, dt, nu, alpha, h, r, q, mask, mask_comp)
+         else
+            call leapfrog_box_unfiltered_masked_last(bx, dt, nu, alpha, h, r, q, mask, mask_comp)
+         endif
+      else
+         call leapfrog_box_unfiltered_plain(bx, dt, nu, alpha, h, r, q)
+      endif
+   else
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call leapfrog_box_masked_first(bx, dt, nu, alpha, h, r, q, mask, mask_comp)
+         else
+            call leapfrog_box_masked_last(bx, dt, nu, alpha, h, r, q, mask, mask_comp)
+         endif
+      else
+         call leapfrog_box_plain(bx, dt, nu, alpha, h, r, q)
+      endif
+   endif
+   endsubroutine leapfrog_box
+
    subroutine copy_box(bx, x, y, mask, mask_comp)
    !< y = x over the box.
    type(box),    intent(in)           :: bx                  !< Box.
@@ -430,4 +467,35 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC williamson_2n_stage_box_plain
 #include "selah_kernel_williamson_2n_stage_proc.INC"
+   ! leapfrog: unfiltered (masked per layout, unmasked), filtered (masked per layout, unmasked)
+#define SELAH_UNFILTERED
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC leapfrog_box_unfiltered_masked_first
+#include "selah_kernel_leapfrog_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC leapfrog_box_unfiltered_masked_last
+#include "selah_kernel_leapfrog_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC leapfrog_box_unfiltered_plain
+#include "selah_kernel_leapfrog_proc.INC"
+#undef SELAH_UNFILTERED
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC leapfrog_box_masked_first
+#include "selah_kernel_leapfrog_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC leapfrog_box_masked_last
+#include "selah_kernel_leapfrog_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC leapfrog_box_plain
+#include "selah_kernel_leapfrog_proc.INC"
 endmodule selah_kernels_box
