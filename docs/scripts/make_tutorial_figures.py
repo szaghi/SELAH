@@ -10,14 +10,15 @@ Writes, into --out (default docs/public/tutorial), each figure with its silver-i
 same code inside figure_theme.theme("dark") (the docs theme shows the twin in the dark theme):
 
     t11-limiters.png   the lowest density of every step's stage states, the limiter's step f_k dt against f_k dt / 2
+    t12-additive.png   the error of lie and strang against the step: advection (the stepper) and an exact cooling
 
 Usage, from the repository root, after `bash scripts/docs_examples.sh`:
 
     ~/.venvs/astro/bin/python docs/scripts/make_tutorial_figures.py [--outputs docs/examples/output]
         [--out docs/public/tutorial] [--theme {light,dark,both}] [--only NAME ...]
 
-NAME is a figure's name without .png (t11-limiters). The output is deterministic: no software version in the PNGs'
-metadata, so a rerun on one machine writes the same bytes. Needs numpy and matplotlib.
+NAME is a figure's name without .png (t11-limiters, t12-additive). The output is deterministic: no software version
+in the PNGs' metadata, so a rerun on one machine writes the same bytes. Needs numpy and matplotlib.
 """
 
 from __future__ import annotations
@@ -89,6 +90,32 @@ class Tutorial:
         ax.legend(loc='lower right', frameon=False)
         save(fig, self.out, 't11-limiters')
 
+    def t12_additive(self) -> None:
+        """additive.txt: the table 'steps, dt, error of lie, error of strang'."""
+        text = (self.outputs / 'additive.txt').read_text()
+        rows = np.array([[float(x) for x in ln.split()] for ln in text.splitlines()
+                         if re.fullmatch(r'\s*\d+(\s+\S+){3}\s*', ln)])
+        dt, lie, strang = rows[:, 1], rows[:, 2], rows[:, 3]
+        cl, cs = self.colour(P.BLUE, P.BLUE_D), self.colour(P.UMBER, P.UMBER_D)
+        fig, ax = plt.subplots(figsize=(6.0, 3.6))
+        ax.loglog(dt, lie, '-o', color=cl, ms=4, lw=1.2, label='lie')
+        ax.loglog(dt, strang, '-s', color=cs, ms=4, lw=1.2, label='strang')
+        # slope guides through the finest point of each curve, shifted down by a factor 2
+        ax.loglog(dt, lie[-1] / 2 * (dt / dt[-1]), ':', color='0.45', lw=1.0)
+        ax.loglog(dt, strang[-1] / 2 * (dt / dt[-1]) ** 2, ':', color='0.45', lw=1.0)
+        ax.text(dt[1], lie[-1] / 2 * dt[1] / dt[-1] / 1.6, 'slope 1', fontsize=8, color='0.3', ha='center',
+                va='top')
+        ax.text(dt[1], strang[-1] / 2 * (dt[1] / dt[-1]) ** 2 / 1.6, 'slope 2', fontsize=8, color='0.3',
+                ha='center', va='top')
+        ax.set_xlabel(r'step $\Delta t$ (advection with ssp-54, exact cooling, $t = 0.25$)')
+        ax.set_ylabel('largest error against\nthe reference')
+        t_end = round(dt[0] * rows[0, 0], 2)  # the printed dt has 3 digits: the final time from the step counts
+        ax.set_xticks(dt, [f'1/{round(n / t_end)}' for n in rows[:, 0]])
+        ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        ax.grid(alpha=0.3)
+        ax.legend(loc='lower right', frameon=False)
+        save(fig, self.out, 't12-additive')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -98,7 +125,7 @@ def main() -> int:
     ap.add_argument('--only', nargs='*')
     args = ap.parse_args()
     tut = Tutorial(args.outputs, args.out)
-    jobs = {'t11-limiters': tut.t11_limiters}
+    jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive}
     for th in themes(args.theme):
         tut.dark = th == 'dark'
         with theme(th):

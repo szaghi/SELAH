@@ -38,6 +38,7 @@ next one.
 | [9. On the GPU](./09-gpu) | the same solver on device memory, with FUNDAL |
 | [10. Production](./10-production) | your own register pool, stage 1 without a copy, the fused step residual |
 | [11. Limiters](./11-limiters) | a positivity limiter at each stage's forward-Euler step: `stage_euler_fraction`, `ssp_coefficient`, `masked_q` |
+| [12. Additive splitting](./12-additive) | the stepper's field step composed with your own flow: `additive_splitting`, `lie` and `strang`, orders 1 and 2 |
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 20}}}%%
@@ -49,6 +50,7 @@ flowchart TD
   D --> H[8 flux register]
   D --> I[9 GPU] --> J[10 production]
   G --> K[11 limiters]
+  D --> L[12 additive]
 ```
 
 ## Building the examples

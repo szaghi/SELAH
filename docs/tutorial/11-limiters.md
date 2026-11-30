@@ -129,4 +129,4 @@ Reference: [Stepper: limiters and forward-Euler steps](/reference/stepper#limite
 
 </details>
 
-Next: [Cookbook](/cookbook/).
+Next: [12. Additive splitting](./12-additive).

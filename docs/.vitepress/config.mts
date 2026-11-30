@@ -98,6 +98,7 @@ export default withMermaid({
           { text: '9. On the GPU',        link: '/tutorial/09-gpu' },
           { text: '10. Production',       link: '/tutorial/10-production' },
           { text: '11. Limiters',         link: '/tutorial/11-limiters' },
+          { text: '12. Additive splitting', link: '/tutorial/12-additive' },
         ] },
         { text: 'Cookbook', collapsed: false, items: [
           { text: 'Overview',          link: '/cookbook/' },
