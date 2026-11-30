@@ -18,6 +18,13 @@ solution is known exactly,
 $u(x,t) = \sin(2\pi(x - ct))$ with $c = \sin(2\pi\Delta x)/(2\pi\Delta x)$, so every error printed below belongs to the
 time integrator alone.
 
+Every chapter has the same shape. A **Goal** line says what you can do at the end. The sections build the program,
+each with the part of it they explain. **Running it** shows what the program printed and, where the documentation has one,
+a figure of the same measurement or structure. **What you learned** sums it up in a few lines. **Try this**
+changes the program (a scheme, a step, a mask) and says what you should see. **Pitfalls** are the mistakes the
+chapter's API allows, each with its symptom and its fix. The whole program closes the chapter, before the link to the
+next one.
+
 | Chapter | You learn |
 |---|---|
 | [1. A step by hand](./01-by-hand) | what a Runge–Kutta step is in SELAH's terms: the flat kernels `selah_stage_state` and `selah_step_update` |
@@ -45,13 +52,14 @@ flowchart TD
 ## Building the examples
 
 Every program is compiled the way your own program would be: against the static library that FoBiS builds, which
-carries PENF and FUNDAL.
+carries PENF and FUNDAL, and against GIDEON's, which supplies the residuals.
 
 ```bash
-fobis fetch                       # PENF, FUNDAL and GIDEON into src/third_party
-fobis build --mode static-gnu     # lib/gnu/static/libselah.a and its modules
-gfortran -cpp -DFUNDAL_NO_MPI -I lib/gnu/static/mod -I src/third_party/FUNDAL/src/lib \
-         docs/examples/src/stepper.F90 lib/gnu/static/libselah.a -o stepper
+fobis fetch                          # PENF, FUNDAL and GIDEON into src/third_party
+fobis build --mode static-gnu        # lib/gnu/static/libselah.a and its modules
+fobis build --mode static-gideon-gnu # lib/gnu/static-gideon/libgideon.a: the examples' space operators
+gfortran -cpp -DFUNDAL_NO_MPI -I lib/gnu/static/mod -I lib/gnu/static-gideon/mod -I src/third_party/FUNDAL/src/lib \
+         docs/examples/src/stepper.F90 lib/gnu/static/libselah.a lib/gnu/static-gideon/libgideon.a -o stepper
 ./stepper
 ```
 
