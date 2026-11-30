@@ -7,7 +7,7 @@ icon: ssp
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| P6 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P, R4P); GPU (A30) for the kernel | no | `selah_vv_leapfrog`, `selah_test_leapfrog` |
+| P6 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P, R4P); GPU for `selah_test_leapfrog` (A30 and RTX 4070, [C5](/verification/contracts/device)); `selah_vv_leapfrog` host only | no | `selah_vv_leapfrog`, `selah_test_leapfrog` |
 
 ## Case and scope
 

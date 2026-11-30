@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C9 | Contracts | C | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU | no | `selah_test_stage_current` |
+| C9 | Contracts | C | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_stage_current` |
 
 ## Case and scope
 

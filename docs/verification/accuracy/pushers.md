@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A8 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P, the volume values in R8P); GPU | no | `selah_test_pushers` |
+| A8 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P, the volume values in R8P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_pushers` |
 
 ## Case and scope
 

@@ -9,8 +9,8 @@
 # The fetched dependencies (src/third_party/*, not tracked) are added from the working tree, without their build
 # products and git metadata. Every path is under selah/. Then, from WSL:
 #
-#   scp selah-<id>.tar.gz medooza:/ifs/hpc/home/szaghi/selah-tests/tarballs/
-#   ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/tarballs/selah-<id>.tar.gz' \
+#   scp selah-<id>.tar.gz medooza:/ifs/hpc/home/szaghi/selah-tests/
+#   ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/selah-<id>.tar.gz' \
 #       < scripts/medooza/selah-tests.slurm
 set -euo pipefail
 cd "$(dirname "$0")/../.."

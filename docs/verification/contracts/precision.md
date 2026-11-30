@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C7 | Contracts | C | CPU (gfortran, nvfortran; `*-r4` modes); GPU (`tests-nvf-oac-r4`) | no | every program of the R4P builds |
+| C7 | Contracts | C | CPU (gfortran, nvfortran; `*-r4` modes); GPU (`tests-nvf-oac-r4`: A30 and RTX 4070, [C5](./device)) | no | every program of the R4P builds (`selah_*` less the R8P-only ones, listed in `fobos`'s `template-r4-tests`) |
 
 ## Case and scope
 
@@ -35,8 +35,10 @@ fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   
 
 ## Results
 
-17 of 17 programs pass in R4P with gfortran, the three expected failures included. The golden values are bitwise on
-gfortran, and within $4.2\cdot10^{-7}$ with nvfortran ([C4](./golden)).
+Every program of the R4P builds passes, the expected failures included. With gfortran (`tests-gnu-r4`) that is 33
+programs; on the GPU (`tests-nvf-oac-r4`) 27, run on the A30 in job 1370970 (2026-11-30, e57c664: 21 passed, 6
+expected failures) and on the RTX 4070 ([C5](./device)). The golden values are bitwise on gfortran, and within
+$4.2\cdot10^{-7}$ with nvfortran ([C4](./golden)).
 
 ## Findings
 

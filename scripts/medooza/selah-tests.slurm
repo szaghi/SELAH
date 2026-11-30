@@ -7,10 +7,11 @@
 # from WSL on stdin, so no checkout on medooza is needed:
 #
 #   scripts/medooza/make-tarball.sh HEAD selah.tar.gz
-#   scp selah.tar.gz medooza:/ifs/hpc/home/szaghi/selah-tests/tarballs/
-#   ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/tarballs/selah.tar.gz' \
+#   scp selah.tar.gz medooza:/ifs/hpc/home/szaghi/selah-tests/
+#   ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/selah.tar.gz' \
 #       < scripts/medooza/selah-tests.slurm                                   # tests-nvf-oac, varset iac
 #   ... SELAH_MODE=bench-nvf-oac,SELAH_RUN_GLOB='selah_bench_*' ...            # the device benchmark
+#   ... SELAH_MODE=tests-nvf-oac-r4 ...                                         # single precision (exe-r4/)
 #
 # Without SELAH_TARBALL the tree is built where it lies, SELAH_SRC (default /home/szaghi/selah). Either way the
 # programs run from their own run directory on /ifs (default /ifs/hpc/home/szaghi/selah-tests/<job id>).
@@ -57,8 +58,8 @@ if ! fobis build --mode "$MODE" --varset "$VARSET" > "$RUN/build.log" 2>&1; then
    echo "BUILD FAILED: see $RUN/build.log" | tee "$RUN/summary.txt"
    exit 1
 fi
-# the build directory of the mode (fobos: tests-* build into exe/, bench-* into exe-bench/)
-if [[ $MODE == bench-* ]]; then exe_dir=exe-bench; else exe_dir=exe; fi
+# the build directory of the mode (fobos: tests-* build into exe/, tests-*-r4 into exe-r4/, bench-* into exe-bench/)
+if [[ $MODE == bench-* ]]; then exe_dir=exe-bench; elif [[ $MODE == *-r4 ]]; then exe_dir=exe-r4; else exe_dir=exe; fi
 
 cd "$RUN" || exit 1
 for t in "$SRC/$exe_dir"/$RUN_GLOB; do

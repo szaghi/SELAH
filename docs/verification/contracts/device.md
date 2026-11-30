@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C5 | Contracts | C | GPU (NVIDIA A30, nvfortran 26.9 OpenACC, `tests-nvf-oac --varset iac`) | no | `selah_test_device_kernels`, `selah_test_device_adam`, `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_vv_stability` |
+| C5 | Contracts | C | GPU (NVIDIA A30, nvfortran 26.9 OpenACC, `tests-nvf-oac --varset iac`; NVIDIA GeForce RTX 4070, `--varset wsl`) | no | `selah_test_device_kernels`, `selah_test_device_adam`, `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_vv_stability`; since v0.3.0 also `selah_test_additive_splitting`, `selah_test_companion`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous` |
 
 ## Case and scope
 
@@ -24,6 +24,8 @@ build `dev_init(require_device=.true.)` forbids a silent fallback to the host.
 | `selah_test_stepper` (314 checks; 248 in the A30 jobs of 2026-11-17) | the whole stepper with the caller's ghost fill and residual as device loops: orders, contract, stage coefficients, telescoping, stages on q |
 | `selah_test_stepper_options` (23 checks) | `stage_time`, NaN-filled caller registers (device memory), `dq`, masks |
 | `selah_test_stepper_ranks` (848 checks) | fields of rank 1 to 4 over device storage, through the rank-k fronts: bitwise rank 5, orders, contract, stage coefficients, masks, splittings |
+| `selah_test_additive_splitting`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_companion`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous` (v0.3.0) | the stepper's fields and the companions in device memory: the additive splitting, the particle sub-flows and pushers, `decay=`, the leapfrog form and its filter, the companion states, the stage currents, the forward-Euler fractions, the stage times ([A6](../accuracy/additive-splitting), [A7](../accuracy/particle-flows), [A8](../accuracy/pushers), [P5](../properties/decay), [A9](../accuracy/leapfrog), [P6](../properties/leapfrog), [C8](./companion), [C9](./stage-currents)) |
+| `selah_test_xfail_*` | the expected failures: each stops with its error on the device build too |
 | `selah_vv_stability`, the L0 programs | the coefficient checks, built by nvfortran with OpenACC |
 
 The programs that pass host arrays to the kernels or the stepper are excluded from the device build. Their device
@@ -33,7 +35,10 @@ twins are listed above.
 
 ```bash
 fobis build --mode tests-nvf-oac --varset iac && bash scripts/run_tests.sh   # on a GPU node
-sbatch --export=ALL,SELAH_SRC=$PWD scripts/medooza/selah-tests.slurm           # the medooza job script
+# medooza: nothing runs on the login node; the job unpacks a tarball made on WSL
+scripts/medooza/make-tarball.sh HEAD selah.tar.gz
+scp selah.tar.gz medooza:/ifs/hpc/home/szaghi/selah-tests/
+ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/selah.tar.gz' < scripts/medooza/selah-tests.slurm
 ```
 
 ## Results
@@ -44,10 +49,26 @@ sbatch --export=ALL,SELAH_SRC=$PWD scripts/medooza/selah-tests.slurm           #
 | 1368177 | the verification programs | 15/15 |
 | 1368190 | the documented tree (the night's last snapshot) | 15/15 |
 | 1368457 (2026-11-18) | the stepper on fields of rank 1 to 4 (issue #2, phase 1) | 16/16 |
+| 1370967 (2026-11-30) | e57c664, v0.3.0 (issues #3, #4, #5) | 29/29: 23 passed, 6 expected failures |
+| 1370970 (2026-11-30) | e57c664, single precision (`tests-nvf-oac-r4`, [C7](./precision)) | 27/27: 21 passed, 6 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
-`tests-nvf-oac --varset wsl`, cc89) and on the A30 in job 1368457: 16/16.
+`tests-nvf-oac --varset wsl`, cc89) and on the A30 in job 1368457: 16/16. The v0.3.0 programs ran on the RTX 4070
+first (2026-11-29, the tree of issue #3: 29/29), then on the A30 in job 1370967.
+
+Job 1370967 ran on gnode01 (NVIDIA A30, driver 575.51.03), every program of the device build:
+
+`selah_test_adam_parity`, `selah_test_additive_splitting`, `selah_test_companion`, `selah_test_decay`,
+`selah_test_device_adam`, `selah_test_device_kernels`, `selah_test_fundal`, `selah_test_kinds`, `selah_test_leapfrog`,
+`selah_test_nonautonomous`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_rk_particles`,
+`selah_test_schemes`, `selah_test_splittings`, `selah_test_stage_current`, `selah_test_stage_euler`,
+`selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_test_storage`,
+`selah_test_tableau_forms`, `selah_vv_stability`, and the expected failures `selah_test_xfail_additive_backward`,
+`selah_test_xfail_dq_form`, `selah_test_xfail_form`, `selah_test_xfail_leapfrog_decay`, `selah_test_xfail_leapfrog_dt`,
+`selah_test_xfail_registers`. Job 1370970 ran the single-precision build (`tests-nvf-oac-r4`), which leaves out
+ADAM's reference programs (`selah_test_adam_parity`, `selah_test_device_adam`): the other 27. The same 27 passed on the RTX 4070
+(`tests-nvf-oac-r4 --varset wsl`, driver 610.88) the same day.
 
 ## Findings
 

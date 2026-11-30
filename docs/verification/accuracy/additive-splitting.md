@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A6 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the queries in R4P); GPU | no | `selah_test_additive_splitting`, `selah_test_xfail_additive_backward` |
+| A6 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the queries in R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_additive_splitting`, `selah_test_xfail_additive_backward` |
 
 ## Case and scope
 

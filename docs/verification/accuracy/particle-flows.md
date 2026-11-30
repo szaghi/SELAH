@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A7 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the oscillator in R4P); GPU | no | `selah_test_particle_flows` |
+| A7 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the oscillator in R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_particle_flows` |
 
 ## Case and scope
 
