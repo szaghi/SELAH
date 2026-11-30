@@ -45,18 +45,26 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   sees. Findings: a sidebar page the walk misses, a page the walk visits twice (a cycle stops the walk), a page the
   walk reaches that is not in the sidebar, a sidebar entry listed twice, a start page that is not the sidebar's
   first, and, when the walk visits exactly the sidebar's pages, an order other than the sidebar's.
+- --about: the About page (ABOUT) and CITATION.cff. Every item of the page's "What it has" list (the `- ` lines under
+  that heading, with their indented continuations) links to at least one page of docs/reference/, and each of its
+  links there names an existing page (docs/reference/<name>.md, or the directory's index.md) and, with a #anchor, an
+  id of that page as BUILT (docs/.vitepress/dist: run `npm run docs:build` first): the rule of
+  scripts/check_docs_links.py, the id="..." attributes VitePress writes. CITATION.cff's `version` equals the latest
+  tag of the repository (`git tag --sort=-creatordate`, a leading v dropped).
 
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
 dropped mutant; for --redirects a redirected path that is still a page, a redirect to no page, a link to an old path,
 absolute or relative; for --walk, on a small synthetic built site, a broken chain, a skipped page, a cycle and an
-order other than the sidebar's) and requires a new finding for each, and no new finding for the correct
-statements it also plants.
+order other than the sidebar's; for --about, on built reference pages synthesised with VitePress's slug rule, an
+item with no reference link, a link to no page, a link to no anchor and a CITATION.cff version that is not the
+latest tag) and requires a new finding for each, and no new finding for the correct statements it also plants.
 
-Extension point: a later check (--facts, --about, --pages of issue #7) is a function `(root) -> list of
+Extension point: a later check (--facts, --pages of issue #7) is a function `(root) -> list of
 findings` registered in OPTIONAL_CHECKS under its option name; main() adds the option and runs it when given.
 
-Usage: python3 scripts/check_docs.py [--root DIR] [--self-test] [--redirects] [--walk]   (exit status 1 on a finding)
+Usage: python3 scripts/check_docs.py [--root DIR] [--self-test] [--redirects] [--walk] [--about]
+       (exit status 1 on a finding)
 """
 
 from __future__ import annotations
@@ -67,8 +75,10 @@ import fnmatch
 import posixpath
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
@@ -82,6 +92,13 @@ CONFIG = 'docs/.vitepress/config.mts'
 DIST = 'docs/.vitepress/dist'
 SITE_URL = 'https://szaghi.github.io/SELAH'  # README.md links to the published pages by full URL
 WALK_START = '/guide/'
+ABOUT = 'docs/guide/index.md'  # the About page: its "What it has" list links to the reference (--about)
+ABOUT_LIST = 'What it has'
+REFERENCE = '/reference/'
+CITATION = 'CITATION.cff'
+# the repository whose tags --about compares CITATION.cff's version with (None: the root; the self-test's scratch copy
+# has no .git, so it points this at the source)
+TAG_REPO: Path | None = None
 # docs/ directories that hold no pages (or generated ones, whose sources are scanned instead)
 NOT_PAGES = ('node_modules', 'dist', 'public', 'examples')
 NOT_PAGES_RE = re.compile(r'(^|/)(' + '|'.join(NOT_PAGES) + r')(/|$)')
@@ -395,6 +412,87 @@ def check_walk(root: Path) -> list[str]:
     return out
 
 
+def about_items(text: str) -> list[tuple[int, str]]:
+    """(line, text) of each item of the About page's "What it has" list, continuation lines joined."""
+    m = re.search(rf'(?m)^##\s+{re.escape(ABOUT_LIST)}[ \t]*$', text)
+    if not m:
+        return []
+    first = text.count('\n', 0, m.end()) + 2
+    items: list[list] = []  # [line, text]
+    for i, line in enumerate(text[m.end() + 1:].splitlines()):
+        if re.match(r'#{1,6}\s', line):
+            break
+        if line.startswith('- '):
+            items.append([first + i, line[2:].strip()])
+        elif items and line.startswith(' ') and line.strip():
+            items[-1][1] += ' ' + line.strip()
+        elif line.strip() and items:
+            break  # a paragraph after the list ends it
+    return [(n, s) for n, s in items]
+
+
+def built_ids(root: Path, path: str) -> set[str] | None:
+    """The id="..." attributes of the built page of a site path, as scripts/check_docs_links.py reads them."""
+    rel = site_path(path).strip('/')
+    for f in (root / DIST / f'{rel}.html', root / DIST / rel / 'index.html'):
+        if f.is_file():
+            return set(re.findall(r'id="([^"]+)"', f.read_text(errors='ignore')))
+    return None
+
+
+def latest_tag(repo: Path) -> str | None:
+    r = subprocess.run(['git', '-C', str(repo), 'tag', '--sort=-creatordate'], capture_output=True, text=True,
+                       check=False)
+    tags = r.stdout.split() if r.returncode == 0 else []
+    return tags[0] if tags else None
+
+
+def check_about(root: Path) -> list[str]:
+    out = []
+    page = root / ABOUT
+    items = about_items(page.read_text()) if page.is_file() else []
+    if not items:
+        out.append(f'about: {ABOUT} has no "{ABOUT_LIST}" list')
+    page_dir = '/' + '/'.join(Path(ABOUT).parts[1:-1])  # docs/guide/index.md: /guide
+    for line, item in items:
+        quote = item[:60] + ('...' if len(item) > 60 else '')
+        refs = []
+        for m in re.finditer(LINK_PATTERNS[0], item):
+            target = m.group(1)
+            if re.match(r'[a-z]+:', target) or target.startswith('#'):
+                continue
+            if not target.startswith('/'):  # relative to the page: resolve the path, keep the anchor
+                path, sep, anchor = target.partition('#')
+                target = posixpath.normpath(posixpath.join(page_dir, path)) + sep + anchor
+            if (site_path(target) + '/').startswith(REFERENCE):
+                refs.append(target)
+        if not refs:
+            out.append(f'about: {ABOUT}:{line}: "{quote}" links to no page of {REFERENCE}')
+        for target in refs:
+            path, _, anchor = target.partition('#')
+            if not is_page(root, path):
+                out.append(f'about: {ABOUT}:{line}: {target} is not a page (no docs{site_path(path)}.md)')
+                continue
+            if not anchor:
+                continue
+            ids = built_ids(root, path)
+            if ids is None:
+                out.append(f'about: {ABOUT}:{line}: {target}: no built page under {DIST}: run `npm run docs:build` '
+                           f'in docs/ first')
+            elif anchor not in ids:
+                out.append(f'about: {ABOUT}:{line}: {target}: no anchor #{anchor} on the built {site_path(path)}')
+    cff = root / CITATION
+    m = re.search(r"""(?m)^version:\s*['"]?([^'"\s#]+)""", cff.read_text()) if cff.is_file() else None
+    tag = latest_tag(TAG_REPO or root)
+    if m is None:
+        out.append(f'about: {CITATION} has no version')
+    elif tag is None:
+        out.append(f'about: no git tag in {TAG_REPO or root} to compare {CITATION} version {m.group(1)} with')
+    elif m.group(1).removeprefix('v') != tag.removeprefix('v'):
+        out.append(f'about: {CITATION} version {m.group(1)} is not the latest tag, {tag}')
+    return out
+
+
 # the default checks, run without options: name -> check
 CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'prose': check_prose,
@@ -402,10 +500,11 @@ CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'fpm': check_fpm,
     'backends': check_backends,
 }
-# the checks run only on their option (--facts, --about, --pages: later steps of issue #7)
+# the checks run only on their option (--facts, --pages: later steps of issue #7)
 OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'redirects': check_redirects,
     'walk': check_walk,
+    'about': check_about,
 }
 
 
@@ -415,7 +514,7 @@ def run(root: Path, checks: dict[str, Callable[[Path], list[str]]]) -> list[str]
 
 # the files the checks read, copied by the self-test
 SELF_TEST_FILES = ('src/lib', 'src/tests', 'scripts/mutation_test.py', 'fpm.toml', *PROSE_PAGES, *EXPORT_DIRS,
-                   *CASE_DIRS, 'docs', REDIRECTS, CONFIG)
+                   *CASE_DIRS, 'docs', REDIRECTS, CONFIG, CITATION)
 
 
 def _pages_only(directory: str, names: list[str]) -> set[str]:
@@ -445,6 +544,31 @@ def _fake_site(root: Path, nexts: dict[str, str | None] | None = None) -> None:
         out.write_text(f'<html><body>{aside}<main>{page}</main>{pager}</body></html>')
 
 
+def vitepress_slug(heading: str) -> str:
+    """The id VitePress gives a heading (its slugify: accents and the punctuation of its set become '-', lower case;
+    an en dash is not in the set and stays)."""
+    s = unicodedata.normalize('NFKD', heading)
+    s = re.sub(r'[\u0300-\u036F\u0000-\u001f]', '', s)
+    s = re.sub(r"""[\s~`!@#$%^&*()\-_+=\[\]{}|\\;:"'\u201c\u201d\u2018\u2019<>,.?/]+""", '-', s)
+    s = re.sub(r'-{2,}', '-', s)
+    s = re.sub(r'^(\d)', r'_\1', s)
+    return s.strip('-').lower()
+
+
+def _fake_reference(root: Path) -> None:
+    """Write the built pages of docs/reference/ into root's dist, each with the ids of its headings (VitePress's
+    slug, or an explicit {#id}), for the --about self-test."""
+    for md in sorted((root / 'docs' / REFERENCE.strip('/')).glob('*.md')):
+        ids = []
+        for h in re.findall(r'(?m)^#{1,6}\s+(.+?)\s*$', md.read_text()):
+            custom = re.search(r'\{#([^}]+)\}\s*$', h)
+            ids.append(custom.group(1) if custom else vitepress_slug(re.sub(r'`', '', h)))
+        rel = REFERENCE.strip('/') + ('/index.html' if md.stem == 'index' else f'/{md.stem}.html')
+        out = root / DIST / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text('<html><body>' + ''.join(f'<h2 id="{i}">x</h2>' for i in ids) + '</body></html>')
+
+
 def _edit(path: Path, old: str, new: str, count: int = 1) -> None:
     text = path.read_text()
     if old not in text:
@@ -454,6 +578,18 @@ def _edit(path: Path, old: str, new: str, count: int = 1) -> None:
 
 def _append(path: Path, text: str) -> None:
     path.write_text(path.read_text() + text)
+
+
+def _edit_re(path: Path, pattern: str, new: str | Callable[[re.Match], str]) -> None:
+    text, n = re.subn(pattern, new, path.read_text(), count=1)
+    if not n:
+        raise SystemExit(f'self-test: pattern {pattern!r} not in {path}')
+    path.write_text(text)
+
+
+def _insert_about_item(root: Path, item: str) -> None:
+    """Add an item at the head of the About page's "What it has" list."""
+    _edit_re(root / ABOUT, rf'(?m)^(##\s+{re.escape(ABOUT_LIST)}[ \t]*\n\n)', lambda m: m.group(1) + item + '\n')
 
 
 def self_test(src: Path) -> int:
@@ -520,11 +656,24 @@ def self_test(src: Path) -> int:
         'walk-out-of-order': (lambda r: _fake_site(r, {'/guide/': '/tutorial/', '/tutorial/': '/guide/a',
                                                        '/guide/a': '/tutorial/b'}), True),
         'walk-correct': (lambda r: _fake_site(r), False),
+        # --about: an item with no reference link, a link to no page, a link to no anchor, a stale CITATION.cff
+        'about-item-no-reference': (lambda r: _insert_about_item(r, '- **Planted**: no link, or [one](/guide/)'),
+                                    True),
+        'about-link-no-page': (lambda r: _insert_about_item(r, '- **Planted** ([X](/reference/planted))'), True),
+        'about-link-no-anchor': (lambda r: _insert_about_item(r, '- **Planted**\n  ([X](/reference/stepper#planted))'),
+                                 True),
+        'about-citation-stale': (lambda r: _edit_re(r / CITATION, r'(?m)^version:.*$', 'version: "0.0.1"'), True),
+        'about-correct': (lambda r: _insert_about_item(r, '- **Planted**: relative\n'
+                                                       '  ([masks](../reference/stepper#masks)), '
+                                                       'no anchor ([precision](/reference/precision))'), False),
     }
     only = {'xfail-not-in-fpm': 'fpm:'}
-    redirects, walk = {'redirects': check_redirects}, {'walk': check_walk}
+    redirects, walk, about = {'redirects': check_redirects}, {'walk': check_walk}, {'about': check_about}
     checks_of = {n: redirects for n in planted if n.startswith(('redirect', 'link', 'relative'))}
     checks_of |= {n: walk for n in planted if n.startswith('walk')}
+    checks_of |= {n: about for n in planted if n.startswith('about')}
+    global TAG_REPO
+    TAG_REPO = src  # the scratch copy has no .git: the tags are the source's
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         base = Path(d) / 'base'
@@ -538,7 +687,8 @@ def self_test(src: Path) -> int:
                 t.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(s, t)
         _fake_site(base)
-        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk)}
+        _fake_reference(base)
+        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about)}
         for name, (plant, expect) in planted.items():
             tree = Path(d) / name
             shutil.copytree(base, tree)

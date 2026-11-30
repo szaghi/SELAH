@@ -3,56 +3,167 @@ title: About
 icon: selah
 ---
 
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+<div class="selah-about-hero">
+  <img class="selah-about-mark light-only" :src="withBase('/logo.svg')" alt="" /><img class="selah-about-mark dark-only" :src="withBase('/logo-dark.svg')" alt="" />
+  <div class="selah-about-name">SELAH</div>
+  <p class="selah-about-tagline">Time integrators as stage-wise operators for block-structured field solvers, on CPUs
+  and GPUs, in modern Fortran. Every claim verified.</p>
+</div>
+
 # About SELAH
 
-SELAH (**S**tage-wise **E**volution **L**ibrary for **A**ccelerators and **H**PC) provides time-evolution operators
-for block-structured field solvers on CPUs and GPUs: explicit Runge–Kutta schemes, their low-storage forms and
-splitting schemes. The schemes come as coefficients, kernels and a stepper that a solver drives one stage at a time.
+SELAH (**S**tage-wise **E**volution **L**ibrary for **A**ccelerators and **H**PC) advances the fields of a
+block-structured solver in time: explicit Runge–Kutta schemes, their low-storage forms, splittings and the leapfrog.
+A scheme comes in three layers you can use alone or together: its coefficients (L0), the kernels that do the stage
+arithmetic over your arrays (L1), and a stepper (L2) that your solver drives one stage at a time, filling its ghost
+cells and evaluating its residual between the calls. The same kernel source runs on the host and, through OpenACC, on
+a GPU.
+
+## Uses
+
+<p class="selah-lead">SELAH is the time integrator of these codes:</p>
+
+<div class="selah-uses">
+  <div class="selah-use">
+    <img class="light-only" :src="withBase('/icons/stepper.svg')" alt="" /><img class="dark-only" :src="withBase('/icons/stepper-dark.svg')" alt="" />
+    <h3>ADAM</h3>
+    <p>FLUME, PRISM and RIPPLE step their fields with SELAH's stepper, on the CPU and on the GPU; PRISM's particles
+    and PML fields advance as companions of the field, FLUME's sinks by SELAH's Strang splitting.</p>
+    <a href="https://github.com/szaghi/adam">szaghi/adam →</a>
+  </div>
+  <div class="selah-use">
+    <img class="light-only" :src="withBase('/icons/ssp.svg')" alt="" /><img class="dark-only" :src="withBase('/icons/ssp-dark.svg')" alt="" />
+    <h3>SETH</h3>
+    <p>The WENO and TENO reconstructions: their verification programs and tutorial examples (Burgers, Euler, on the
+    GPU) advance in time with SSP(3,3) in SELAH's two-register form.</p>
+    <a href="https://github.com/szaghi/SETH">szaghi/SETH →</a>
+  </div>
+  <div class="selah-use">
+    <img class="light-only" :src="withBase('/icons/tableaux.svg')" alt="" /><img class="dark-only" :src="withBase('/icons/tableaux-dark.svg')" alt="" />
+    <h3>GIDEON</h3>
+    <p>The finite-difference and finite-volume stencil operators: the advection verification steps with rk4, the
+    dissipation recipe of the cookbook with SSP(3,3).</p>
+    <a href="https://github.com/szaghi/GIDEON">szaghi/GIDEON →</a>
+  </div>
+</div>
+
+SETH and GIDEON use SELAH in their tests and examples only; their libraries do not depend on it.
+
+## What it has
+
+- **Eight Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3) and LSRK(5,4), each
+  in the coefficient form its source publishes, the other forms derived from it
+  ([Schemes](/reference/schemes#runge–kutta-schemes)).
+- **Four splittings**: Strang, Yoshida and Blanes–Moan S6 and S10, over partitions of the components
+  ([Schemes: splittings](/reference/schemes#splitting-schemes)).
+- **Two leapfrog schemes**: the leapfrog, with and without the Robert–Asselin–Williams filter
+  ([Schemes: leapfrog](/reference/schemes#leapfrog)).
+- **Six storage forms**: Butcher, two-register, Williamson 2N, Ketcheson, splitting and leapfrog; the low-storage ones
+  in 2 registers instead of s + 1 ([Stepper: forms](/reference/stepper#forms)).
+- **Kernels over a box**: the stage operations on block-structured fields with ghost cells, in two layouts, masked or
+  not, writing the cells of the box and nothing else ([Kernels: operations](/reference/kernels#operations)).
+- **A stepper you drive**: `begin_stage`, `end_stage`, `finish_step` around your ghost fill and residual, with the
+  stage weights a flux register needs and the step residual from the update ([Stepper: a step](/reference/stepper#a-step)).
+- **Companion states**: particles or auxiliary fields advanced in the field's stages, and a stiff linear decay
+  integrated exactly ([Stepper: companion states](/reference/stepper#companion-states)).
+- **Masks and limiters**: the cells of a solid left untouched, the forward-Euler step of each stage for a positivity
+  limiter ([Stepper: limiters](/reference/stepper#limiters-and-forward-euler-steps)).
+- **Additive splitting**: a stepper's step composed with a flow of your own
+  ([Composition](/reference/composition#additive-splitting-the-field-step-and-your-flow)).
+- **Particles**: Boris, relativistic Boris, Vay and Higuera–Cary pushers, and charge-conserving stage currents
+  ([Particles](/reference/particles#two-level-pushers)).
+- **Double or single precision**, chosen at build time ([Precision](/reference/precision)).
+- **CPU and GPU**: one kernel source for the host and OpenACC, measured against ADAM's kernels on an A30
+  ([Performance](/reference/performance#results)).
+
+Every public name, by what you want to do: the [feature map](/reference/).
+
+## Why
+
 SELAH is the kernel-level successor of [FOODIE](https://github.com/szaghi/FOODIE), whose operator-overloaded
-integrands are elegant but cost too much where the cells are swept.
+integrands are elegant but cost too much where the cells are swept. It takes the opposite path:
+
+- **the caller drives the stages:** the time loop, the residual and the ghost cells are yours; the library never
+  calls back, and the [stage contract](./concepts#the-stage-contract) says what each buffer holds between
+  `begin_stage` and `end_stage`, so an AMR orchestrator can fill seams and reflux inside a step;
+- **one kernel source, host and device:** plain contiguous arrays, no polymorphism, procedure pointers or callbacks
+  in or around a kernel; FUNDAL's macros make the same loop a host loop (OpenMP or not) or an OpenACC one;
+- **a verified catalogue:** order conditions in quadruple precision, SSP coefficients computed rather than typed in,
+  every low-storage form equal to its Butcher form to round-off, and a fixed summation order in every kernel, so the
+  golden tests can be bitwise ([Verification](/verification/)).
 
 *Selah* is the mark that appears 71 times in the Psalms and 3 times in Habakkuk, usually read as a pause: the music
-stops and the singer breathes. SELAH's stage boundaries are such pauses. The solver acts there (ghost exchange, AMR seam
-fill, reflux) before the integrator goes on.
+stops and the singer breathes. SELAH's stage boundaries are such pauses: the solver acts there (ghost exchange, AMR
+seam fill, reflux) before the integrator goes on.
 
-## The three layers
+## What it is not
 
-```mermaid
-flowchart TD
-  L0[L0 coefficients] --> L1[L1 kernels] --> L2[L2 stepper]
-  L2 -.->|stage window| S[your solver: ghosts, residual]
-  S -.-> L2
-```
+SELAH is deliberately scoped to the time operator:
 
-- **L0, the coefficients** ([Schemes](/reference/schemes)): eight Runge–Kutta schemes, four splittings, the two leapfrog schemes
-  and `lie` (additive splitting only), each in the form its source publishes, the other forms derived from it, every
-  value verified.
-- **L1, the kernels** ([Kernels](/reference/kernels)): the stage operations over your arrays (a box of a block-structured field,
-  or a flat array), one source for every backend.
-- **L2, the stepper** ([Stepper](/reference/stepper)): the registers and the sequence of kernels of one step, in six storage
-  forms, called around your own ghost fill and residual.
+- **Not a spatial discretisation.** It computes no residual, flux or reconstruction, and never writes a ghost cell:
+  the space part is yours (SETH and GIDEON are such space operators).
+- **Not an implicit or IMEX solver.** Every scheme is explicit: no stage equation, no Newton or Krylov solve.
+- **No step-size control.** There is no error estimator: you choose `dt`. SELAH gives the bounds that help you choose
+  it: the SSP coefficient, the stability bounds on the axes and the forward-Euler fraction of each stage.
+- **No MPI.** The library makes no MPI call: exchanging ghost cells between ranks is your solver's job, inside the
+  stage window.
+- **Not an ODE framework.** There is no integrand type to extend and no time loop to hand your problem to: a scheme
+  is a constant you pass, a step is a sequence of calls you make.
 
-You can use any layer alone: the coefficients for your own kernels, the kernels for your own step, or the stepper.
+## Where to start
 
-## Status
+| If you want to | Read |
+|---|---|
+| build it and run one step | [Installation](./installation), then the [Quick start](./quickstart) |
+| know the field, the box, the stage contract and the storage forms | [Concepts](./concepts) |
+| learn to use it, from a step by hand to a production run on a GPU | the [Tutorial](/tutorial/), in order |
+| solve one task (a scheme, the storage, AMR, any rank) | the [Cookbook](/cookbook/) |
+| move an ADAM-style integrator onto SELAH | [Porting from ADAM](/cookbook/porting) |
+| look up a scheme, a kernel, a stepper procedure | the [Reference](/reference/), and the [API](/api/) |
+| know how far to trust it | [Verification](/verification/): every claim measured, every case a program |
+| find the paper a scheme comes from | [Sources](./sources) |
 
 Use SELAH from its `main` branch, as the [installation](./installation) snippets do: every push to `main` builds and
 runs the test suite on the host with gfortran, nvfortran and ifx (the device runs are by hand, on the A30). The
 releases and what each one changed are in the [changelog](./changelog).
 
-## Design principles
+## Authors
 
-1. No polymorphism, procedure pointers or callbacks in or around a kernel.
-2. The caller owns the time loop and the residual evaluation; the library never calls back.
-3. Kernels act on plain contiguous arrays with explicit lower bounds.
-4. Box kernels update the interior only; the integrator never writes a ghost cell.
-5. One working precision per build (PENF's `R_P`: R8P by default, R4P with `-D_R_P_IS_R4P`).
-6. One kernel source for the host (OpenMP or not) and OpenACC, through FUNDAL's macros.
-7. The summation order of every kernel is specified (a private sum, then one store), so golden tests can be bitwise.
+- Stefano Zaghi: [@szaghi](https://github.com/szaghi)
+- Claude (Anthropic): AI pair programmer
 
-## Where to go
+Giacomo contributed the per-variant kernel procedures that make the box kernels and the pusher run correctly on AMD
+GPUs under AMD's flang (commit `9e7df77`). Contributions are welcome: see the [Contributing](./contributing) page.
 
-- New to SELAH: the [Quick start](./quickstart), then the [Tutorial](/tutorial/).
-- A specific task: the [Cookbook](/cookbook/).
-- The evidence behind every claim: [Verification](/verification/).
-- Every public entity: the [API reference](/api/).
+## License
+
+SELAH is available under your choice of the GNU GPL v3 (`GPL-3.0-or-later`), BSD 2-Clause (`BSD-2-Clause`), BSD
+3-Clause (`BSD-3-Clause`) or MIT (`MIT`) license: the texts are
+[LICENSE.gpl3.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.gpl3.md),
+[LICENSE.bsd-2.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.bsd-2.md),
+[LICENSE.bsd-3.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.bsd-3.md) and
+[LICENSE.mit.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.mit.md).
+
+© [Stefano Zaghi](https://github.com/szaghi)
+
+## How to cite
+
+If SELAH contributes to work you publish, cite the software. The repository's
+[CITATION.cff](https://github.com/szaghi/SELAH/blob/main/CITATION.cff) holds the same data, and GitHub's "Cite this
+repository" button reads it. There is no DOI yet: one comes with an archived release.
+
+```text
+@software{zaghi2026selah,
+  author  = {Zaghi, Stefano},
+  title   = {{SELAH}: Stage-wise Evolution Library for Accelerators and {HPC}},
+  version = {0.3.0},
+  year    = {2026},
+  month   = {11},
+  url     = {https://github.com/szaghi/SELAH},
+  license = {GPL-3.0-or-later OR BSD-2-Clause OR BSD-3-Clause OR MIT},
+}
+```

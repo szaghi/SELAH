@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If SELAH contributes to work you publish, please cite it as below."
+title: "SELAH: Stage-wise Evolution Library for Accelerators and HPC"
+type: software
+authors:
+  - given-names: Stefano
+    family-names: Zaghi
+repository-code: "https://github.com/szaghi/SELAH"
+url: "https://szaghi.github.io/SELAH/"
+license:
+  - GPL-3.0-or-later
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - MIT
+version: "0.3.0"
+date-released: "2026-11-30"
+keywords:
+  - Fortran
+  - time integration
+  - Runge-Kutta
+  - low-storage Runge-Kutta
+  - strong stability preserving
+  - operator splitting
+  - leapfrog
+  - block-structured AMR
+  - GPU
+  - OpenACC
+  - HPC
+abstract: >-
+  SELAH provides time-evolution operators for block-structured field solvers on CPUs and GPUs, in modern Fortran:
+  explicit Runge-Kutta schemes and their low-storage forms, splitting schemes and the leapfrog with and without the
+  Robert-Asselin-Williams filter. Each scheme comes as coefficients, as kernels over the caller's arrays (one source
+  for the host and OpenACC) and as a stepper that the solver drives one stage at a time, filling its ghost cells and
+  evaluating its residual between the calls. The coefficients are verified: order conditions in quadruple precision,
+  SSP coefficients computed, the low-storage forms equal to the Butcher form to round-off.
