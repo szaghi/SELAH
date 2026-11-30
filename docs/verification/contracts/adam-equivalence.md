@@ -11,8 +11,10 @@ icon: selah
 
 ## Case and scope
 
-SELAH was carved from ADAM's Runge–Kutta layer, and it will be wired back into ADAM. Wiring is safe only if SELAH
-computes what ADAM computes, so that ADAM's regression goldens still hold. The oracle is ADAM's own code:
+SELAH was carved from ADAM's Runge–Kutta layer, and ADAM now runs on it: the wiring is szaghi/adam#132, closed
+2026-11-20, and the time integrators still left in ADAM are szaghi/adam#134. The wiring is safe only if SELAH computes
+what ADAM computed, so that ADAM's regression goldens still hold. The oracle is ADAM's own code, as it was before the
+wiring:
 - `src/tests/adam_fnl_rk_kernels.F90`, a byte-exact copy of ADAM's FNL kernels (sha256 `a693ca35…`);
 - `src/tests/selah_adam_reference.F90`, ADAM's coefficients;
 - `src/tests/selah_adam_cpu_reference.F90`, ADAM's CPU loops;

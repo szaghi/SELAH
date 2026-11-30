@@ -17,6 +17,10 @@ A build in which SELAH and PENF disagree on the kind does not compile: `selah_ki
 initialisation divides by zero unless SELAH's `R_P` is PENF's. There are no per-kind generics: a program uses one
 precision, the one the library was built with.
 
+`use selah` also re-exports four other PENF kinds for convenience, so a program needs no `use penf` of its own: `R4P`
+and `R8P`, the single and double real kinds, and `I4P` and `I8P`, the 32- and 64-bit integer kinds. SELAH's integer
+arguments and results (stage indices, bounds, `registers_needed`) are `I4P`.
+
 ## What single precision changes
 
 - **The coefficients are rounded to R4P**, the literals and the converted ones alike. The rational coefficients of

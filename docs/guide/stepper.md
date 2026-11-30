@@ -328,5 +328,9 @@ What each register holds, and where each form does its work: [Concepts](./concep
 | the forms agree with the Butcher form to round-off | [C2](/verification/contracts/forms) |
 | `stage_weight` telescopes the stage fluxes to the mass change | [P4](/verification/properties/conservation) |
 | `stage_euler_fraction` and `ssp_coefficient` against the literature; a limiter with them keeps positivity | [P2](/verification/properties/ssp-coefficients) |
+| a companion stepped with the field is the coupled Runge–Kutta step, bitwise, in every form | [C8](/verification/contracts/companion) |
+| `decay=`: exact for a frozen source and for static equilibria, stable at any $\lambda\Delta t$, second order | [P5](/verification/properties/decay) |
+| `lookahead` and `stage_current`: Gauss's law at every stage and step | [C9](/verification/contracts/stage-currents) |
+| `FORM_LEAPFROG` with its start-up, every filter: orders and stability bounds; the filter's damping and the data it leaves alone | [A9](/verification/accuracy/leapfrog), [P6](/verification/properties/leapfrog) |
 | the stepper on an A30 | [C5](/verification/contracts/device) |
 | the stepper's own cost: none (0.999 of the same kernels called directly) | [Performance](./performance) |

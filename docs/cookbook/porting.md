@@ -6,7 +6,9 @@ title: Porting from ADAM
 
 SELAH was carved from ADAM's Runge–Kutta layer. Its FNL path computes exactly what ADAM's FNL kernels compute, bit for
 bit ([C1](/verification/contracts/adam-equivalence)), so a port can be checked against ADAM's own regression goldens.
-This page maps ADAM's calls to SELAH's, in preparation for wiring SELAH into ADAM.
+ADAM has run on SELAH since szaghi/adam#132 (closed 2026-11-20); szaghi/adam#134 holds the time integrators still left
+in ADAM. This page maps ADAM's former calls to SELAH's: what the wiring replaced, and the map for porting other code
+written against ADAM's Runge–Kutta layer.
 
 ## The step
 
@@ -53,6 +55,14 @@ call st%finish_step(bx, dt, q_gpu, dq=dq_gpu)
 
 The memory traffic per SSP(5,4) step falls from 53 field accesses to 26, and the measured time to 0.52 of FLUME's on an
 A30 ([Performance](/guide/performance)).
+
+## The other integrators and options
+
+| ADAM | SELAH | What changes |
+|---|---|---|
+| the leapfrog, `[leapfrog] is_filtered, nu, alpha` (removed in szaghi/adam#134) | `FORM_LEAPFROG` with `leapfrog` (unfiltered) or `leapfrog-raw` (the Robert–Asselin–Williams filter); `nu=`, `alpha=` of `initialize` | ADAM's filter, $\tfrac{\nu}{2}(U^n - U^{n+1})$, is not ported: SELAH filters the second difference, as Williams (2009) does ([Schemes](/guide/schemes#leapfrog)); the start-up and a change of `dt` are the stepper's ([Stepper](/guide/stepper#leapfrog)) |
+| `blanes-moan4`, `blanes-moan6` (removed in szaghi/adam#134) | `blanes-moan-s6`, `blanes-moan-s10`, `FORM_SPLITTING` | the same digits; SELAH runs the whole palindrome, where ADAM's loop ran half of it ([A4](/verification/accuracy/splittings)) |
+| the adapter's copy of $q^n$ into the masked cells of each stage state, after `begin_stage` | `initialize(..., masked_q=.true.)` | bitwise the same, written by the stage-state kernel in the pass that builds the active cells: no extra pass over the field ([Masks](/guide/stepper#masks)) |
 
 ## The layout and the box
 

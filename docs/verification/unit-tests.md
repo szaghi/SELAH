@@ -10,7 +10,8 @@ non-zero on any failed check, and prints one line per check. The `*_xfail_*` pro
 when they exit with an error. The suite runs:
 - with gfortran 16.2 (optimised, debug with every runtime check, OpenMP with 4 threads), nvfortran 26.9 (optimised,
   debug) and ifx 2026.2;
-- under fpm;
+- under fpm (`fpm test`), the regular programs only: fpm counts a non-zero exit as a failure, so the `*_xfail_*`
+  programs run under `scripts/run_tests.sh` alone;
 - in single precision ([C7](./contracts/precision));
 - on an NVIDIA A30 ([C5](./contracts/device)).
 
@@ -39,15 +40,19 @@ when they exit with an error. The suite runs:
 | `selah_test_pushers` | `selah_push`: Boris's angle, speed, drift and layouts; every pusher's defining equation; force-free; relativistic drift; volume; the non-relativistic limit | 23 (19 in R4P, without the volume values) | [A8](./accuracy/pushers) |
 | `selah_test_stage_current` | `lookahead` and `stage_current`: Gauss's law ($D + \sin x$) at every stage and step, every scheme; the look-ahead against the next stage; admissibility | 27 | [C9](./contracts/stage-currents) |
 | `selah_test_decay` | `decay=`: a frozen source exact for $\lambda\Delta t$ up to $10^6$, $\lambda = 0$ bitwise explicit, a coupled pair's equilibrium, stability and order | 56 (48 in R4P, without the orders) | [P5](./properties/decay) |
+| `selah_test_leapfrog` | the leapfrog form: `registers_needed`; `selah_leapfrog_step` in both layouts, masked and not, filtered and not, against the formulas (ghost and masked cells untouched, the flat kernel bitwise the box kernel); constant and linear sequences unchanged by the filter (ADAM's filter not); a rotation through the stepper, a companion bitwise the field; the start-up bitwise one ssp-22 step, `restart_history`, a checkpoint resumed bitwise; the queries and the axis bounds against 80-digit values | 53 | [A9](./accuracy/leapfrog), [P6](./properties/leapfrog) |
 | `selah_test_stepper_ranks` | fields of rank 1 to 4, seven shapes: rank k bitwise rank 5, orders, the stage contract, stage coefficients, masks, splittings | 848 (694 in R4P, without the RK orders) | [A3](./accuracy/stepper-orders), [C3](./contracts/stage-contract), [C5](./contracts/device) |
 | `selah_test_golden` | 1312 pinned values | 42 | [C4](./contracts/golden) |
 | `selah_vv_stability` | stability polynomials, axis limits (and the library's `imag_axis_bound`, `real_axis_bound` against them), SSP discs | 30 | [A5](./accuracy/stability) |
 | `selah_vv_ssp_tvd` | TVD up to $\nu = C$ | 5 | [P1](./properties/ssp-tvd) |
 | `selah_vv_splitting_energy` | bounded energy error for splittings, drift for Runge–Kutta | 5 | [P3](./properties/splitting-energy) |
 | `selah_vv_forms` | every low-storage form on its Butcher form's solution | 6 | [C2](./contracts/forms) |
+| `selah_vv_leapfrog` | four filters through the stepper, start-up included: the observed amplitude-drift, phase and global orders on an oscillation, an advection and a damped oscillation; the amplification factors against the roots of Williams's eq. (11); the three-level mean kept with $\alpha = 1/2$; stability just below `imag_axis_bound`, growth just above | 23 (7 in R4P, the mean and the stability) | [A9](./accuracy/leapfrog), [P6](./properties/leapfrog) |
 | `selah_test_xfail_dq_form` | `dq` for a non-Butcher form stops the program | — | [C3](./contracts/stage-contract) |
 | `selah_test_xfail_registers` | registers numbered from 0 stop the program | — | [C3](./contracts/stage-contract) |
 | `selah_test_xfail_additive_backward` | an additive splitting with backward substeps, not declared reversible, stops the program | — | [A6](./accuracy/additive-splitting) |
 | `selah_test_xfail_form` | a scheme in a form it does not have stops the program | — | [C3](./contracts/stage-contract) |
+| `selah_test_xfail_leapfrog_dt` | a leapfrog step with a `dt` other than the start-up's, without `restart_history()`, stops the program | — | [Stepper: leapfrog](/guide/stepper#leapfrog) |
+| `selah_test_xfail_leapfrog_decay` | `decay=` with the leapfrog form stops the program | — | [Stepper: leapfrog](/guide/stepper#leapfrog) |
 
 The benchmarks (`src/bench/`, modes `bench-*`) are not tests: they time, they do not assert.

@@ -33,7 +33,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Eight Runge–Kutta schemes and four splittings. Order conditions in quadruple precision, stability regions, SSP coefficients, all checked against closed forms and published values.
+    details: Eight Runge–Kutta schemes, four splittings, the leapfrog with and without its filter, and Lie for the additive splitting. Order conditions in quadruple precision, stability regions, SSP coefficients, all checked against closed forms and published values.
     link: /guide/schemes
     linkText: Schemes
   - icon:
@@ -78,7 +78,7 @@ features:
       width: 44
       height: 44
     title: Evidence, not adjectives
-    details: 21 verification programs, a golden file, 28 of 28 mutants killed, an A30, three compilers, two precisions. Every figure regenerated from the programs.
+    details: 37 verification programs, a golden file, 28 of 28 mutants killed on the code before v0.3.0, an A30, three compilers, two precisions. Every figure regenerated from the programs.
     link: /verification/
     linkText: Verification
 ---

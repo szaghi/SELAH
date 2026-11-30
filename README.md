@@ -26,7 +26,7 @@
 <div>
 <table>
 <tr>
-<td><b>🧮 A verified catalogue</b><br><sub>Eight Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, and the low-storage LSRK(3,3) and LSRK(5,4)) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10). Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/guide/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
+<td><b>🧮 A verified catalogue</b><br><sub>Eight Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, and the low-storage LSRK(3,3) and LSRK(5,4)) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), the leapfrog with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/guide/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
 <td><b>⚡ Kernels over your arrays</b><br><sub>Stage and update operations on block-structured fields with ghost cells, in two layouts, masked or not: they write the cells of the box and nothing else. One source for the host, OpenMP and OpenACC. <a href="https://szaghi.github.io/SELAH/guide/kernels">Kernels</a> · <a href="https://szaghi.github.io/SELAH/guide/performance">Performance</a></sub></td>
 </tr>
 <tr>
@@ -34,8 +34,8 @@
 <td><b>💾 Low storage, same answer</b><br><sub>Two-register, Williamson 2N and Ketcheson forms in 2 registers instead of s + 1, equal to the Butcher form to round-off. SSP(10,4) in two registers: half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit. <a href="https://szaghi.github.io/SELAH/verification/contracts/forms">Storage forms</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verification you can read</b><br><sub>Thirty-three programs, also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 1312 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a></sub></td>
-<td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision, plus the OpenACC build on an NVIDIA A30; built with FoBiS or fpm. A mutation run catches 28 of 28 planted defects. <a href="https://szaghi.github.io/SELAH/guide/installation">Installation</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
+<td><b>🔬 Verification you can read</b><br><sub>Thirty-seven programs (31 tests and 6 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 1312 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a></sub></td>
+<td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision, plus the OpenACC build on an NVIDIA A30; built with FoBiS or fpm. A mutation run catches 28 of 28 planted defects in the code before v0.3.0. <a href="https://szaghi.github.io/SELAH/guide/installation">Installation</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
 </tr>
 </table>
 </div>

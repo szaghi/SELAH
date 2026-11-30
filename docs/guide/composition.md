@@ -44,6 +44,8 @@ enddo
 | `strang` | 3 | 2 | flow $h/2$, field $h$, flow $h/2$ | `OPERATOR_FLOW` |
 | `yoshida-4`, `blanes-moan-s6`, `blanes-moan-s10` | 7, 13, 21 | 4, 4, 6 | the palindromes of [Schemes](./schemes) | `OPERATOR_FLOW`; `reversible=.true.` required |
 
+`ADDITIVE_SCHEMES` lists the five names, blank-padded like the other catalogues: `trim` them before passing them on.
+
 **Which operator outside.** Put the cheap flow outside (the default): the field step, a Runge–Kutta step, runs once
 per step, and an exact autonomous flow merges across steps ($\varphi_a \circ \varphi_b = \varphi_{a+b}$), so `strang`
 then costs what `lie` does. With a stiff flow, outside is also the more accurate placement (Verwer & Sportisse 1998).

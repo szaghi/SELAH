@@ -24,11 +24,12 @@ flowchart TD
   S -.-> L2
 ```
 
-- **L0, the coefficients** ([Schemes](./schemes)): eight Runge–Kutta schemes and four splittings, each in the form its
-  source publishes, the other forms derived from it, every value verified.
+- **L0, the coefficients** ([Schemes](./schemes)): eight Runge–Kutta schemes, four splittings, the two leapfrog schemes
+  and `lie` (additive splitting only), each in the form its source publishes, the other forms derived from it, every
+  value verified.
 - **L1, the kernels** ([Kernels](./kernels)): the stage operations over your arrays (a box of a block-structured field,
   or a flat array), one source for every backend.
-- **L2, the stepper** ([Stepper](./stepper)): the registers and the sequence of kernels of one step, in five storage
+- **L2, the stepper** ([Stepper](./stepper)): the registers and the sequence of kernels of one step, in six storage
   forms, called around your own ghost fill and residual.
 
 You can use any layer alone: the coefficients for your own kernels, the kernels for your own step, or the stepper.

@@ -47,7 +47,10 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about half an hour for 
 
 ## Results
 
-**28 of 28 mutants killed** (2026-11-17; the run record is `notes/mutation-run-2026-11-17.txt`).
+**28 of 28 mutants killed** (2026-11-17; the run record is `notes/mutation-run-2026-11-17.txt`). Every mutant is on
+code that predates v0.3.0: the leapfrog, the pushers, `decay=`, the stage currents, the companions, the additive
+splitting, `masked_q` and `stage_euler_fraction` have no mutant yet, against the rule of
+[Regression](../regression) that a new feature gets its mutants. Their mutants are a follow-up of issue #7, D4.
 
 ## Findings
 

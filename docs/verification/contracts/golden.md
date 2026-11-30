@@ -12,8 +12,10 @@ icon: selah
 ## Case and scope
 
 The verification cases assert orders, properties and bounds. A change of a few ulp, or an error that grows inside its
-bound, passes them. The golden test pins the values themselves: what every scheme, form and kernel computes on fixed
-inputs.
+bound, passes them. The golden test pins the values themselves: what every Runge–Kutta scheme in every form, every
+splitting and every kernel that predates v0.3.0 computes on fixed inputs. The additions of v0.3.0 (the leapfrog, the
+pushers, `decay=`, the stage currents) are not in the file yet: a new golden file with their values is a follow-up of
+issue #7, D4.
 
 ## Setup
 

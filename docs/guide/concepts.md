@@ -10,8 +10,10 @@ step is split between the stepper and the caller, and what each storage form kee
 
 ## The field
 
-SELAH works on the fields of block-structured solvers. A field is a rank-5 array: components, the three cell indices
-with their ghost cells, and the blocks of a pool. It has one of two layouts:
+SELAH works on the fields of block-structured solvers. A field is an array of rank 1 to 5. Internally SELAH views
+every field as rank 5: components, the three cell indices with their ghost cells, and the blocks of a pool; a field of
+lower rank is that view with singleton dimensions ([fields of rank 1 to 4](./kernels#fields-of-rank-1-to-4)). The
+rank-5 view has one of two layouts:
 
 ![The two layouts](/guide/conv-layouts.png)
 

@@ -24,11 +24,19 @@ The step itself is chapter 4's, unchanged, called with the device array `q_d`.
 
 ## Building it for the GPU
 
+No fobos mode builds SELAH as an OpenACC library today. `static-nvf` is a host build (nvfortran without `-acc` or
+`DEV_OAC`): its kernels are host loops, and a device program linked against it would hand them device addresses. The
+OpenACC builds are the test modes (`tests-nvf-oac`, and `tests-nvf-oac-r4` in single precision), which compile SELAH's
+sources and the test programs together with `-acc -gpu=<cc> -DDEV_OAC -DCOMPILER_NVF -DFUNDAL_NO_MPI`; the
+`--varset` sets the compute capability:
+
 ```bash
-fobis build --mode static-nvf     # or your own nvfortran build of SELAH with -acc
-nvfortran -cpp -acc -gpu=cc80 -DDEV_OAC -DCOMPILER_NVF -DFUNDAL_NO_MPI \
-          -I <selah mods> -I src/third_party/FUNDAL/src/lib gpu.F90 libselah.a -o gpu
+fobis build --mode tests-nvf-oac --varset cc80    # cc80, cc89, cc90, or iac (medooza's A30, CUDA 12.9)
+bash scripts/run_tests.sh                         # on a node with the GPU
 ```
+
+A program of your own does the same: it compiles SELAH's `src/lib` with its own sources and those flags. An OpenACC
+library mode is a planned follow-up of issue #7 (decision D4).
 
 ## Running it
 

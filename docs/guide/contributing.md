@@ -104,9 +104,11 @@ Pushing the tag triggers the GitHub Actions release workflow, which automaticall
 - Packages a versioned tarball
 - Publishes a GitHub release with the changelog section as release notes, attaching the tarball and `scripts/install.sh`
 
-Tests, coverage and this documentation site are not part of the release workflow: they run
-on every branch push (`ci.yml`, `docs.yml`), so the tagged commit has already been tested
-and its documentation deployed.
+Tests, coverage and this documentation site are not part of the release workflow. On every branch push `matrix.yml` runs
+`scripts/ci/matrix.sh` with gfortran, nvfortran and ifx (`check_separation.py` and `check_docs.py`, then the test suite
+in double and single precision), and `ci.yml` runs the test suite with coverage (gfortran, the fobos rule
+`makecoverage-analysis`). After a green `ci.yml` run on the default branch, `docs.yml` builds and deploys this site. The
+tagged commit has therefore already been tested and its documentation deployed.
 
 ## Changing what SELAH computes
 

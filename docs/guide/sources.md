@@ -44,6 +44,9 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 ## Splitting schemes
 
 - G. Strang, *On the construction and comparison of difference schemes*, SIAM J. Numer. Anal. 5 (1968) 506–517.
+- H. F. Trotter, *On the product of semi-groups of operators*, Proc. Amer. Math. Soc. 10 (1959) 545–551,
+  [doi:10.1090/S0002-9939-1959-0108732-6](https://doi.org/10.1090/S0002-9939-1959-0108732-6). The Lie–Trotter product,
+  `lie`.
 - H. Yoshida, *Construction of higher order symplectic integrators*, Phys. Lett. A 150 (1990) 262–268. `yoshida-4`.
 - S. Blanes, P. C. Moan, *Practical symplectic partitioned Runge–Kutta and Runge–Kutta–Nyström methods*, J. Comput.
   Appl. Math. 142 (2002) 313–330, [doi:10.1016/S0377-0427(01)00492-7](https://doi.org/10.1016/S0377-0427(01)00492-7).
@@ -59,6 +62,9 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
   forward-Euler step each stage must make admissible (`stage_euler_fraction`).
 - B. Sportisse, *An analysis of operator splitting techniques in the stiff case*, J. Comput. Phys. 161 (2000)
   140–168. Strang splitting with a stiff operator: its order reduction, the stiff operator outside.
+- J. G. Verwer, B. Sportisse, *A note on operator splitting in a stiff linear case*, Report MAS-R9830, CWI,
+  Amsterdam, 1998. The stiff flow outside as the more accurate ordering, and Strang's order reduction in the stiff
+  limit.
 - S. Blanes, F. Casas, *On the necessity of negative coefficients for operator splitting schemes of order higher than
   two*, Appl. Numer. Math. 54 (2005) 23–37. Why `additive_splitting` refuses the high-order compositions for an
   irreversible operator.
@@ -92,5 +98,7 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 
 - [ADAM](https://github.com/szaghi/adam): the code SELAH was carved from, and the oracle of [C1](/verification/contracts/adam-equivalence).
 - [FUNDAL](https://github.com/szaghi/FUNDAL): device memory and the portable directives.
+- [GIDEON](https://github.com/szaghi/GIDEON): the space operators of the test programs and of the documentation's
+  examples (a dependency of those, not of the library).
 - [PENF](https://github.com/szaghi/PENF): the kinds.
 - [SETH](https://github.com/szaghi/SETH): the documentation and verification tooling SELAH's follows.

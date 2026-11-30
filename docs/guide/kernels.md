@@ -10,7 +10,8 @@ nothing back, and touch nothing outside the cells they are given.
 
 ## The box
 
-A field is a rank-5 array (components, three cell indices with ghost cells, blocks) in one of two layouts:
+The box kernels take a field as a rank-5 array (components, three cell indices with ghost cells, blocks), the view
+of a field of any rank from 1 to 5 ([below](#fields-of-rank-1-to-4)), in one of two layouts:
 
 | Layout | Index order | Contiguous | Used by |
 |--------|-------------|------------|---------|
@@ -21,6 +22,8 @@ A `box` holds the lower bounds of the allocation (`lb`, ghosts included), the ra
 and the layout. `box_interior(layout, nv, ni, nj, nk, ngc, blocks_number)` gives the interior cells of the active
 blocks. The pool may hold more blocks than are active, and the kernels never touch the slots past `blocks_number`.
 `box_components(bx, v1, v2)` restricts a box to the components of one partition of a splitting scheme.
+`component_dim(bx)` is the dimension that holds the components in the rank-5 view: 1 for `LAYOUT_V_FIRST`, 5 for
+`LAYOUT_V_LAST`.
 
 A box is passed at every call, never stored, because the active blocks change at every regrid.
 

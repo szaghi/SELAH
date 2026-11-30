@@ -30,9 +30,10 @@ give a larger value. For the catalogue the stored forms are the optimal ones, so
 coefficient ([P2](/verification/properties/ssp-coefficients)). For a tableau built by hand, 0 means "not computed" as
 well as "not SSP".
 
-The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, …, `SCHEME_LSRK_54`; `RK_SCHEMES` lists them all. The
-entries of `RK_SCHEMES` are fixed-length strings padded with blanks: `trim` them before passing them on. An unknown
-name gives a tableau of 0 stages.
+The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `SCHEME_SSP_54`, `SCHEME_SSP_104`,
+`SCHEME_RK4`, `SCHEME_LSRK_33` and `SCHEME_LSRK_54`; `RK_SCHEMES` lists them all. The entries of `RK_SCHEMES` are
+fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
+stages.
 
 ### The coefficient forms
 
@@ -49,6 +50,26 @@ For an autonomous system $u' = F(u)$, with $Y_i$ the stages:
 
 `runge-kutta-2` and `runge-kutta-3` of ADAM are `ssp-22` and `ssp-33` in two-register form: the same methods, with
 less storage and no access to the per-stage residuals.
+
+Each form is a type, returned by name for the schemes that have it (0 stages for the others) and converted to the
+Butcher tableau by a pure function; `order` is optional and sets the tableau's declared order:
+
+| Form | Type and coefficients | By name | To Butcher |
+|---|---|---|---|
+| Butcher | `butcher_tableau`: `a`, `b`, `c`, `stages`, `order`, `ssp_coefficient` | `butcher(name)` | — |
+| Shu–Osher | `shu_osher_form`: `alpha`, `beta` of shape $(s+1, s)$ | `shu_osher(name)`: the SSP schemes | `butcher_from_shu_osher(so [, order])` |
+| Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
+| Williamson 2N | `williamson_2n_form`: `a` ($A_i$, $A_1 = 0$), `b` ($B_i$) | `williamson_2n(name)`: `lsrk-33`, `lsrk-54` | `butcher_from_williamson_2n(w [, order])` |
+
+The queries on a form, all pure:
+
+| Query | Returns |
+|---|---|
+| `is_explicit(bt)` | whether the tableau is strictly lower triangular |
+| `ssp_coefficient(so)` | $\min \alpha_{ik}/\beta_{ik}$ over $\beta_{ik} > 0$; 0 when the form is not a convex combination of forward-Euler steps |
+| `euler_step_fractions(so)` | per stage $k$, $f_k = \max_i \beta_{ik}/\alpha_{ik}$: the forward-Euler step its residual takes, as a fraction of $\Delta t$ (the stepper's `stage_euler_fraction`, [Limiters](./stepper#limiters-and-forward-euler-steps)) |
+| `stability_polynomial(bt)` | the coefficients $g_0, \dots, g_s$ of $R(z) = \sum_k g_k z^k$, $g_k = b^T A^{k-1}\mathbf 1$, of an explicit tableau |
+| `imag_axis_bound(bt)`, `real_axis_bound(bt)` | the largest $\beta$ with $\lvert R\rvert \le 1$ on $[0, i\beta]$ and on $[-\beta, 0]$ |
 
 ### Storage
 
@@ -83,14 +104,22 @@ unallocated.
 <SelahIcon name="splitting" :size="40" label="splitting" float />
 
 For $u' = F_1(u) + F_2(u)$, a step is the product of the sub-flows of the two partitions, each over a fraction of
-$\Delta t$. Every scheme is a palindrome, stored as its half sequence, so its order is even:
+$\Delta t$. Every scheme of the stepper's splitting form is a palindrome, stored as its half sequence, so its order is
+even:
 
-| Name | Flows | Order | Source |
-|------|-------|-------|--------|
-| `strang`          | 3  | 2 | Strang (1968) |
-| `yoshida-4`       | 7  | 4 | Yoshida (1990), the triple jump |
-| `blanes-moan-s6`  | 13 | 4 | Blanes & Moan (2002), S6 |
-| `blanes-moan-s10` | 21 | 6 | Blanes & Moan (2002), S10 |
+| Name | Constant | Flows | Order | Source |
+|------|----------|-------|-------|--------|
+| `strang`          | `SCHEME_STRANG`          | 3  | 2 | Strang (1968) |
+| `yoshida-4`       | `SCHEME_YOSHIDA_4`       | 7  | 4 | Yoshida (1990), the triple jump |
+| `blanes-moan-s6`  | `SCHEME_BLANES_MOAN_S6`  | 13 | 4 | Blanes & Moan (2002), S6 |
+| `blanes-moan-s10` | `SCHEME_BLANES_MOAN_S10` | 21 | 6 | Blanes & Moan (2002), S10 |
+| `lie`             | `SCHEME_LIE`             | 2  | 1 | Trotter (1959); additive splitting only ([Composition](./composition)) |
+
+`SPLITTING_SCHEMES` lists the first four, the schemes of `FORM_SPLITTING`; `lie` is not a palindrome and only
+`additive_splitting` takes it (`ADDITIVE_SCHEMES` lists the five). `splitting(name [, first])` returns a
+`splitting_composition`: `flows`, `order`, and per flow its `partition` (1 or 2) and `coefficient` (its fraction of
+the step); 0 flows for an unknown name. `palindrome(first, half, order)` builds a symmetric composition from its half
+sequence, the middle flow last.
 
 ADAM's `blanes-moan4` and `blanes-moan6` are `blanes-moan-s6` and `blanes-moan-s10`, with the same digits. ADAM's
 loop over them ran only half of the composition and was not consistent ([A4](/verification/accuracy/splittings#adam-s-blanes–moan-loop)).
@@ -108,10 +137,16 @@ evaluation per step, second order, and a second, spurious root, the **computatio
 and odd steps. The Robert–Asselin–Williams filter damps it (Williams 2009): with
 $d = \tfrac{\nu}{2}(\bar U^{n-1} - 2U^n + U^{n+1})$, the filter moves $U^n$ by $\alpha d$ and $U^{n+1}$ by $(\alpha-1)d$.
 
-| Name | $\nu$ | $\alpha$ | Amplitude drift order | Phase order | Imaginary-axis bound | Real-axis bound |
-|------|-------|----------|-----------------------|-------------|----------------------|-----------------|
-| `leapfrog`     | 0   | —    | exact | 2 | 1      | 0 |
-| `leapfrog-raw` | 0.2 | 0.53 | 1, with a small constant | 2 | 0.4371 | 0.1988 |
+| Name | Constant | $\nu$ | $\alpha$ | Amplitude drift order | Phase order | Imaginary-axis bound | Real-axis bound |
+|------|----------|-------|----------|-----------------------|-------------|----------------------|-----------------|
+| `leapfrog`     | `SCHEME_LEAPFROG`     | 0   | —    | exact | 2 | 1      | 0 |
+| `leapfrog-raw` | `SCHEME_LEAPFROG_RAW` | 0.2 | 0.53 | 1, with a small constant | 2 | 0.4371 | 0.1988 |
+
+`LEAPFROG_SCHEMES` lists the two. `leapfrog(name)` returns the filter, a `leapfrog_filter` with components `nu` and
+`alpha` ($\nu < 0$ for an unknown name). On $y' = \mu y$ one filtered step is a $2\times2$ map:
+`leapfrog_roots(f, z, a_phys, a_comp)` gives the roots of its characteristic polynomial at $z = \mu\Delta t$ (Williams's
+eq. (11)), the physical mode and the computational one, and `leapfrog_imag_axis_bound(f)` and
+`leapfrog_real_axis_bound(f)` the stability bounds of the table above, for any $\nu$ and $\alpha$.
 
 `nu=` and `alpha=` of `initialize` override the scheme's values: $\alpha = 1$ is the Robert–Asselin filter (amplitude
 drift first order, imaginary-axis bound 0.9045 at $\nu = 0.2$); $\alpha = 1/2$ conserves the three-level mean and makes
@@ -145,4 +180,8 @@ leapfrog run is second order at best. With $\alpha = 1$ (Robert–Asselin) the o
 | the observed orders, scalar problems, through the stepper, splittings | [A2](/verification/accuracy/scalar-orders), [A3](/verification/accuracy/stepper-orders), [A4](/verification/accuracy/splittings) |
 | the stability regions | [A5](/verification/accuracy/stability) |
 | the SSP coefficients and strong stability | [P2](/verification/properties/ssp-coefficients), [P1](/verification/properties/ssp-tvd) |
+| `lie` and the splittings composed with your own flow: their orders | [A6](/verification/accuracy/additive-splitting) |
+| the splittings as kick–drift on particles: orders and bounded energy on Kepler orbits | [A7](/verification/accuracy/particle-flows) |
+| the leapfrog's orders, amplification factors and stability bounds, every filter | [A9](/verification/accuracy/leapfrog) |
+| the filter's damping of the computational mode, the mean it conserves | [P6](/verification/properties/leapfrog) |
 | ADAM's coefficients, bitwise | [C1](/verification/contracts/adam-equivalence) |
