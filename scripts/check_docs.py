@@ -102,6 +102,10 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   per form) against facts.json, and each citation against a work of the Sources page (SOURCES_PAGE). The sweep
   for uncovered numbers sees digits only; a spelled-out count is checked where a rule's pattern finds it.
 
+- --pages: the page types every site of the family has (PAGE_TYPES: About, Installation, Quick start, Gallery,
+  License, Reference, Changelog, Contributing; issue #7, gate G2), each at its site path: the page exists
+  (docs/<path>.md or docs/<path>/index.md) and the `'/'` sidebar of config.mts links it (its `link:` entries, read
+  from the source: the built site is not needed). Optional, as --redirects: it reads two files.
 - --examples: the example programs (EXAMPLES_SRC, docs/examples/src). Every name of the `public ::` lists of
   src/lib/selah.F90, and every public type-bound procedure (procedure or generic binding, not `private`) of the types
   of EXAMPLE_TYPES (`stepper`, `additive_splitting`), is used by at least one program, or is exempted in
@@ -132,14 +136,15 @@ golden count, mutant count, release, rank, fraction and Psalms count, and as cor
 --examples an exported name no example uses, one an example names in a comment and a string only, a stepper binding
 no example calls, one called on an additive_splitting variable only, an exemption of a name no longer exported, and
 as correct the name and the binding both used, the binding on an array element across a continuation line, and a kind
-used only as a literal's suffix) and
+used only as a literal's suffix; for --pages a page type whose page is missing and one the sidebar does not link, and
+as correct a page type's entry moved to another sidebar group) and
 requires a new finding for each, and no new finding for the correct statements it also plants.
 
-Extension point: a later check (--pages of issue #7) is a function `(root) -> list of findings` registered in
-OPTIONAL_CHECKS under its option name; main() adds the option and runs it when given.
+Extension point: a later check is a function `(root) -> list of findings` registered in OPTIONAL_CHECKS under its
+option name; main() adds the option and runs it when given.
 
 Usage: python3 scripts/check_docs.py [--root DIR] [--self-test] [--redirects] [--walk] [--about] [--facts [--write]]
-       [--examples]
+       [--examples] [--pages]
        (exit status 1 on a finding)
 """
 
@@ -1721,6 +1726,55 @@ def check_examples(root: Path) -> list[str]:
     return out
 
 
+# --pages: the page types of the site (issue #7, G2), by the site path that serves each
+PAGE_TYPES = {
+    'About': '/guide/',
+    'Installation': '/guide/installation',
+    'Quick start': '/guide/quickstart',
+    'Gallery': '/guide/gallery',
+    'License': '/guide/license',
+    'Reference': '/reference/',
+    'Changelog': '/guide/changelog',
+    'Contributing': '/guide/contributing',
+}
+
+
+def sidebar_links(root: Path) -> list[str]:
+    """The site paths the `'/'` sidebar of config.mts links: the `link:` entries of its array, up to the bracket
+    that closes it (quoted strings skipped)."""
+    text = (root / CONFIG).read_text()
+    m = re.search(r"""(?m)^\s*['"]/['"]\s*:\s*\[""", text)
+    if m is None:
+        return []
+    depth, quote, end = 0, '', len(text)
+    for i in range(m.end() - 1, len(text)):
+        c = text[i]
+        if quote:
+            quote = '' if c == quote and text[i - 1] != '\\' else quote
+        elif c in '\'"`':
+            quote = c
+        elif c == '[':
+            depth += 1
+        elif c == ']':
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    return [site_path(t) for t in re.findall(r"""\blink:\s*['"]([^'"]+)['"]""", text[m.end():end])]
+
+
+def check_pages(root: Path) -> list[str]:
+    links = set(sidebar_links(root))
+    out = []
+    for name, path in PAGE_TYPES.items():
+        if not is_page(root, path):
+            out.append(f'pages: the {name} page {path} does not exist (no docs{site_path(path)}.md nor '
+                       f'docs{site_path(path)}/index.md)')
+        elif site_path(path) not in links:
+            out.append(f"pages: the {name} page {path} is not in the '/' sidebar of {CONFIG}")
+    return out
+
+
 # the default checks, run without options: name -> check
 CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'prose': check_prose,
@@ -1731,13 +1785,14 @@ CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'license': check_license,
     'install': check_install,
 }
-# the checks run only on their option (--pages: a later step of issue #7)
+# the checks run only on their option
 OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'redirects': check_redirects,
     'walk': check_walk,
     'about': check_about,
     'facts': check_facts,
     'examples': check_examples,
+    'pages': check_pages,
 }
 
 
@@ -2027,15 +2082,23 @@ def self_test(src: Path) -> int:
                                         _plant_binding(r), (r / EXAMPLES_SRC / 'planted.F90').write_text(
             'program planted\nuse selah\ntype(stepper) :: sa, sb(2)\ncall sb(1) % planted_binding( &\n'
             '  planted_export_name)\nendprogram planted\n')), False),
+        # --pages: a page type with no page, one the sidebar does not link; as correct, an entry moved to another group
+        'pages-missing-type': (lambda r: (r / 'docs/guide/gallery.md').unlink(), True),
+        'pages-not-in-sidebar': (lambda r: _edit_re(r / CONFIG, r"(?m)^.*\{ text: 'Changelog',.*\n", ''), True),
+        'pages-moved-in-sidebar': (lambda r: (_edit_re(r / CONFIG, r"(?m)^.*\{ text: 'Contributing',.*\n", ''),
+                                              _edit_re(r / CONFIG, r"(?m)^(.*\{ text: 'License',.*\n)",
+                                                       lambda m: m.group(1) + "          { text: 'Contributing', "
+                                                       "link: '/guide/contributing' },\n")), False),
     }
     only = {'xfail-not-in-fpm': 'fpm:'}
     redirects, walk, about = {'redirects': check_redirects}, {'walk': check_walk}, {'about': check_about}
-    facts_check, examples = {'facts': check_facts}, {'examples': check_examples}
+    facts_check, examples, pages = {'facts': check_facts}, {'examples': check_examples}, {'pages': check_pages}
     checks_of = {n: redirects for n in planted if n.startswith(('redirect', 'link', 'relative'))}
     checks_of |= {n: walk for n in planted if n.startswith('walk')}
     checks_of |= {n: about for n in planted if n.startswith('about')}
     checks_of |= {n: facts_check for n in planted if n.startswith('facts')}
     checks_of |= {n: examples for n in planted if n.startswith('examples')}
+    checks_of |= {n: pages for n in planted if n.startswith('pages')}
     fallback = {'install': functools.partial(check_install, use_fobis=False)}  # FoBiS absent: the fobos parsed
     checks_of |= {n: fallback for n in planted if n.startswith('install-fallback')}
     global TAG_REPO
@@ -2060,7 +2123,7 @@ def self_test(src: Path) -> int:
         _fake_site(base)
         _fake_reference(base)
         before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about, fallback, facts_check,
-                                                     examples)}
+                                                     examples, pages)}
         for name, (plant, expect) in planted.items():
             tree = Path(d) / name
             shutil.copytree(base, tree)

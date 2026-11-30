@@ -15,7 +15,8 @@ python3 scripts/check_separation.py
 # the facts the pages state (counts, exported names, fpm tests, GPU claims) against the source (SELAH issue #7)
 python3 scripts/check_docs.py --self-test
 python3 scripts/check_docs.py
-python3 scripts/check_docs.py --facts --redirects --examples
+python3 scripts/check_docs.py --facts --redirects --examples --pages
+python3 scripts/make_gallery.py --check
 fobis fetch
 fobis build --mode "tests-$TOOLCHAIN_FAMILY"
 bash scripts/run_tests.sh

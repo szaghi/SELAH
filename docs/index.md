@@ -164,7 +164,33 @@ SELAH = { git = "https://github.com/szaghi/SELAH", branch = "main" }
 <p class="selah-lead">The <a href="./tutorial/">tutorial</a> goes from a step written by hand to a production loop on
 the GPU; the <a href="./reference/">reference</a> lists every type, procedure and constant, by feature.</p>
 
-<!-- gallery strip: #7 step 5.2 -->
+## Gallery
+
+<p class="selah-lead">What the schemes do, each figure drawn from a run of SELAH's own programs: a few here, all of
+them in the <a href="./guide/gallery">gallery</a>, each card opening the page that explains it.</p>
+
+<div class="selah-gallery">
+
+[![Orders through the stepper](/verification/stepper-orders.png)<strong>Orders through the stepper</strong><span>every scheme in every storage form, at its declared order</span>](/guide/gallery#accuracy)
+
+[![Stability regions](/verification/stability.png)<strong>Stability regions</strong><span>the region of every scheme, from the library's own tableaux</span>](/guide/gallery#accuracy)
+
+<figure class="selah-cast">
+<video class="light-only" autoplay loop muted playsinline preload="none" poster="/verification/casts/splitting-phase-light.png" aria-label="Phase portrait of the oscillator: Strang splitting against Runge–Kutta"><source src="/verification/casts/splitting-phase-light.webm" type="video/webm"><source src="/verification/casts/splitting-phase-light.mp4" type="video/mp4"></video>
+<video class="dark-only" autoplay loop muted playsinline preload="none" poster="/verification/casts/splitting-phase-dark.png" aria-label="Phase portrait of the oscillator: Strang splitting against Runge–Kutta"><source src="/verification/casts/splitting-phase-dark.webm" type="video/webm"><source src="/verification/casts/splitting-phase-dark.mp4" type="video/mp4"></video>
+<figcaption><a href="./guide/gallery#properties"><strong>A splitting keeps the orbit</strong><span>Strang stays on a closed curve; Runge–Kutta spirals inwards</span></a></figcaption>
+</figure>
+
+[![Conservation defect with stage weights and with uniform weights](/verification/telescoping.png)<strong>Conservation</strong><span>the stage fluxes weighted by <code>stage_weight</code> telescope to the step's mass change</span>](/guide/gallery#properties)
+
+[![Gauss residual per step: the direct deposit against the stage currents](/tutorial/t13-particles.png)<strong>Stage currents</strong><span>Gauss's law kept to round-off, where the direct deposit drifts</span>](/guide/gallery#tutorial)
+
+[![Time per step and field accesses per step, ADAM against SELAH's stepper](/guide/perf-steps.png)<strong>Whole steps on the GPU</strong><span>time and field accesses per step, ADAM against SELAH's stepper</span>](/guide/gallery#performance)
+
+</div>
+
+<p class="selah-lead selah-gallery-more"><a href="./guide/gallery">The whole gallery →</a></p>
+
 
 ## Authors
 
