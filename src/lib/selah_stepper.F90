@@ -225,9 +225,9 @@ contains
                                                                        !< holds its components (selah_box).
    logical,            intent(in), optional           :: masked_q      !< The masked cells of every stage state are
                                                                        !< q^n (default .false.: left untouched).
-   real(R_P),          intent(in), optional           :: nu            !< Leapfrog: filter strength, 0 <= nu < 1
+   real(R_P),          intent(in), optional           :: nu            !< The leapfrog filter's strength, 0 <= nu < 1
                                                                        !< (default: the scheme's).
-   real(R_P),          intent(in), optional           :: alpha         !< Leapfrog: filter share on U^n,
+   real(R_P),          intent(in), optional           :: alpha         !< The leapfrog filter's share on U^n,
                                                                        !< 0 <= alpha <= 1 (default: the scheme's).
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.

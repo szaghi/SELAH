@@ -201,6 +201,11 @@ export default withMermaid({
     // dies. es2022 needs no lowering and is within VitePress's browser floor.
     build: {
       target: 'es2022',
+      // Two chunks pass Vite's 500 kB: the app chunk (about 650 kB: vitepress-plugin-mermaid imports mermaid's core
+      // statically) and mermaid's lazily loaded cynefin renderer (about 690 kB). Splitting the app chunk with
+      // manualChunks would fight VitePress's own chunking; the limit is raised over both, so a third large chunk
+      // still warns.
+      chunkSizeWarningLimit: 720,
     },
     // The dev server pre-bundles the dependencies with its own esbuild target (es2020), ignoring build.target:
     // without this, `vitepress dev` dies on the destructuring of mark.js and @vueuse. Bundling mermaid whole also
