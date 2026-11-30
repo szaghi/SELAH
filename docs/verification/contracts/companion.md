@@ -13,7 +13,7 @@ icon: selah
 
 A companion (`initialize_companion`) is a stepper with the field stepper's scheme, form and stages on q, for a state
 that advances with the field in the same step, its residual coupled both ways inside each stage: PRISM's particles and
-PML auxiliary fields ([guide](/guide/stepper#companion-states)). The case checks that the pair is the coupled system's
+PML auxiliary fields ([reference](/reference/stepper#companion-states)). The case checks that the pair is the coupled system's
 Runge–Kutta step, bitwise; that the companion's active extent and component range are the box's, whatever its
 capacity and layout; and the properties of particles pushed this way.
 

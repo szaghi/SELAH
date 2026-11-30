@@ -12,7 +12,7 @@ icon: order-conditions
 ## Case and scope
 
 `additive_splitting` composes a step of the stepper (the field step, $F$) with a flow the caller integrates ($G$)
-([guide](/guide/composition)). The case checks the composition's orders with exact sub-flows, with the stepper as the
+([reference](/reference/composition)). The case checks the composition's orders with exact sub-flows, with the stepper as the
 field step, with both terms time-dependent (the substep times), and with a stiff flow of the radiative-cooling form;
 and that a composition with backward substeps is refused unless declared reversible.
 

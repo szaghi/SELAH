@@ -41,7 +41,7 @@ silently renumbers it from 1, and the interior is then off by `NGC`. Every SELAH
 
 ::: tip What you learned
 The field, the box (`lb`, `lo`, `hi`), the two layouts, component ranges; a kernel writes the box and nothing else.
-Reference: [Concepts](/guide/concepts), [Kernels](/guide/kernels).
+Reference: [Concepts](/guide/concepts), [Kernels](/reference/kernels).
 :::
 
 Next: [4. The stepper](./04-stepper).

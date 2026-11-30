@@ -142,3 +142,9 @@ computes, so a page cannot go stale silently. It fails on:
 When a change moves a fact, update the page in the same commit. A new pattern goes in the script's
 `PROSE_PATTERNS` table; `python3 scripts/check_docs.py --self-test` plants each kind of stale fact and checks that it
 is caught.
+
+Two checks run only on their option:
+- `--redirects`: every old path of `docs/.vitepress/theme/redirects.ts` is no longer a page, every new path is one,
+  and no page links to an old path. When you move a page, add its old path there and link the new one.
+- `--walk`, after `npm run docs:build`: from [About](/guide/), the "Next page" links of the built site visit every page
+  of the sidebar exactly once, in its order.

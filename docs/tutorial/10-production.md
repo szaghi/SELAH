@@ -17,7 +17,7 @@ Three things a production solver adds to chapter 4:
   writing it.
 - **`stages_on_q=.true.`** The state of stage 1 of an explicit scheme is $q^n$ itself. With this option the Butcher
   form skips the copy into its register: `stage_state_is_q(1)` is true, and you evaluate that stage's residual on `q`.
-  On the A30 this takes 6% off the integrator's step ([Performance](/guide/performance)).
+  On the A30 this takes 6% off the integrator's step ([Performance](/reference/performance)).
 
 <<< @/examples/snippets/production-step.F90{fortran}
 
@@ -38,7 +38,7 @@ ghost cells are the caller's (contract clause 3). A plain Butcher form never sho
 
 ::: tip What you learned
 A production loop: your pool, stage 1 on `q`, the fused step residual.
-Reference: [Stepper](/guide/stepper), [Cookbook](/cookbook/).
+Reference: [Stepper](/reference/stepper), [Cookbook](/cookbook/).
 :::
 
 That is the whole API surface a solver needs. The [Cookbook](/cookbook/) has recipes for specific tasks, and

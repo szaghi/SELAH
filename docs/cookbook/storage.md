@@ -37,4 +37,4 @@ A build in which SELAH and PENF disagree on the kind does not compile.
 
 <<< @/examples/output/storage-precision.txt{text}
 
-See [Precision](/guide/precision) for what single precision does to the coefficients and the verification.
+See [Precision](/reference/precision) for what single precision does to the coefficients and the verification.

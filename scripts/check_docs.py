@@ -29,14 +29,34 @@ The checks (the registry CHECKS below; each returns its findings, one line each)
   program's last change (the ideal; the job table records dates per run, not per program, and a test edited for a
   host reason would then fail the device claim of its page too): device.md's record is the single place to update.
 
+The optional checks (OPTIONAL_CHECKS, each run alone by its option):
+
+- --redirects: the moved pages of docs/.vitepress/theme/redirects.ts (`pageRedirects`, old site path -> new one).
+  Every key is no longer a page (no docs/<key>.md nor docs/<key>/index.md: a page there would never be redirected,
+  it would shadow the move), every value is a page (or the generated `/api/`), and no page links to a key: the
+  internal links of docs/**/*.md (Markdown links, href="...", frontmatter `link:`), of docs/.vitepress/config.mts
+  and of README.md (its links to the published site), relative ones resolved against the page, are compared to the
+  keys as site paths (no .md/.html, no #anchor, no base). A link to an old path works only through the 404 page's
+  client-side redirect.
+- --walk: the reading order of the BUILT site (docs/.vitepress/dist: run `npm run docs:build` first). The walk starts
+  at WALK_START (/guide/, the first page of the `'/'` sidebar) and follows each page's "Next page" link (VitePress's
+  `a.pager-link.next`) until a page has none. The sidebar is parsed from the built HTML of the start page (its
+  `<aside class="VPSidebar">`, the sidebar VitePress renders for `'/'`), not from config.mts: it is what a reader
+  sees. Findings: a sidebar page the walk misses, a page the walk visits twice (a cycle stops the walk), a page the
+  walk reaches that is not in the sidebar, a sidebar entry listed twice, a start page that is not the sidebar's
+  first, and, when the walk visits exactly the sidebar's pages, an order other than the sidebar's.
+
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
-dropped mutant) and requires a new finding for each, and no new finding for the correct statements it also plants.
+dropped mutant; for --redirects a redirected path that is still a page, a redirect to no page, a link to an old path,
+absolute or relative; for --walk, on a small synthetic built site, a broken chain, a skipped page, a cycle and an
+order other than the sidebar's) and requires a new finding for each, and no new finding for the correct
+statements it also plants.
 
-Extension point: a later check (--facts, --about, --pages, --redirects of issue #7) is a function `(root) -> list of
+Extension point: a later check (--facts, --about, --pages of issue #7) is a function `(root) -> list of
 findings` registered in OPTIONAL_CHECKS under its option name; main() adds the option and runs it when given.
 
-Usage: python3 scripts/check_docs.py [--root DIR] [--self-test]     (exit status 1 on a finding)
+Usage: python3 scripts/check_docs.py [--root DIR] [--self-test] [--redirects] [--walk]   (exit status 1 on a finding)
 """
 
 from __future__ import annotations
@@ -44,6 +64,7 @@ from __future__ import annotations
 import argparse
 import ast
 import fnmatch
+import posixpath
 import re
 import shutil
 import sys
@@ -56,6 +77,14 @@ TESTS = 'src/tests'
 DEVICE_PAGE = 'docs/verification/contracts/device.md'
 CASE_DIRS = ('docs/verification/accuracy', 'docs/verification/properties', 'docs/verification/contracts')
 EXPORT_DIRS = ('docs/guide', 'docs/reference', 'docs/start')
+REDIRECTS = 'docs/.vitepress/theme/redirects.ts'
+CONFIG = 'docs/.vitepress/config.mts'
+DIST = 'docs/.vitepress/dist'
+SITE_URL = 'https://szaghi.github.io/SELAH'  # README.md links to the published pages by full URL
+WALK_START = '/guide/'
+# docs/ directories that hold no pages (or generated ones, whose sources are scanned instead)
+NOT_PAGES = ('node_modules', 'dist', 'public', 'examples')
+NOT_PAGES_RE = re.compile(r'(^|/)(' + '|'.join(NOT_PAGES) + r')(/|$)')
 PROSE_PAGES = ('README.md', 'docs/index.md', 'docs/guide/index.md', 'docs/verification/unit-tests.md',
                'docs/verification/regression.md')
 
@@ -252,6 +281,120 @@ def check_backends(root: Path) -> list[str]:
     return out
 
 
+def site_path(target: str) -> str:
+    """A link target as a site path: no query, anchor, .md/.html suffix or trailing /index; '/' only for the root."""
+    p = re.split(r'[?#]', target, maxsplit=1)[0]
+    p = re.sub(r'\.(md|html)$', '', p)
+    p = re.sub(r'(^|/)index$', r'\1', p)
+    return p.rstrip('/') or '/'
+
+
+def is_page(root: Path, path: str) -> bool:
+    rel = site_path(path).strip('/')
+    if not rel:
+        return (root / 'docs/index.md').is_file()
+    return (root / 'docs' / f'{rel}.md').is_file() or (root / 'docs' / rel / 'index.md').is_file()
+
+
+def page_redirects(root: Path) -> dict[str, str]:
+    """pageRedirects of redirects.ts: the quoted key -> value pairs of its object literal."""
+    text = (root / REDIRECTS).read_text()
+    body = text[text.index('pageRedirects'):]
+    return dict(re.findall(r"""['"](/[^'"]*)['"]\s*:\s*['"]([^'"]+)['"]""", body))
+
+
+LINK_PATTERNS = (r'\]\(\s*<?([^)\s>]+)', r'href="([^"]+)"', r"""\blink:\s*['"]?([^'"\s,}]+)""")
+
+
+def internal_links(root: Path) -> list[tuple[str, int, str]]:
+    """(file, line, site path) of every internal link of the pages, config.mts and README.md."""
+    files = [p for p in sorted((root / 'docs').rglob('*.md')) if not NOT_PAGES_RE.search(str(p.relative_to(root)))]
+    files += [root / CONFIG, root / 'README.md']
+    out = []
+    for f in files:
+        if not f.is_file():
+            continue
+        rel = f.relative_to(root)
+        page_dir = '/' + '/'.join(rel.parts[1:-1]) if rel.parts[0] == 'docs' else None  # docs/guide/x.md: /guide
+        text = f.read_text()
+        for pattern in LINK_PATTERNS:
+            for m in re.finditer(pattern, text):
+                target = m.group(1)
+                if target.startswith(SITE_URL):
+                    target = target[len(SITE_URL):] or '/'
+                elif re.match(r'[a-z]+:', target) or target.startswith('#'):
+                    continue  # another site, mailto:, an anchor of the same page
+                elif not target.startswith('/'):
+                    if page_dir is None or f.suffix != '.md':
+                        continue  # README.md: a relative link is a file of the repository
+                    target = posixpath.normpath(posixpath.join(page_dir, target))
+                target = re.sub(r'^/SELAH(?=/)', '', target)
+                out.append((str(rel), text.count('\n', 0, m.start()) + 1, site_path(target)))
+    return out
+
+
+
+def check_redirects(root: Path) -> list[str]:
+    redirects = page_redirects(root)
+    out = []
+    for old, new in redirects.items():
+        if is_page(root, old):
+            out.append(f'redirects: {REDIRECTS}: {old} is redirected but is still a page: the page shadows the move')
+        if site_path(new) != '/api' and not is_page(root, new):
+            out.append(f'redirects: {REDIRECTS}: {old} -> {new}, which is not a page')
+    old_paths = {site_path(k): v for k, v in redirects.items()}
+    out += [f'redirects: {f}:{line}: links to {path}, a moved page (now {old_paths[path]})'
+            for f, line, path in internal_links(root) if path in old_paths]
+    return out
+
+
+def built_page(dist: Path, href: str, base: str) -> Path:
+    """The file of the built site that serves href (/SELAH/guide/ -> guide/index.html)."""
+    rel = href.split('#')[0][len(base):] if href.startswith(base) else href.split('#')[0].lstrip('/')
+    return dist / (rel + 'index.html' if rel == '' or rel.endswith('/') else rel)
+
+
+def check_walk(root: Path) -> list[str]:
+    dist = root / DIST
+    m = re.search(r"""\bbase:\s*['"]([^'"]+)['"]""", (root / CONFIG).read_text())
+    base = m.group(1) if m else '/'
+    start = built_page(dist, base + WALK_START.lstrip('/'), base)
+    if not start.is_file():
+        return [f'walk: no built page {start.relative_to(root)}: run `npm run docs:build` in docs/ first']
+    aside = re.search(r'<aside class="VPSidebar.*?</aside>', start.read_text(), re.S)
+    sidebar = [site_path(h[len(base) - 1:]) for h in re.findall(r'href="([^"]+)"', aside.group(0) if aside else '')
+               if h.startswith(base)]
+    out = [f'walk: {p} is listed {sidebar.count(p)} times in the sidebar' for p in sorted(set(sidebar))
+           if sidebar.count(p) > 1]
+    if not sidebar:
+        return [f'walk: {start.relative_to(root)} has no sidebar']
+    if sidebar[0] != site_path(WALK_START):
+        out.append(f'walk: the sidebar starts at {sidebar[0]}, not at {WALK_START}')
+    visited: list[str] = []
+    href: str | None = base + WALK_START.lstrip('/')
+    while href is not None:
+        path = site_path(href[len(base) - 1:])
+        if path in visited:
+            out.append(f'walk: {path} is visited twice (the Next link of {visited[-1]} leads back to it)')
+            break
+        visited.append(path)
+        page = built_page(dist, href, base)
+        if not page.is_file():
+            out.append(f'walk: the Next link of {visited[-2] if len(visited) > 1 else "?"} leads to {path}, '
+                       f'which is not built')
+            break
+        nxt = re.search(r'<a\s[^>]*class="[^"]*\bpager-link next\b[^"]*"[^>]*\bhref="([^"]+)"', page.read_text())
+        href = nxt.group(1) if nxt else None
+    out += [f'walk: {p} is in the sidebar but the Next links never reach it' for p in sidebar if p not in visited]
+    out += [f'walk: {p} is reached by the Next links but is not in the sidebar' for p in visited if p not in sidebar]
+    if not out and visited != sidebar:
+        i = next(i for i, (v, s) in enumerate(zip(visited, sidebar, strict=True)) if v != s)
+        out.append(f'walk: the Next links leave the sidebar order at step {i + 1}: {visited[i]}, the sidebar has {sidebar[i]}')
+    if not out:
+        print(f'walk: {len(visited)} pages from {WALK_START} to {visited[-1]}, the {len(sidebar)} of the sidebar')
+    return out
+
+
 # the default checks, run without options: name -> check
 CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'prose': check_prose,
@@ -259,8 +402,11 @@ CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'fpm': check_fpm,
     'backends': check_backends,
 }
-# the checks run only on their option (--facts, --about, --pages, --redirects: later steps of issue #7)
-OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {}
+# the checks run only on their option (--facts, --about, --pages: later steps of issue #7)
+OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {
+    'redirects': check_redirects,
+    'walk': check_walk,
+}
 
 
 def run(root: Path, checks: dict[str, Callable[[Path], list[str]]]) -> list[str]:
@@ -269,7 +415,34 @@ def run(root: Path, checks: dict[str, Callable[[Path], list[str]]]) -> list[str]
 
 # the files the checks read, copied by the self-test
 SELF_TEST_FILES = ('src/lib', 'src/tests', 'scripts/mutation_test.py', 'fpm.toml', *PROSE_PAGES, *EXPORT_DIRS,
-                   *CASE_DIRS)
+                   *CASE_DIRS, 'docs', REDIRECTS, CONFIG)
+
+
+def _pages_only(directory: str, names: list[str]) -> set[str]:
+    """copytree's ignore for docs/: the pages and the theme's sources, no build products, assets or packages."""
+    return {n for n in names if n in (*NOT_PAGES, 'api') or
+            (Path(directory, n).is_file() and not n.endswith(('.md', '.ts', '.mts')))}
+
+
+# the synthetic built site of the --walk self-test: its pages in sidebar order, each Next link to the following one
+WALK_SITE = ('/guide/', '/guide/a', '/tutorial/', '/tutorial/b', '/guide/z')
+
+
+def _fake_site(root: Path, nexts: dict[str, str | None] | None = None) -> None:
+    """Write WALK_SITE as VitePress renders it (a VPSidebar aside, a pager-link next anchor) into root's dist;
+    nexts overrides a page's Next link (None: no link)."""
+    base = re.search(r"""\bbase:\s*['"]([^'"]+)['"]""", (root / CONFIG).read_text()).group(1)
+    href = {p: base + p.lstrip('/') + ('' if p.endswith('/') else '.html') for p in WALK_SITE}
+    aside = '<aside class="VPSidebar" data-v-1>' + ''.join(f'<a class="VPLink link link" href="{href[p]}">x</a>'
+                                                          for p in WALK_SITE) + '</aside>'
+    dist = root / DIST
+    shutil.rmtree(dist, ignore_errors=True)
+    for i, page in enumerate(WALK_SITE):
+        nxt = (nexts or {}).get(page, WALK_SITE[i + 1] if i + 1 < len(WALK_SITE) else None)
+        pager = f'<a class="VPLink link pager-link next" href="{href[nxt]}" data-v-2>Next</a>' if nxt else ''
+        out = built_page(dist, href[page], base)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(f'<html><body>{aside}<main>{page}</main>{pager}</body></html>')
 
 
 def _edit(path: Path, old: str, new: str, count: int = 1) -> None:
@@ -287,6 +460,9 @@ def self_test(src: Path) -> int:
     """Plant each kind of stale fact in a scratch copy: each must add a finding; each correct statement none."""
     f = facts(src)
     prog = test_programs(src)[0]
+    # a program device.md does not record (a hard-coded name goes stale when a device run records it)
+    recorded = set(re.findall(r'\b(selah_\w+)', (src / DEVICE_PAGE).read_text()))
+    host_only = next(p for p in test_programs(src) if p not in recorded)
     planted: dict[str, tuple[Callable[[Path], None], bool]] = {
         'prose-programs-digits': (lambda r: _append(r / 'docs/index.md', f'\n{f["programs"] + 4} test programs.\n'),
                                   True),
@@ -313,7 +489,7 @@ def self_test(src: Path) -> int:
         'missing-fpm-entry': (lambda r: _edit(r / 'fpm.toml', f'name = "{prog}"', 'name = "x"\nmain = "gone.F90"\n#'),
                               True),
         'gpu-claim-unrecorded': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
-            '| ID | Backends | Program |\n|---|---|---|\n| X1 | CPU; GPU (A30) | `selah_test_kinds` |\n'), True),
+            f'| ID | Backends | Program |\n|---|---|---|\n| X1 | CPU; GPU (A30) | `{host_only}` |\n'), True),
         'gpu-claim-no-program': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
             '| ID | Backends | Program |\n|---|---|---|\n| X1 | GPU | every program |\n'), True),
         'no-backends-column': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
@@ -329,27 +505,49 @@ def self_test(src: Path) -> int:
         # (the program count moves, so only the fpm findings are compared)
         'xfail-not-in-fpm': (lambda r: (r / TESTS / 'selah_test_xfail_planted.F90').write_text(
             'program selah_test_xfail_planted\nendprogram selah_test_xfail_planted\n'), False),
+        # --redirects: a moved page still there, a redirect to nowhere, links to an old path (absolute, relative)
+        'redirect-shadowed': (lambda r: (r / 'docs/guide/stepper.md').write_text('# Stepper\n'), True),
+        'redirect-to-no-page': (lambda r: _edit(r / REDIRECTS, "  '/guide/api':",
+                                                "  '/guide/planted': '/reference/planted',\n  '/guide/api':"), True),
+        'link-to-old-path': (lambda r: _append(r / 'docs/index.md', '\n[Stepper](/guide/stepper#leapfrog)\n'), True),
+        'relative-link-to-old-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Schemes](./schemes)\n'), True),
+        'link-to-new-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Stepper](/reference/stepper#leapfrog), '
+                                               '[Schemes](../reference/schemes)\n'), False),
+        # --walk, on the synthetic site of the base copy: a chain cut short, a page skipped, a cycle
+        'walk-chain-broken': (lambda r: _fake_site(r, {'/tutorial/': None}), True),
+        'walk-skips-page': (lambda r: _fake_site(r, {'/guide/': '/tutorial/'}), True),
+        'walk-cycle': (lambda r: _fake_site(r, {'/tutorial/b': '/guide/a'}), True),
+        'walk-out-of-order': (lambda r: _fake_site(r, {'/guide/': '/tutorial/', '/tutorial/': '/guide/a',
+                                                       '/guide/a': '/tutorial/b'}), True),
+        'walk-correct': (lambda r: _fake_site(r), False),
     }
     only = {'xfail-not-in-fpm': 'fpm:'}
+    redirects, walk = {'redirects': check_redirects}, {'walk': check_walk}
+    checks_of = {n: redirects for n in planted if n.startswith(('redirect', 'link', 'relative'))}
+    checks_of |= {n: walk for n in planted if n.startswith('walk')}
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         base = Path(d) / 'base'
         for rel in SELF_TEST_FILES:
             s, t = src / rel, base / rel
-            if s.is_dir():
+            if rel == 'docs':
+                shutil.copytree(s, t, ignore=_pages_only, dirs_exist_ok=True)
+            elif s.is_dir():
                 shutil.copytree(s, t, ignore=shutil.ignore_patterns('*.mod', '*.o'), dirs_exist_ok=True)
             elif s.is_file():
                 t.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(s, t)
-        before = set(run(base, CHECKS))
+        _fake_site(base)
+        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk)}
         for name, (plant, expect) in planted.items():
             tree = Path(d) / name
             shutil.copytree(base, tree)
             plant(tree)
-            new = sorted(x for x in set(run(tree, CHECKS)) - before if x.startswith(only.get(name, '')))
+            checks = checks_of.get(name, CHECKS)
+            new = sorted(x for x in set(run(tree, checks)) - before[id(checks)] if x.startswith(only.get(name, '')))
             ok = bool(new) == expect
             bad += not ok
-            print(f'self-test {name:24s} new findings {len(new)} (expected {"> 0" if expect else "0"}): '
+            print(f'self-test {name:26s} new findings {len(new)} (expected {"> 0" if expect else "0"}): '
                   f'{"ok" if ok else "FAIL"}')
             for line in new if not ok else []:
                 print(f'    {line}')

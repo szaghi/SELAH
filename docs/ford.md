@@ -25,7 +25,7 @@ procedure's signature, arguments and preconditions; this page is the map. Worked
 ## Kinds
 
 `R_P` is the working real kind, chosen at build time: R8P by default, R4P with `-D_R_P_IS_R4P` (the `*-r4` modes),
-see [Precision](/guide/precision). `I4P`, `I8P`, `R4P` and `R8P` are re-exported from PENF; [[selah_kind_parameters]]
+see [Precision](/reference/precision). `I4P`, `I8P`, `R4P` and `R8P` are re-exported from PENF; [[selah_kind_parameters]]
 ties SELAH's kind to PENF's.
 
 ## L0: coefficients
@@ -44,7 +44,7 @@ The coefficients of a scheme, built once, before any field exists.
 
 Every scheme the API exports, by its constant: pass it to `stepper%initialize` with one of its storage forms (the
 field-sized registers each needs in brackets, `registers_needed`). Tableaux, derivations and verification:
-[Schemes](/guide/schemes).
+[Schemes](/reference/schemes).
 
 | Runge–Kutta | Name | Stages | Order | SSP coefficient | Storage forms | Source |
 |---|---|---|---|---|---|---|
@@ -86,7 +86,7 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `SPLITTING_SCHEMES` | the 4 splitting names, `character(15)`, blank-padded |
 | `LEAPFROG_SCHEMES` | the 2 leapfrog names, `character(12)`, blank-padded; `leapfrog(name)` gives the filter's `nu`, `alpha` (`leapfrog_filter`) |
 
-Which scheme in which form, and the SSP coefficients: [Schemes](/guide/schemes).
+Which scheme in which form, and the SSP coefficients: [Schemes](/reference/schemes).
 
 ## L1: kernels
 
@@ -101,7 +101,7 @@ The stage operations, over the part of a block-structured field a [[box]] descri
 | [[selah_pushers]] | the two-level particle pushers `PUSHER_BORIS`, `PUSHER_BORIS_RELATIVISTIC`, `PUSHER_VAY`, `PUSHER_HIGUERA_CARY` and their kernel `selah_push` |
 
 Every output is `intent(inout)`, must not alias an input, and on a device is contiguous device memory: the rules and
-the shortcuts are in [Kernels](/guide/kernels).
+the shortcuts are in [Kernels](/reference/kernels).
 
 ## L2: stepper
 
@@ -110,5 +110,5 @@ the shortcuts are in [Kernels](/guide/kernels).
 | [[selah_stepper]] | the [[stepper]] type: one time step driven stage by stage, the caller filling the ghost cells and writing each residual; on fields of rank 1 to 5 (`stage_state_view`, `rhs_register_view` below rank 5) |
 | [[selah_additive_splitting]] | the `additive_splitting` type: a step of the stepper composed with a flow the caller integrates (`OPERATOR_FIELD`, `OPERATOR_FLOW`), the schemes `ADDITIVE_SCHEMES` (`SCHEME_LIE` and the four splittings) |
 
-The order of the calls and every precondition: [Stepper](/guide/stepper). The components of `type(stepper)` are
+The order of the calls and every precondition: [Stepper](/reference/stepper). The components of `type(stepper)` are
 public but are not part of the API.

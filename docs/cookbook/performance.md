@@ -46,4 +46,4 @@ passes that ADAM's step makes:
 | low-storage forms | 2 registers; few-stream kernels that reach a higher fraction of the bandwidth | memory: s − 1 registers |
 
 On an A30 the stepper's SSP(5,4) step with dq takes 0.52 of ADAM FLUME's, and the stepper itself costs nothing
-([Performance](/guide/performance)).
+([Performance](/reference/performance)).

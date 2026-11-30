@@ -29,7 +29,7 @@ Butcher with stages on q, two-register, Williamson 2N and Ketcheson.
 ### Fields of rank 1 to 4
 
 `selah_test_stepper_ranks` takes the same orders through the stepper's rank-k fronts
-([Stepper](/guide/stepper#fields-of-rank-1-to-4)).
+([Stepper](/reference/stepper#fields-of-rank-1-to-4)).
 
 | Item | Value |
 |---|---|

@@ -52,7 +52,7 @@ when they exit with an error. The suite runs:
 | `selah_test_xfail_registers` | registers numbered from 0 stop the program | — | [C3](./contracts/stage-contract) |
 | `selah_test_xfail_additive_backward` | an additive splitting with backward substeps, not declared reversible, stops the program | — | [A6](./accuracy/additive-splitting) |
 | `selah_test_xfail_form` | a scheme in a form it does not have stops the program | — | [C3](./contracts/stage-contract) |
-| `selah_test_xfail_leapfrog_dt` | a leapfrog step with a `dt` other than the start-up's, without `restart_history()`, stops the program | — | [Stepper: leapfrog](/guide/stepper#leapfrog) |
-| `selah_test_xfail_leapfrog_decay` | `decay=` with the leapfrog form stops the program | — | [Stepper: leapfrog](/guide/stepper#leapfrog) |
+| `selah_test_xfail_leapfrog_dt` | a leapfrog step with a `dt` other than the start-up's, without `restart_history()`, stops the program | — | [Stepper: leapfrog](/reference/stepper#leapfrog) |
+| `selah_test_xfail_leapfrog_decay` | `decay=` with the leapfrog form stops the program | — | [Stepper: leapfrog](/reference/stepper#leapfrog) |
 
 The benchmarks (`src/bench/`, modes `bench-*`) are not tests: they time, they do not assert.

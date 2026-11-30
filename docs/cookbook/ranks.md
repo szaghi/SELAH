@@ -8,8 +8,8 @@ title: Any rank
 
 SELAH's stepper takes a field of rank 1 to 5 at its own rank. A field of rank below 5 is viewed as rank 5 with
 singleton dimensions, so the kernels and the stage contract are the same at every rank, and nothing is copied. The
-mapping and the preconditions: [Kernels](/guide/kernels#fields-of-rank-1-to-4),
-[Stepper](/guide/stepper#fields-of-rank-1-to-4).
+mapping and the preconditions: [Kernels](/reference/kernels#fields-of-rank-1-to-4),
+[Stepper](/reference/stepper#fields-of-rank-1-to-4).
 
 ## A 1-D, 2-D or 3-D solver
 

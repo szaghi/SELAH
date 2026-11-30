@@ -54,15 +54,15 @@ call st%finish_step(bx, dt, q_gpu, dq=dq_gpu)
 | the ghost fill into the stage buffers (seams) | the ghost fill of `stage_state()` or `q` | inside the stage window: the [stage contract](/guide/concepts#the-stage-contract) |
 
 The memory traffic per SSP(5,4) step falls from 53 field accesses to 26, and the measured time to 0.52 of FLUME's on an
-A30 ([Performance](/guide/performance)).
+A30 ([Performance](/reference/performance)).
 
 ## The other integrators and options
 
 | ADAM | SELAH | What changes |
 |---|---|---|
-| the leapfrog, `[leapfrog] is_filtered, nu, alpha` (removed in szaghi/adam#134) | `FORM_LEAPFROG` with `leapfrog` (unfiltered) or `leapfrog-raw` (the Robert–Asselin–Williams filter); `nu=`, `alpha=` of `initialize` | ADAM's filter, $\tfrac{\nu}{2}(U^n - U^{n+1})$, is not ported: SELAH filters the second difference, as Williams (2009) does ([Schemes](/guide/schemes#leapfrog)); the start-up and a change of `dt` are the stepper's ([Stepper](/guide/stepper#leapfrog)) |
+| the leapfrog, `[leapfrog] is_filtered, nu, alpha` (removed in szaghi/adam#134) | `FORM_LEAPFROG` with `leapfrog` (unfiltered) or `leapfrog-raw` (the Robert–Asselin–Williams filter); `nu=`, `alpha=` of `initialize` | ADAM's filter, $\tfrac{\nu}{2}(U^n - U^{n+1})$, is not ported: SELAH filters the second difference, as Williams (2009) does ([Schemes](/reference/schemes#leapfrog)); the start-up and a change of `dt` are the stepper's ([Stepper](/reference/stepper#leapfrog)) |
 | `blanes-moan4`, `blanes-moan6` (removed in szaghi/adam#134) | `blanes-moan-s6`, `blanes-moan-s10`, `FORM_SPLITTING` | the same digits; SELAH runs the whole palindrome, where ADAM's loop ran half of it ([A4](/verification/accuracy/splittings)) |
-| the adapter's copy of $q^n$ into the masked cells of each stage state, after `begin_stage` | `initialize(..., masked_q=.true.)` | bitwise the same, written by the stage-state kernel in the pass that builds the active cells: no extra pass over the field ([Masks](/guide/stepper#masks)) |
+| the adapter's copy of $q^n$ into the masked cells of each stage state, after `begin_stage` | `initialize(..., masked_q=.true.)` | bitwise the same, written by the stage-state kernel in the pass that builds the active cells: no extra pass over the field ([Masks](/reference/stepper#masks)) |
 
 ## The layout and the box
 

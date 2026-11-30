@@ -33,7 +33,7 @@ which is how a refluxed AMR solver silently stops conserving.
 
 ::: tip What you learned
 `stage_weight(k)` is the weight of stage `k` in the step's fluxes, in every form.
-Reference: [Stepper](/guide/stepper), [P4 Conservation](/verification/properties/conservation),
+Reference: [Stepper](/reference/stepper), [P4 Conservation](/verification/properties/conservation),
 [Cookbook: AMR](/cookbook/amr).
 :::
 

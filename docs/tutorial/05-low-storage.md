@@ -27,7 +27,7 @@ with a third of the registers or less.
 
 ::: tip Which form, then?
 On a GPU, take the low-storage form when the scheme has one: less memory and fewer field passes per step
-([Performance](/guide/performance)). Keep the Butcher form when you need the step residual `dq` (chapter 10), which
+([Performance](/reference/performance)). Keep the Butcher form when you need the step residual `dq` (chapter 10), which
 only it can compute, or a scheme that has no other form (`ssp-54`, `rk4`).
 :::
 

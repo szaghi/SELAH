@@ -95,7 +95,7 @@ is a private procedure of its own, made by a `selah_kernel_<name>_proc.INC` wrap
 `SELAH_PROC`: the public kernels only dispatch. One procedure per variant is a rule, not a style: AMD's flang (AFAR 23.2
 and 24.4) pairs the host launch of an OpenMP target region with the device kernel of another one when several regions
 of one procedure come from the same line of an included file, so a call ran the wrong variant on the GPU (ADAM issue
-\#155). OpenMP offload has the directives but no build mode yet ([Installation](./installation#backends)).
+\#155). OpenMP offload has the directives but no build mode yet ([Installation](/guide/installation#backends)).
 
 ## Verification
 

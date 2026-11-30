@@ -34,7 +34,7 @@ features:
       height: 44
     title: A verified catalogue
     details: Eight Runge–Kutta schemes, four splittings, the leapfrog with and without its filter, and Lie for the additive splitting. Order conditions in quadruple precision, stability regions, SSP coefficients, all checked against closed forms and published values.
-    link: /guide/schemes
+    link: /reference/schemes
     linkText: Schemes
   - icon:
       light: /icons/kernels.svg
@@ -43,7 +43,7 @@ features:
       height: 44
     title: Kernels over your arrays
     details: Stage operations on block-structured fields with ghost cells, in two layouts, masked or not. They write the box and nothing else.
-    link: /guide/kernels
+    link: /reference/kernels
     linkText: Kernels
   - icon:
       light: /icons/stepper.svg
@@ -52,7 +52,7 @@ features:
       height: 44
     title: A stepper you drive
     details: begin_stage, end_stage, finish_step, around your own ghost fill and residual, on fields of rank 1 to 5, under a stage contract an AMR orchestrator can rely on.
-    link: /guide/stepper
+    link: /reference/stepper
     linkText: Stepper
   - icon:
       light: /icons/low-storage.svg
@@ -70,7 +70,7 @@ features:
       height: 44
     title: CPU and GPU, one source
     details: One kernel source for the host and OpenACC through FUNDAL. On an A30 the stepper costs nothing over its kernels, and the step residual comes in the update's pass.
-    link: /guide/performance
+    link: /reference/performance
     linkText: Performance
   - icon:
       light: /icons/order-conditions.svg
@@ -125,7 +125,7 @@ const authors = [
 
 ## Time integrators
 
-<p class="selah-lead">Every scheme the public API exports: pass the constant to <code>stepper%initialize</code> with one of its storage forms (registers in brackets). <a href="./guide/schemes">Schemes</a> has the tableaux and their derivations.</p>
+<p class="selah-lead">Every scheme the public API exports: pass the constant to <code>stepper%initialize</code> with one of its storage forms (registers in brackets). <a href="./reference/schemes">Schemes</a> has the tableaux and their derivations.</p>
 
 | Runge–Kutta | Name | Stages | Order | SSP coefficient | Storage forms | Source |
 |---|---|---|---|---|---|---|

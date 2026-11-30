@@ -12,7 +12,7 @@ icon: ssp
 ## Case and scope
 
 `decay=lambda` integrates $\psi' = g - \lambda\psi$'s decay exactly, the caller's residual the source alone
-([guide](/guide/stepper#a-decay-integrated-exactly)). The case checks the properties the theory gives the variant
+([reference](/reference/stepper#a-decay-integrated-exactly)). The case checks the properties the theory gives the variant
 (`notes/companions-pushers-pml.md` §5): exactness for a frozen source at any $\lambda\Delta t$, the explicit step at
 $\lambda = 0$, exact static equilibria and stability of a coupled field–auxiliary pair at a stiff $\lambda\Delta t$,
 and its order.

@@ -29,10 +29,10 @@ call st%finish_step(bx, dt, q)        ! the Butcher form can also return the ste
 call st%destroy
 ```
 
-Every call takes the box (see [Concepts](./concepts#the-box)), and all four step calls take an optional `mask` and
+Every call takes the box (see [Concepts](/guide/concepts#the-box)), and all four step calls take an optional `mask` and
 `mask_comp`. Pass the same mask to all four. A splitting also needs its two partitions (`partitions=`), and for each
 flow `stage_partition(k)` says which partition to compute the residual of. The rules the two sides keep are the
-[stage contract](./concepts#the-stage-contract).
+[stage contract](/guide/concepts#the-stage-contract).
 
 ## Procedures
 
@@ -55,7 +55,7 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `imag_axis_bound()`, `real_axis_bound()` | the largest $\beta$ with $\lvert R(iy)\rvert \le 1$ on $[0, \beta]$ and with $\lvert R(-x)\rvert \le 1$ on $[0, \beta]$: a mode of frequency $\omega$ (a gyration, a wave) is stable for $\omega\,\Delta t \le$ `imag_axis_bound()`, a decay of rate $\lambda$ for $\lambda\,\Delta t \le$ `real_axis_bound()` | from the stability polynomial of the tableau; 0 for a splitting. euler and ssp-22 have no imaginary-axis interval (0) |
 | `ssp_coefficient()` | the SSP coefficient $C$ of the scheme, from its Shu–Osher form | 0 when the scheme is not SSP, and for a splitting; $\max_k f_k = 1/C$ |
 | `state_aliases_q()` | the form keeps the stage state in `q` (every form but Butcher) | the per-stage `stage_state_is_q(k)` generalises it |
-| `lookahead(k, bx, dt, q, u)` | in the window of stage `k`, after its residual: $u = q + \Delta t \sum_{r\le k} a_{k+1,r} R_r$ ($b_r$ at the last stage), the state of stage `k+1` (the step's result at the last stage) | Butcher form, any rank; see [Charge-conserving stage currents](/guide/particles#charge-conserving-stage-currents) |
+| `lookahead(k, bx, dt, q, u)` | in the window of stage `k`, after its residual: $u = q + \Delta t \sum_{r\le k} a_{k+1,r} R_r$ ($b_r$ at the last stage), the state of stage `k+1` (the step's result at the last stage) | Butcher form, any rank; see [Charge-conserving stage currents](/reference/particles#charge-conserving-stage-currents) |
 | `stage_current(k, bx, h, jr, jk)`, `stage_current_admissible()` | $J_k = (H - \sum_{r<k} a_{k+1,r} J_r)/a_{k+1,k}$ ($b$ at the last stage): the stage current whose weighted sum with the earlier ones (`jr`, the caller's registers) is `h`; whether every $a_{k+1,k}$ and $b_s$ is non-zero | Butcher form, rank 5; stops on an inadmissible scheme |
 | `initialize_companion(field, lb, ub [, partitions] [, registers] [, components])` | a stepper of the scheme, form and stages on q of the stepper `field`, for another state that advances with the field | see [Companion states](#companion-states) |
 | `history()`, `history_view(h)` | the [leapfrog](#leapfrog)'s history register, with the field's bounds (rank 5, rank k) | null outside the leapfrog form |
@@ -317,7 +317,7 @@ other register.
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 
-What each register holds, and where each form does its work: [Concepts](./concepts#storage-forms).
+What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 
 ## Verification
 

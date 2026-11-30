@@ -12,7 +12,7 @@ icon: selah
 ## Case and scope
 
 `lookahead(k)` and `stage_current(k)` make the weighted sums of a field's stage currents the charge-conserving current
-of the particles' displacement to each stage ([guide](/guide/particles#charge-conserving-stage-currents)), so that
+of the particles' displacement to each stage ([reference](/reference/particles#charge-conserving-stage-currents)), so that
 Gauss's law holds at every stage and step. The case checks it on a stencil-free model, every Runge–Kutta scheme.
 
 ## Setup

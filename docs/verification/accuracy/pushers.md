@@ -11,7 +11,7 @@ icon: order-conditions
 
 ## Case and scope
 
-`selah_push` advances particles by one staggered leapfrog step with one of four pushers ([guide](/guide/particles)).
+`selah_push` advances particles by one staggered leapfrog step with one of four pushers ([reference](/reference/particles)).
 The case checks each against its defining implicit equation and against the properties the literature gives it (Boris
 1970; Vay 2008; Higuera & Cary 2017; Qin et al. 2013), with the reference values computed at 40 digits by the
 research of `notes/companions-pushers-pml.md`.

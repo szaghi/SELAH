@@ -7,8 +7,8 @@ title: 2. The catalogue
 SELAH ships a fixed catalogue: eight Runge–Kutta schemes, four splittings, the two leapfrog schemes (`leapfrog` and
 `leapfrog-raw`) and `lie`, which only the additive splitting of a field step with your own flow takes. Each comes with
 its coefficients, its order, its SSP coefficient and the storage forms it can run in. This chapter prints the
-Runge–Kutta schemes and the splittings; the leapfrog is in [Schemes](/guide/schemes#leapfrog), `lie` in
-[Composition](/guide/composition).
+Runge–Kutta schemes and the splittings; the leapfrog is in [Schemes](/reference/schemes#leapfrog), `lie` in
+[Composition](/reference/composition).
 
 <<< @/examples/snippets/catalogue.F90{fortran}
 
@@ -36,7 +36,7 @@ the same scheme can give a larger value. For the catalogue the values match the 
 
 ::: tip What you learned
 The catalogue, the storage forms and their register counts, and the conversions between coefficient forms.
-Reference: [Schemes](/guide/schemes), [API: L0](/api/#l0-coefficients).
+Reference: [Schemes](/reference/schemes), [API: L0](/api/#l0-coefficients).
 :::
 
 Next: [3. A field and a box](./03-box).

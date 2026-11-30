@@ -48,4 +48,4 @@ fobis build --mode tests-nvf-oac --varset iac && ./exe/selah_test_device_adam   
   order, so ported CPU results move by round-off, and the FNL ones do not move at all
   ([Porting](/cookbook/porting)).
 - Equivalence is per kernel. Whole steps differ by construction (SELAH builds stage states from q, ADAM in place), with
-  the same mathematical result: see [Performance](/guide/performance) for the traffic and [C2](./forms) for the forms.
+  the same mathematical result: see [Performance](/reference/performance) for the traffic and [C2](./forms) for the forms.

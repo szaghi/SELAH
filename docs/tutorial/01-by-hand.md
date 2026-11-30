@@ -41,7 +41,7 @@ stepper keeps the transpose of A for this reason.
 
 ::: tip What you learned
 A Runge–Kutta step is stage states, residuals and an update; SELAH computes the first and the last, you compute the
-residual. Reference: [Kernels](/guide/kernels), [Schemes](/guide/schemes).
+residual. Reference: [Kernels](/reference/kernels), [Schemes](/reference/schemes).
 :::
 
 Next: [2. The catalogue](./02-catalogue).

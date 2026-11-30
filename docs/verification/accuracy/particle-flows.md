@@ -13,7 +13,7 @@ icon: order-conditions
 
 A particle array `p(6, np)` stepped by the stepper's splitting form, the velocities as partition 1 (the kick) and the
 positions as partition 2 (the drift): `strang` is kick–drift–kick leapfrog with SELAH's fractions
-([guide](/guide/composition#particles-kick-and-drift)). The case checks it against KDK's own discrete solution, the
+([reference](/reference/composition#particles-kick-and-drift)). The case checks it against KDK's own discrete solution, the
 orders and long-time energy of every splitting on a Kepler orbit, and a gas–sink system coupled through
 [A6](./additive-splitting)'s additive splitting.
 

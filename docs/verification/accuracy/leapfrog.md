@@ -11,7 +11,7 @@ icon: order-conditions
 
 ## Case and scope
 
-The leapfrog form ([Schemes](/guide/schemes#leapfrog)) with four filters, every run through the stepper, its start-up
+The leapfrog form ([Schemes](/reference/schemes#leapfrog)) with four filters, every run through the stepper, its start-up
 step included: the plain leapfrog ($\nu = 0$), Robert–Asselin (RA: $\nu = 0.2$, $\alpha = 1$), the mean-conserving RAW
 ($\nu = 0.2$, $\alpha = 1/2$) and `leapfrog-raw` ($\nu = 0.2$, $\alpha = 0.53$). The case checks the orders Williams
 (2009, Table 1) states, the measured amplification factors, and the stability bound the stepper reports.

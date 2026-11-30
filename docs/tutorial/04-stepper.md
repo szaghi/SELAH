@@ -43,7 +43,7 @@ use them before `end_stage(k)`: the next stage uses other registers.
 
 ::: tip What you learned
 The four calls of a step, and who does what: the stepper builds stage states and updates; the caller fills ghosts and
-writes residuals. Reference: [Stepper](/guide/stepper), the [stage contract](/guide/concepts#the-stage-contract).
+writes residuals. Reference: [Stepper](/reference/stepper), the [stage contract](/guide/concepts#the-stage-contract).
 :::
 
 ## A field of any rank
@@ -70,7 +70,7 @@ The same field declared rank 5 gives the same values, bit for bit:
 <<< @/examples/output/ranks.txt{text}
 
 The rank-1 field is viewed as `(1, i, 1, 1, 1)`, the rank-3 field `w(v, i, j)` as `(v, i, j, 1, 1)`. The whole
-mapping is in [Kernels](/guide/kernels#fields-of-rank-1-to-4); the preconditions (a contiguous field, caller registers
-for rank 5 only) are in [Stepper](/guide/stepper#fields-of-rank-1-to-4).
+mapping is in [Kernels](/reference/kernels#fields-of-rank-1-to-4); the preconditions (a contiguous field, caller registers
+for rank 5 only) are in [Stepper](/reference/stepper#fields-of-rank-1-to-4).
 
 Next: [5. Low-storage forms](./05-low-storage).

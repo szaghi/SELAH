@@ -43,7 +43,7 @@ The values are those of the [stability table](../accuracy/stability) (column $C$
 
 `stage_euler_fraction(k)` $= f_k = \max_{i>k} \beta_{ik}/\alpha_{ik}$, the forward-Euler step (a fraction of
 $\Delta t$) that the residual of stage $k$ enters in the Shu–Osher form: the step a positivity limiter must make
-admissible at stage $k$ ([guide](/guide/stepper#limiters-and-forward-euler-steps)). `selah_test_stage_euler` checks:
+admissible at stage $k$ ([reference](/reference/stepper#limiters-and-forward-euler-steps)). `selah_test_stage_euler` checks:
 
 | Check | Bound |
 |---|---|
