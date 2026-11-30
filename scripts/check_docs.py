@@ -83,6 +83,18 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   with no record: no such mode), `of` equal to the programs that mode builds, and quotes found verbatim on their pages
   that hold its passed/of, its date, its job or CI run and every other number of its words. `--facts --write`
   regenerates the derivable keys and keeps the records.
+  With --facts, the landing page and the README (LANDING_PAGES, check_landing): every number they state is checked,
+  and a number no rule covers is a finding. Code, links, HTML attributes, comments and the authors' data are masked
+  first; the rules: the prose counts (above), "N of M mutants ... before vX" (the run of C6, the release), "N tests
+  and M expected failures", the golden file's values, every vX.Y.Z (the two releases), every GPU (a run record on it
+  passed), "N compilers" (the toolchains), SSP(s,p) and LSRK(s,p) (a scheme with those stages and order), the
+  scheme names, Blanes–Moan S6/S10, the forms' names (Williamson 2N), "N registers instead of s + 1" (every RK
+  scheme), "SSP(s,p) in N registers", "half the residual evaluations of SSP(s,p) per unit time" (at the SSP
+  limit, to 5 %), "rank 1 to 5" (the begin_stage specifics), "N layouts" (LAYOUT_*), the license names and files
+  (fpm.toml, the root), and the Psalms' count (the About page's: the Hebrew text's count, not the repository's).
+  README's scheme tables are checked cell by cell (name, stages, flows, steps, order, SSP coefficient, registers
+  per form) against facts.json, and each citation against a work of the Sources page (SOURCES_PAGE). The sweep
+  for uncovered numbers sees digits only; a spelled-out count is checked where a rule's pattern finds it.
 
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
@@ -94,8 +106,10 @@ absolute or relative; for --walk, on a small synthetic built site, a broken chai
 order other than the sidebar's; for --about, on built reference pages synthesised with VitePress's slug rule, an
 item with no reference link, a link to no page, a link to no anchor and a CITATION.cff version that is not the
 latest tag; for --facts a wrong count, a wrong bound, a wrong job and a wrong program count in facts.json, and a
-source changed under a fact; as correct, a bound changed in the source and in facts.json alike) and requires a new
-finding for each, and no new finding for the correct statements it also plants.
+source changed under a fact; as correct, a bound changed in the source and in facts.json alike; for the landing check
+a number no rule covers, a GPU with no run, a wrong register count and a wrong citation in README's tables, a wrong
+golden count, mutant count, release, rank, fraction and Psalms count, and as correct one statement per rule) and
+requires a new finding for each, and no new finding for the correct statements it also plants.
 
 Extension point: a later check (--pages of issue #7) is a function `(root) -> list of findings` registered in
 OPTIONAL_CHECKS under its option name; main() adds the option and runs it when given.
@@ -1196,6 +1210,232 @@ def check_runs(root: Path, fx: dict, derived: dict) -> list[str]:
     return out
 
 
+LANDING_PAGES = ('README.md', 'docs/index.md')  # every number they state is a checked fact (check_landing)
+SOURCES_PAGE = 'docs/guide/sources.md'          # the works the scheme tables cite, one bullet each
+SCHEME_TABLES = ('Runge–Kutta', 'Splitting', 'Multistep')  # README's scheme tables, by their first header cell
+FORM_ALIASES = {'two-register': 'shu-osher-2r'}  # a storage form the scheme tables name by neither label nor short
+FRACTIONS = {'half': 1 / 2, 'a third': 1 / 3, 'a quarter': 1 / 4}
+# what a landing page writes but states no fact: masked (blanked, offsets kept) before the numbers are read
+LANDING_MASKS = (
+    r'(?s)<script\b.*?</script>',                      # the authors' data
+    r'(?s)<!--.*?-->',                                 # comments
+    r'(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$',      # code blocks
+    r'(?m)^<<<.*$',                                    # included files (code and its output)
+    r'(?m)^\s*(?:width|height|link|light|dark):.*$',  # frontmatter: icon sizes, links, image paths
+    r'(?s)<code>.*?</code>',                           # code in HTML
+    r'`[^`\n]+`',                                      # inline code: names, not counts
+    r'<[^>\n]+>',                                      # HTML tags and their attributes
+    r'(?<=\])\([^)\s]*\)',                             # link and image targets
+    r'https?://[^\s)<>"\']+',                          # URLs
+)
+
+
+def _blank(text: str, pattern: str) -> str:
+    return re.sub(pattern, lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text)
+
+
+def _sources_bullets(root: Path) -> list[str]:
+    """The bullets of the Sources page, each with its continuation lines, collapsed."""
+    path = root / SOURCES_PAGE
+    return [_collapse(b) for b in re.split(r'(?m)^- ', path.read_text())[1:]] if path.is_file() else []
+
+
+def _cited(bullets: list[str], cell: str) -> list[str]:
+    """The citations "Surname & Surname (year)" of a table cell that no Sources bullet holds (every surname and the
+    year in one bullet)."""
+    out = []
+    for m in re.finditer(r'([A-Z][\wÀ-ſ-]+(?:\s*&\s*[A-Z][\wÀ-ſ-]+)*)\s*\((\d{4})\)', cell):
+        names = [n.strip() for n in m.group(1).split('&')]
+        if not any(all(n in b for n in names) and m.group(2) in b for b in bullets):
+            out.append(m.group(0))
+    return out
+
+
+def _scheme_rows(root: Path, page: str, text: str, fx: dict) -> tuple[list[str], list[tuple[int, int]]]:
+    """README's scheme tables (first header cell in SCHEME_TABLES): every cell of every row against facts.json's
+    scheme of the row's constant (name, stages, flows or steps, order, SSP coefficient, registers per storage form)
+    and the Sources page (the citations). Returns the findings and the spans of the rows checked."""
+    out: list[str] = []
+    spans: list[tuple[int, int]] = []
+    by_const = {s['constant']: s for s in fx.get('schemes', [])}
+    forms: dict[str, str] = dict(FORM_ALIASES)
+    for x in fx.get('forms', []):
+        for k in ('label', 'short', 'value'):
+            forms[x[k].lower()] = x['value']
+    bullets = _sources_bullets(root)
+    leap = (root / LIB / 'selah_leapfrog.F90')
+    sm = re.search(r'(?i)\b(\w+)-step method', leap.read_text()) if leap.is_file() else None
+    steps = number(sm.group(1)) if sm else None
+    head: list[str] | None = None
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        start, pos = pos, pos + len(line)
+        cells = [c.strip() for c in line.strip().strip('|').split('|')] if line.lstrip().startswith('|') else None
+        if cells is None:
+            head = None
+            continue
+        if head is None:
+            head = cells if cells[0] in SCHEME_TABLES else []
+            continue
+        if not head or set(line.strip()) <= set('|-: '):
+            continue
+        spans.append((start, pos))
+        lineno = text.count('\n', 0, start) + 1
+        where = f'landing: {page}:{lineno}: {cells[0]}'
+        s = by_const.get(cells[0].strip('`'))
+        if s is None:
+            out.append(f'{where} is not a scheme of {FACTS_JSON}')
+            continue
+        for h, cell in zip(head[1:], cells[1:], strict=False):
+            val = cell.strip('`')
+            if h == 'Name':
+                ok = val == s['name']
+            elif h in ('Stages', 'Flows'):
+                ok = _num(val) == s.get(h.lower())
+            elif h == 'Steps':
+                ok = s['family'] == 'leapfrog' and _num(val) == steps
+            elif h == 'Order':
+                om, am = re.match(r'(\d+)', val), re.search(r'amplitude\s+(\w+)', val)
+                ok = bool(om) and int(om.group(1)) == s['order'] and (not am or am.group(1) == s.get('amplitudeOrder'))
+            elif h == 'SSP coefficient':
+                ok = abs((_num(val) or 0.0) - s.get('ssp', 0.0)) <= 5e-5
+            elif h.startswith('Storage form'):
+                regs = {forms.get(w.strip().lower(), w.strip()): int(n)
+                        for w, n in re.findall(r'([^,(]+?)\s*\((\d+)\)', cell)}
+                ok = regs == s['registers']
+            elif h == 'Source':
+                missing = _cited(bullets, cell)
+                if missing:
+                    out.append(f'{where}: {", ".join(missing)} is no work of {SOURCES_PAGE}')
+                rest = re.sub(r'\(\d{4}\)', '', cell)
+                ok = all(f'-s{n}' in s['name'] for n in re.findall(r'\bS(\d+)\b', rest)) and \
+                    not re.search(r'\d', re.sub(r'\bS\d+\b', '', rest))
+            else:
+                ok = not re.search(r'\d', val)  # a column this check does not know states no number
+            if not ok:
+                want = {'Name': s['name'], 'Stages': s.get('stages'), 'Flows': s.get('flows'), 'Steps': steps,
+                        'Order': f'{s["order"]} (amplitude {s.get("amplitudeOrder")})', 'SSP coefficient': s.get('ssp'),
+                        'Source': 'the scheme name\'s digits only'}.get(h, s['registers'] if h.startswith('Storage')
+                                                                          else 'no number')
+                out.append(f'{where}, {h} "{cell}": the source has {want}')
+    return out, spans
+
+
+def check_landing(root: Path, fx: dict) -> list[str]:
+    """Every number of the landing page and the README (LANDING_PAGES) is a fact a rule checks: the counts of the
+    prose check, and here the rules of `rules` (against facts.json and the sources) and README's scheme tables. A
+    number no rule covers is itself a finding: state it with a rule, or not at all. Code, links, HTML attributes,
+    comments and the authors' data are masked first (LANDING_MASKS). Spelled-out counts are checked where a rule's
+    pattern finds them; the sweep for uncovered numbers sees digits only."""
+    out: list[str] = []
+    f = facts(root)
+    schemes = {s['name']: s for s in fx.get('schemes', [])}
+    mut = fx.get('mutants', {})
+    releases = {fx.get('release'), fx.get('previousRelease')} - {None}
+    gpus = {r['gpu'] for tc in fx.get('runs', {}).get('toolchains', []) for recs in tc.get('cells', {}).values()
+            for r in recs if r.get('gpu') and r.get('state') == 'ok'}
+    fpm = root / 'fpm.toml'
+    lic = re.search(r'(?m)^license\s*=\s*"([^"]*)"', fpm.read_text()) if fpm.is_file() else None
+    spdx = set(lic.group(1).split(' OR ')) if lic else set()
+    stepper = fortran_statements(root / LIB / 'selah_stepper.F90')
+    ranks = sorted(int(r) for s in stepper if re.match(r'(?i)generic\s*::\s*begin_stage\b', s)
+                   for r in re.findall(r'(?i)begin_stage_r(\d)', s))
+    layouts = {m.group(1) for s in fortran_statements(root / LIB / 'selah_box.F90')
+               for m in [re.search(r'(?i)parameter\s*::\s*(LAYOUT_\w+)\s*=', s)] if m}
+    about = _collapse((root / ABOUT).read_text()) if (root / ABOUT).is_file() else ''
+    psalms = re.search(r'(\d+) times in the Psalms and (\d+) times in Habakkuk', about)
+
+    def sch(fam: str, st: str, order: str) -> dict | None:
+        s = schemes.get(f'{fam.lower()}-{st}{order}')
+        return s if s and s.get('stages') == int(st) and s['order'] == int(order) else None
+
+    def per_time(name: str) -> float | None:  # residual evaluations per unit time at the SSP limit, SSP(s,p)
+        s = sch(*re.match(r'(\w+)\((\d+),\s*(\d+)\)', name).groups())
+        return s['evaluations'] / s['ssp'] if s and s.get('ssp') else None
+
+    rk = [s for s in schemes.values() if s['family'] == 'rk']
+    # (pattern, None if the match is right, else what the source has); {N}: a count in digits or words
+    rules: list[tuple[str, Callable[[re.Match], str | None]]] = [
+        *[(p, lambda m: None) for p, _key in PROSE_PATTERNS],  # checked by check_prose
+        (r'\b({N})\s+of\s+({N})\s+(?:mutants|planted\s+defects)(?:\s+killed)?(?:\s+(?:on|in)\s+the\s+code\s+before\s+'
+         r'(v\d+(?:\.\d+)+))?',
+         lambda m: None if (number(m.group(1)), number(m.group(2))) == (mut.get('killed'), mut.get('count')) and
+         m.group(3) in (None, fx.get('release')) else
+         f'mutants: {mut.get("killed")} of {mut.get("count")} killed, run before {fx.get("release")}'),
+        (r'\b({N})\s+tests\s+and\s+({N})\s+expected\s+failures\b',
+         lambda m: None if (number(m.group(1)), number(m.group(2))) == (f['regular'], f['xfail']) else
+         f'{f["regular"]} regular programs and {f["xfail"]} expected failures'),
+        (r'\bgolden\s+file\s+of\s+({N})\s+values\b',
+         lambda m: None if number(m.group(1)) == fx.get('golden', {}).get('values') else
+         f'golden.values {fx.get("golden", {}).get("values")}'),
+        (r'\bv\d+\.\d+\.\d+\b', lambda m: None if m.group(0) in releases else f'releases {sorted(releases)}'),
+        (r'\b(?:NVIDIA\s+)?(RTX\s+\d{4}|[AHLV]\d{2,3})\b',
+         lambda m: None if m.group(1) in gpus else f'run records on the GPUs {sorted(gpus)}'),
+        (r'\b({N})\s+compilers\b',
+         lambda m: None if number(m.group(1)) == len(fx.get('runs', {}).get('toolchains', [])) else
+         f'{len(fx.get("runs", {}).get("toolchains", []))} toolchains in runs'),
+        (r'\b(SSP|LSRK)\((\d+),\s*(\d+)\)',
+         lambda m: None if sch(*m.groups()) else 'no such scheme (name, stages, order)'),
+        (r'\b(?:' + '|'.join(re.escape(n) for n in sorted(schemes, key=len, reverse=True)) + r')\b', lambda m: None),
+        (r'\bBlanes[–-]Moan\s+S(\d+)(?:\s+and\s+S(\d+))?',
+         lambda m: None if all(f'blanes-moan-s{n}' in schemes for n in m.groups() if n) else 'no such scheme'),
+        *[(rf'\b{re.escape(x[k])}\b', lambda m: None) for x in fx.get('forms', []) for k in ('label', 'short')
+          if re.search(r'\d', x[k])],  # the forms' names (Williamson 2N), derived from the source
+        (r'\b({N})\s+registers\s+instead\s+of\s+s\s*\+\s*(\d+)',
+         lambda m: None if rk and all(n == number(m.group(1)) for s in rk for k, n in s['registers'].items()
+                                      if k != 'butcher') and
+         all(s['registers'].get('butcher') == s['stages'] + int(m.group(2)) for s in rk) else
+         'the registers of the RK schemes: ' + ', '.join(f'{s["name"]} {s["registers"]}' for s in rk)),
+        (r'\b(SSP|LSRK)\((\d+),\s*(\d+)\)\s+(?:runs\s+)?in\s+({N})\s+registers\b',
+         lambda m: None if (s := sch(*m.groups()[:3])) and min(s['registers'].values()) == number(m.group(4)) else
+         'the fewest registers of that scheme differ'),
+        (r'\b(SSP\(\d+,\s*\d+\))[^.]*?\b(' + '|'.join(FRACTIONS) + r')\s+the\s+residual\s+evaluations\s+of\s+'
+         r'(SSP\(\d+,\s*\d+\))\s+per\s+unit\s+time',
+         lambda m: None if (a := per_time(m.group(1))) and (b := per_time(m.group(3))) and
+         abs(a / b - FRACTIONS[m.group(2)]) <= 0.05 * FRACTIONS[m.group(2)] else
+         f'evaluations per unit time at the SSP limit {per_time(m.group(1))} and {per_time(m.group(3))}'),
+        (r'\brank\s+(\d)\s+to\s+(\d)\b',
+         lambda m: None if ranks and (int(m.group(1)), int(m.group(2))) == (ranks[0], ranks[-1]) else
+         f'begin_stage specifics of ranks {ranks}'),
+        (r'\b({N})\s+layouts\b',
+         lambda m: None if number(m.group(1)) == len(layouts) else f'{len(layouts)} LAYOUT_* parameters'),
+        (r'\bLICENSE\.[\w-]+\.md\b', lambda m: None if (root / m.group(0)).is_file() else 'no such file'),
+        (r'\bBSD[-\s]+(\d)(?:-Clause)?\b',
+         lambda m: None if f'BSD-{m.group(1)}-Clause' in spdx else f'fpm.toml licenses {sorted(spdx)}'),
+        (r'\b(?:GPL|General\s+Public\s+License)\s*v(\d+)\b',
+         lambda m: None if any(s.startswith(f'GPL-{m.group(1)}.') for s in spdx) else
+         f'fpm.toml licenses {sorted(spdx)}'),
+        # the Hebrew text's count, not the repository's: the README says what the About page says
+        (r'\b(\d+)\s+times\s+in\s+the\s+Psalms\s+and\s+(\d+)\s+times\s+in\s+Habakkuk\b',
+         lambda m: None if psalms and m.groups() == psalms.groups() else f'{ABOUT}: {psalms and psalms.group(0)}'),
+    ]
+    for page in LANDING_PAGES:
+        path = root / page
+        if not path.is_file():
+            continue
+        text = path.read_text()
+        masked = text
+        for pattern in LANDING_MASKS:
+            masked = _blank(masked, pattern)
+        found, covered = _scheme_rows(root, page, text, fx)
+        out += found
+        for start, end in covered:  # the table rows are checked cell by cell: no rule reads them again
+            masked = masked[:start] + re.sub(r'[^\n]', ' ', masked[start:end]) + masked[end:]
+        for pattern, verify in rules:
+            for m in re.finditer(pattern.replace('{N}', NUMBER), masked, re.IGNORECASE):
+                covered.append(m.span())
+                wrong = verify(m)
+                if wrong:
+                    line = text.count('\n', 0, m.start()) + 1
+                    out.append(f'landing: {page}:{line}: "{" ".join(m.group(0).split())}"; the source has {wrong}')
+        for m in re.finditer(r'\d+(?:[.,]\d+)*', masked):
+            if not any(a <= m.start() and m.end() <= b for a, b in covered):
+                line = text.count('\n', 0, m.start()) + 1
+                ctx = ' '.join(masked[max(0, m.start() - 30):m.end() + 30].split())
+                out.append(f'landing: {page}:{line}: {m.group(0)} ("{ctx}") is a number no check covers')
+    return out
+
+
 def check_facts(root: Path) -> list[str]:
     path = root / FACTS_JSON
     if not path.is_file():
@@ -1259,6 +1499,7 @@ def check_facts(root: Path) -> list[str]:
                     out.append(f'facts: {FACTS_JSON}: ownership.{side} names `{code}`, which is not '
                                f'{"a FUNDAL name SELAH uses" if side == "fundal" else "a public name of SELAH"}')
     out += check_runs(root, fx, derived)
+    out += check_landing(root, fx)
     return out
 
 
@@ -1526,6 +1767,28 @@ def self_test(src: Path) -> int:
         'facts-correct': (lambda r: (_edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | -2.512745 | 1.732051 |',
                                            '| `ssp-33` | 3 | 3 | -2.512745 | 1.832051 |'),
                                      _edit_json(r, lambda f: _scheme(f, 'ssp-33').update(imag=1.832051))), False),
+        # --facts, the landing page and the README (check_landing): a number no rule covers, and wrong facts of
+        # each kind; correct, one statement per rule
+        'facts-landing-uncovered': (lambda r: _append(r / 'docs/index.md', '\nIt runs 12 times faster.\n'), True),
+        'facts-landing-gpu': (lambda r: _append(r / 'README.md', '\nIt passes on an NVIDIA V100.\n'), True),
+        'facts-landing-table': (lambda r: _edit(r / 'README.md', '| 4 | —           | Butcher (5) | Kutta (1901) |',
+                                                '| 4 | —           | Butcher (4) | Kutta (1901) |'), True),
+        'facts-landing-source': (lambda r: _edit(r / 'README.md', 'Kutta (1901)', 'Kutta (1902)'), True),
+        'facts-landing-golden': (lambda r: _edit_re(r / 'docs/index.md', r'golden file of \d+ values',
+                                                    'golden file of 1313 values'), True),
+        'facts-landing-mutants': (lambda r: _edit_re(r / 'docs/index.md', r'\d+ of (\d+) mutants',
+                                                     lambda m: f'27 of {m.group(1)} mutants'), True),
+        'facts-landing-release': (lambda r: _edit_re(r / 'docs/index.md', r'before v[\d.]+', 'before v0.9.0'), True),
+        'facts-landing-rank': (lambda r: _edit(r / 'docs/index.md', 'rank 1 to 5', 'rank 1 to 6'), True),
+        'facts-landing-half': (lambda r: _edit(r / 'README.md', 'with half the residual', 'with a third the residual'),
+                               True),
+        'facts-landing-psalms': (lambda r: _edit_re(r / 'README.md', r'\d+ times in the Psalms', '72 times in the Psalms'),
+                                 True),
+        'facts-landing-correct': (lambda r: _append(r / 'docs/index.md', '\nSSP(3,3) runs in 2 registers, LSRK(5,4) in '
+                                                    f'two; {f["regular"]} tests and {f["xfail"]} expected failures; on '
+                                                    'an RTX 4070; BSD 3-Clause, LICENSE.mit.md; three compilers; two '
+                                                    'layouts; rk4, Blanes\u2013Moan S6 and S10, Williamson 2N.\n'),
+                                  False),
     }
     only = {'xfail-not-in-fpm': 'fpm:'}
     redirects, walk, about = {'redirects': check_redirects}, {'walk': check_walk}, {'about': check_about}
