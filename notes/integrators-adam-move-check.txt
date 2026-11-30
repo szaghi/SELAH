@@ -1,0 +1,36 @@
+SELAH sources: /home/stefano/fortran/SELAH/src/lib/selah_splittings.F90 (mpmath 1.2.1, 80 digits)
+Test matrices: A, B 3x3 rational, [A, B] != 0 (see MAT_A, MAT_B)
+
+## Blanes-Moan (2002) S6 and S10, the digits SELAH holds
+
+blanes-moan-s6: free a = 0.0792036964311957, 0.353172906049774, -0.0420650803577195; free b = 0.209515106613362, -0.143851773179818
+blanes-moan-s6: 13 flows, declared order 4
+  sum a - 1 = 0.0, sum b - 1 = 0.0 (closures: zero by construction)
+  slopes of E(h), h = 2^-3..2^-7: 4.9612 4.9806 4.9903 4.9952  (exact order 4: 5)
+  E(h)/h^2 at h = 1e-20: 2.6e-37
+  E(h)/h^3 at h = 1e-20: 2.6e-17
+  E(h)/h^4 at h = 1e-20: 2.6e+3
+  C = E(2^-7)/2^-35 = 0.000117; delta h^3 overtakes C h^5 below h = 4.72e-7, where E = 2.7e-36
+
+blanes-moan-s10: free a = 0.0502627644003922, 0.413514300428344, 0.0450798897943977, -0.188054853819569, 0.54196067845078; free b = 0.148816447901042, -0.132385865767784, 0.067307604692185, 0.432666402578175
+blanes-moan-s10: 21 flows, declared order 6
+  sum a - 1 = 0.0, sum b - 1 = 0.0 (closures: zero by construction)
+  slopes of E(h), h = 2^-3..2^-7: 6.9987 6.9992 6.9996 7.0008  (exact order 6: 7)
+  E(h)/h^2 at h = 1e-20: 1.03e-36
+  E(h)/h^3 at h = 1e-20: 1.03e-16
+  E(h)/h^4 at h = 1e-20: 1.03e+4
+  E(h)/h^5 at h = 1e-20: 1.03e+24
+  E(h)/h^6 at h = 1e-20: 1.03e+44
+  C = E(2^-7)/2^-49 = 2.89e-6; delta h^3 overtakes C h^7 below h = 0.00245, where E = 1.5e-24
+
+## ADAM ba801226: the same digits?
+
+blanes-moan-s6: ADAM free a, b equal to SELAH's digit for digit: True (ADAM b(nc) = 0: True)
+blanes-moan-s10: ADAM free a, b equal to SELAH's digit for digit: True (ADAM b(nc) = 0: True)
+
+## ADAM's integrate_blanesmoan: the first half of the palindrome, b first, b_nc = 0
+
+blanes-moan-s6 as ADAM runs it: 8 flows, sum a = 0.609688, sum b = 0.5
+  slopes of E(h), h = 2^-3..2^-7: 0.996 0.9972 0.9984 0.9992  (1: no order; the step is not consistent)
+blanes-moan-s10 as ADAM runs it: 12 flows, sum a = 0.137237, sum b = 0.5
+  slopes of E(h), h = 2^-3..2^-7: 0.9878 0.9935 0.9966 0.9983  (1: no order; the step is not consistent)
