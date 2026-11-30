@@ -1,0 +1,26 @@
+$ decay_layer
+ssp-54: real-axis bound 5.3315, lambda dt in the layer 50.0, dt 0.0078125
+     t   energy / energy(0): decay=     explicit
+ 0.000                   1.000E+00    1.000E+00
+ 0.062                   1.000E+00      stopped
+ 0.125                   1.000E+00      stopped
+ 0.188                   1.000E+00      stopped
+ 0.250                   1.000E+00      stopped
+ 0.312                   9.999E-01      stopped
+ 0.375                   9.953E-01      stopped
+ 0.438                   9.181E-01      stopped
+ 0.500                   6.036E-01      stopped
+ 0.562                   2.145E-01      stopped
+ 0.625                   5.114E-02      stopped
+ 0.688                   1.774E-02      stopped
+ 0.750                   8.168E-03      stopped
+ 0.812                   4.636E-03      stopped
+ 0.875                   3.114E-03      stopped
+ 0.938                   2.382E-03      stopped
+ 1.000                   1.997E-03      stopped
+explicit, step by step until it stops:
+  1.000E+00  1.000E+00  1.000E+00  1.000E+00
+  2.918E+04  3.683E+16
+decay=: bounded: largest energy / energy(0) 1.0000, at t = 1  2.00E-03
+explicit: the energy passed 1e6 times its start at step 6, t = 0.0469
+[exit status 0]

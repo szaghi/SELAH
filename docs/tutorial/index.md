@@ -40,6 +40,7 @@ next one.
 | [11. Limiters](./11-limiters) | a positivity limiter at each stage's forward-Euler step: `stage_euler_fraction`, `ssp_coefficient`, `masked_q` |
 | [12. Additive splitting](./12-additive) | the stepper's field step composed with your own flow: `additive_splitting`, `lie` and `strang`, orders 1 and 2 |
 | [13. Particles](./13-particles) | particles as a companion of the field, Gauss's law at every stage with `lookahead` and `stage_current`, the Boris pusher |
+| [14. An absorbing layer](./14-decay) | a stiff auxiliary field as a companion with `decay=`: its decay exact, stable far above `real_axis_bound()` |
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 20}}}%%
@@ -53,6 +54,7 @@ flowchart TD
   G --> K[11 limiters]
   D --> L[12 additive]
   D --> M[13 particles]
+  M --> N[14 absorbing layer]
 ```
 
 ## Building the examples

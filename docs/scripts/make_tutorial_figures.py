@@ -12,6 +12,7 @@ same code inside figure_theme.theme("dark") (the docs theme shows the twin in th
     t11-limiters.png   the lowest density of every step's stage states, the limiter's step f_k dt against f_k dt / 2
     t12-additive.png   the error of lie and strang against the step: advection (the stepper) and an exact cooling
     t13-particles.png  the Gauss residual per step: the direct deposit of q v against the stage currents' bound
+    t14-decay.png      the energy of a pulse entering an absorbing layer: psi's decay exact (decay=) or explicit
 
 Usage, from the repository root, after `bash scripts/docs_examples.sh`:
 
@@ -141,6 +142,33 @@ class Tutorial:
         ax.legend(loc='center right', frameon=False)
         save(fig, self.out, 't13-particles')
 
+    def t14_decay(self) -> None:
+        """decay_layer.txt: the energy table (decay= and explicit) and the explicit run step by step until it stops."""
+        lines = (self.outputs / 'decay_layer.txt').read_text().splitlines()
+        dt = float(re.search(r', dt\s+(\S+)$', lines[1])[1])
+        table = [ln.split() for ln in lines if re.fullmatch(r'\s*\d\.\d+\s+\S+\s+\S+\s*', ln)]
+        t = np.array([float(r[0]) for r in table])
+        exact = np.array([float(r[1]) for r in table])
+        i = next(k for k, ln in enumerate(lines) if ln.startswith('explicit, step by step'))
+        steps = []
+        for ln in lines[i + 1:]:
+            if not re.fullmatch(r'(\s+\S+E[+-]\d+)+\s*', ln):
+                break
+            steps += [float(x) for x in ln.split()]
+        explicit = np.array([1.0] + steps)
+        ce, cx = self.colour(P.BLUE, P.BLUE_D), self.colour(P.UMBER, P.UMBER_D)
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        ax.semilogy(t, exact, '-o', color=ce, ms=4, lw=1.2, label=r'$\psi$ with decay= (exact decay)')
+        ax.semilogy(np.arange(len(explicit)) * dt, explicit, '-s', color=cx, ms=4, lw=1.2,
+                    label=r'$\psi$ explicit, $-\lambda\psi$ in its residual (stopped once past $10^6$)')
+        ax.axhline(1.0, color='0.5', lw=0.8, ls=':')
+        ax.set_xlabel(r'$t$ (the centre of the pulse enters the layer, $x > 3/4$, at $t = 0.375$)')
+        ax.set_ylabel('energy / energy at t = 0')
+        ax.set_xlim(-0.02, t[-1] + 0.02)
+        ax.grid(alpha=0.3)
+        ax.legend(loc='center right', frameon=False)
+        save(fig, self.out, 't14-decay')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -150,7 +178,8 @@ def main() -> int:
     ap.add_argument('--only', nargs='*')
     args = ap.parse_args()
     tut = Tutorial(args.outputs, args.out)
-    jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive, 't13-particles': tut.t13_particles}
+    jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive, 't13-particles': tut.t13_particles,
+            't14-decay': tut.t14_decay}
     for th in themes(args.theme):
         tut.dark = th == 'dark'
         with theme(th):

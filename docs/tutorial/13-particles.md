@@ -132,4 +132,4 @@ checks behind them: [C8](/verification/contracts/companion), [C9](/verification/
 
 </details>
 
-Next: [Cookbook](/cookbook/).
+Next: [14. An absorbing layer](./14-decay).
