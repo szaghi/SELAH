@@ -108,15 +108,23 @@ evaluation per step, second order, and a second, spurious root, the **computatio
 and odd steps. The Robert–Asselin–Williams filter damps it (Williams 2009): with
 $d = \tfrac{\nu}{2}(\bar U^{n-1} - 2U^n + U^{n+1})$, the filter moves $U^n$ by $\alpha d$ and $U^{n+1}$ by $(\alpha-1)d$.
 
-| Name | $\nu$ | $\alpha$ | Amplitude order | Phase order | Imaginary-axis bound | Real-axis bound |
-|------|-------|----------|-----------------|-------------|----------------------|-----------------|
+| Name | $\nu$ | $\alpha$ | Amplitude drift order | Phase order | Imaginary-axis bound | Real-axis bound |
+|------|-------|----------|-----------------------|-------------|----------------------|-----------------|
 | `leapfrog`     | 0   | —    | exact | 2 | 1      | 0 |
 | `leapfrog-raw` | 0.2 | 0.53 | 1, with a small constant | 2 | 0.4371 | 0.1988 |
 
 `nu=` and `alpha=` of `initialize` override the scheme's values: $\alpha = 1$ is the Robert–Asselin filter (amplitude
-first order, imaginary-axis bound 0.9045 at $\nu = 0.2$); $\alpha = 1/2$ conserves the three-level mean and makes the
-amplitude third order, but is unconditionally unstable (bound 0). The defaults are Williams's. The derivation, the
-bounds as a table in $\nu$ and $\alpha$, and the sources: `notes/integrators-adam-move.md` §2.
+drift first order, imaginary-axis bound 0.9045 at $\nu = 0.2$); $\alpha = 1/2$ conserves the three-level mean and makes
+the amplitude drift third order, but is unconditionally unstable (bound 0). The defaults are Williams's. The derivation,
+the bounds as a table in $\nu$ and $\alpha$, and the sources: `notes/integrators-adam-move.md` §2.
+
+**What `q` holds with a filter.** After a filtered step, `q` is the singly filtered $U^{n+1}$: the leapfrog value moved
+by $(\alpha-1)d$, and $d \approx \tfrac{\nu}{2}\Delta t^2\,U''$. The state is therefore offset from the solution by
+$O(\nu(1-\alpha)\Delta t^2)$ at every step. The offset does not grow, so it leaves the drift orders above intact, but it
+is part of the error at any given time: that error is second order for every $\alpha \ne 1$, including
+$\alpha = 1/2$, whose third order is the drift's (Williams's measure: $\lvert A_+\rvert - 1$ per unit time), not the
+stored value's ([A9](/verification/accuracy/leapfrog)). The phase error is second order for every filter anyway, so a
+leapfrog run is second order at best. With $\alpha = 1$ (Robert–Asselin) the offset is on the history, not on `q`.
 
 - **The form** is `FORM_LEAPFROG`, one stage at $t^n$. Its history register (the filtered $U^{n-1}$) survives
   `finish_step` and is part of the solution's state: see [the stepper](./stepper#leapfrog) for the start-up, a change

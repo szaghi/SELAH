@@ -93,6 +93,8 @@ module selah_stepper
 !< 1 afterwards; the caller asks `stages()` at every step), after which the history holds U^0. The step must stay the
 !< same: a leapfrog step with a dt other than the start-up's stops; call `restart_history()` when dt changes. A
 !< checkpoint saves q and `history()` (or `history_view(h)`); a restart writes both back and calls `resume_history(dt)`.
+!< With a filter, q after `finish_step` is the singly filtered U^{n+1}, offset from the solution by O(nu (1-alpha) dt^2)
+!< (selah_leapfrog).
 !< A regrid prolongs the history with q, then `resume_history(dt)`, or calls `restart_history()`. `stage_weight` is 0
 !< (the filtered step is not a weighted sum of residuals: no flux telescoping), the stage's Euler fraction 0 (1 for the
 !< `ssp-22` start-up stages), the SSP coefficient 0; the axis bounds are those of the filter (selah_leapfrog: 1 and 0

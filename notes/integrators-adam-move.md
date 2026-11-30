@@ -98,7 +98,7 @@ From the roots, physical mode $A_+$ (the root nearer 1) and computational mode $
 $\Delta t = 2^{-4}..2^{-9}$; bounds by a scan and a bisection to $10^{-12}$ of the first crossing of $\max|A_\pm| = 1$
 [computed; the orders agree with Williams 2009, Table 1]:
 
-| Scheme | $\nu$ | $\alpha$ | Amplitude order | Phase order | Imaginary-axis bound | Real-axis bound | $\lvert A_-\rvert$, $\mu\Delta t\to0$ |
+| Scheme | $\nu$ | $\alpha$ | Amplitude (drift) order | Phase order | Imaginary-axis bound | Real-axis bound | $\lvert A_-\rvert$, $\mu\Delta t\to0$ |
 |---|---|---|---|---|---|---|---|
 | leapfrog | 0 | — | exact ($\lvert A_+\rvert = 1$) | 2 | 1 | 0 | 1 |
 | RA | 0.2 | 1 | 1 | 2 | 0.9045340337 | 0.1818181818 | 0.8 |
@@ -109,7 +109,9 @@ $\Delta t = 2^{-4}..2^{-9}$; bounds by a scan and a bisection to $10^{-12}$ of t
 
 - **Orders.** Every filter keeps the phase second order; only $\alpha = 1/2$ makes the amplitude third order, every
   other $\alpha$ leaves it first order (with a constant $\propto \nu(\alpha - 1/2)$, small near 1/2) [paper: Williams
-  2009, §3 and Table 1; computed]. So the global error of a filtered run is first order unless $\alpha = 1/2$.
+  2009, §3 and Table 1; computed]. These are orders of the amplification factor, the amplitude *drift*; the error of
+  the stored state at a fixed time is second order at best for any filter (see "The stored value is displaced"
+  below). So the global error of a filtered run is first order unless $\alpha = 1/2$, and second order then.
 - **Stability on the imaginary axis.** Unfiltered: $|A_\pm| = 1$ for $\omega\Delta t \le 1$ (bound 1, a double root at 1).
   $\alpha = 1/2$ is unconditionally unstable, $|A_+| - 1 \sim +(\omega\Delta t)^4$ [paper: Williams 2009, §3], bound 0.
   $\alpha$ slightly above 1/2 restores a finite range; Williams's estimate (21), $\sqrt{8(\alpha-\tfrac12)(1-\tfrac\nu2)}$,

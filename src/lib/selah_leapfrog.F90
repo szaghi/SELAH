@@ -8,13 +8,16 @@ module selah_leapfrog
 !< singly filtered U^n and the doubly filtered U^{n-1}. alpha = 1 is the Robert–Asselin filter (Robert 1966, Asselin
 !< 1972), alpha = 1/2 conserves the three-level mean.
 !<
-!<| Scheme | nu | alpha | Amplitude order | Phase order | Imaginary-axis bound | Source |
-!<|--------|----|-------|-----------------|-------------|----------------------|--------|
+!<| Scheme | nu | alpha | Amplitude drift order | Phase order | Imaginary-axis bound | Source |
+!<|--------|----|-------|-----------------------|-------------|----------------------|--------|
 !<| `leapfrog`     | 0   | —    | exact | 2 | 1      | — |
 !<| `leapfrog-raw` | 0.2 | 0.53 | 1 (a small constant, nearly 3) | 2 | 0.4371 | Williams (2009), Figs. 2 and 5 |
 !<
 !< `nu` and `alpha` can be set at the stepper's initialisation (alpha = 1: Robert–Asselin; alpha = 1/2: third-order
-!< amplitude, unconditionally unstable). On y' = mu y one step is a 2x2 map whose characteristic polynomial is
+!< amplitude drift, unconditionally unstable). The amplitude orders are those of the amplification factor (Williams's
+!< measure). The state after a filtered step is the singly filtered U^{n+1}, offset from the solution by (alpha - 1) d
+!< = O(nu (1 - alpha) dt^2), an offset that does not grow: the error of the state at a fixed time is second order at best
+!< for every alpha /= 1 (notes/integrators-adam-move.md §2.2). On y' = mu y one step is a 2x2 map whose characteristic polynomial is
 !< Williams's eq. (11), A^2 - (nu + 2 (1 - nu (1 - alpha)/2) mu dt) A + (nu - 1 + alpha nu mu dt) = 0 (notes/
 !< integrators-adam-move.md §2): `leapfrog_roots`, and from them the axis bounds.
 use penf, only : I4P

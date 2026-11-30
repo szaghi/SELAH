@@ -293,6 +293,9 @@ other register.
   $O(\Delta t^4)$ on an oscillation.
 - **A constant step.** A leapfrog step with a `dt` other than the start-up's stops the program. When `dt` changes (a CFL
   limit), call `restart_history()`: the next step is a start-up with the new `dt`.
+- **What `q` holds.** After `finish_step`, `q` is the singly filtered $U^{n+1}$, offset from the solution by
+  $(\alpha-1)d = O(\nu(1-\alpha)\Delta t^2)$ ([schemes](./schemes#leapfrog)); the history is the doubly filtered $U^n$.
+  Both are the state: a checkpoint saves both, as they are.
 - **Checkpoints.** Save `q` and `history()` (`history_view(h)` below rank 5) after `finish_step`; to restart, write both
   back and call `resume_history(dt)`. The run continues bitwise.
 - **Regrids.** Prolong the history with `q` and call `resume_history(dt)`, or call `restart_history()`.
