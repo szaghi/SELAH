@@ -110,4 +110,4 @@ Reference: [Stepper: a decay integrated exactly](/reference/stepper#a-decay-inte
 
 </details>
 
-Next: [Cookbook](/cookbook/).
+Next: [15. The leapfrog](./15-leapfrog).

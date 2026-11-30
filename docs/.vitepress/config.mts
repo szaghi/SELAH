@@ -101,6 +101,7 @@ export default withMermaid({
           { text: '12. Additive splitting', link: '/tutorial/12-additive' },
           { text: '13. Particles', link: '/tutorial/13-particles' },
           { text: '14. An absorbing layer', link: '/tutorial/14-decay' },
+          { text: '15. The leapfrog', link: '/tutorial/15-leapfrog' },
         ] },
         { text: 'Cookbook', collapsed: false, items: [
           { text: 'Overview',          link: '/cookbook/' },

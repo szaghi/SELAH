@@ -1,0 +1,47 @@
+$ leapfrog
+scheme leapfrog     imaginary-axis bound 1.0000, real-axis bound 0.0000
+   before step 1: stages() = 2, history_is_ready() = F
+   after step 1:  stages() = 1, history_is_ready() = T
+scheme leapfrog-raw imaginary-axis bound 0.4371, real-axis bound 0.1988
+   before step 1: stages() = 2, history_is_ready() = F
+   after step 1:  stages() = 1, history_is_ready() = T
+step   computational mode, history = q at the start: leapfrog   leapfrog-raw
+   1                                          1.962E-02      1.600E-02
+   2                                          1.958E-02      1.278E-02
+   3                                          1.962E-02      1.025E-02
+   4                                          1.960E-02      8.175E-03
+   5                                          1.961E-02      6.560E-03
+   6                                          1.961E-02      5.231E-03
+   7                                          1.960E-02      4.200E-03
+   8                                          1.961E-02      3.347E-03
+   9                                          1.961E-02      2.689E-03
+  10                                          1.960E-02      2.142E-03
+  11                                          1.962E-02      1.722E-03
+  12                                          1.959E-02      1.370E-03
+  13                                          1.962E-02      1.102E-03
+  14                                          1.960E-02      8.767E-04
+  15                                          1.961E-02      7.056E-04
+  16                                          1.961E-02      5.613E-04
+  17                                          1.959E-02      4.515E-04
+  18                                          1.961E-02      3.599E-04
+  19                                          1.961E-02      2.882E-04
+  20                                          1.961E-02      2.315E-04
+  21                                          1.961E-02      1.832E-04
+  22                                          1.959E-02      1.498E-04
+  23                                          1.961E-02      1.155E-04
+  24                                          1.961E-02      9.789E-05
+  25                                          1.960E-02      7.210E-05
+  26                                          1.962E-02      6.501E-05
+  27                                          1.959E-02      4.391E-05
+  28                                          1.962E-02      4.430E-05
+  29                                          1.960E-02      2.571E-05
+  30                                          1.961E-02      3.121E-05
+  31                                          1.961E-02      1.391E-05
+checkpoint at step 12, resumed to step 24: bitwise the uninterrupted run: T
+restart_history, then dt / 2: stages() = 2
+   after 4 steps of dt / 2: stages() = 1, history_is_ready() = T
+Courant number / bound:            0.95                     2
+              largest |root|   max |q| at step 400   largest |root|   max |q| at step 400
+leapfrog               1.0000          1.319E+000           3.7321          2.244E+226
+leapfrog-raw           0.9999          1.268E+000           1.0421          3.328E+005
+[exit status 0]

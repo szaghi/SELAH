@@ -13,6 +13,7 @@ same code inside figure_theme.theme("dark") (the docs theme shows the twin in th
     t12-additive.png   the error of lie and strang against the step: advection (the stepper) and an exact cooling
     t13-particles.png  the Gauss residual per step: the direct deposit of q v against the stage currents' bound
     t14-decay.png      the energy of a pulse entering an absorbing layer: psi's decay exact (decay=) or explicit
+    t15-leapfrog.png   the computational mode per step, leapfrog against leapfrog-raw, from a start without start-up
 
 Usage, from the repository root, after `bash scripts/docs_examples.sh`:
 
@@ -169,6 +170,24 @@ class Tutorial:
         ax.legend(loc='center right', frameon=False)
         save(fig, self.out, 't14-decay')
 
+    def t15_leapfrog(self) -> None:
+        """leapfrog.txt: the computational mode per step, history = q at the start, leapfrog and leapfrog-raw."""
+        text = (self.outputs / 'leapfrog.txt').read_text()
+        rows = np.array([[float(x) for x in ln.split()] for ln in text.splitlines()
+                         if re.fullmatch(r'\s*\d+\s+\S+E[-+]\d+\s+\S+E[-+]\d+\s*', ln)])
+        step, plain, raw = rows[:, 0], rows[:, 1], rows[:, 2]
+        cp, cr = self.colour(P.UMBER, P.UMBER_D), self.colour(P.BLUE, P.BLUE_D)
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        ax.semilogy(step, plain, '-D', color=cp, ms=3.5, lw=1.2, label='leapfrog (no filter)')
+        ax.semilogy(step, raw, '-o', color=cr, ms=3.5, lw=1.2, label=r'leapfrog-raw ($\nu = 0.2$, $\alpha = 0.53$)')
+        ax.semilogy(step, raw[0] * 0.8 ** (step - step[0]), ':', color='0.45', lw=1.0,
+                    label=r"$(1 - \nu)^n$: the filter's damping per step")
+        ax.set_xlabel('step (Courant number 0.4; the history set to q, no start-up)')
+        ax.set_ylabel('computational mode,\nlargest over the cells')
+        ax.grid(alpha=0.3)
+        ax.legend(loc='lower left', frameon=False)
+        save(fig, self.out, 't15-leapfrog')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -179,7 +198,7 @@ def main() -> int:
     args = ap.parse_args()
     tut = Tutorial(args.outputs, args.out)
     jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive, 't13-particles': tut.t13_particles,
-            't14-decay': tut.t14_decay}
+            't14-decay': tut.t14_decay, 't15-leapfrog': tut.t15_leapfrog}
     for th in themes(args.theme):
         tut.dark = th == 'dark'
         with theme(th):

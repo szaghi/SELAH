@@ -163,6 +163,9 @@ $\alpha = 1/2$, whose third order is the drift's (Williams's measure: $\lvert A_
 stored value's ([A9](/verification/accuracy/leapfrog)). The phase error is second order for every filter anyway, so a
 leapfrog run is second order at best. With $\alpha = 1$ (Robert–Asselin) the offset is on the history, not on `q`.
 
+[Tutorial 15](/tutorial/15-leapfrog) runs both schemes through the stepper: the start-up, the computational mode with
+and without the filter, a checkpoint, a change of step and the stability bound.
+
 - **The form** is `FORM_LEAPFROG`, one stage at $t^n$. Its history register (the filtered $U^{n-1}$) survives
   `finish_step` and is part of the solution's state: see [the stepper](./stepper#leapfrog) for the start-up, a change
   of `dt`, checkpoints and regrids.
