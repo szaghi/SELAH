@@ -4,6 +4,99 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.0] — 2026-11-30
+### Added
+- **stepper,box**: The stepper on fields of rank 1 to 4, one rank-5 implementation
+
+- **stepper**: Stage_time for splittings, and time-dependent residuals tested
+
+- **stepper**: The forward-Euler step of each stage and the SSP coefficient, for limiters
+
+- **stepper**: The mask policy, the masked cells of every stage state hold q^n
+
+- **splitting**: Additive splitting of the field step and the caller's flow; particle sub-flows verified
+
+- **stepper**: Companion states, and the axis stability bounds of a scheme
+
+- **pushers**: Boris, relativistic Boris, Vay and Higuera-Cary as particle kernels
+
+- **stepper**: The look-ahead state and charge-conserving stage currents
+
+- **stepper**: A linear decay integrated exactly, for the auxiliary fields of a PML
+
+- **stepper**: The leapfrog form with the Robert–Asselin–Williams filter
+
+
+### Documentation
+- **guide**: The identity's icons on the guide pages
+
+- **verification**: The identity's icons on the verification pages
+
+- List the exported time integrators on the landing pages
+
+- **theme**: The Mermaid diagrams in the identity, legible at any width
+
+- Drop the formal 0.2.16 bridge, formal 0.2.17 writes the new call graphs
+
+- **api**: One API reference, the generated one, with a sidebar and an overview
+
+- **kernels**: A doc comment on each generic kernel interface
+
+- **plan**: The design record's status, M0-M6 done, and the decisions taken
+
+- SELAH from main in the dependency snippets, no version pinned
+
+- The integrator tables on the API overview, with their sources on every landing page
+
+- **notes**: The FOODIE audit, the integrators and tests SELAH lacks, every coefficient checked
+
+- **notes**: The plan separating time operators (SELAH) from space operators (GIDEON, SETH)
+
+- A field of any rank, in the tutorial, the cookbook and the landing pages
+
+- **notes**: D1 and D2 of the space-time separation decided
+
+- **examples**: The examples' residuals are GIDEON's operators
+
+- **notes**: The space-time separation done, the final state of each repository
+
+- **notes**: The separation record follows the docs examples' migration
+
+- **notes**: The separation record, GIDEON's cookbook example migrated
+
+- **notes**: The separation record, the GPU chapter migrated
+
+- **notes**: The theory of limiters, additive splitting, particle sub-flows and masks (#5 Step 1)
+
+- **notes**: The theory of companion states, pushers, conserving stage currents and the PML (#4 Step 1)
+
+- The sources, the findings and the landing page of #4 and #5
+
+- **notes**: The Blanes–Moan digits checked by their order conditions
+
+- **schemes**: ADAM's blanes-moan4/6 are blanes-moan-s6/s10
+
+- **notes**: The leapfrog and the RAW filter, from the literature
+
+- **leapfrog**: The amplitude orders are the drift's; what q holds with a filter
+
+- **splittings**: The Blanes–Moan digits equal the paper's Table 2
+
+
+### Fixed
+- **stepper**: Rhs_register() and stage_state() null outside a stage window
+
+- **mutation**: The mutation run copies GIDEON with the other dependencies
+
+- **stepper**: A^T reaches the device through a contiguous array, not transpose(A) (gfortran 14)
+
+- **kernels**: The exponential kernels never divide 0 by 0 at a subnormal decay
+
+- **tests**: The nvfortran R4P mode passes (summation order, overflow caps, root conditioning)
+
+- **kernels**: One procedure per kernel variant, AMD flang mispairs target regions that share an included line
+
+
 ## [0.2.0] — 2026-11-17
 ### Added
 - **stepper**: Stages on q, an opt-in that spares the Butcher form its stage-1 copy
