@@ -17,8 +17,8 @@ module selah_splittings
 !<| `blanes-moan-s6`  | 13 | 4 | Blanes & Moan (2002, J. Comput. Appl. Math. 142, 313), S6 |
 !<| `blanes-moan-s10` | 21 | 6 | Blanes & Moan (2002), S10 |
 !<
-!< The Blanes–Moan digits are those of ADAM's `blanesmoan_object` (ADAM issue #128, D3, has the composition ADAM's loop
-!< got wrong).
+!< The Blanes–Moan digits are those of the paper's Table 2, digit for digit, and of ADAM's `blanesmoan_object` (ADAM issue
+!< #128, D3, has the composition ADAM's loop got wrong); notes/integrators-adam-move.md §1.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
 implicit none

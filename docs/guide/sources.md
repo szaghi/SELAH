@@ -47,8 +47,8 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 - H. Yoshida, *Construction of higher order symplectic integrators*, Phys. Lett. A 150 (1990) 262–268. `yoshida-4`.
 - S. Blanes, P. C. Moan, *Practical symplectic partitioned Runge–Kutta and Runge–Kutta–Nyström methods*, J. Comput.
   Appl. Math. 142 (2002) 313–330, [doi:10.1016/S0377-0427(01)00492-7](https://doi.org/10.1016/S0377-0427(01)00492-7).
-  `blanes-moan-s6`, `blanes-moan-s10` (ADAM's `blanes-moan4`, `blanes-moan6`); the digits checked by their order
-  conditions in `notes/integrators-adam-move.md` §1.
+  `blanes-moan-s6`, `blanes-moan-s10` (ADAM's `blanes-moan4`, `blanes-moan6`); the digits equal to the paper's
+  Table 2 and checked by their order conditions in `notes/integrators-adam-move.md` §1.
 - E. Hairer, C. Lubich, G. Wanner, *Geometric Numerical Integration*, 2nd ed., Springer, 2006. Symplecticity and the
   long-time energy behaviour of [P3](/verification/properties/splitting-energy).
 

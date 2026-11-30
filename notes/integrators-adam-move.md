@@ -39,11 +39,15 @@ order-4 and an order-6 method, to R8P precision. On these matrices the leading e
 (S6) and $2.4\cdot10^{-3}$ (S10), where the local error is near $10^{-36}$ and $10^{-24}$, far below R8P round-off
 [computed]: SELAH's observed orders 4.000 and 6.00 (`selah_test_splittings`) are those of the exact coefficients.
 
-**Not checked: the digits against the paper's table.** The paper is behind Elsevier's paywall; neither the Blanes,
-Casas & Murua review of 2008 (arXiv:0812.0377, its Table 5 cites "6-[16]" and "10-[16]" by stage count only) nor their
-Acta Numerica survey of 2024 [paper: 10.1017/S0962492923000077] prints the coefficients. The order check above shows
-the digits are those of order-4 and order-6 ABA compositions with 6 and 10 stages, but not that they are Blanes and
-Moan's optimised solution among the family (the order conditions leave free parameters). Left to the owner (#3, 1.1).
+**Against the paper's table** (2026-11-30, the owner's copy of the paper, **read**: Table 2, "New PRK methods using
+composition (7)"). All 14 free coefficients of S6 ($a_1..a_3$, $b_1, b_2$) and S10 ($a_1..a_5$, $b_1..b_4$) equal the
+printed ones digit for digit; SELAH's literals only pad four of them with a trailing zero (S6 $a_2$; S10 $a_2$, $a_4$,
+$a_5$). The closures are the paper's ($b_{\text{last}} = 1/2 - \sum b_i$, $a_{\text{last}} = 1 - 2\sum a_i$), and the
+composition is the paper's (7), $S_s = e^{a_1hA}e^{b_1hB}\cdots e^{a_shA}e^{b_shB}e^{a_{s+1}hA}$, symmetric, $a_1$ on
+$A$ first: SELAH's `palindrome` with `first` the partition of $A$. The table gives the effective errors $E_f = 0.56$
+(S6) and 1.12 (S10). With the order check above, the digits are Blanes and Moan's optimised solutions, not only some
+order-4 and order-6 members of the family. (Neither arXiv:0812.0377 nor Acta Numer. 33 (2024)
+[paper: 10.1017/S0962492923000077] prints them.)
 
 **ADAM's loop** (`integrate_blanesmoan`, `adam_prism_cpu_object.F90:4150-4171`): `nc` pairs (B += $b_s\Delta t R_B$,
 then D += $a_s\Delta t R_D$) with $b_{nc} = 0$ [computed]:
