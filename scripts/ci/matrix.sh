@@ -7,7 +7,7 @@ set -euo pipefail
 echo "toolchain: $TOOLCHAIN ($TOOLCHAIN_OS, $TOOLCHAIN_FAMILY), FC=$FC"
 # check_docs.py's --about and --facts (and their self-test cases) read the release tags and the previous release's tree:
 # a shallow checkout has neither
-git config --global --add safe.directory "$PWD"
+if [ -n "${CI:-}" ]; then git config --global --add safe.directory "$PWD"; fi  # the CI container's checkout
 if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --quiet --unshallow --tags origin; fi
 # the separation of time (SELAH) and space (GIDEON, SETH) operators: no copy in the tests (SELAH issue #2)
 python3 scripts/check_separation.py --self-test

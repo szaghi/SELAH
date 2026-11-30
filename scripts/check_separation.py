@@ -41,6 +41,8 @@ WAIVERS: dict[str, list[tuple[str, str]]] = {
                                                     'index, not a neighbour')],
     't03_advection.F90': [('.', "SETH tutorial chapter 3 writes its SSP-RK3 by hand to show what a time step is (the "
                                  'later chapters take it from SELAH)')],
+    'check_install.F90': [(r'bt%a\(i,1:i-1\)', 'the Installation page writes one explicit Runge-Kutta step by hand from '
+                                                 'the tableau, to check the install: i is a stage index, not a neighbour')],
     'seth_test_tables.F90': [(r'NP_RBF_P|pair\s*=', 'a row of the non-polynomial tables is a 3/4, 1/4 average of '
                                                        'two stencils: a space-operator coefficient, not a time step')],
 }

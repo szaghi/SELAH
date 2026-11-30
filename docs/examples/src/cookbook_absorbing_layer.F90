@@ -3,6 +3,7 @@ program cookbook_absorbing_layer
 !< Cookbook, an absorbing layer: a 1-D pulse u_t + u_x = -psi, periodic, absorbed in x > 3/4 by the auxiliary field
 !< psi' = sigma u - lambda psi, a companion of the field stepper whose decay the stepper integrates exactly.
 use selah
+use gideon, only : gideon_fd_d1_c2   ! the space operator: GIDEON's centred first derivative
 implicit none
 integer(I4P), parameter        :: NC=64, NSTEPS=256                   ! cells, steps to t = 1
 real(R_P),    parameter        :: DX=1._R_P/NC, DT=1._R_P/NSTEPS, LAMBDA_DT=50._R_P, KAPPA=40._R_P
@@ -10,7 +11,7 @@ real(R_P), allocatable, target :: u(:), psi(:), lam(:), sig(:)
 real(R_P), pointer             :: us(:), ps(:), ru(:), rp(:)
 type(stepper)                  :: st, sp
 type(box)                      :: bx
-real(R_P)                      :: e0
+real(R_P)                      :: e0, d
 integer(I4P)                   :: i, k, step, lo, hi
 
 !region setup
@@ -40,7 +41,8 @@ do step=1, NSTEPS
       call st%rhs_register_view(ru) ; call sp%rhs_register_view(rp)
       us(lo-1) = us(hi) ; us(hi+1) = us(lo)                           ! periodic ghost cells of the stage state
       do i=lo, hi
-         ru(i) = -(us(i+1) - us(i-1)) / (2 * DX) - ps(i)                ! central advection, damped by psi
+         call gideon_fd_d1_c2([us(i-1), us(i), us(i+1)], DX, d)
+         ru(i) = -d - ps(i)                                            ! central advection, damped by psi
          rp(i) = sig(i) * us(i)                                        ! psi's source alone: no -lambda psi
       enddo
       call st%end_stage(k, bx, DT, u) ; call sp%end_stage(k, bx, DT, psi)

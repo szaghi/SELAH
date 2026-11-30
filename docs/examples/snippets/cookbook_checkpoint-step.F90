@@ -4,7 +4,8 @@ do k=1, st%stages()                                        ! 2 at the start-up (
    call st%rhs_register_view(r)
    q(lo-1) = q(hi) ; q(hi+1) = q(lo)
    do i=lo, hi
-      r(i) = -(q(i+1) - q(i-1)) / (2 * DX) + 0.1_R_P * cos(2 * PI * (t + st%stage_time(k) * DT))
+      call gideon_fd_d1_c2([q(i-1), q(i), q(i+1)], DX, d)
+      r(i) = -d + 0.1_R_P * cos(2 * PI * (t + st%stage_time(k) * DT))
    enddo
    call st%end_stage(k, bx, DT, q)
 enddo

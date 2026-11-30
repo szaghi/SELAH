@@ -4,6 +4,7 @@ program cookbook_checkpoint
 !< checkpoint file (q, the history, t, dt), a new stepper restarted from it and 20 more steps; and against a restart
 !< that drops the history.
 use selah
+use gideon, only : gideon_fd_d1_c2   ! the space operator: GIDEON's centred first derivative
 implicit none
 integer(I4P), parameter        :: NC=32, NSTEPS=40
 real(R_P),    parameter        :: PI=acos(-1._R_P), DX=1._R_P/NC, DT=0.4_R_P*DX
@@ -64,6 +65,7 @@ contains
    integer(I4P), intent(in)            :: nsteps
    real(R_P), pointer                  :: r(:)
    integer(I4P)                        :: step, k, i
+   real(R_P)                           :: d
 
    do step=1, nsteps
       !region step
@@ -73,7 +75,8 @@ contains
          call st%rhs_register_view(r)
          q(lo-1) = q(hi) ; q(hi+1) = q(lo)
          do i=lo, hi
-            r(i) = -(q(i+1) - q(i-1)) / (2 * DX) + 0.1_R_P * cos(2 * PI * (t + st%stage_time(k) * DT))
+            call gideon_fd_d1_c2([q(i-1), q(i), q(i+1)], DX, d)
+            r(i) = -d + 0.1_R_P * cos(2 * PI * (t + st%stage_time(k) * DT))
          enddo
          call st%end_stage(k, bx, DT, q)
       enddo

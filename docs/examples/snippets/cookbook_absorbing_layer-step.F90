@@ -5,7 +5,8 @@ do k=1, st%stages()
    call st%rhs_register_view(ru) ; call sp%rhs_register_view(rp)
    us(lo-1) = us(hi) ; us(hi+1) = us(lo)                           ! periodic ghost cells of the stage state
    do i=lo, hi
-      ru(i) = -(us(i+1) - us(i-1)) / (2 * DX) - ps(i)                ! central advection, damped by psi
+      call gideon_fd_d1_c2([us(i-1), us(i), us(i+1)], DX, d)
+      ru(i) = -d - ps(i)                                            ! central advection, damped by psi
       rp(i) = sig(i) * us(i)                                        ! psi's source alone: no -lambda psi
    enddo
    call st%end_stage(k, bx, DT, u) ; call sp%end_stage(k, bx, DT, psi)
