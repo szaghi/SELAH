@@ -8,8 +8,11 @@ title: Test programs
 the single-precision `tests-*-r4` modes). Each program exits
 non-zero on any failed check, and prints one line per check. The `*_xfail_*` programs must fail: the runner passes them
 when they exit with an error. The suite runs:
-- with gfortran 16.2 (optimised, debug with every runtime check, OpenMP with 4 threads), nvfortran 26.9 (optimised,
-  debug) and ifx 2026.2;
+- with gfortran 16.2 (optimised, debug with every runtime check), nvfortran 26.9 (optimised, debug) and ifx 2026.2;
+- with gfortran's host OpenMP (`tests-gnu-omp`): all 37 with 1 and 2 threads; with 4 or more threads
+  `selah_test_companion` fails some of its bitwise checks (field and companion against one state, the two particle
+  layouts), a different number on each run (2026-11-30, the v0.3.0 tree). The mode is not in the CI matrix;
+  [Installation](/guide/installation#where-it-runs) records the same;
 - under fpm (`fpm test`), the regular programs only: fpm counts a non-zero exit as a failure, so the `*_xfail_*`
   programs run under `scripts/run_tests.sh` alone;
 - in single precision ([C7](./contracts/precision));
