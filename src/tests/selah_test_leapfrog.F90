@@ -13,6 +13,11 @@ program selah_test_leapfrog
 !<+ **Stepper.** A rotation X' = -w Y, Y' = w X through the stepper (start-up, then leapfrog steps, the history kept
 !<  across `finish_step`), against the same arithmetic on the host, for `leapfrog`, `leapfrog-raw` and a custom filter;
 !<  a companion stepped with the field is bitwise the field (it takes the field's filter, not the scheme's default).
+!<+ **Start-up, restart, checkpoint** (#3 D2-D4). The first step is bitwise one `ssp-22` step in the two-register form,
+!<  after which the history holds U^0 bitwise; `restart_history()` mid-run continues bitwise as a fresh stepper started
+!<  from the same state (and accepts a new dt); a checkpoint of q and `history_view` written back into a new stepper
+!<  with `resume_history(dt)` continues bitwise as the uninterrupted run; `history()` is null outside the leapfrog form.
+!<  A dt change without restart stops: `selah_test_xfail_leapfrog_dt`.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -34,6 +39,9 @@ call stepper_rotation(SCHEME_LEAPFROG, -1._R_P, -1._R_P)
 call stepper_rotation(SCHEME_LEAPFROG_RAW, -1._R_P, -1._R_P)
 call stepper_rotation(SCHEME_LEAPFROG_RAW, 0.1_R_P, 1._R_P)
 call companion_case
+call startup_case
+call restart_case
+call checkpoint_case
 if (failures > 0) error stop 'selah_test_leapfrog: failed'
 print '(A)', 'selah_test_leapfrog: ok'
 
@@ -341,4 +349,83 @@ contains
       call st%finish_step(bx, 0.125_R_P, q) ; call cp%finish_step(bx, 0.125_R_P, p)
    enddo
    endsubroutine run_both
+   subroutine new_state(q, n)
+   !< q (2, n) = (1, 0) per cell, device memory.
+   real(R_P), pointer, intent(inout) :: q(:,:)
+   integer(I4P),       intent(in)    :: n
+   integer(I4P)                      :: ierr
+
+   call dev_alloc(fptr_dev=q, ubounds=[2_I4P, n], lbounds=[1_I4P, 1_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=q, src=spread([1._R_P, 0._R_P], 2, n))
+   endsubroutine new_state
+
+   subroutine startup_case()
+   !< The first leapfrog step against ssp-22 in the two-register form; the history after it.
+   type(stepper)      :: st, s22
+   real(R_P), pointer :: q(:,:)=>null(), p(:,:)=>null(), h(:,:)
+   real(R_P)          :: qh(2,3), ph(2,3), hh(2,3)
+
+   call new_state(q, 3_I4P) ; call new_state(p, 3_I4P)
+   call st%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call s22%initialize(SCHEME_SSP_22, FORM_SHU_OSHER_2R, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call check(abs(st%stage_time(2) - 1._R_P) == 0._R_P .and. st%stage_time(1) == 0._R_P, &
+              'start-up: stage times 0 and 1 (ssp-22)')
+   call run_stepper(st, q, 1.5_R_P, 0.125_R_P, 1_I4P)
+   call run_stepper(s22, p, 1.5_R_P, 0.125_R_P, 1_I4P)
+   call dev_memcpy_from_device(dst=qh, src=q) ; call dev_memcpy_from_device(dst=ph, src=p)
+   call check(all(qh == ph), 'start-up: bitwise one ssp-22 step in the two-register form')
+   call st%history_view(h)
+   call dev_memcpy_from_device(dst=hh, src=h)
+   call check(all(hh == spread([1._R_P, 0._R_P], 2, 3)), 'start-up: the history is U^0, bitwise')
+   call check(st%stage_time(1) == 0._R_P, 'after the start-up: stage time 0 (t^n)')
+   call s22%history_view(h)
+   call check(.not. associated(h) .and. .not. associated(s22%history()) .and. .not. s22%history_is_ready(), &
+              'history() and history_view(h) are null outside the leapfrog form')
+   call st%destroy ; call s22%destroy ; call dev_free(q) ; call dev_free(p)
+   endsubroutine startup_case
+
+   subroutine restart_case()
+   !< 4 steps, restart_history, 5 steps with a new dt == a fresh stepper from the state after 4 steps, 5 steps.
+   type(stepper)      :: a, b
+   real(R_P), pointer :: q(:,:)=>null(), p(:,:)=>null()
+   real(R_P)          :: qh(2,3), ph(2,3)
+
+   call new_state(q, 3_I4P)
+   call a%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call run_stepper(a, q, 1.5_R_P, 0.125_R_P, 4_I4P)
+   call dev_memcpy_from_device(dst=qh, src=q)
+   call new_state(p, 3_I4P) ; call dev_memcpy_to_device(dst=p, src=qh)
+   call a%restart_history
+   call check(.not. a%history_is_ready() .and. a%stages() == 2, 'restart_history: the next step is the start-up')
+   call run_stepper(a, q, 1.5_R_P, 0.0625_R_P, 5_I4P) ! a new dt is accepted after the restart
+   call b%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call run_stepper(b, p, 1.5_R_P, 0.0625_R_P, 5_I4P)
+   call dev_memcpy_from_device(dst=qh, src=q) ; call dev_memcpy_from_device(dst=ph, src=p)
+   call check(all(qh == ph), 'restart_history mid-run, new dt: bitwise a fresh stepper from the same state')
+   call a%destroy ; call b%destroy ; call dev_free(q) ; call dev_free(p)
+   endsubroutine restart_case
+
+   subroutine checkpoint_case()
+   !< 3 steps, a checkpoint (q, history), 6 more steps; a new stepper restarted from the checkpoint: the same 6 steps.
+   type(stepper)      :: a, b
+   real(R_P), pointer :: q(:,:)=>null(), p(:,:)=>null(), h(:,:)
+   real(R_P)          :: qh(2,3), ph(2,3), qc(2,3), hc(2,3)
+
+   call new_state(q, 3_I4P)
+   call a%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call run_stepper(a, q, 1.5_R_P, 0.125_R_P, 3_I4P)
+   call a%history_view(h)
+   call dev_memcpy_from_device(dst=qc, src=q) ; call dev_memcpy_from_device(dst=hc, src=h)   ! the checkpoint
+   call run_stepper(a, q, 1.5_R_P, 0.125_R_P, 6_I4P)
+   call new_state(p, 3_I4P) ; call dev_memcpy_to_device(dst=p, src=qc)
+   call b%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call b%history_view(h)
+   call dev_memcpy_to_device(dst=h, src=hc)
+   call b%resume_history(0.125_R_P)
+   call check(b%history_is_ready() .and. b%stages() == 1, 'resume_history: the next step is a leapfrog step')
+   call run_stepper(b, p, 1.5_R_P, 0.125_R_P, 6_I4P)
+   call dev_memcpy_from_device(dst=qh, src=q) ; call dev_memcpy_from_device(dst=ph, src=p)
+   call check(all(qh == ph), 'checkpoint of q and the history, resume_history: bitwise the uninterrupted run')
+   call a%destroy ; call b%destroy ; call dev_free(q) ; call dev_free(p)
+   endsubroutine checkpoint_case
 endprogram selah_test_leapfrog

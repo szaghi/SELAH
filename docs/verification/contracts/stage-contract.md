@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C3 | Contracts | C | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30) | no | `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_test_kernels`, `selah_test_xfail_*` |
+| C3 | Contracts | C | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30) | no | `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_test_kernels`, `selah_test_leapfrog`, `selah_test_xfail_*` |
 
 ## Case and scope
 
@@ -19,7 +19,7 @@ the options around it, as a solver would use them:
 2. The stepper never writes a ghost cell.
 3. The caller may write the ghost cells of the stage state.
 4. `rhs_register()` is distinct from the stage state, and null outside the window, as `stage_state()` is.
-5. After `finish_step` the registers are scratch.
+5. After `finish_step` the registers are scratch, except the leapfrog form's history.
 
 ## Setup
 
@@ -39,7 +39,8 @@ the options around it, as a solver would use them:
 | time-dependent residuals | through the stepper, every scheme and form: $u' = q\,t^{q-1}$ exact to round-off for $q \le p$ (Runge–Kutta stage times and weights; for a splitting, with either partition time-dependent); the observed order $p$ on a nonlinear non-autonomous problem (the Riccati equation; a forced oscillator for the splittings) | `selah_test_nonautonomous` |
 | fields of rank 1 to 4 | seven shapes, every scheme and form: bitwise the rank-5 run; ghost cells of `q` and of every register untouched; both views null outside every window, `rhs_register_view` associated inside it, `stage_state_view` exactly when the stage is not on q; the stage coefficients; masks of q's rank with their own components (solid cells untouched, fluid cells bitwise the unmasked run) | `selah_test_stepper_ranks` |
 | stage coefficients | stage $k$ of every form is stage $k$ of the Butcher tableau, measured: with the residual 1 at every stage the stage state is $q^n + \Delta t\,$`stage_time(k)`; with the residual the indicator of stage $j$ the step adds $\Delta t\,$`stage_weight(j)` (64 ε), every scheme and form | `selah_test_stepper` |
-| error stops | `dq` for a non-Butcher form; registers numbered from 0; rk4 in a two-register form: each program must stop with its message | `selah_test_xfail_dq_form`, `_registers`, `_form` |
+| the leapfrog's history (5) | the first step bitwise one `ssp-22` step in the two-register form, the history then $U^0$ bitwise; `restart_history()` mid-run (with a new `dt`) bitwise a fresh stepper from the same state; a checkpoint of `q` and `history_view`, written back into a new stepper with `resume_history(dt)`, bitwise the uninterrupted run; `history()` null in the other forms; the leapfrog kernel against its formulas (both layouts, masked or not, filtered or not; ghost and masked cells untouched; the flat kernel bitwise the box kernel); the stepper bitwise the same arithmetic on the host; a companion takes the field's filter | `selah_test_leapfrog` |
+| error stops | `dq` for a non-Butcher form; registers numbered from 0; rk4 in a two-register form; a leapfrog step with a changed `dt`: each program must stop with its message | `selah_test_xfail_dq_form`, `_registers`, `_form`, `_leapfrog_dt` |
 
 ## Program
 
