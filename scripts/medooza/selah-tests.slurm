@@ -1,13 +1,19 @@
 #!/bin/bash
 # SELAH on medooza (CNR-IAC): build a test mode on a compute node and run every test program on an A30.
 #
-# The source tree is built where it lies (default /home/szaghi/selah, the build area) and the programs run from
-# their own run directory on /ifs (default /ifs/hpc/home/szaghi/selah-tests/<job id>): nothing is written next to
-# the sources but the build products. Submit from the login node (only sbatch runs there):
+# On medooza only sbatch runs on the login node: no unpacking, copying inside the cluster or building there. The
+# usual way in is a tarball (scripts/medooza/make-tarball.sh, on WSL: a git tree and the fetched dependencies),
+# copied over with scp and unpacked by this job into <run dir>/src, where it is built. The script itself can come
+# from WSL on stdin, so no checkout on medooza is needed:
 #
-#   sbatch scripts/medooza/selah-tests.slurm                                  # tests-nvf-oac, varset iac
-#   sbatch --export=ALL,SELAH_SRC=/home/szaghi/selah-m3 scripts/medooza/selah-tests.slurm
-#   sbatch --export=ALL,SELAH_MODE=bench-nvf-oac,SELAH_RUN_GLOB='selah_bench_*' scripts/medooza/selah-tests.slurm
+#   scripts/medooza/make-tarball.sh HEAD selah.tar.gz
+#   scp selah.tar.gz medooza:/ifs/hpc/home/szaghi/selah-tests/tarballs/
+#   ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/tarballs/selah.tar.gz' \
+#       < scripts/medooza/selah-tests.slurm                                   # tests-nvf-oac, varset iac
+#   ... SELAH_MODE=bench-nvf-oac,SELAH_RUN_GLOB='selah_bench_*' ...            # the device benchmark
+#
+# Without SELAH_TARBALL the tree is built where it lies, SELAH_SRC (default /home/szaghi/selah). Either way the
+# programs run from their own run directory on /ifs (default /ifs/hpc/home/szaghi/selah-tests/<job id>).
 #
 # The node drivers (545 on prod-gn, 575 on dev-gn) cannot run CUDA 13: varset iac builds for cc80 with CUDA 12.9.
 #SBATCH -A iacroma
@@ -23,11 +29,12 @@
 #SBATCH -e /ifs/hpc/home/szaghi/selah-tests/selah-%j.out
 set -uo pipefail
 
-SRC=${SELAH_SRC:-/home/szaghi/selah}
+TARBALL=${SELAH_TARBALL:-}
 MODE=${SELAH_MODE:-tests-nvf-oac}
 VARSET=${SELAH_VARSET:-iac}
 RUN_GLOB=${SELAH_RUN_GLOB:-selah_*}
 RUN=${SELAH_RUN:-/ifs/hpc/home/szaghi/selah-tests/$SLURM_JOB_ID}
+if [[ -n $TARBALL ]]; then SRC=${SELAH_SRC:-$RUN/src}; else SRC=${SELAH_SRC:-/home/szaghi/selah}; fi
 export SELAH_SRC="$SRC" # the golden test finds src/tests/golden/ from the run directory
 
 source /ifs/hpc/home/szaghi/nvidia/nvhpc.sh || exit 1
@@ -35,11 +42,16 @@ export PATH=$HOME/.local/bin:$PATH
 mkdir -p "$RUN"
 {
    echo "job $SLURM_JOB_ID on $(hostname), $(date -Is)"
-   echo "source $SRC, mode $MODE, varset $VARSET"
+   echo "source $SRC${TARBALL:+ (unpacked from $TARBALL)}, mode $MODE, varset $VARSET"
    nvfortran --version | sed -n 2p
    nvidia-smi --query-gpu=name,driver_version,clocks.max.sm,memory.total --format=csv,noheader
 } | tee "$RUN/env.txt"
 
+if [[ -n $TARBALL ]]; then # unpack inside the job (the tarball's paths are under selah/)
+   [[ -f $TARBALL ]] || { echo "SELAH_TARBALL not found: $TARBALL" | tee "$RUN/summary.txt"; exit 1; }
+   mkdir -p "$SRC" && tar -xzf "$TARBALL" -C "$SRC" --strip-components=1 || {
+      echo "UNPACK FAILED: $TARBALL" | tee "$RUN/summary.txt"; exit 1; }
+fi
 cd "$SRC" || exit 1
 if ! fobis build --mode "$MODE" --varset "$VARSET" > "$RUN/build.log" 2>&1; then
    echo "BUILD FAILED: see $RUN/build.log" | tee "$RUN/summary.txt"
