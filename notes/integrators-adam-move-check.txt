@@ -34,3 +34,38 @@ blanes-moan-s6 as ADAM runs it: 8 flows, sum a = 0.609688, sum b = 0.5
   slopes of E(h), h = 2^-3..2^-7: 0.996 0.9972 0.9984 0.9992  (1: no order; the step is not consistent)
 blanes-moan-s10 as ADAM runs it: 12 flows, sum a = 0.137237, sum b = 0.5
   slopes of E(h), h = 2^-3..2^-7: 0.9878 0.9935 0.9966 0.9983  (1: no order; the step is not consistent)
+
+## Leapfrog + RAW, as SELAH runs it in place
+
+eigenvalues of the in-place transfer matrix vs Williams (2009) eq. (11): max difference 8.83e-41
+  (the in-place kernel is Williams's scheme: leapfrog on the singly filtered value, filter (8)-(9))
+
+| scheme | nu | alpha | amplitude slopes | phase slopes | imag bound | real bound | |A_comp| at mu dt -> 0 |
+|---|---|---|---|---|---|---|---|
+| leapfrog | 0.0 | 1.0 | (|A| = 1) | 2.0 2.0 2.0 | 1.0 | 0.0 | 1.0 |
+| RA | 0.2 | 1.0 | 1.0 1.0 1.0 | 2.0 2.0 2.0 | 0.9045340337 | 0.1818181818 | 0.8 |
+| RA (ADAM nu) | 0.01 | 1.0 | 1.0 1.0 1.0 | 2.0 2.0 2.0 | 0.9950124377 | 0.009950248756 | 0.99 |
+| RAW, mean-conserving | 0.2 | 0.5 | 3.0 3.0 3.0 | 2.0 2.0 2.0 | 0.0 | 0.2 | 0.8 |
+| leapfrog-raw (default) | 0.2 | 0.53 | 0.999 1.0 1.0 | 2.0 2.0 2.0 | 0.4371414817 | 0.1988071571 | 0.8 |
+| RAW | 0.1 | 0.53 | 0.999 1.0 1.0 | 2.0 2.0 2.0 | 0.4497913423 | 0.09970089731 | 0.9 |
+
+Williams (2009) eq. (21), the estimate of the stable range for alpha = 0.53, nu = 0.2: 0.464758
+
+imaginary-axis bound, rows nu, columns alpha:
+| nu \ alpha | 0.5 | 0.51 | 0.53 | 0.55 | 0.6 | 0.75 | 1 |
+|---|---|---|---|---|---|---|---|
+| 0.01 | 0.0 | 0.2766 | 0.4609 | 0.5734 | 0.7431 | 0.9393 | 0.995 |
+| 0.05 | 0.0 | 0.2737 | 0.456 | 0.567 | 0.7341 | 0.9252 | 0.9753 |
+| 0.1 | 0.0 | 0.2701 | 0.4498 | 0.559 | 0.7229 | 0.9077 | 0.9512 |
+| 0.2 | 0.0 | 0.2628 | 0.4371 | 0.5427 | 0.7001 | 0.8729 | 0.9045 |
+| 0.3 | 0.0 | 0.2553 | 0.4242 | 0.5262 | 0.6771 | 0.8384 | 0.8597 |
+
+filter d on the constant 3, 3, 3 sequence: SELAH nu/2 (U0 - 2 U1 + U2) = 0.0, ADAM nu/2 (U1 - 2 U2 + U2) = 0.0
+filter d on the linear 1, 2, 3 sequence: SELAH nu/2 (U0 - 2 U1 + U2) = 0.0, ADAM nu/2 (U1 - 2 U2 + U2) = -0.1
+
+start-up (y' = i y, unfiltered): one ssp-22 step, then leapfrog; computational-mode amplitude after start:
+  dt = 2^-3: |c_comp| = 1.55e-5, |c_comp|/dt^3 = 0.007936
+  dt = 2^-4: |c_comp| = 9.574e-7, |c_comp|/dt^3 = 0.003922
+  dt = 2^-5: |c_comp| = 5.966e-8, |c_comp|/dt^3 = 0.001955
+  dt = 2^-6: |c_comp| = 3.726e-9, |c_comp|/dt^3 = 0.0009768
+

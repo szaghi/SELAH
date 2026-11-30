@@ -9,7 +9,11 @@ why it is right. The numbers in that note come from here, computed independently
   applied to e^{hA}, e^{hB} of two non-commuting matrices in 80-digit arithmetic, against e^{h(A+B)}: the local error
   E(h) = C h^(p+1) of an exact order-p method, plus delta h^(q+1) where the printed digits miss a lower-order condition
   q < p. E(h)/h^(q+1) at h -> 0 gives delta, the residual the printed digits leave in the order conditions;
-- ADAM's Blanes-Moan loop (the first half of the palindrome, b first, b_nc = 0): its sums and its local error.
+- ADAM's Blanes-Moan loop (the first half of the palindrome, b first, b_nc = 0): its sums and its local error;
+- the leapfrog with the Robert-Asselin-Williams filter as SELAH runs it in place (h = filtered U^{n-1}, q = U^n):
+  new = h + 2 dt R(q), d = nu/2 (h - 2q + new), h <- q + alpha d, q <- new + (alpha - 1) d. Its transfer matrix on
+  y' = mu y against Williams (2009) eq. (11); the amplitude and phase orders; the imaginary- and real-axis bounds; the
+  computational mode's factor; ADAM's filter on a constant and a linear sequence; the ssp-22 start-up's error.
 
 Usage: python3 notes/integrators-adam-move-check.py [--adam ~/fortran/adam] > notes/integrators-adam-move-check.txt
 """
@@ -117,6 +121,115 @@ def report_bm(name: str, order: int, a: list[mp.mpf], b: list[mp.mpf]) -> None:
     print()
 
 
+def lf_matrix(mu_dt: mp.mpc, nu: mp.mpf, alpha: mp.mpf) -> mp.matrix:
+    """One in-place step of SELAH's leapfrog + RAW on y' = mu y: (h, q) -> (h', q'), as a 2x2 matrix."""
+    # new = h + 2 mu_dt q; d = nu/2 (h - 2q + new) = nu (h + (mu_dt - 1) q)
+    return mp.matrix([[alpha * nu, 1 + alpha * nu * (mu_dt - 1)],
+                      [1 + (alpha - 1) * nu, 2 * mu_dt + (alpha - 1) * nu * (mu_dt - 1)]])
+
+
+def lf_roots(mu_dt: mp.mpc, nu: mp.mpf, alpha: mp.mpf) -> tuple[mp.mpc, mp.mpc]:
+    """Williams (2009) eq. (11): A^2 - (nu + 2 (1 - nu (1 - alpha)/2) mu dt) A + (nu - 1 + alpha nu mu dt) = 0.
+    Returns (physical, computational): the root nearer 1 first."""
+    t = nu + 2 * (1 - nu * (1 - alpha) / 2) * mu_dt
+    d = nu - 1 + alpha * nu * mu_dt
+    r = mp.sqrt(t * t - 4 * d)
+    a1, a2 = (t + r) / 2, (t - r) / 2
+    return (a1, a2) if abs(a1 - 1) <= abs(a2 - 1) else (a2, a1)
+
+
+def lf_bound(nu: mp.mpf, alpha: mp.mpf, axis: str) -> mp.mpf:
+    """Largest beta with max |A| <= 1 + 1e-40 on mu dt in [0, i beta] (axis 'imag') or [-beta, 0] ('real'), by a
+    scan of step 1e-3 up to 3 and a bisection of the first crossing to 1e-12."""
+    def stable(x: mp.mpf) -> bool:
+        mu_dt = mp.mpc(0, x) if axis == 'imag' else mp.mpc(-x, 0)
+        return max(abs(a) for a in lf_roots(mu_dt, nu, alpha)) <= 1 + mp.mpf(10) ** -40
+    x, step = mp.mpf(0), mp.mpf(10) ** -3
+    if not stable(step / 1000):
+        return mp.mpf(0)
+    while x < 3 and stable(x + step):
+        x += step
+    if x >= 3:
+        return mp.mpf(3)
+    lo, hi = x, x + step
+    while hi - lo > mp.mpf(10) ** -12:
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if stable(mid) else (lo, mid)
+    return lo
+
+
+def lf_orders(nu: mp.mpf, alpha: mp.mpf) -> tuple[list[mp.mpf], list[mp.mpf]]:
+    """Amplitude and phase errors at t = 1 of the physical mode (omega = 1, dt = 2^-k, k = 4..9), and their slopes."""
+    amp, pha = [], []
+    for k in range(4, 10):
+        dt = mp.mpf(2) ** -k
+        a1, _ = lf_roots(mp.mpc(0, dt), nu, alpha)
+        n = 2 ** k
+        amp.append(abs(abs(a1) ** n - 1))
+        pha.append(abs(n * mp.arg(a1) - 1))
+    sl = lambda e: [mp.log(e[i] / e[i + 1], 2) if e[i + 1] > 0 else mp.nan for i in range(len(e) - 1)]
+    return sl(amp), sl(pha)
+
+
+def report_leapfrog() -> None:
+    """The numbers of notes/integrators-adam-move.md section 2."""
+    print('## Leapfrog + RAW, as SELAH runs it in place\n')
+    worst = mp.mpf(0)
+    for nu, alpha in [(0, 1), ('0.2', 1), ('0.2', '0.5'), ('0.2', '0.53'), ('0.01', 1), ('0.1', '0.53')]:
+        nu, alpha = mp.mpf(nu), mp.mpf(alpha)
+        for mu_dt in [mp.mpc(0, '0.3'), mp.mpc(0, '0.9'), mp.mpc('-0.2', '0.5'), mp.mpc('-0.1', 0)]:
+            ev = mp.eig(lf_matrix(mu_dt, nu, alpha))[0]
+            ro = lf_roots(mu_dt, nu, alpha)
+            worst = max(worst, min(abs(ev[0] - ro[0]) + abs(ev[1] - ro[1]), abs(ev[0] - ro[1]) + abs(ev[1] - ro[0])))
+    print(f'eigenvalues of the in-place transfer matrix vs Williams (2009) eq. (11): max difference {mp.nstr(worst, 3)}')
+    print('  (the in-place kernel is Williams\'s scheme: leapfrog on the singly filtered value, filter (8)-(9))\n')
+    print('| scheme | nu | alpha | amplitude slopes | phase slopes | imag bound | real bound | |A_comp| at mu dt -> 0 |')
+    print('|---|---|---|---|---|---|---|---|')
+    for name, nu, alpha in [('leapfrog', 0, 1), ('RA', '0.2', 1), ('RA (ADAM nu)', '0.01', 1),
+                            ('RAW, mean-conserving', '0.2', '0.5'), ('leapfrog-raw (default)', '0.2', '0.53'),
+                            ('RAW', '0.1', '0.53')]:
+        nu, alpha = mp.mpf(nu), mp.mpf(alpha)
+        sa, sp = lf_orders(nu, alpha)
+        ai = lf_bound(nu, alpha, 'imag')
+        ar = lf_bound(nu, alpha, 'real')
+        comp = abs(lf_roots(mp.mpc(0, mp.mpf(10) ** -30), nu, alpha)[1])
+        amp = ' '.join(mp.nstr(x, 3) for x in sa[-3:]) if nu > 0 else '(|A| = 1)'
+        print(f'| {name} | {mp.nstr(nu, 3)} | {mp.nstr(alpha, 3)} | {amp} | ' +
+              ' '.join(mp.nstr(x, 3) for x in sp[-3:]) + f' | {mp.nstr(ai, 10)} | {mp.nstr(ar, 10)} | {mp.nstr(comp, 6)} |')
+    print()
+    nu, alpha = mp.mpf('0.2'), mp.mpf('0.53')
+    est = mp.sqrt(8 * (alpha - mp.mpf(1) / 2) * (1 - nu / 2))
+    print(f'Williams (2009) eq. (21), the estimate of the stable range for alpha = 0.53, nu = 0.2: {mp.nstr(est, 6)}')
+    # the filtered imaginary-axis bound as a table in nu, alpha (the stepper computes it the same way)
+    print('\nimaginary-axis bound, rows nu, columns alpha:')
+    alphas = ['0.5', '0.51', '0.53', '0.55', '0.6', '0.75', '1']
+    print('| nu \\ alpha | ' + ' | '.join(alphas) + ' |')
+    print('|---|' + '---|' * len(alphas))
+    for nu in ['0.01', '0.05', '0.1', '0.2', '0.3']:
+        row = [mp.nstr(lf_bound(mp.mpf(nu), mp.mpf(a), 'imag'), 4) for a in alphas]
+        print(f'| {nu} | ' + ' | '.join(row) + ' |')
+    print()
+    # the filter on sequences: SELAH's d and ADAM's (q_old(:,1) = U^n, q_old(:,2) = q = U^{n+1})
+    for label, seq in [('constant 3, 3, 3', [3, 3, 3]), ('linear 1, 2, 3', [1, 2, 3])]:
+        u0, u1, u2 = (mp.mpf(x) for x in seq)
+        nu = mp.mpf('0.2')
+        print(f'filter d on the {label} sequence: SELAH nu/2 (U0 - 2 U1 + U2) = {mp.nstr(nu / 2 * (u0 - 2 * u1 + u2), 3)}, '
+              f'ADAM nu/2 (U1 - 2 U2 + U2) = {mp.nstr(nu / 2 * (u1 - 2 * u2 + u2), 3)}')
+    print()
+    # the start-up: one ssp-22 step from U0 gives U1 with local error dt^3/6 (omega = 1); the computational mode it
+    # excites is the component of (U0, U1) along the computational eigenvector
+    print('start-up (y\' = i y, unfiltered): one ssp-22 step, then leapfrog; computational-mode amplitude after start:')
+    for k in [3, 4, 5, 6]:
+        dt = mp.mpf(2) ** -k
+        z = mp.mpc(0, dt)
+        u0, u1 = mp.mpc(1), 1 + z + z * z / 2  # ssp-22 on y' = i y: the degree-2 Taylor polynomial
+        a1, a2 = lf_roots(z, mp.mpf(0), mp.mpf(1))
+        # (h, q) = (U0, U1) = c1 (1, a1) + c2 (1, a2)
+        c2 = (u1 - a1 * u0) / (a2 - a1)
+        print(f'  dt = 2^-{k}: |c_comp| = {mp.nstr(abs(c2), 4)}, |c_comp|/dt^3 = {mp.nstr(abs(c2) / dt ** 3, 4)}')
+    print()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--adam', type=Path, default=Path.home() / 'fortran' / 'adam')
@@ -160,6 +273,8 @@ def main() -> int:
         print(f'{name} as ADAM runs it: {len(flows)} flows, sum a = {mp.nstr(sa, 6)}, sum b = {mp.nstr(sb, 6)}')
         print('  slopes of E(h), h = 2^-3..2^-7: ' + ' '.join(mp.nstr(s, 4) for s in sl) +
               '  (1: no order; the step is not consistent)')
+    print()
+    report_leapfrog()
     return 0
 
 

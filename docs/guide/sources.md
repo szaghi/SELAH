@@ -26,6 +26,21 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 - J. H. Williamson, *Low-storage Runge–Kutta schemes*, J. Comput. Phys. 35 (1980) 48–56. The 2N form, `lsrk-33`.
 - M. H. Carpenter, C. A. Kennedy, *Fourth-order 2N-storage Runge–Kutta schemes*, NASA TM-109112, 1994. `lsrk-54`.
 
+## Leapfrog and its filter
+
+- A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.
+  Soc. Japan 44 (1966) 237–245, [doi:10.2151/jmsj1965.44.5_237](https://doi.org/10.2151/jmsj1965.44.5_237). The filter.
+- R. Asselin, *Frequency filter for time integrations*, Mon. Wea. Rev. 100 (1972) 487–490,
+  [doi:10.1175/1520-0493(1972)100<0487:FFFTI>2.3.CO;2](https://doi.org/10.1175/1520-0493(1972)100%3C0487:FFFTI%3E2.3.CO;2).
+  Its analysis: the Robert–Asselin filter, `leapfrog-raw` with $\alpha = 1$.
+- P. D. Williams, *A proposed modification to the Robert–Asselin time filter*, Mon. Wea. Rev. 137 (2009) 2538–2546,
+  [doi:10.1175/2009MWR2724.1](https://doi.org/10.1175/2009MWR2724.1). The RAW filter as `leapfrog-raw` runs it, its
+  amplification factor, orders and the defaults $\nu = 0.2$, $\alpha = 0.53$.
+- P. D. Williams, *The RAW filter: an improvement to the Robert–Asselin filter in semi-implicit integrations*, Mon.
+  Wea. Rev. 139 (2011) 1996–2007, [doi:10.1175/2010MWR3601.1](https://doi.org/10.1175/2010MWR3601.1).
+- J. Amezcua, E. Kalnay, P. D. Williams, *The effects of the RAW filter on the climatology and forecast skill of the
+  SPEEDY model*, Mon. Wea. Rev. 139 (2011) 608–619, [doi:10.1175/2010MWR3530.1](https://doi.org/10.1175/2010MWR3530.1).
+
 ## Splitting schemes
 
 - G. Strang, *On the construction and comparison of difference schemes*, SIAM J. Numer. Anal. 5 (1968) 506–517.
