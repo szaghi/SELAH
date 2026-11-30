@@ -142,3 +142,9 @@ inks are text colours at 4.5:1 or more on their own wash over the raised ground;
 are fills, never text. `python3 docs/scripts/check_contrast.py` (after `npm run docs:build`) renders a fixture that
 uses every class above, in both themes, and fails on any text below 4.5:1 (3:1 at 24 px, or 18.66 px bold); given
 site paths (`/guide/`), it audits those built pages instead.
+
+**Code and inline code.** The code blocks use `selah-light` / `selah-dark`, GitHub's Shiki themes with each token colour
+that misses 4.5:1 on the code ground moved in lightness only (`docs/scripts/make_code_themes.py` writes
+`docs/.vitepress/theme/code/*.json` and prints each change). Inline code on washi sits on a slip of lighter paper
+(`--vp-code-bg`, white at 60 %), so the link ink keeps 5.6:1 on shaded table rows and cards; the warning block's code
+and links take `--selah-warn`. `check_contrast.py --all` audits the home page and every sidebar page in both themes.

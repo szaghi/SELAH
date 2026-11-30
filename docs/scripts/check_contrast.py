@@ -9,13 +9,16 @@ measures every visible text against the background it actually sits on.
 What it checks, per page and per theme: every element holding a non-blank text node of its own (HTML elements and svg
 <text>/<tspan>), visible (rendered boxes, not visibility:hidden, not opacity 0, not a 1-px screen-reader clip). Its
 colour (the fill for svg text) is composited, with the opacity of its ancestors, over its effective background: the
-background colours of its ancestors composited from the canvas (white) down, translucent ones blended, plus, for svg
-text, the fills of the svg <rect>s painted before it that contain the text's centre. The WCAG 2.x contrast ratio of the
+background colours of its ancestors composited from the canvas (white) down, translucent ones blended, plus, for text
+in an svg (svg <text>, or HTML in a <foreignObject> such as Mermaid's labels), the fills of the shapes (rect, polygon,
+circle, ellipse, path; their bounding boxes) painted before it that contain the text's centre. The WCAG 2.x contrast ratio of the
 two must be at least 4.5:1, or 3:1 for large text (font-size >= 24px, or >= 18.66px at weight >= 700). This is the logic
 of the infographic mockups' audit (contrast.js of issue #7 step 3.1), with three additions: ancestors' opacity, only
-the rects painted before the text, and colours it cannot parse reported as failures rather than skipped.
+the shapes painted before the text (any shape, and under Mermaid's HTML labels too), and colours it cannot parse
+reported as failures rather than skipped.
 Not seen: background images and gradients (reported as warnings when under text), text drawn over a sibling element
-positioned on top of another (only the DOM ancestors count), svg shapes other than rect under svg text.
+positioned on top of another (only the DOM ancestors count), the exact outline of a non-rectangular svg shape (its
+bounding box stands for it).
 
 The pages: site paths given on the command line (`/guide/`, `guide/concepts`, `verification/index.html`), served from
 the built site (docs/.vitepress/dist, under the site's `base`, read from config.mts) by a local http server; the theme is
@@ -25,9 +28,11 @@ fixture: a standalone HTML page, written into a scratch directory, that loads th
 gallery, in the DOM shape of a VitePress doc page (`.vp-doc`; html.dark for silver ink). It is not a page of the site:
 it is never built, linked or walked.
 
-Usage: python3 docs/scripts/check_contrast.py [PAGE ...] [--docs DIR] [--scope SELECTOR] [--width PX] [--plant]
-       [--report] [--keep]
+Usage: python3 docs/scripts/check_contrast.py [PAGE ...] [--all] [--docs DIR] [--scope SELECTOR] [--width PX]
+       [--jobs N] [--plant] [--report] [--keep]
        (run `npm run docs:build` first; exit status 1 on a text below its ratio or a page that did not report)
+  --all     audit the home page and every page of the sidebar (the sidebar of /guide/ in the built HTML, as
+            scripts/check_docs.py --walk reads it), with the totals per theme
   --scope   audit only the text inside the elements matching SELECTOR (e.g. '.vp-doc'); default: the whole body
   --plant   add a #999 paragraph on the page ground to the fixture: the audit must fail (a self-check of the script)
   --report  print every text measured (ratio, colours, where), not only the failures
@@ -40,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import concurrent.futures
 import functools
 import http.server
 import json
@@ -58,6 +64,7 @@ DEFAULT_CHROME = Path.home() / ('.cache/ms-playwright/chromium_headless_shell-12
 THEMES = ('light', 'dark')
 FIXTURE_PATH = '/__contrast/fixture.html'
 RESULT_ID = '__contrast_result'
+WALK_START = '/guide/'  # the first page of the '/' sidebar (scripts/check_docs.py)
 
 # The audit, run in the page once it has loaded and VitePress has hydrated; it writes its JSON, base64-encoded, into a
 # hidden element that --dump-dom prints. __SCOPE__ is replaced by the selector (a JSON string).
@@ -115,9 +122,11 @@ AUDIT_JS = r"""
     }
     let bg = {r: 255, g: 255, b: 255, a: 1};
     for (let i = stack.length - 1; i >= 0; i--) bg = over(stack[i], bg);
-    if (svgText && e.ownerSVGElement) {  // the rects painted before the text, under its centre
+    const svg = e.closest('svg');
+    if (svg) {  // svg text, or HTML in a foreignObject (Mermaid's labels): the shapes painted before it, under its centre
       const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      for (const rc of e.ownerSVGElement.querySelectorAll('rect')) {
+      for (const rc of svg.querySelectorAll('rect, polygon, circle, ellipse, path')) {
+        if (rc.closest('defs, marker, clipPath, mask, pattern')) continue;
         if (!(rc.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
         const b = rc.getBoundingClientRect(); if (!(x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) continue;
         const rs = getComputedStyle(rc); const f = parse(rs.fill);
@@ -340,12 +349,54 @@ def audit(chrome: str, url: str, profile: Path, width: int) -> dict:
     return json.loads(base64.b64decode(m.group(1)).decode('utf-8'))
 
 
+def sidebar_pages(dist: Path, base: str) -> list[str]:
+    """The home page and every page of the '/' sidebar, as the built site renders it (the sidebar of WALK_START, as
+    scripts/check_docs.py --walk reads it): the pages a reader reaches."""
+    start = page_file(dist, WALK_START)
+    aside = re.search(r'<aside class="VPSidebar.*?</aside>', start.read_text(), re.S) if start else None
+    pages = ['/']
+    for h in re.findall(r'href="([^"#]+)', aside.group(0) if aside else ''):
+        if h.startswith(base):
+            p = '/' + h[len(base):].removesuffix('.html')
+            if p not in pages:
+                pages.append(p)
+    return pages
+
+
+def report(label: str, theme: str, res: dict, show_all: bool) -> tuple[bool, int]:
+    """Print one page's result in one theme; return (failed, nodes checked)."""
+    if 'error' in res:
+        print(f'{label} [{theme}]: ERROR {res["error"]}')
+        return True, 0
+    bad = res['failures']
+    failed = bool(bad)
+    status = 'FAIL' if bad else 'ok'
+    if res['theme'] != theme:
+        status, failed = f'FAIL (the page rendered {res["theme"]})', True
+    print(f'{label} [{theme}]: {res["checked"]} text nodes checked, {len(bad)} below their ratio,'
+          f' {len(res["warnings"])} warnings: {status}')
+    for b in bad:
+        if 'reason' in b:
+            print(f'  FAIL {b["reason"]}: "{b["text"]}" at {b["where"]}')
+        else:
+            print(f'  FAIL {b["ratio"]:.2f}:1 < {b["need"]}:1  fg {b["fg"]} on bg {b["bg"]}'
+                  f'  {b["size"]:g}px/{b["weight"]}  "{b["text"]}"  at {b["where"]}')
+    if show_all:
+        for r in res['measured']:
+            print(f'  {r["ratio"]:6.2f}:1 (>= {r["need"]})  {r["fg"]} on {r["bg"]}  "{r["text"]}"  at {r["where"]}')
+    for w in res['warnings']:
+        print(f'  warn {w["reason"]}: "{w["text"]}" at {w["where"]}')
+    return failed, res['checked']
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('pages', nargs='*', help='site paths of built pages (default: the fixture)')
+    ap.add_argument('--all', action='store_true', help='audit the home page and every page of the sidebar')
     ap.add_argument('--docs', type=Path, default=DOCS)
     ap.add_argument('--scope', default='', help='CSS selector: audit only the text inside it')
     ap.add_argument('--width', type=int, default=1280, help='viewport width, px (default 1280)')
+    ap.add_argument('--jobs', type=int, default=4, help='browsers run at once (default 4)')
     ap.add_argument('--plant', action='store_true', help='plant a #999 text in the fixture: the audit must fail')
     ap.add_argument('--report', action='store_true', help='print every text measured, not only the failures')
     ap.add_argument('--keep', action='store_true', help='keep the scratch directory')
@@ -369,10 +420,13 @@ def main() -> int:
                              planted=PLANTED if args.plant else '')
     (scratch / 'fixture.html').write_text(fixture, encoding='utf-8')
 
+    pages = list(args.pages)
+    if args.all:
+        pages += [p for p in sidebar_pages(dist, base) if p not in pages]
     targets: list[tuple[str, str]] = []  # (label, server path)
-    if not args.pages:
+    if not pages:
         targets.append(('fixture' + (' (planted)' if args.plant else ''), FIXTURE_PATH))
-    for p in args.pages:
+    for p in pages:
         f = page_file(dist, p)
         if f is None:
             print(f'{p}: no built page')
@@ -383,34 +437,22 @@ def main() -> int:
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     port = server.server_address[1]
+    jobs = [(i, label, path, theme) for i, (label, path) in enumerate(targets) for theme in THEMES]
     failed = False
+    totals = {t: [0, 0, 0] for t in THEMES}  # pages, nodes checked, pages failed
     try:
-        for label, path in targets:
-            for theme in THEMES:
-                profile = scratch / f'profile-{theme}'
-                res = audit(chrome, f'http://127.0.0.1:{port}{path}?__contrast={theme}', profile, args.width)
-                if 'error' in res:
-                    print(f'{label} [{theme}]: ERROR {res["error"]}')
-                    failed = True
-                    continue
-                bad = res['failures']
-                status = 'FAIL' if bad else 'ok'
-                if res['theme'] != theme:
-                    status, failed = f'FAIL (the page rendered {res["theme"]})', True
-                print(f'{label} [{theme}]: {res["checked"]} text nodes checked, {len(bad)} below their ratio,'
-                      f' {len(res["warnings"])} warnings: {status}')
-                for b in bad:
-                    if 'reason' in b:
-                        print(f'  FAIL {b["reason"]}: "{b["text"]}" at {b["where"]}')
-                    else:
-                        print(f'  FAIL {b["ratio"]:.2f}:1 < {b["need"]}:1  fg {b["fg"]} on bg {b["bg"]}'
-                              f'  {b["size"]:g}px/{b["weight"]}  "{b["text"]}"  at {b["where"]}')
-                if args.report:
-                    for r in res['measured']:
-                        print(f'  {r["ratio"]:6.2f}:1 (>= {r["need"]})  {r["fg"]} on {r["bg"]}  "{r["text"]}"  at {r["where"]}')
-                for w in res['warnings']:
-                    print(f'  warn {w["reason"]}: "{w["text"]}" at {w["where"]}')
-                failed |= bool(bad)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            futures = [pool.submit(audit, chrome, f'http://127.0.0.1:{port}{path}?__contrast={theme}',
+                                   scratch / f'profile-{i}-{theme}', args.width) for i, _, path, theme in jobs]
+            for (_, label, _, theme), fut in zip(jobs, futures, strict=True):
+                bad, checked = report(label, theme, fut.result(), args.report)
+                failed |= bad
+                totals[theme][0] += 1
+                totals[theme][1] += checked
+                totals[theme][2] += bad
+        if len(targets) > 1:
+            for t, (n, c, b) in totals.items():
+                print(f'total [{t}]: {n} pages, {c} text nodes checked, {b} pages failing')
     finally:
         server.shutdown()
         if args.keep:

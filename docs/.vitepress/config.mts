@@ -37,6 +37,12 @@ export default withMermaid({
 
   markdown: {
     math: true,
+    // code highlighting: GitHub's themes with the token colours that miss 4.5:1 on SELAH's code grounds deepened
+    // (washi) or lifted (silver ink); written by docs/scripts/make_code_themes.py, audited by check_contrast.py
+    theme: {
+      light: (await import('./theme/code/selah-light.json')).default,
+      dark: (await import('./theme/code/selah-dark.json')).default,
+    },
     languages: ['fortran-free-form', 'fortran-fixed-form'],
     languageAlias: {
       fortran: 'fortran-free-form',

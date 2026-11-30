@@ -58,6 +58,13 @@
   --selah-gap-soft: rgba(163, 53, 43, 0.11);
   --vp-home-hero-name-color: #1d1b18;
   --vp-code-block-bg: #ebe3d3;
+  /* inline code: a slip of lighter paper, not VitePress' grey wash. The wash darkened the shaded table rows and cards
+     (#ded8cd) to 4.40:1 under the link ink; the slip lifts any ground: 5.86:1 on washi, 5.66:1 on a shaded row. The
+     code blocks' token colours are docs/.vitepress/theme/code/selah-{light,dark}.json (make_code_themes.py). */
+  --vp-code-bg: rgba(255, 255, 255, 0.6);
+  /* the warning block's code and links in the status ink of the infographics, both themes (VitePress' #915930 scored
+     4.28:1 on the warning block's code wash) */
+  --vp-c-warning-1: var(--selah-warn);
   /* no glow behind the mark: the ink carries it */
   --vp-home-hero-image-background-image: none;
   --vp-home-hero-image-filter: none;
@@ -110,6 +117,8 @@
   --selah-gap-soft: rgba(255, 143, 132, 0.12);
   --vp-home-hero-name-color: #e8ecf0;
   --vp-code-block-bg: #0a0d11;
+  /* inline code: VitePress' own wash again (the washi slip above is for washi only); it passes on silver ink */
+  --vp-code-bg: var(--vp-c-default-soft);
 }
 
 /* names in the display face, tracked wide */
