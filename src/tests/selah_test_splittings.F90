@@ -7,6 +7,11 @@ program selah_test_splittings
 !< (drift q += c dt p, kick p -= c dt V'(q)), reaches the declared order, with either partition first: the harmonic
 !< oscillator (V = q²/2, exact solution) and the pendulum (V = -cos q, reference by the classic RK4 at 40000 steps in
 !< QP).
+!<
+!< ADAM's Blanes–Moan loop (szaghi/adam#134, `integrate_blanesmoan` at ADAM ba801226; SELAH #3), rebuilt from SELAH's
+!< coefficients: nc pairs (partition 2 += b_s dt R_2, then partition 1 += a_s dt R_1) with b_nc = 0, the first half of
+!< the palindrome run b first. Its sums are not 1 (sum b = 1/2, sum a = 0.6097 / 0.1372) and its error does not decrease
+!< with the step: the defect is checked as such, beside SELAH's composition on the same problem.
 use penf, only : I4P, R8P
 use selah_kind_parameters, only : R_P
 use selah_splittings
@@ -38,6 +43,10 @@ do s=1, size(SPLITTING_SCHEMES)
 #endif
 enddo
 if (vv_report()) close(u_ord)
+#if !defined _R_P_IS_R4P
+call check_adam_loop(SCHEME_BLANES_MOAN_S6,  0.6096884778767497_R8P)
+call check_adam_loop(SCHEME_BLANES_MOAN_S10, 0.1372372207456551_R8P)
+#endif
 sc = splitting('no-such-scheme')
 call check(sc%flows == 0, 'unknown name: 0 flows')
 
@@ -45,6 +54,43 @@ if (failures > 0) error stop 'selah_test_splittings: failed'
 print '(A)', 'selah_test_splittings: ok'
 
 contains
+   subroutine check_adam_loop(name, sum_a)
+   !< ADAM's half-composition of `name`: sum b = 1/2, sum a = `sum_a` (to 1e-12), observed order <= 0.2 on the harmonic
+   !< oscillator with partition 1 = drift; SELAH's composition of the same scheme keeps its order there.
+   character(*), intent(in) :: name  !< Blanes–Moan scheme.
+   real(R8P),    intent(in) :: sum_a !< ADAM's sum of a (notes/integrators-adam-move-check.txt).
+   type(splitting_composition) :: full, adam
+   real(R8P)    :: errors(4), orders(3)
+   integer(I4P) :: nc, s, k
+
+   full = splitting(name, first=1_I4P)
+   nc = ((full%flows + 1_I4P) / 2_I4P + 1_I4P) / 2_I4P ! a's in the half sequence a1 b1 ... a_nc
+   adam%flows = 2_I4P * nc
+   adam%order = 0_I4P
+   allocate(adam%partition(adam%flows), adam%coefficient(adam%flows))
+   do s=1, nc
+      adam%partition(2*s-1) = 2_I4P ! B (the kick) first, with b_s; b_nc = 0
+      adam%coefficient(2*s-1) = merge(full%coefficient(2*s), 0._R_P, s < nc)
+      adam%partition(2*s) = 1_I4P   ! then D (the drift), with a_s
+      adam%coefficient(2*s) = full%coefficient(2*s-1)
+   enddo
+   call check(abs(sum(adam%coefficient, mask=adam%partition==2) - 0.5_R_P) <= 1.e-12_R_P, &
+              name//' as ADAM ran it: sum b = 1/2')
+   call check(abs(real(sum(adam%coefficient, mask=adam%partition==1), R8P) - sum_a) <= 1.e-12_R8P, &
+              name//' as ADAM ran it: sum a as computed in 80 digits')
+   do k=1, 4
+      errors(k) = error_at_one(adam, 1_I4P, 8_I4P * 2_I4P**(k-1))
+   enddo
+   orders = observed_orders(errors)
+   print '(A,3F7.3,A,ES9.2)', '        '//name//' as ADAM ran it: observed orders', orders, '  finest error', errors(4)
+   call check(maxval(abs(orders)) <= 0.2_R8P, name//' as ADAM ran it: no order (the step is not consistent)')
+   do k=1, 4 ! the steps of check_orders: order 6 starts coarser, above the R8P floor
+      errors(k) = error_at_one(full, 1_I4P, merge(2_I4P, 8_I4P, full%order >= 6) * 2_I4P**(k-1))
+   enddo
+   orders = observed_orders(errors)
+   call check(orders(3) >= real(full%order, R8P) - 0.2_R8P, name//' as SELAH runs it: its order on the same problem')
+   endsubroutine check_adam_loop
+
    subroutine check_orders(name, p)
    !< Observed order with partition 1 = drift and with partition 1 = kick, on both problems.
    character(*), intent(in) :: name !< Scheme name.
