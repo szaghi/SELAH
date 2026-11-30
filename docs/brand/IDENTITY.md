@@ -106,3 +106,39 @@ Contrast on the page ground (all in `tokens.json`):
   rings do not survive 16 px.
 - Only the drop and the seal take the Tsuyukusa ink; the rings stay sumi.
 - `source/` is a snapshot of the generator.
+
+## Theme classes for the About page, the infographics and the gallery
+
+`docs/.vitepress/theme/custom.css` (issue #7, step 2.2) carries SETH's page blocks in SELAH's tokens, light and dark:
+
+- `.selah-about-hero` with `.selah-about-mark` (optional), `.selah-about-name` (display face, the seal stroke under
+  it) and `.selah-about-tagline`; `.selah-lead`, a lead paragraph on any page.
+- `.selah-uses` / `.selah-use`: the use cards (icon pair `.light-only` / `.dark-only`, `h3`, `p`, link).
+- `.selah-infographic`: the frame of an infographic, the approved mockups' (step 3.1) `.ig` on the raised ground. Its
+  parts keep the mockups' names: `.ig-head`, `.ig-tag`, `.ig-title`, `.ig-sub`, `.scroll` (a drawing wider than a
+  phone), `.legend` with swatches `.sw` (`.ground`, `.drop`, `.window`, `.ok`, `.warn`, `.gap`), `.pill.ok` / `.warn` /
+  `.gap` / `.drop`, `.mono`, `.sr`; inline-svg text is ink by default, `.muted`, `.drop`, `.ok`, `.warn`, `.gap` by
+  class. Inside the frame the mockups' variables (`--ground`, `--raised`, `--line`, `--ink`, `--muted`, `--mesh`,
+  `--drop`, `--drop-text`, `--drop-soft`, `--drop-mid`, `--ok`, `--warn`, `--gap` and their `-soft`) map to the tokens,
+  so a mockup's body ports with its inline `style="fill:var(--raised)"` unchanged.
+- `.selah-gallery`: the figure cards (one markdown link per paragraph: image, `<strong>` title, `<span>` caption), now
+  with casts (`.selah-cast`) mixed in; `.selah-gallery-wide` (three a row from 960 px), `.selah-gallery-cats` (the
+  category index: chips, name then a `<span>` count) and `.selah-gallery-more`.
+
+The colours are tokens defined once, in `:root` (washi) and `.dark` (silver ink); the rules use only `var(--…)`.
+
+| Token | Washi | Silver ink | Role |
+|---|---|---|---|
+| `--selah-drop-text` | `#1b62aa` | `#8cc6ff` | text in the drop's hue: 5.3:1 on washi, 10.5:1 on silver ink |
+| `--selah-ok` / `-ok-soft` | `#285f32` / 12 % wash | `#7fd08a` / 12 % wash | verified: ink, and its fill |
+| `--selah-warn` / `-warn-soft` | `#774d00` / 13 % wash | `#e8b85a` / 13 % wash | partial |
+| `--selah-gap` / `-gap-soft` | `#a3352b` / 11 % wash | `#ff8f84` / 12 % wash | missing |
+| `--selah-drop-soft` / `-drop-mid` | drop at 10 % / 22 % | drop at 10 % / 24 % | fills only (SELAH's side, a band) |
+| `--selah-washi` / `--selah-night` | `#f3ede1` / `#0e1116` | the same | the figures' grounds, in both themes |
+
+**The text-token rule.** Text in the drop's hue uses `--selah-drop-text`, never the mark colour `--selah-drop`
+(`#1f6fc0` is 4.4:1 on washi, and 4.0:1 on the drop's own wash: it is for the drop, the seal and strokes). The status
+inks are text colours at 4.5:1 or more on their own wash over the raised ground; the `-soft` washes and `-drop-mid`
+are fills, never text. `python3 docs/scripts/check_contrast.py` (after `npm run docs:build`) renders a fixture that
+uses every class above, in both themes, and fails on any text below 4.5:1 (3:1 at 24 px, or 18.66 px bold); given
+site paths (`/guide/`), it audits those built pages instead.

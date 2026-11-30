@@ -40,6 +40,22 @@
   --selah-drop: #1f6fc0;
   --selah-seal: #1f6fc0;
   --selah-focus: #1d1b18;
+  /* the figures' grounds, the same in both themes: washi (the light figures) and silver ink (their -dark twins) */
+  --selah-washi: #f3ede1;
+  --selah-night: #0e1116;
+  /* the About page, the use cards, the infographics and the gallery (issue #7, 2.2), from the approved infographic
+     mockups. Text in the drop's hue is --selah-drop-text (the link ink: 5.3:1 on washi), never --selah-drop (a mark
+     colour, 4.4:1). The status inks ok / warn / gap are text colours too, at least 4.5:1 on their own wash over the
+     raised ground; the -soft washes and --selah-drop-mid are fills, never text. */
+  --selah-drop-text: #1b62aa;
+  --selah-drop-soft: rgba(31, 111, 192, 0.10);
+  --selah-drop-mid: rgba(31, 111, 192, 0.22);
+  --selah-ok: #285f32;
+  --selah-ok-soft: rgba(47, 111, 58, 0.12);
+  --selah-warn: #774d00;
+  --selah-warn-soft: rgba(138, 90, 0, 0.13);
+  --selah-gap: #a3352b;
+  --selah-gap-soft: rgba(163, 53, 43, 0.11);
   --vp-home-hero-name-color: #1d1b18;
   --vp-code-block-bg: #ebe3d3;
   /* no glow behind the mark: the ink carries it */
@@ -79,6 +95,19 @@
   --selah-drop: #6fb8ff;
   --selah-seal: #6fb8ff;
   --selah-focus: #8cc6ff;
+  /* the figures' grounds, the same in both themes */
+  --selah-washi: #f3ede1;
+  --selah-night: #0e1116;
+  /* the About page, the use cards, the infographics and the gallery: drop text 10.5:1 on silver ink */
+  --selah-drop-text: #8cc6ff;
+  --selah-drop-soft: rgba(111, 184, 255, 0.10);
+  --selah-drop-mid: rgba(111, 184, 255, 0.24);
+  --selah-ok: #7fd08a;
+  --selah-ok-soft: rgba(127, 208, 138, 0.12);
+  --selah-warn: #e8b85a;
+  --selah-warn-soft: rgba(232, 184, 90, 0.13);
+  --selah-gap: #ff8f84;
+  --selah-gap-soft: rgba(255, 143, 132, 0.12);
   --vp-home-hero-name-color: #e8ecf0;
   --vp-code-block-bg: #0a0d11;
 }
@@ -135,7 +164,7 @@
    silver-ink twin (<name>-dark.png, docs/scripts/figure_theme.py) shows the twin instead, swapped in by index.ts
    (class selah-dark-twin): drawn on the page ground, it needs no card. */
 .dark .vp-doc img[src$=".png"] {
-  background: #f3ede1;
+  background: var(--selah-washi);
   border-radius: 6px;
   padding: 6px;
 }
@@ -201,12 +230,12 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: contain;
-  background: #f3ede1;   /* the figures' washi ground, in both themes */
+  background: var(--selah-washi);   /* the figures' washi ground, in both themes */
   border-radius: 0;
   padding: 6px;
 }
 .dark .vp-doc .selah-gallery img.selah-dark-twin {
-  background: #0e1116;   /* the silver-ink twin's ground (figure_theme.py) */
+  background: var(--selah-night);   /* the silver-ink twin's ground (figure_theme.py) */
   padding: 6px;
 }
 .vp-doc .selah-gallery strong { padding: 8px 12px 0; font-size: 14px; }
@@ -341,3 +370,341 @@
    a diagram that would need more scrolls sideways instead. */
 .vp-doc .mermaid { overflow-x: auto; }
 .vp-doc .mermaid svg { display: block; margin: 0 auto; }
+
+/* ---------- Layout (not identity): the About page, the use cards, the infographics and the gallery (issue #7, 2.2) ----------
+   SETH's blocks (its custom.css, issue #10 0.1) in SELAH's tokens, the infographic frame from the approved mockups.
+   Every colour below is a var(): the values are the tokens at the top of this file. Text in the drop's hue is
+   --selah-drop-text, never the mark colour --selah-drop. */
+
+/* the About page's hero: the name in the display face, the seal under it, the tagline; an optional mark above */
+.selah-about-hero {
+  text-align: center;
+  margin: 1rem 0 2rem;
+}
+/* no display here: the .light-only / .dark-only switch of config.mts sets it (block, centred by the auto margins) */
+.selah-about-hero .selah-about-mark {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 0.75rem;
+}
+.selah-about-hero .selah-about-name {
+  font-family: var(--selah-font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 2.6rem;
+  line-height: 1.15;
+  color: var(--vp-home-hero-name-color);
+}
+/* the seal under the name: a short stroke of the drop (a fill, not text) */
+.selah-about-hero .selah-about-name::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin: 0.7rem auto 0;
+  border-radius: 2px;
+  background: var(--selah-seal);
+}
+.selah-about-hero .selah-about-tagline {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+  margin: 0.8rem auto 0;
+  max-width: 640px;
+}
+
+/* a lead paragraph on any page (the landing page's, .selah-home .selah-lead, is centred, above) */
+.vp-doc .selah-lead {
+  font-size: 1.05rem;
+  color: var(--vp-c-text-2);
+}
+
+/* the use cards: three a row from 640 px, one on phones; each an icon (a .light-only / .dark-only pair of
+   docs/public/icons, config.mts), a title, a text and a link */
+.selah-uses {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0 2rem;
+}
+@media (min-width: 640px) {
+  .selah-uses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.selah-use {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  background: var(--vp-c-bg-soft);
+}
+.selah-use img {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0.5rem;
+}
+.dark .vp-doc .selah-use img[src$=".png"] { background: none; padding: 0; }
+.vp-doc .selah-use h3 {
+  margin: 0 0 0.4rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+.vp-doc .selah-use p {
+  flex: 1;
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+}
+.vp-doc .selah-use a {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* the frame of an infographic (an inline <svg> or HTML, as the mockups of issue #7 step 3.1): a raised card as wide as
+   the column, never wider: a wide drawing scrolls inside .scroll, a viewBox scales. The mockups' own names work inside
+   it: the local custom properties below (--ground, --raised, --ink, --drop-text, --ok-soft, ...) map them to the
+   tokens, so a mockup's body ports with its inline style="fill:var(--raised)" unchanged. */
+.selah-infographic {
+  --ground: var(--vp-c-bg);
+  --raised: var(--vp-c-bg-elv);
+  --line: var(--vp-c-divider);
+  --ink: var(--vp-c-text-1);
+  --muted: var(--vp-c-text-2);
+  --mesh: var(--vp-c-border);
+  --link: var(--vp-c-brand-1);
+  --drop: var(--selah-drop);
+  --drop-text: var(--selah-drop-text);
+  --drop-soft: var(--selah-drop-soft);
+  --drop-mid: var(--selah-drop-mid);
+  --ok: var(--selah-ok);
+  --ok-soft: var(--selah-ok-soft);
+  --warn: var(--selah-warn);
+  --warn-soft: var(--selah-warn-soft);
+  --gap: var(--selah-gap);
+  --gap-soft: var(--selah-gap-soft);
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1.5rem 0 2rem;
+  padding: 22px 22px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--ink);
+  font-family: var(--vp-font-family-base);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .selah-infographic { padding: 16px 14px 14px; }
+}
+.selah-infographic > svg,
+.selah-infographic .scroll > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.selah-infographic > svg { width: 100%; }
+/* a drawing wider than a phone keeps its size and scrolls inside the frame (its svg sets its own min-width) */
+.selah-infographic .scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+.selah-infographic .scroll > svg { max-width: none; }
+/* the heading: a tag (mono, capitals, the drop's text ink), the title in the display face, a subtitle */
+.selah-infographic .ig-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+.selah-infographic .ig-tag {
+  font-family: var(--vp-font-family-mono);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--drop-text);
+}
+.selah-infographic .ig-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--selah-font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-wrap: balance;
+  color: var(--ink);
+}
+@media (max-width: 639px) {
+  .selah-infographic .ig-title { font-size: 22px; }
+}
+.selah-infographic .ig-sub {
+  max-width: 70ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.selah-infographic p { margin: 0; }
+.selah-infographic a { color: var(--link); }
+/* the mono face in HTML; in an svg it changes the face only (the drawing's font-size attributes stay in force) */
+.selah-infographic .mono { font-family: var(--vp-font-family-mono); }
+.selah-infographic :not(svg, svg *).mono { font-size: 0.9em; }
+/* the inline svg's text: ink by default; muted, the drop's text ink and the status inks by class */
+.selah-infographic svg text { fill: var(--ink); font-family: var(--vp-font-family-base); }
+.selah-infographic svg .mono { font-family: var(--vp-font-family-mono); }
+.selah-infographic svg .muted { fill: var(--muted); }
+.selah-infographic svg .drop { fill: var(--drop-text); }
+.selah-infographic svg .ok { fill: var(--ok); }
+.selah-infographic svg .warn { fill: var(--warn); }
+.selah-infographic svg .gap { fill: var(--gap); }
+/* the legend: swatches and their labels */
+.selah-infographic .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.selah-infographic .legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.selah-infographic .sw {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.selah-infographic .sw.ground { background: var(--ground); border-color: var(--mesh); }
+.selah-infographic .sw.drop { background: var(--drop-soft); border-color: var(--drop); }
+.selah-infographic .sw.window { background: none; border: 1px dashed var(--drop); }
+.selah-infographic .sw.ok { background: var(--ok-soft); border-color: var(--ok); }
+.selah-infographic .sw.warn { background: var(--warn-soft); border-color: var(--warn); }
+.selah-infographic .sw.gap { background: var(--gap-soft); border-color: var(--gap); }
+/* the pills: a status word in its ink on its own wash */
+.selah-infographic .pill {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-family: var(--vp-font-family-mono);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.selah-infographic .pill.ok { color: var(--ok); background: var(--ok-soft); }
+.selah-infographic .pill.warn { color: var(--warn); background: var(--warn-soft); }
+.selah-infographic .pill.gap { color: var(--gap); background: var(--gap-soft); }
+.selah-infographic .pill.drop { color: var(--drop-text); background: var(--drop-soft); }
+/* text for screen readers only (the svg's long description, a table behind a drawing) */
+.selah-infographic .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .selah-infographic * { transition: none !important; animation: none !important; }
+}
+
+/* the gallery page: a category index (chips: the name, then the count), a lead and a .selah-gallery per category; the
+   grid three a row from 960 px (.selah-gallery-wide, and the landing page's), with casts (.selah-cast: video,
+   <figcaption> holding a link with <strong> and <span>) mixed among the figures. Every card shows its picture in a
+   16:9 box, so a row of figures and casts lines up. */
+.vp-doc .selah-gallery-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.vp-doc .selah-gallery-cats li,
+.vp-doc .selah-gallery-cats li + li { margin: 0; }
+.vp-doc .selah-gallery-cats a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 99px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.vp-doc .selah-gallery-cats a:hover { border-color: var(--vp-c-brand-1); }
+.vp-doc .selah-gallery-cats a span {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+.selah-home .selah-gallery {
+  max-width: 1104px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 960px) {
+  .vp-doc .selah-gallery.selah-gallery-wide,
+  .vp-doc .selah-home .selah-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.vp-doc .selah-gallery > .selah-cast {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.vp-doc .selah-gallery > .selah-cast:hover { border-color: var(--vp-c-brand-1); }
+.vp-doc .selah-gallery > .selah-cast video {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--vp-c-bg-alt);
+}
+.vp-doc .selah-gallery > .selah-cast figcaption {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0;
+}
+.vp-doc .selah-gallery > .selah-cast figcaption a {
+  display: block;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+.vp-doc .selah-gallery > .selah-cast strong {
+  display: block;
+  color: var(--vp-c-text-1);
+}
+.vp-doc .selah-gallery > .selah-cast span { display: block; }
+.selah-gallery-more {
+  text-align: center;
+  margin-top: 0.5rem;
+}
