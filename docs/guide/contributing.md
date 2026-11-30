@@ -120,3 +120,23 @@ and its documentation deployed.
 - **A new feature** needs a verification case (a program that asserts against something independent), a line on
   [Test programs](/verification/unit-tests), and mutants in `scripts/mutation_test.py` that the suite kills
   ([C6](/verification/contracts/mutation)).
+
+### The facts the pages state
+
+`python3 scripts/check_docs.py` (run by CI with the other checks) compares what the pages say with what the source
+computes, so a page cannot go stale silently. It fails on:
+- a count written in `README.md`, `docs/index.md`, `docs/guide/index.md`, [Test programs](/verification/unit-tests) or
+  [Regression](/verification/regression) ("37 test programs", "Thirty-three programs", "eight Runge–Kutta schemes",
+  "six storage forms", "28 of 28 mutants") that differs from the source: the test programs of `src/tests/` (the
+  `_xfail_` ones included), the elements of each family's catalogue array (`*_SCHEMES`), the `FORM_*` parameters,
+  the entries of `MUTANTS` in `scripts/mutation_test.py`;
+- a name exported by `use selah` that no page of the guide (and of `docs/reference/`, `docs/start/`) names, unless the
+  script's `EXPORT_EXEMPT` lists it with its reason;
+- a test program with no `[[test]]` entry in `fpm.toml` (the `_xfail_` programs are excluded: `fpm test` cannot
+  expect a failure);
+- a verification case page whose header claims a GPU while none of its programs appears in the device runs recorded
+  by [C5](/verification/contracts/device).
+
+When a change moves a fact, update the page in the same commit. A new pattern goes in the script's
+`PROSE_PATTERNS` table; `python3 scripts/check_docs.py --self-test` plants each kind of stale fact and checks that it
+is caught.

@@ -8,6 +8,9 @@ echo "toolchain: $TOOLCHAIN ($TOOLCHAIN_OS, $TOOLCHAIN_FAMILY), FC=$FC"
 # the separation of time (SELAH) and space (GIDEON, SETH) operators: no copy in the tests (SELAH issue #2)
 python3 scripts/check_separation.py --self-test
 python3 scripts/check_separation.py
+# the facts the pages state (counts, exported names, fpm tests, GPU claims) against the source (SELAH issue #7)
+python3 scripts/check_docs.py --self-test
+python3 scripts/check_docs.py
 fobis fetch
 fobis build --mode "tests-$TOOLCHAIN_FAMILY"
 bash scripts/run_tests.sh
