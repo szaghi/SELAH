@@ -70,7 +70,7 @@ def encode(tmp: Path, nframes: int, base: Path, fps: int, width: int) -> None:
     scale = f'scale={width}:-2:flags=lanczos'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', str(tmp / 'f%04d.png'),
                     '-vf', scale, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p',
-                    f'{base}.webm'], check=True)
+                    '-fflags', '+bitexact', f'{base}.webm'], check=True)  # bitexact: no random segment UID
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', str(tmp / 'f%04d.png'),
                     '-vf', scale, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
                     f'{base}.mp4'], check=True)

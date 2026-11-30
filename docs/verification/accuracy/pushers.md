@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A8 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P, the volume values in R8P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_pushers` |
+| A8 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P, the volume values in R8P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_test_pushers` |
 
 ## Case and scope
 
@@ -32,9 +32,14 @@ research of `notes/companions-pushers-pml.md`.
 
 ```bash
 ./exe/selah_test_pushers
+SELAH_VV_DIR=exe/vv-data ./exe/selah_test_pushers   # pushers-gyration.dat, pushers-steps.dat
 ```
 
 ## Results
+
+![Pushers against their references](/verification/pushers.png)
+
+*Boris's turning angle against $2\arctan(\omega\Delta t/2)$, and the momentum error of the relativistic pushers over 32 steps of the force-free and $E\times B$ cases (zeros drawn on the dotted floor).*
 
 | Check | Result | Bound |
 |---|---|---|

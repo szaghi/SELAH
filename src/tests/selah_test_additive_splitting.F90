@@ -21,6 +21,9 @@ program selah_test_additive_splitting
 !<  k u_0 from 0.01 to 1000 (k u_0 dt from 1e-3 to 125): lie and strang keep their orders 1 and 2 in the whole range,
 !<  the error constant bounded as k grows (no order reduction with this exact, dissipative flow; measured, not
 !<  assumed).
+!<
+!< Report mode (SELAH_VV_DIR set, selah_vv_cases): the errors at every step count of every order run, in
+!< additive-orders.dat, for the figure of A6 (docs/scripts/make_doc_figures.py).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -28,10 +31,12 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures, observed_orders
+use selah_vv_cases, only : vv_report, vv_open
 implicit none
 real(R_P), parameter :: U0(2) = [1._R_P, 0.5_R_P]   !< Initial state.
 real(R_P), parameter :: T_END = 1._R_P              !< Final time.
 integer(I4P)         :: s
+integer              :: u_rep                       !< Report file (SELAH_VV_DIR): additive-orders.dat.
 
 #if defined DEV_OAC || defined DEV_OMP
 call dev_init(require_device=.true.)
@@ -39,6 +44,8 @@ print '(A)', 'device build'
 #endif
 print '(A)', 'queries:'
 call queries
+if (vv_report()) call vv_open('additive-orders.dat', u_rep, 'case(exact, rk4, ssp-54, rk4-timed, stiff) scheme '// &
+                              'first(flow, field) k_u0 steps error, 5 halvings (stiff: relative error)')
 #if defined _R_P_IS_R4P
 print '(A)', '  skip  observed orders (R4P)'
 #else
@@ -60,6 +67,7 @@ call stiff(SCHEME_LIE, OPERATOR_FIELD)
 call stiff(SCHEME_STRANG, OPERATOR_FLOW)
 call stiff(SCHEME_STRANG, OPERATOR_FIELD)
 #endif
+if (vv_report()) close(u_rep)
 if (failures > 0) error stop 'selah_test_additive_splitting: failed'
 print '(A)', 'selah_test_additive_splitting: ok'
 
@@ -142,6 +150,7 @@ contains
       enddo
       err(l) = maxval(abs(u - exact(T_END)))
    enddo
+   call write_report('exact', name, sp%substep_operator(1), 0._R_P, 4_I4P, err)
    call report(name//merge(' (flow first) ', ' (field first)', first == OPERATOR_FLOW), err, sp%order())
    endsubroutine composition
 
@@ -200,6 +209,7 @@ contains
    enddo
    call st%destroy
    call dev_free(q)
+   call write_report(rk//merge('-timed', '      ', timed), name, sp%substep_operator(1), 0._R_P, 4_I4P, err)
    call report(name//' + '//rk//merge(' (timed)', '        ', timed), err, sp%order())
    endsubroutine with_stepper
 
@@ -291,6 +301,7 @@ contains
          ex = A * UI * exp(A*T_END) / (A + kk * UI * (exp(A*T_END) - 1._R_P))
          err(l) = abs(h(1) - ex) / ex
       enddo
+      call write_report('stiff', name, sp%substep_operator(1), kk, 8_I4P, err)
       call report(name//merge(' (flow first) ', ' (field first)', first == OPERATOR_FLOW)//', k u0 = '// &
                   trim(real_str(kk)), err, sp%order())
    enddo
@@ -315,6 +326,19 @@ contains
 
    write(s, '(ES8.1)') x
    endfunction real_str
+
+   subroutine write_report(kind, name, first, k, n0, err)
+   !< Report mode: one row of additive-orders.dat, the errors at n0, 2 n0, ... steps.
+   character(*), intent(in) :: kind, name
+   integer(I4P), intent(in) :: first, n0
+   real(R_P),    intent(in) :: k, err(:)
+   integer(I4P)             :: l
+
+   if (.not. vv_report()) return
+   write(u_rep, '(A,1X,A,1X,A,ES10.2,5(I5,ES14.6))') trim(kind), name, &
+                                                    merge('flow ', 'field', first == OPERATOR_FLOW), k, &
+                                                    (n0 * 2**(l-1), err(l), l=1, size(err))
+   endsubroutine write_report
 
    subroutine report(label, err, p)
    !< Print the errors and orders; check the order: the last two halvings whose finer error is above round-off

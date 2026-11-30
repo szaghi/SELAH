@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A7 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the oscillator in R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_particle_flows` |
+| A7 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the oscillator in R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_test_particle_flows` |
 
 ## Case and scope
 
@@ -30,9 +30,14 @@ orders and long-time energy of every splitting on a Kepler orbit, and a gas–si
 
 ```bash
 ./exe/selah_test_particle_flows
+SELAH_VV_DIR=exe/vv-data ./exe/selah_test_particle_flows   # particle-kepler-orders.dat, particle-kepler-energy.dat
 ```
 
 ## Results
+
+![Kepler orders and energy](/verification/particle-kepler.png)
+
+*The Kepler orbit: each splitting's order after one orbit, and the largest energy error of each of 50 orbits, flat for every scheme.*
 
 | Check | Value |
 |---|---|

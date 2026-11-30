@@ -17,6 +17,10 @@ program selah_test_pushers
 !<+ **Volume.** The momentum map's determinant: 1 for relativistic Boris and Higuera–Cary, 1 - 1.22e-4 for Vay at
 !<  q dt/m = 1 (the research's reference case).
 !<+ **Non-relativistic limit.** With c = 1e6 every relativistic pusher gives Boris's result to 1e-10.
+!<
+!< Report mode (SELAH_VV_DIR set, selah_vv_cases), for the figure of A8 (docs/scripts/make_doc_figures.py), with no
+!< check of its own: Boris's turning angle over a sweep of omega dt (pushers-gyration.dat), and the momentum error per
+!< step of the relativistic pushers over 32 steps of the force-free and the ExB drift cases above (pushers-steps.dat).
 use penf, only : I4P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -24,6 +28,7 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures
+use selah_vv_cases, only : vv_report, vv_open
 implicit none
 real(R_P), parameter :: PI = acos(-1._R_P)
 character(18), parameter :: NAMES(4) = [character(18) :: 'boris', 'boris-relativistic', 'vay', 'higuera-cary']
@@ -38,6 +43,7 @@ call force_free
 call drift
 call volume
 call nonrelativistic_limit
+if (vv_report()) call report_data
 if (failures > 0) error stop 'selah_test_pushers: failed'
 print '(A)', 'selah_test_pushers: ok'
 
@@ -229,6 +235,40 @@ contains
    real(R_P)                :: v(3)
    v = 0._R_P ; v(j) = 1._R_P
    endfunction unit
+
+   subroutine report_data
+   !< Report mode: Boris's angle per step against omega dt; the force-free and drift cases over 32 steps.
+   integer, parameter :: NW = 80, NS = 32
+   real(R_P)          :: y(6), u(3), v(3), e(3), b(3), w
+   integer            :: ug, us, i, k, c, n
+
+   call vv_open('pushers-gyration.dat', ug, 'omega_dt angle (boris, one step from v = x in B = omega_dt z, dt = 1)')
+   do i=1, NW
+      w = 0.05_R_P * i
+      y = push1(PUSHER_BORIS, [0._R_P, 0._R_P, 0._R_P], [1._R_P, 0._R_P, 0._R_P], [0._R_P, 0._R_P, 0._R_P], &
+                [0._R_P, 0._R_P, w], 1._R_P)
+      write(ug, '(F6.3,ES24.16)') w, atan2(-y(5), y(4))
+   enddo
+   close(ug)
+   call vv_open('pushers-steps.dat', us, 'case(force-free, drift) pusher step |u^n - u^0|/|u^0|')
+   do c=1, 2
+      b = [0._R_P, 0._R_P, 1._R_P]
+      if (c == 1) then ! force-free: gamma_0 = 10 along x, E = -v x B, q B dt/m = 0.1
+         u = [sqrt(99._R_P), 0._R_P, 0._R_P] ; v = u / gam(u) ; e = -cross(v, b)
+      else             ! drift: E/cB = 0.5, q B dt/m = 1, from u_E
+         u = [0.5_R_P, 0._R_P, 0._R_P] / sqrt(1._R_P - 0.25_R_P) ; e = [0._R_P, 0.5_R_P, 0._R_P]
+      endif
+      do k=2, 4
+         y(1:3) = 0._R_P ; y(4:6) = u
+         do n=1, NS
+            y = push1(k, y(1:3), y(4:6), e, b, merge(0.1_R_P, 1._R_P, c == 1))
+            write(us, '(A,1X,A,I4,ES14.6)') merge('force-free', 'drift     ', c == 1), trim(NAMES(k)), n, &
+                                            sqrt(sum((y(4:6) - u)**2)) / sqrt(sum(u**2))
+         enddo
+      enddo
+   enddo
+   close(us)
+   endsubroutine report_data
 
    subroutine nonrelativistic_limit
    !< c = 1e6: every relativistic pusher gives Boris's result.

@@ -20,6 +20,10 @@ program selah_test_particle_flows
 !<  x'' = -(1 + m) x. The field step (the gas, rk4 through the stepper) and the sink's flow (one KDK step, the
 !<  splitting stepper, over the substep) composed by selah_additive_splitting: lie order 1, strang order 2, against a
 !<  fine rk4 reference of the whole system.
+!<
+!< Report mode (SELAH_VV_DIR set, selah_vv_cases): the Kepler orbit's position errors at every step count
+!< (particle-kepler-orders.dat) and its largest energy error over every step of each of the 50 orbits
+!< (particle-kepler-energy.dat), for the figure of A7 (docs/scripts/make_doc_figures.py).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -27,10 +31,12 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures, observed_orders
+use selah_vv_cases, only : vv_report, vv_open
 implicit none
 real(R_P),    parameter :: PI = acos(-1._R_P)
 integer(I4P), parameter :: KICK_DRIFT(2,2) = reshape([4_I4P, 6_I4P, 1_I4P, 3_I4P], [2, 2]) !< v: partition 1; x: 2.
 integer(I4P)            :: s
+integer                 :: u_ord, u_ene !< Report files (SELAH_VV_DIR): particle-kepler-orders.dat, -energy.dat.
 
 #if defined DEV_OAC || defined DEV_OMP
 call dev_init(require_device=.true.)
@@ -43,9 +49,17 @@ call oscillator(0.5_R_P)
 print '(A)', '  skip  observed orders (R4P)'
 #else
 print '(A)', 'Kepler orbit, e = 0.5:'
+if (vv_report()) then
+   call vv_open('particle-kepler-orders.dat', u_ord, 'scheme steps position-error after one orbit, 4 halvings')
+   call vv_open('particle-kepler-energy.dat', u_ene, 'scheme orbit largest |E - E0| over the orbit''s 256 steps')
+endif
 do s=1, size(SPLITTING_SCHEMES)
    call kepler(trim(SPLITTING_SCHEMES(s)))
 enddo
+if (vv_report()) then
+   close(u_ord)
+   close(u_ene)
+endif
 print '(A)', 'gas and a sink, coupled through the additive splitting:'
 call gas_and_sink(SCHEME_LIE)
 call gas_and_sink(SCHEME_STRANG)
@@ -175,6 +189,7 @@ contains
       call dev_free(p)
    enddo
    o = observed_orders(real(err, R8P))
+   if (vv_report()) write(u_ord, '(A,4(I6,ES14.6))') name, (merge(64, 128, p_order >= 6) * 2**(l-1), err(l), l=1, 4)
    print '(A,4ES10.2,A,3F6.2)', '        '//name//': position error after one orbit', err, '  orders', o
    call check(all(abs(o(2:) - p_order) <= 0.2_R_P), name//': order on the Kepler orbit')
    ! energy over 50 orbits, 256 steps per orbit
@@ -188,6 +203,7 @@ contains
          de(orb) = max(de(orb), abs(energy(h(:,1)) - e0))
       enddo
    enddo
+   if (vv_report()) write(u_ene, '(A,I4,ES14.6)') (name, orb, de(orb), orb=1, 50)
    print '(A,ES10.2,A,ES10.2)', '        '//name//': energy error, largest over orbits 1-10', maxval(de(1:10)), &
                                 ', over orbits 41-50', maxval(de(41:50))
    call check(maxval(de(41:50)) <= 1.2_R_P * maxval(de(1:10)) + 1.e-13_R_P, name//': energy error bounded, no drift')

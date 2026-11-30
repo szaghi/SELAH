@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A6 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the queries in R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_additive_splitting`, `selah_test_xfail_additive_backward` |
+| A6 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P, the queries in R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_test_additive_splitting`, `selah_test_xfail_additive_backward` |
 
 ## Case and scope
 
@@ -32,9 +32,14 @@ and that a composition with backward substeps is refused unless declared reversi
 
 ```bash
 ./exe/selah_test_additive_splitting ; ./exe/selah_test_xfail_additive_backward   # the second must stop
+SELAH_VV_DIR=exe/vv-data ./exe/selah_test_additive_splitting                    # additive-orders.dat
 ```
 
 ## Results
+
+![Additive splitting orders](/verification/additive-orders.png)
+
+*Every composition with exact sub-flows; lie and strang with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.*
 
 | Composition | Errors at 4 … 64 steps | Last orders |
 |---|---|---|

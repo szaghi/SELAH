@@ -18,6 +18,10 @@ program selah_test_decay
 !<  kept to round-off at lambda dt = 50; (ii) the observed order with a smooth start is 2 (1 for euler; the variant's
 !<  order, notes §5) against a fine reference; (iii) at lambda dt = 50 the solution stays bounded where the explicit
 !<  stages of the same scheme blow up.
+!<
+!< Report mode (SELAH_VV_DIR set, selah_vv_cases), for the figure of P5 (docs/scripts/make_doc_figures.py): the largest
+!< |u|, |psi| after every step of the stability runs, with the decay integrated and explicit (decay-stability.dat), and
+!< the errors of the order runs at every step count (decay-orders.dat).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -25,8 +29,10 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures, observed_orders
+use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P) :: s
+integer      :: u_stab, u_ord !< Report files (SELAH_VV_DIR): decay-stability.dat, decay-orders.dat.
 
 #if defined DEV_OAC || defined DEV_OMP
 call dev_init(require_device=.true.)
@@ -37,9 +43,17 @@ do s=1, size(RK_SCHEMES)
    call frozen(trim(RK_SCHEMES(s)))
 enddo
 print '(A)', 'coupled field and auxiliary field:'
+if (vv_report()) then
+   call vv_open('decay-stability.dat', u_stab, 'scheme psi-decay(exact, explicit) step max(|u|, |psi|), lambda dt = 50')
+   call vv_open('decay-orders.dat', u_ord, 'scheme steps error, lambda = 2, t = 1, 4 halvings')
+endif
 do s=1, size(RK_SCHEMES)
    call coupled(trim(RK_SCHEMES(s)))
 enddo
+if (vv_report()) then
+   close(u_stab)
+   close(u_ord)
+endif
 if (failures > 0) error stop 'selah_test_decay: failed'
 print '(A)', 'selah_test_decay: ok'
 
@@ -149,9 +163,9 @@ contains
    call check(all(abs(y - [lam*J/SIG, J]) <= 64*epsilon(1._R_P)*[lam*J/SIG, J]), &
               name//': the coupled static equilibrium kept at lambda dt = 50')
    ! stability at lambda dt = 50, from a perturbed state: bounded; the explicit stages blow up
-   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .true.)
+   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .true., report=.true.)
    call check(all(abs(y) < 10._R_P), name//': bounded at lambda dt = 50 with the decay integrated')
-   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .false.)
+   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .false., report=.true.)
    call check(.not. all(abs(y) < 10._R_P), name//': the explicit stages blow up at lambda dt = 50')
 #if !defined _R_P_IS_R4P
    ! the order, lambda = 2, smooth start, t = 1
@@ -163,25 +177,33 @@ contains
       err(l) = maxval(abs(y - ref))
    enddo
    o = observed_orders(real(err, R8P))
+   if (vv_report()) write(u_ord, '(A,4(I5,ES14.6))') name, (16 * 2**(l-1), err(l), l=1, 4)
    print '(A,4ES10.2,A,3F6.2)', '        '//name//': err', err, '  orders', o
    call check(all(abs(o(2:) - min(bt%order, 2_I4P)) <= 0.15_R_P), name//': order min(p, 2), coupled')
 #endif
    endsubroutine coupled
 
-   function run(name, u0, p0, sig, lam, j, dt, n, exponential) result(y)
+   function run(name, u0, p0, sig, lam, j, dt, n, exponential, report) result(y)
    !< n steps of the coupled pair from (u0, p0): u the field, psi a companion (decay = lam when exponential, else
-   !< -lam psi in its residual).
-   character(*), intent(in) :: name
-   real(R_P),    intent(in) :: u0, p0, sig, lam, j, dt
-   integer(I4P), intent(in) :: n
-   logical,      intent(in) :: exponential
+   !< -lam psi in its residual). With report, in the report mode: max(|u|, |psi|) after every step, to
+   !< decay-stability.dat.
+   character(*), intent(in)           :: name
+   real(R_P),    intent(in)           :: u0, p0, sig, lam, j, dt
+   integer(I4P), intent(in)           :: n
+   logical,      intent(in)           :: exponential
+   logical,      intent(in), optional :: report
    real(R_P)                :: y(2)
    type(stepper)            :: st, sp
    type(box)                :: bx
    real(R_P), pointer       :: u(:)=>null(), p(:)=>null(), dl(:)=>null(), uu(:), pp(:), ru(:), rp(:)
    real(R_P)                :: h(1)
    integer(I4P)             :: step, k, ierr
+   logical                  :: rep
 
+   rep = .false.
+   if (present(report)) rep = report .and. vv_report()
+   if (rep) write(u_stab, '(A,1X,A,I4,ES14.6)') name, merge('exact   ', 'explicit', exponential), 0, &
+                                                max(abs(u0), abs(p0))
    call dev_alloc(fptr_dev=u, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
    call dev_alloc(fptr_dev=p, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
    call dev_alloc(fptr_dev=dl, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
@@ -208,14 +230,20 @@ contains
       call st%finish_step(bx, dt, u)
       if (exponential) then
          call sp%finish_step(bx, dt, p, decay=dl)
+         if (rep) then
+            call dev_memcpy_from_device(dst=h, src=u) ; y(1) = h(1)
+            call dev_memcpy_from_device(dst=h, src=p) ; y(2) = h(1)
+         endif
       else
          call sp%finish_step(bx, dt, p)
          ! the explicit stages' blow-up stops 12 decades below overflow, above one step's growth (|R(-50)| <= 1.1e8,
          ! ssp-104): R4P overflowed otherwise (ssp-22: 1200^13); R8P never reaches it
          call dev_memcpy_from_device(dst=h, src=u) ; y(1) = h(1)
          call dev_memcpy_from_device(dst=h, src=p) ; y(2) = h(1)
+         if (rep) write(u_stab, '(A,1X,A,I4,ES14.6)') name, 'explicit', step, maxval(abs(y))
          if (maxval(abs(y)) > 1.e-12_R_P * huge(1._R_P)) exit
       endif
+      if (rep .and. exponential) write(u_stab, '(A,1X,A,I4,ES14.6)') name, 'exact   ', step, maxval(abs(y))
    enddo
    call dev_memcpy_from_device(dst=h, src=u) ; y(1) = h(1)
    call dev_memcpy_from_device(dst=h, src=p) ; y(2) = h(1)

@@ -30,7 +30,7 @@ import numpy as np
 
 mpl.use('Agg')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from selah_palette import STYLE as STYLE_LIGHT, STYLE_DARK, WASHI  # noqa: E402
+from selah_palette import LINES_DARK, LINES_LIGHT, STYLE as STYLE_LIGHT, STYLE_DARK, WASHI  # noqa: E402
 
 mpl.rcParams['figure.facecolor'] = WASHI
 mpl.rcParams['savefig.facecolor'] = WASHI
@@ -72,6 +72,25 @@ def orders(steps: list[int], errs: list[float]) -> list[float]:
     return [math.log(errs[i] / errs[i + 1]) / math.log(steps[i + 1] / steps[i]) for i in range(len(errs) - 1)]
 
 
+def pairs(r: list[str], start: int, count: int) -> tuple[list[int], list[float]]:
+    """The (steps, error) pairs of a report row, from column `start`."""
+    return ([int(r[start + 2 * k]) for k in range(count)], [ffloat(r[start + 1 + 2 * k]) for k in range(count)])
+
+
+def slope_guide(ax: plt.Axes, steps: list[int], err: float, p: int, label: str = '') -> None:
+    """A dotted line of slope -p through (steps[0], err), labelled at its end."""
+    x = np.array([steps[0], steps[-1]], dtype=float)
+    ax.loglog(x, err * (x / x[0]) ** -p, ':', color='0.45', lw=0.9)
+    ax.text(x[-1], err * (x[-1] / x[0]) ** -p * 1.3, label or f'order {p}', fontsize=7, color='0.35', ha='right',
+            va='bottom')
+
+
+def zero_floor(ax: plt.Axes, floor: float, x: float, text: str = 'exactly 0') -> None:
+    """Mark the floor at which a log plot draws its zeros."""
+    ax.axhline(floor, color='0.55', lw=0.7, ls=':')
+    ax.text(x, floor * 1.6, text, fontsize=7, color='0.35', va='bottom')
+
+
 class Figures:
     def __init__(self, data: Path, out: Path, tables: Path) -> None:
         self.data, self.out, self.tables = data, out, tables
@@ -84,7 +103,11 @@ class Figures:
         missing = [n for n in names if not (self.data / n).exists()]
         if missing:
             print(f'  skipped: missing {", ".join(missing)}')
-        return not missing
+            return False
+        empty = [n for n in names if not self.rows(n)]  # a header only: e.g. the orders of an R4P build, skipped
+        if empty:
+            print(f'  skipped: no data in {", ".join(empty)}')
+        return not empty
 
     def load(self, name: str) -> np.ndarray:
         return np.loadtxt(self.data / name, ndmin=2)
@@ -409,6 +432,241 @@ class Figures:
         self.table('forms', ['Scheme', 'Form', 'Largest relative difference from the Butcher form, 40 steps'], body,
                    'Bound asserted: 1000 ε (the dashed line). A zero difference shows as 0.')
 
+    # ----------------------------------------------------------------------------------- A6 additive splitting
+    def line_colour(self, i: int) -> str:
+        """The i-th categorical data colour of the current theme (selah_palette.LINES_*)."""
+        return (LINES_DARK if self.dark else LINES_LIGHT)[i]
+
+    def additive_orders(self) -> None:
+        if not self.has('additive-orders.dat'):
+            return
+        rows = self.rows('additive-orders.dat')
+        fig, axs = plt.subplots(1, 3, figsize=(13.5, 4.0), gridspec_kw={'width_ratios': [1.15, 1.0, 0.9]})
+        sty = {'lie': style('euler')}
+        # (a) every composition, both flows exact
+        for r in rows:
+            if r[0] != 'exact':
+                continue
+            steps, errs = pairs(r, 4, 5)
+            keep = [k for k, e in enumerate(errs) if e > 1e-13]  # blanes-moan-s10 reaches round-off at 32 steps
+            c, m = sty.get(r[1], style(r[1]))
+            ls = '-' if r[2] == 'flow' else '--'
+            axs[0].loglog([steps[k] for k in keep], [errs[k] for k in keep], m + ls, color=c, mfc='none', ms=5,
+                          lw=1.1, label=f'{r[1]}, {r[2]} first')
+        axs[0].set_title('exact sub-flows: $u\' = Au + Bu$, $t = 1$', fontsize=10)
+        axs[0].legend(fontsize=6.5, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.16), frameon=False)
+        # (b) lie and strang: exact field flow, the stepper as the field step, both terms time-dependent
+        kinds = {'exact': ('exact field flow', '-', 'o'), 'rk4': ('field step rk4', '--', 's'),
+                 'ssp-54': ('field step ssp-54', ':', 'D'), 'rk4-timed': ('rk4, both terms time-dependent', '-.', '^')}
+        default_first = {'lie': 'field', 'strang': 'flow'}  # the stepper runs' order of the operators
+        for r in rows:
+            if r[0] not in kinds or default_first.get(r[1]) != r[2]:
+                continue
+            steps, errs = pairs(r, 4, 5)
+            label, ls, m = kinds[r[0]]
+            c = sty.get(r[1], style(r[1]))[0]
+            axs[1].loglog(steps, errs, m + ls, color=c, mfc='none', ms=4.5, lw=1.0, label=f'{r[1]}, {label}')
+        exact = {r[1]: pairs(r, 4, 5) for r in rows if r[0] == 'exact' and default_first.get(r[1]) == r[2]}
+        timed = {r[1]: pairs(r, 4, 5) for r in rows if r[0] == 'rk4-timed'}
+        slope_guide(axs[1], exact['lie'][0], math.sqrt(exact['lie'][1][0] * timed['lie'][1][0]), 1)
+        slope_guide(axs[1], exact['strang'][0], exact['strang'][1][0] / 3, 2)
+        axs[1].set_title('lie and strang with the caller\'s flow', fontsize=10)
+        axs[1].legend(fontsize=6.5, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.16), frameon=False)
+        for ax in axs[:2]:
+            ax.set_xlabel('steps')
+            ax.set_ylabel('error at $t = 1$')
+            ax.grid(alpha=0.3, which='both')
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        # (c) the stiff flow: the observed order of every halving against the stiffness k u0 dt of its coarser step
+        groups = defaultdict(list)
+        for r in rows:
+            if r[0] == 'stiff':
+                steps, errs = pairs(r, 4, 5)
+                groups[(r[1], r[2])] += [(ffloat(r[3]) / n, o) for n, o in zip(steps, orders(steps, errs),
+                                                                                strict=False)]
+        for (name, first), pts in sorted(groups.items()):
+            pts.sort()
+            c, m = sty.get(name, style(name))
+            axs[2].semilogx([p[0] for p in pts], [p[1] for p in pts], m, color=c, mfc='none' if first == 'flow' else c,
+                            ms=4.5, label=f'{name}, {first} first')
+        for p in (1, 2):
+            axs[2].axhspan(p - 0.15, p + 0.15, color='0.85', lw=0, zorder=0)
+        axs[2].set_ylim(0.5, 2.5)
+        axs[2].set_yticks([1, 2])
+        axs[2].set_xlabel('$k u_0 \\Delta t$ (the coarser step of each halving)')
+        axs[2].set_ylabel('observed order')
+        axs[2].set_title("stiff flow $-k u^2$ (exact), field $u$ (rk4)", fontsize=10)
+        axs[2].grid(alpha=0.3)
+        axs[2].legend(fontsize=7, loc='center right')
+        fig.subplots_adjust(wspace=0.3)
+        self.save(fig, 'additive-orders')
+
+    # ------------------------------------------------------------------------------------ A7 particle sub-flows
+    def particle_kepler(self) -> None:
+        if not self.has('particle-kepler-orders.dat', 'particle-kepler-energy.dat'):
+            return
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.0))
+        for r in self.rows('particle-kepler-orders.dat'):
+            steps, errs = pairs(r, 1, 4)
+            c, m = style(r[0])
+            axs[0].loglog(steps, errs, m + '-', color=c, mfc='none', ms=5, lw=1.1, label=f'{r[0]} ({ORDER[r[0]]})')
+        axs[0].set_xlabel('steps per orbit')
+        axs[0].set_ylabel('position error after one orbit')
+        axs[0].set_title('Kepler orbit, $e = 0.5$: the declared orders', fontsize=10)
+        axs[0].xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        energy = defaultdict(list)
+        for r in self.rows('particle-kepler-energy.dat'):
+            energy[r[0]].append((int(r[1]), ffloat(r[2])))
+        for name, pts in energy.items():
+            c, m = style(name)
+            axs[1].semilogy([p[0] for p in pts], [p[1] for p in pts], m + '-', color=c, mfc='none', ms=3,
+                            markevery=5, lw=1.1, label=name)
+        axs[1].set_xlabel('orbit (256 steps each)')
+        axs[1].set_ylabel('largest $|E - E_0|$ over the orbit\'s steps')
+        axs[1].set_title('50 orbits: the energy error does not grow', fontsize=10)
+        axs[0].grid(alpha=0.3, which='both')
+        axs[1].grid(alpha=0.3)
+        axs[0].legend(fontsize=7.5)
+        axs[1].legend(fontsize=7.5, loc='center right')
+        self.save(fig, 'particle-kepler')
+
+    # ------------------------------------------------------------------------------------------- A8 pushers
+    PUSHER_LABEL = {'boris-relativistic': 'relativistic Boris', 'vay': 'Vay', 'higuera-cary': 'Higuera–Cary'}
+
+    def pushers(self) -> None:
+        if not self.has('pushers-gyration.dat', 'pushers-steps.dat'):
+            return
+        fig, axs = plt.subplots(1, 3, figsize=(14, 3.9))
+        g = self.load('pushers-gyration.dat')
+        x = np.linspace(0, g[-1, 0], 400)
+        axs[0].plot(x, x, ':', color='0.45', lw=1.0, label='exact rotation $\\omega\\Delta t$')
+        axs[0].plot(x, 2 * np.arctan(x / 2), '-', color=self.line_colour(0), lw=1.2,
+                    label='$2\\arctan(\\omega\\Delta t/2)$ (Boris 1970)')
+        axs[0].plot(g[::3, 0], g[::3, 1], 'o', color=self.line_colour(0), mfc='none', ms=4.5, label='Boris, one push')
+        axs[0].set_xlabel('$\\omega\\Delta t$')
+        axs[0].set_ylabel('turning angle per step')
+        axs[0].set_title('gyration phase: Boris in a pure $B$', fontsize=10)
+        axs[0].legend(fontsize=7.5, loc='upper left')
+        steps = defaultdict(list)
+        for r in self.rows('pushers-steps.dat'):
+            steps[(r[0], r[1])].append((int(r[2]), ffloat(r[3])))
+        floor = 1e-19
+        colour = {'boris-relativistic': self.line_colour(3), 'vay': self.line_colour(2),
+                  'higuera-cary': self.line_colour(1)}
+        marker = {'boris-relativistic': 'o', 'vay': 's', 'higuera-cary': '^'}
+        for ax, case, title in ((axs[1], 'force-free', 'force-free, $\\gamma_0 = 10$, $qB\\Delta t/m = 0.1$'),
+                                (axs[2], 'drift', '$E\\times B$ drift from $u_E$, $E/cB = 0.5$, '
+                                                  '$qB\\Delta t/m = 1$')):
+            for name in self.PUSHER_LABEL:
+                pts = np.array(steps[(case, name)])
+                ax.semilogy(pts[:, 0], np.maximum(pts[:, 1], floor), marker[name] + '-', color=colour[name],
+                            mfc='none', ms=3.5, lw=1.0, markevery=3, label=self.PUSHER_LABEL[name])
+            zero_floor(ax, floor, 1)
+            ax.axhline(64 * 2.22e-16, color='0.3', lw=0.8, ls='--')
+            ax.text(pts[-1, 0], 64 * 2.22e-16 * 1.6, '64 ε', ha='right', fontsize=7, color='0.3')
+            ax.set_ylim(floor / 10, 1)
+            ax.set_xlabel('step')
+            ax.set_ylabel('$|u^n - u^0| / |u^0|$')
+            ax.set_title(title, fontsize=10)
+            ax.legend(fontsize=7.5, loc='center right')
+        for ax in axs:
+            ax.grid(alpha=0.3)
+        fig.subplots_adjust(wspace=0.3)
+        self.save(fig, 'pushers')
+
+    # ------------------------------------------------------------------------------------ C8 companion states
+    def companion_orders(self) -> None:
+        if not self.has('companion-orders.dat'):
+            return
+        runs = defaultdict(list)
+        for r in self.rows('companion-orders.dat'):
+            runs[(r[0], r[1])].append((int(r[2]), ffloat(r[3]), ffloat(r[4]), ffloat(r[5])))
+        diff = max(p[3] for pts in runs.values() for p in pts)
+        fig, ax = plt.subplots(figsize=(7.4, 4.4))
+        for (name, form), pts in runs.items():
+            c, m = style(name)
+            p = np.array(pts)
+            label = name if form == 'butcher' else f'{name}, {FORM_LABEL.get(form, form)}'
+            ax.loglog(p[:, 0], p[:, 1], '-' if form == 'butcher' else '--', color=c, lw=1.1, label=label)
+            ax.loglog(p[:, 0], p[:, 2], m, color=c, mfc='none', ms=6 if form == 'butcher' else 9)
+        ax.plot([], [], 'o', color='0.4', mfc='none', label='one state (markers)')
+        ax.set_xlabel('steps')
+        ax.set_ylabel('error at $t = 1$')
+        what = 'exactly 0' if diff == 0 else fmt(diff)
+        ax.set_title(f'field + companion (lines) and one state (markers): largest difference {what}', fontsize=9.5)
+        ax.grid(alpha=0.3, which='both')
+        ax.legend(fontsize=7, ncol=2, loc='lower left')
+        ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        self.save(fig, 'companion-orders')
+
+    # ------------------------------------------------------------------------------------- C9 stage currents
+    def stage_currents(self) -> None:
+        if not self.has('stage-currents.dat'):
+            return
+        runs = defaultdict(list)
+        for r in self.rows('stage-currents.dat'):
+            step, k, ns = int(r[2]), int(r[3]), int(r[4])
+            runs[(r[0], r[1])].append((step if k == 0 else step - 1 + (k - 1) / ns, ffloat(r[5])))
+        floor = 1e-19
+        fig, axs = plt.subplots(1, 2, figsize=(11.5, 4.0), sharey=True)
+        for ax, current, title in ((axs[0], 'stage', 'stage currents (lookahead, stage_current)'),
+                                   (axs[1], 'direct', 'direct deposit: each stage\'s own current $\\cos x\\,v$')):
+            for name in RK:
+                pts = np.array(sorted(runs[(name, current)]))
+                c, m = style(name)
+                ax.semilogy(pts[:, 0], np.maximum(pts[:, 1], floor), m + ('-' if current == 'direct' else ''),
+                            color=c, mfc='none', ms=3.5, lw=0.9, label=name)
+            ax.axhline(64 * 2.22e-16, color='0.3', lw=0.8, ls='--')
+            ax.text(10, 64 * 2.22e-16 * 1.6, '64 ε (the bound)', ha='right', fontsize=7, color='0.3')
+            zero_floor(ax, floor, 0.1)
+            ax.set_xlabel('step (stage states between the steps)')
+            ax.set_title(title, fontsize=10)
+            ax.grid(alpha=0.3)
+        axs[0].set_ylim(floor / 10, 1)
+        axs[0].set_ylabel('$|D + \\sin x - (D + \\sin x)^0|$')
+        axs[1].legend(fontsize=7, ncol=2, loc='lower right')
+        self.save(fig, 'stage-currents')
+
+    # ---------------------------------------------------------------------------------------- P5 exact decay
+    def decay(self) -> None:
+        if not self.has('decay-stability.dat', 'decay-orders.dat'):
+            return
+        runs = defaultdict(list)
+        for r in self.rows('decay-stability.dat'):
+            runs[(r[0], r[1])].append((int(r[2]), ffloat(r[3])))
+        fig, axs = plt.subplots(1, 2, figsize=(11.5, 4.2))
+        for (name, how), pts in runs.items():
+            c, m = style(name)
+            p = np.array(pts)
+            axs[0].semilogy(p[:, 0], p[:, 1], m + ('-' if how == 'exact' else '--'), color=c, mfc='none', ms=3.5,
+                            markevery=4, lw=1.0, label=name if how == 'exact' else None)
+        axs[0].plot([], [], '-', color='0.4', label='decay= (exact)')
+        axs[0].plot([], [], '--', color='0.4', label='$-\\lambda\\psi$ in the residual')
+        axs[0].set_xlabel('step')
+        axs[0].set_ylabel('max$(|u|, |\\psi|)$')
+        axs[0].set_title('coupled pair at $\\lambda\\Delta t = 50$: bounded with decay=, explicit blows up',
+                         fontsize=9.5)
+        axs[0].set_ylim(1e-12, 1e180)
+        axs[0].set_yticks([10.0 ** e for e in range(0, 181, 30)])
+        axs[0].text(20, 0.02, 'decay=: every scheme, max $\\leq 1$', ha='right', va='top', fontsize=7.5, color='0.3')
+        axs[0].legend(fontsize=7, ncol=2, loc='upper left')
+        for r in self.rows('decay-orders.dat'):
+            steps, errs = pairs(r, 1, 4)
+            c, m = style(r[0])
+            axs[1].loglog(steps, errs, m + '-', color=c, mfc='none', ms=5, lw=1.1, label=r[0])
+        first = {r[0]: pairs(r, 1, 4) for r in self.rows('decay-orders.dat')}
+        slope_guide(axs[1], first['euler'][0], first['euler'][1][0] * 2.5, 1)
+        slope_guide(axs[1], first['rk4'][0], first['rk4'][1][0] / 3, 2)
+        axs[1].set_xlabel('steps')
+        axs[1].set_ylabel('error at $t = 1$')
+        axs[1].set_title('order, $\\lambda = 2$: $\\min(p, 2)$ for every scheme', fontsize=10)
+        axs[1].legend(fontsize=7, ncol=2, loc='lower left')
+        axs[1].xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        for ax in axs:
+            ax.grid(alpha=0.3, which='both')
+        fig.subplots_adjust(wspace=0.25)
+        self.save(fig, 'decay')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -430,6 +688,12 @@ def main() -> int:
         'telescoping': f.telescoping,
         'forms': f.forms,
         'leapfrog': f.leapfrog,
+        'additive-orders': f.additive_orders,
+        'particle-kepler': f.particle_kepler,
+        'pushers': f.pushers,
+        'companion-orders': f.companion_orders,
+        'stage-currents': f.stage_currents,
+        'decay': f.decay,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

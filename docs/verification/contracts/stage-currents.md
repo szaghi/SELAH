@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C9 | Contracts | C | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_stage_current` |
+| C9 | Contracts | C | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_test_stage_current` |
 
 ## Case and scope
 
@@ -28,9 +28,14 @@ Gauss's law holds at every stage and step. The case checks it on a stencil-free 
 
 ```bash
 ./exe/selah_test_stage_current
+SELAH_VV_DIR=exe/vv-data ./exe/selah_test_stage_current   # stage-currents.dat
 ```
 
 ## Results
+
+![Gauss residual per stage](/verification/stage-currents.png)
+
+*The Gauss residual in every stage state and after every step: with the stage currents, and with the direct deposit of each stage state's own current $\cos x\,v$ (report mode only, not a check).*
 
 | Check | Result | Bound |
 |---|---|---|

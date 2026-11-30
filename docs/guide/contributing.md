@@ -116,7 +116,9 @@ tagged commit has therefore already been tested and its documentation deployed.
   edit a golden file: write a new one (`selah_test_golden write src/tests/golden/selah_golden_v2.txt`), make it the
   test's default, and say in the commit why the values moved.
 - **Verification data.** Run `bash scripts/run_vv.sh` and commit the regenerated figures and tables
-  (`docs/public/verification/`, `docs/verification/_tables/`). They are never edited by hand.
+  (`docs/public/verification/`, `docs/verification/_tables/`). It redraws every other figure too: the conventions
+  and the performance records (`docs/public/guide/`) and the tutorial's, from the outputs of
+  `scripts/docs_examples.sh` (`docs/public/tutorial/`; run that script first). No figure is edited or drawn by hand.
 - **Documentation examples.** Run `bash scripts/docs_examples.sh` and commit the regenerated snippets and outputs; the
   Docs examples workflow fails when they drift.
 - **A new feature** needs a verification case (a program that asserts against something independent), a line on

@@ -28,6 +28,12 @@ The checks (the registry CHECKS below; each returns its findings, one line each)
   of the R4P builds") is a finding: nothing ties its claim to a run. Not checked: that the job postdates the
   program's last change (the ideal; the job table records dates per run, not per program, and a test edited for a
   host reason would then fail the device claim of its page too): device.md's record is the single place to update.
+- figures: the case figures of the verification pages (CASE_DIRS). A page whose header table says Figure = yes
+  ("yes", or "yes, and a cast") embeds at least one image; a page that says otherwise embeds none. Every image a case
+  page embeds (`![alt](path)` or `<img src="path">`, a path under PUBLIC when it starts with /, else relative to the
+  page; a plain link to a figure is not an embed) exists, and so does its dark twin `<name>-dark.png` next to it (the
+  docs theme shows it in the dark theme: docs/scripts/figure_theme.py). A default check: it reads the pages and
+  looks up files, no build; the figures themselves are written by scripts/run_vv.sh, never by hand.
 - license: every LICENSE.*.md of the repository root is listed on the License page (LICENSE_PAGE) in a table row that
   names the file and gives its SPDX id in the table's SPDX column (plain or in backticks), and the ids of those rows
   are exactly the alternatives of
@@ -110,7 +116,9 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
 
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
-dropped mutant, a license file the License page does not list, a row with no SPDX id, an id fpm.toml does not name;
+dropped mutant; for figures a page saying yes with no image, one saying no with one, an embedded image with no dark
+twin and one that does not exist (as correct, a page turned to yes with an existing figure, and a figure linked, not
+embedded); a license file the License page does not list, a row with no SPDX id, an id fpm.toml does not name;
 for install a mode missing from the page (with FoBiS and with the fobos parsed), a mode the fobos lacks, a stale help
 text, a varset the fobos lacks and one the page lacks, and as correct statements a mode and a varset added to both;
 for --redirects a redirected path that is still a page, a redirect to no page, a link to an old path,
@@ -157,6 +165,7 @@ LIB = 'src/lib'
 TESTS = 'src/tests'
 DEVICE_PAGE = 'docs/verification/contracts/device.md'
 CASE_DIRS = ('docs/verification/accuracy', 'docs/verification/properties', 'docs/verification/contracts')
+PUBLIC = 'docs/public'  # VitePress's public directory: an absolute image path /x.png is the file docs/public/x.png
 EXPORT_DIRS = ('docs/guide', 'docs/reference', 'docs/start')
 REDIRECTS = 'docs/.vitepress/theme/redirects.ts'
 CONFIG = 'docs/.vitepress/config.mts'
@@ -370,6 +379,38 @@ def check_backends(root: Path) -> list[str]:
             elif not recorded.intersection(names):
                 out.append(f'backends: {rel}: claims a GPU, but none of its programs ({", ".join(names)}) is in the '
                            f'device runs recorded by {DEVICE_PAGE}')
+    return out
+
+
+# an embedded image: a Markdown image (its target up to a blank or the closing parenthesis) or an <img src="...">
+IMAGE_EMBED = re.compile(r'!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img\b[^>]*?\bsrc="([^"]+)"')
+
+
+def check_figures(root: Path) -> list[str]:
+    out = []
+    for d in CASE_DIRS:
+        for page in sorted((root / d).glob('*.md')):
+            if page.name == 'index.md':
+                continue
+            rel = page.relative_to(root)
+            row = header_row(page)
+            if row is None or 'Figure' not in row:
+                out.append(f'figures: {rel}: the header table has no Figure column')
+                continue
+            says_yes = row['Figure'].strip().lower().startswith('yes')
+            images = [a or b for a, b in IMAGE_EMBED.findall(page.read_text())]
+            if says_yes and not images:
+                out.append(f'figures: {rel}: the header says Figure = "{row["Figure"]}" but the page embeds no image')
+            elif images and not says_yes:
+                out.append(f'figures: {rel}: the header says Figure = "{row["Figure"]}" but the page embeds '
+                           f'{", ".join(images)}')
+            for img in images:
+                path = (root / PUBLIC / img.lstrip('/')) if img.startswith('/') else (page.parent / img)
+                dark = path.with_name(f'{path.stem}-dark{path.suffix}')
+                if not path.is_file():
+                    out.append(f'figures: {rel}: the embedded image {img} does not exist')
+                elif not dark.is_file():
+                    out.append(f'figures: {rel}: the embedded image {img} has no dark twin {dark.name}')
     return out
 
 
@@ -1686,6 +1727,7 @@ CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'exports': check_exports,
     'fpm': check_fpm,
     'backends': check_backends,
+    'figures': check_figures,
     'license': check_license,
     'install': check_install,
 }
@@ -1844,11 +1886,20 @@ def self_test(src: Path) -> int:
         'missing-fpm-entry': (lambda r: _edit(r / 'fpm.toml', f'name = "{prog}"', 'name = "x"\nmain = "gone.F90"\n#'),
                               True),
         'gpu-claim-unrecorded': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
-            f'| ID | Backends | Program |\n|---|---|---|\n| X1 | CPU; GPU (A30) | `{host_only}` |\n'), True),
+            f'| ID | Backends | Figure | Program |\n|---|---|---|---|\n| X1 | CPU; GPU (A30) | no | `{host_only}` |\n'),
+            True),
         'gpu-claim-no-program': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
-            '| ID | Backends | Program |\n|---|---|---|\n| X1 | GPU | every program |\n'), True),
+            '| ID | Backends | Figure | Program |\n|---|---|---|---|\n| X1 | GPU | no | every program |\n'), True),
         'no-backends-column': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
-            '| ID | Program |\n|---|---|\n| X1 | `selah_test_kinds` |\n'), True),
+            '| ID | Figure | Program |\n|---|---|---|\n| X1 | no | `selah_test_kinds` |\n'), True),
+        # figures: Figure = yes with no image, = no with one, an image with no dark twin, an image that does not exist
+        'figures-yes-no-image': (lambda r: _edit(r / CASE_DIRS[2] / 'forms.md', '![Forms](/verification/forms.png)',
+                                                 'Forms: see the table.'), True),
+        'figures-no-with-image': (lambda r: _append(r / CASE_DIRS[2] / 'golden.md',
+                                                    '\n![Forms](/verification/forms.png)\n'), True),
+        'figures-no-dark-twin': (lambda r: (r / PUBLIC / 'verification/forms-dark.png').unlink(), True),
+        'figures-missing-image': (lambda r: _append(r / CASE_DIRS[2] / 'forms.md',
+                                                    '\n<img src="/verification/planted.png" alt="planted">\n'), True),
         'license-file-unlisted': (lambda r: (r / 'LICENSE.apache.md').write_text('Apache License\n'), True),
         'license-row-no-spdx': (lambda r: _edit(r / LICENSE_PAGE, '| MIT | [LICENSE.mit.md]', '|  | [LICENSE.mit.md]'),
                                 True),
@@ -1875,9 +1926,14 @@ def self_test(src: Path) -> int:
                                              f'{f["splittings"]} splittings, {f["forms"]} storage forms, '
                                              f'{f["mutants"]} of {f["mutants"]} mutants.\n'), False),
         'install-correct': (lambda r: _plant_mode(r), False),
+        'figures-correct': (lambda r: (_edit(r / CASE_DIRS[2] / 'golden.md', '| no | `selah_test_golden` |',
+                                             '| yes | `selah_test_golden` |'),
+                                       _append(r / CASE_DIRS[2] / 'golden.md',
+                                               '\n![Forms](/verification/forms.png)\n\n'
+                                               '[a linked figure, not an embed](/verification/planted.png)\n')), False),
         'install-fallback-correct': (lambda r: _plant_mode(r), False),
         'gpu-claim-recorded': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
-            '| ID | Backends | Program |\n|---|---|---|\n| X1 | GPU (A30) | `selah_test_kinds`, '
+            '| ID | Backends | Figure | Program |\n|---|---|---|---|\n| X1 | GPU (A30) | no | `selah_test_kinds`, '
             '`selah_test_device_kernels` |\n'), False),
         # (the program count moves, so only the fpm findings are compared)
         'xfail-not-in-fpm': (lambda r: (r / TESTS / 'selah_test_xfail_planted.F90').write_text(
@@ -1998,6 +2054,9 @@ def self_test(src: Path) -> int:
                 shutil.copy2(s, t)
         for lic in src.glob('LICENSE.*.md'):  # the root's license files (check_license)
             shutil.copy2(lic, base / lic.name)
+        for png in (src / PUBLIC).rglob('*.png'):  # the figures the pages embed (check_figures), as empty files
+            (base / png.relative_to(src)).parent.mkdir(parents=True, exist_ok=True)
+            (base / png.relative_to(src)).touch()
         _fake_site(base)
         _fake_reference(base)
         before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about, fallback, facts_check,

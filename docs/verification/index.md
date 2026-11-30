@@ -86,11 +86,11 @@ stability regions. [Group page](./accuracy/).
 
 [![Stability](/verification/stability.png)<strong>A5 Linear stability</strong><span>the regions |R(z)| ≤ 1 from the library's tableaux, against closed forms</span><em>physics</em>](./accuracy/stability)
 
-[<strong>A6 Additive splitting</strong><span>the field step and the caller's flow: orders with exact sub-flows, through the stepper, time-dependent, stiff</span><em>physics</em>](./accuracy/additive-splitting)
+[![Additive splitting](/verification/additive-orders.png)<strong>A6 Additive splitting</strong><span>the field step and the caller's flow: orders with exact sub-flows, through the stepper, time-dependent, stiff</span><em>physics</em>](./accuracy/additive-splitting)
 
-[<strong>A7 Particle sub-flows</strong><span>KDK's discrete solution, Kepler orders and bounded energy, gas and sinks coupled</span><em>physics</em>](./accuracy/particle-flows)
+[![Particle sub-flows](/verification/particle-kepler.png)<strong>A7 Particle sub-flows</strong><span>KDK's discrete solution, Kepler orders and bounded energy, gas and sinks coupled</span><em>physics</em>](./accuracy/particle-flows)
 
-[<strong>A8 Particle pushers</strong><span>Boris, relativistic Boris, Vay, Higuera–Cary against their defining equations and the literature's properties</span><em>physics</em>](./accuracy/pushers)
+[![Particle pushers](/verification/pushers.png)<strong>A8 Particle pushers</strong><span>Boris, relativistic Boris, Vay, Higuera–Cary against their defining equations and the literature's properties</span><em>physics</em>](./accuracy/pushers)
 
 [![Leapfrog orders](/verification/leapfrog-orders.png)<strong>A9 Leapfrog</strong><span>the leapfrog and its RAW filters through the stepper: amplitude drift and phase orders, advection, amplification factors, the bound</span><em>physics</em>](./accuracy/leapfrog)
 
@@ -112,7 +112,7 @@ Strong stability, the SSP coefficients, long-time energy behaviour and conservat
 
 [![Telescoping](/verification/telescoping.png)<strong>P4 Conservation</strong><span>the stage fluxes weighted by stage_weight telescope to the step's mass change</span><em>physics</em>](./properties/conservation)
 
-[<strong>P5 Exact decay</strong><span>a stiff linear decay integrated exactly: frozen source exact at any step, the explicit step at zero rate, stable</span><em>physics</em>](./properties/decay)
+[![Exact decay](/verification/decay.png)<strong>P5 Exact decay</strong><span>a stiff linear decay integrated exactly: frozen source exact at any step, the explicit step at zero rate, stable</span><em>physics</em>](./properties/decay)
 
 [<strong>P6 Leapfrog filter</strong><span>the computational mode damped by the analytic factor, the three-level mean conserved, a linear sequence left alone</span><em>physics</em>](./properties/leapfrog)
 
@@ -140,9 +140,9 @@ Equivalences, the stage contract, pinned values, the device and the suite's own 
 
 [<strong>C7 Precision</strong><span>what runs and what is asserted in single precision</span><em>contract</em>](./contracts/precision)
 
-[<strong>C8 Companion states</strong><span>a companion and its field are the coupled step, bitwise; active extent, layouts, rebuild; particles pushed on it</span><em>contract</em>](./contracts/companion)
+[![Companion states](/verification/companion-orders.png)<strong>C8 Companion states</strong><span>a companion and its field are the coupled step, bitwise; active extent, layouts, rebuild; particles pushed on it</span><em>contract</em>](./contracts/companion)
 
-[<strong>C9 Stage currents</strong><span>the weighted stage currents are the charge-conserving current of each stage: Gauss's law to round-off</span><em>contract</em>](./contracts/stage-currents)
+[![Stage currents](/verification/stage-currents.png)<strong>C9 Stage currents</strong><span>the weighted stage currents are the charge-conserving current of each stage: Gauss's law to round-off</span><em>contract</em>](./contracts/stage-currents)
 
 </div>
 

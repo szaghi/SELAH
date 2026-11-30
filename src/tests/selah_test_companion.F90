@@ -20,6 +20,10 @@ program selah_test_companion
 !<  field whose second index is the component, the device's layout): bitwise equal.
 !<+ **Rebuild.** The companion re-initialised between two steps with a new capacity (a regrid): bitwise the run
 !<  without the rebuild.
+!<
+!< Report mode (SELAH_VV_DIR set, selah_vv_cases), for the figure of C8 (docs/scripts/make_doc_figures.py): each order
+!< run also steps the one state beside the pair, and companion-orders.dat holds, per step count, the error of the pair,
+!< that of the one state and their largest difference.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -27,6 +31,7 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures, observed_orders
+use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P), parameter :: NP = 4                                   !< Particles.
 real(R_P),    parameter :: T_END = 1._R_P                           !< Final time.
@@ -34,6 +39,7 @@ character(7), parameter :: OTHER(4) = [character(7) :: SCHEME_SSP_33, SCHEME_LSR
 character(14),parameter :: OTHER_FORMS(4) = [character(14) :: FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
                                              FORM_KETCHESON_2R, FORM_BUTCHER]
 integer(I4P)            :: s
+integer                 :: u_rep !< Report file (SELAH_VV_DIR): companion-orders.dat.
 
 #if defined DEV_OAC || defined DEV_OMP
 call dev_init(require_device=.true.)
@@ -55,12 +61,15 @@ call extent(SCHEME_LSRK_54, FORM_WILLIAMSON_2N)
 print '(A)', '  skip  observed orders (R4P)'
 #else
 print '(A)', 'observed order of the coupled system:'
+if (vv_report()) call vv_open('companion-orders.dat', u_rep, 'scheme form steps error(field + companion) '// &
+                              'error(one state) max|field + companion - one state|')
 do s=1, size(RK_SCHEMES)
    call order(trim(RK_SCHEMES(s)), FORM_BUTCHER)
 enddo
 do s=1, 3
    call order(trim(OTHER(s)), trim(OTHER_FORMS(s)))
 enddo
+if (vv_report()) close(u_rep)
 #endif
 if (failures > 0) error stop 'selah_test_companion: failed'
 print '(A)', 'selah_test_companion: ok'
@@ -344,10 +353,10 @@ contains
    subroutine order(name, form)
    !< The observed order of the coupled system at four halvings of dt.
    character(*), intent(in) :: name, form
-   type(stepper)            :: st, sp
+   type(stepper)            :: st, sp, sw
    type(butcher_tableau)    :: bt
    real(R_P), pointer       :: y(:)=>null(), z(:,:)=>null(), zt(:,:)=>null(), w(:)=>null()
-   real(R_P)                :: hy(1), hz(3,NP), err(4), ref(1+2*NP), o(3)
+   real(R_P)                :: hy(1), hz(3,NP), err(4), ref(1+2*NP), o(3), hw(1+3*NP)
    integer(I4P)             :: l, n, step
 
    bt = butcher(name)
@@ -362,6 +371,16 @@ contains
       enddo
       call dev_memcpy_from_device(dst=hy, src=y) ; call dev_memcpy_from_device(dst=hz, src=z)
       err(l) = maxval(abs([hy(1), hz(1,:), hz(2,:)] - ref))
+      if (vv_report()) then ! the one state, the same steps
+         call sw%initialize(name, form, lb=[1_I4P], ub=[1_I4P + 3_I4P*NP], components=.false.)
+         do step=1, n
+            call one_state_step(sw, T_END/n, w)
+         enddo
+         call dev_memcpy_from_device(dst=hw, src=w)
+         write(u_rep, '(A,1X,A,I5,3ES14.6)') name, form, n, err(l), maxval(abs(hw(1:1+2*NP) - ref)), &
+                                             maxval(abs(hw(1:1+2*NP) - [hy(1), hz(1,:), hz(2,:)]))
+         call sw%destroy
+      endif
       call st%destroy ; call sp%destroy
       call dev_free(y) ; call dev_free(z) ; call dev_free(zt) ; call dev_free(w)
    enddo

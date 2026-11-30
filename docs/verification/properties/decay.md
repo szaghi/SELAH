@@ -7,7 +7,7 @@ icon: ssp
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| P5 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P and R4P, the orders in R8P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | no | `selah_test_decay` |
+| P5 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P and R4P, the orders in R8P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_test_decay` |
 
 ## Case and scope
 
@@ -32,9 +32,14 @@ and its order.
 
 ```bash
 ./exe/selah_test_decay
+SELAH_VV_DIR=exe/vv-data ./exe/selah_test_decay   # decay-stability.dat, decay-orders.dat
 ```
 
 ## Results
+
+![Exact decay: stability and order](/verification/decay.png)
+
+*The coupled pair at $\lambda\Delta t = 50$, with `decay=` and with $-\lambda\psi$ in the residual, every scheme; and its order at $\lambda = 2$.*
 
 | Check | Result | Bound |
 |---|---|---|
