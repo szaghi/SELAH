@@ -41,8 +41,8 @@ The records behind the cells:
 3. **A30, R8P:** 2026-11-30, medooza job 1370967 (e57c664, v0.3.0): 23 passed, 6 expected failures ([C5 Device](/verification/contracts/device)).
 4. **A30, R4P:** 2026-11-30, medooza job 1370970 (e57c664): 21 passed, 6 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. **RTX 4070:** 2026-11-30, the development machine (`--varset wsl`, driver 610.88); the R8P build ran there on 2026-11-29, before
-   v0.3.0, on the tree of issue #3: 29/29 ([C5 Device](/verification/contracts/device)).
+5. **RTX 4070:** 2026-11-30, the development machine (`--varset wsl`, driver 610.88), the v0.3.0 code: R8P 29/29 and R4P 27/27
+   ([C5 Device](/verification/contracts/device)).
 6. **gfortran, host OpenMP:** 2026-11-30, on the development machine, for this page. With 4 or 8 threads 36/37 pass: `selah_test_companion`
    fails 6 to 11 of its bitwise checks (field and companion against one state, the two particle layouts), a different
    number on each run; every other program passes. With 1 and 2 threads all 37 pass. The host OpenMP backend is not

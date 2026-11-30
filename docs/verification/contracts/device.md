@@ -68,7 +68,8 @@ Job 1370967 ran on gnode01 (NVIDIA A30, driver 575.51.03), every program of the 
 `selah_test_xfail_dq_form`, `selah_test_xfail_form`, `selah_test_xfail_leapfrog_decay`, `selah_test_xfail_leapfrog_dt`,
 `selah_test_xfail_registers`. Job 1370970 ran the single-precision build (`tests-nvf-oac-r4`), which leaves out
 ADAM's reference programs (`selah_test_adam_parity`, `selah_test_device_adam`): the other 27. The same 27 passed on the RTX 4070
-(`tests-nvf-oac-r4 --varset wsl`, driver 610.88) the same day.
+(`tests-nvf-oac-r4 --varset wsl`, driver 610.88) the same day. The double-precision build of the v0.3.0 code
+(`tests-nvf-oac --varset wsl`) passed there 29/29, the same 29 programs as job 1370967.
 
 ## Findings
 
