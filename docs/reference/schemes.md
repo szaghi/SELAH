@@ -98,8 +98,8 @@ Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated w
 
 <<< @/examples/output/tableaux.txt{text}
 
-`butcher_tableau%b_hat`, the embedded weights of a pair, is reserved: no scheme of the catalogue has one, and it stays
-unallocated.
+`butcher_tableau%b_hat`, the embedded weights of a pair, is reserved for the planned adaptive schemes (an embedded
+error estimate, [About](/guide/#not-yet)): no scheme of the catalogue has one yet, and it stays unallocated.
 
 ## Splitting schemes
 

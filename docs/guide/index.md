@@ -113,13 +113,23 @@ SELAH is deliberately scoped to the time operator:
 
 - **Not a spatial discretisation.** It computes no residual, flux or reconstruction, and never writes a ghost cell:
   the space part is yours (SETH and GIDEON are such space operators).
-- **Not an implicit or IMEX solver.** Every scheme is explicit: no stage equation, no Newton or Krylov solve.
-- **No step-size control.** There is no error estimator: you choose `dt`. SELAH gives the bounds that help you choose
-  it: the SSP coefficient, the stability bounds on the axes and the forward-Euler fraction of each stage.
 - **No MPI.** The library makes no MPI call: exchanging ghost cells between ranks is your solver's job, inside the
   stage window.
 - **Not an ODE framework.** There is no integrand type to extend and no time loop to hand your problem to: a scheme
   is a constant you pass, a step is a sequence of calls you make.
+
+## Not yet
+
+Two things SELAH does not do today, and is meant to:
+
+- **Implicit stages.** Every scheme of the catalogue is explicit (`is_explicit` is true for each): no stage equation,
+  no Newton or Krylov solve. Implicit and IMEX schemes are planned. A diagonally implicit stage fits the stage
+  contract as it stands: SELAH builds the stage's explicit part, as it does now, and your code solves the stage
+  equation, as it already owns the residual.
+- **Adaptive steps.** There is no error estimator yet: you choose `dt`, and SELAH gives the bounds that help you
+  choose it (the SSP coefficient, the stability bounds on the axes, the forward-Euler fraction of each stage).
+  Adaptive Runge–Kutta schemes, with an embedded error estimate, are planned: the tableau already holds a slot for
+  the embedded weights (`b_hat`), unused by every scheme of the catalogue.
 
 ## Where to start
 
