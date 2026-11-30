@@ -1,0 +1,6 @@
+$ check_install
+ssp-33: stages 3, order 3, explicit T
+decimal digits of R_P: 15
+one step, dt = 0.1: u = 0.9048333
+exact:     exp(-0.1) = 0.9048374
+error (third order, about dt**4/24): 4.08E-06

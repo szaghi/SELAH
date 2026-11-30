@@ -33,6 +33,13 @@ The checks (the registry CHECKS below; each returns its findings, one line each)
   are exactly the alternatives of
   fpm.toml's `license` (its ` OR `-separated SPDX expression). A default check, not an option: it reads sources only,
   needs no build, and a license added or dropped must not reach a release with the page saying otherwise.
+- install: the Installation page (INSTALL_PAGE) has a table whose first column is "Mode" listing exactly the modes of
+  `fobis build --lmodes` (one per row, the name in backticks), each with the help text FoBiS prints (backticks
+  ignored, white space collapsed), and a table whose first column is "Varset" listing exactly the `[varset:*]`
+  sections of the fobos. A default check: `fobis build --lmodes` reads the fobos only (no fetch, no build) and
+  answers in about 0.2 s. Without FoBiS on the PATH (or when it fails) the modes are read from the fobos itself: the
+  names of the [modes] `modes` list and each section's `help`, what FoBiS lists. CI's matrix.sh runs this script in
+  the fortran-toolchains images, where `fobis` is installed (the same script runs `fobis fetch` next).
 
 The optional checks (OPTIONAL_CHECKS, each run alone by its option):
 
@@ -60,6 +67,8 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
 dropped mutant, a license file the License page does not list, a row with no SPDX id, an id fpm.toml does not name;
+for install a mode missing from the page (with FoBiS and with the fobos parsed), a mode the fobos lacks, a stale help
+text, a varset the fobos lacks and one the page lacks, and as correct statements a mode and a varset added to both;
 for --redirects a redirected path that is still a page, a redirect to no page, a link to an old path,
 absolute or relative; for --walk, on a small synthetic built site, a broken chain, a skipped page, a cycle and an
 order other than the sidebar's; for --about, on built reference pages synthesised with VitePress's slug rule, an
@@ -77,7 +86,9 @@ from __future__ import annotations
 
 import argparse
 import ast
+import configparser
 import fnmatch
+import functools
 import posixpath
 import re
 import shutil
@@ -103,6 +114,9 @@ ABOUT = 'docs/guide/index.md'  # the About page: its "What it has" list links to
 ABOUT_LIST = 'What it has'
 REFERENCE = '/reference/'
 CITATION = 'CITATION.cff'
+INSTALL_PAGE = 'docs/guide/installation.md'  # its FoBiS mode and varset tables (check install)
+INSTALL_MODE_COLUMN = 'Mode'                 # the first header cell of the mode table
+INSTALL_VARSET_COLUMN = 'Varset'             # the first header cell of the varset table
 # the repository whose tags --about compares CITATION.cff's version with (None: the root; the self-test's scratch copy
 # has no .git, so it points this at the source)
 TAG_REPO: Path | None = None
@@ -539,6 +553,89 @@ def check_license(root: Path) -> list[str]:
     return out
 
 
+def fobos_modes_parsed(text: str) -> dict[str, str]:
+    """The modes of a fobos, without FoBiS: the names of its [modes] `modes` list, each with the `help` of its
+    section ('' when it has none), in the list's order."""
+    cfg = configparser.ConfigParser(interpolation=None, strict=False)
+    cfg.read_string(text)
+    names = cfg.get('modes', 'modes', fallback='').split()
+    return {n: ' '.join(cfg.get(n, 'help', fallback='').split()) for n in names}
+
+
+@functools.lru_cache(maxsize=8)
+def fobos_modes_fobis(text: str) -> dict[str, str] | None:
+    """The modes of a fobos as `fobis build --lmodes` lists them (name -> help), or None when FoBiS is unavailable
+    or fails. Cached by the fobos's text: the self-test's copies share one run."""
+    fobis = shutil.which('fobis')
+    if fobis is None:
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 'fobos').write_text(text)
+        try:
+            r = subprocess.run([fobis, 'build', '--lmodes'], cwd=d, capture_output=True, text=True, check=False,
+                               timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+    if r.returncode != 0:
+        return None
+    plain = re.sub(r'\x1b\[[0-9;]*m', '', r.stdout)
+    return {m.group(1): ' '.join(m.group(2).split()) for m in re.finditer(r'(?m)^\s*- "([^"]+)"[ \t]*(.*)$', plain)}
+
+
+def page_table(text: str, first: str) -> list[list[str]] | None:
+    """The data rows (cells) of the first table of a page whose header's first cell is `first`."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines[:-1]):
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if line.lstrip().startswith('|') and cells[0] == first and re.match(r'\s*\|[\s:|-]+\|\s*$', lines[i + 1]):
+            rows = []
+            for row in lines[i + 2:]:
+                if not row.lstrip().startswith('|'):
+                    break
+                rows.append([c.strip() for c in row.strip().strip('|').split('|')])
+            return rows
+    return None
+
+
+def check_install(root: Path, use_fobis: bool = True) -> list[str]:
+    fobos = root / 'fobos'
+    page = root / INSTALL_PAGE
+    if not fobos.is_file() or not page.is_file():
+        return [f'install: no {"fobos" if not fobos.is_file() else INSTALL_PAGE}']
+    text = fobos.read_text()
+    modes = fobos_modes_fobis(text) if use_fobis else None
+    source = '`fobis build --lmodes`'
+    if modes is None:
+        modes, source = fobos_modes_parsed(text), "fobos's [modes] list (FoBiS unavailable)"
+    varsets = re.findall(r'(?m)^\[varset:([^\]]+)\]', text)
+    page_text = page.read_text()
+    out = []
+    mode_rows = page_table(page_text, INSTALL_MODE_COLUMN)
+    if mode_rows is None:
+        out.append(f'install: {INSTALL_PAGE} has no table with a "{INSTALL_MODE_COLUMN}" column')
+        mode_rows = []
+    listed = {}
+    for cells in mode_rows:
+        name = cells[0].strip('` ')
+        listed[name] = ' '.join(cells[1].replace('`', '').split()) if len(cells) > 1 else ''
+    out += [f'install: mode `{m}` of {source} is not in the mode table of {INSTALL_PAGE}' for m in modes
+            if m not in listed]
+    out += [f'install: the mode table of {INSTALL_PAGE} lists `{m}`, which {source} does not' for m in listed
+            if m not in modes]
+    out += [f'install: the help of `{m}` in {INSTALL_PAGE} is "{listed[m]}", {source} says "{h}"'
+            for m, h in modes.items() if m in listed and listed[m] != h]
+    varset_rows = page_table(page_text, INSTALL_VARSET_COLUMN)
+    if varset_rows is None:
+        out.append(f'install: {INSTALL_PAGE} has no table with a "{INSTALL_VARSET_COLUMN}" column')
+        varset_rows = []
+    shown = [cells[0].strip('` ') for cells in varset_rows]
+    out += [f'install: varset `{v}` of fobos is not in the varset table of {INSTALL_PAGE}' for v in varsets
+            if v not in shown]
+    out += [f'install: the varset table of {INSTALL_PAGE} lists `{v}`, which fobos does not define' for v in shown
+            if v not in varsets]
+    return out
+
+
 # the default checks, run without options: name -> check
 CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'prose': check_prose,
@@ -546,6 +643,7 @@ CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'fpm': check_fpm,
     'backends': check_backends,
     'license': check_license,
+    'install': check_install,
 }
 # the checks run only on their option (--facts, --pages: later steps of issue #7)
 OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {
@@ -560,8 +658,8 @@ def run(root: Path, checks: dict[str, Callable[[Path], list[str]]]) -> list[str]
 
 
 # the files the checks read, copied by the self-test
-SELF_TEST_FILES = ('src/lib', 'src/tests', 'scripts/mutation_test.py', 'fpm.toml', *PROSE_PAGES, *EXPORT_DIRS,
-                   *CASE_DIRS, 'docs', REDIRECTS, CONFIG, CITATION)
+SELF_TEST_FILES = ('src/lib', 'src/tests', 'scripts/mutation_test.py', 'fpm.toml', 'fobos', *PROSE_PAGES,
+                   *EXPORT_DIRS, *CASE_DIRS, 'docs', REDIRECTS, CONFIG, CITATION)
 
 
 def _pages_only(directory: str, names: list[str]) -> set[str]:
@@ -639,6 +737,15 @@ def _insert_about_item(root: Path, item: str) -> None:
     _edit_re(root / ABOUT, rf'(?m)^(##\s+{re.escape(ABOUT_LIST)}[ \t]*\n\n)', lambda m: m.group(1) + item + '\n')
 
 
+def _plant_mode(root: Path) -> None:
+    """A new mode and a new varset in the fobos, each also in its table of the Installation page: correct."""
+    _edit(root / 'fobos', 'modes = static-gnu ', 'modes = static-planted static-gnu ')
+    _append(root / 'fobos', '\n[static-planted]\nhelp = Planted\ntemplate = template-lib-static template-gnu\n'
+            '\n[varset:cc100]\n$GPU_CC = cc100\n')
+    _edit_re(root / INSTALL_PAGE, r'(?m)^(\| `static-gnu` \|.*\n)', lambda m: m.group(1) + '| `static-planted` | Planted |\n')
+    _edit_re(root / INSTALL_PAGE, r'(?m)^(\| `cc80` \|.*\n)', lambda m: m.group(1) + '| `cc100` | planted |\n')
+
+
 def self_test(src: Path) -> int:
     """Plant each kind of stale fact in a scratch copy: each must add a finding; each correct statement none."""
     f = facts(src)
@@ -681,6 +788,17 @@ def self_test(src: Path) -> int:
         'license-row-no-spdx': (lambda r: _edit(r / LICENSE_PAGE, '| MIT | [LICENSE.mit.md]', '|  | [LICENSE.mit.md]'),
                                 True),
         'license-spdx-not-in-fpm': (lambda r: _edit(r / 'fpm.toml', ' OR MIT"', ' OR Apache-2.0"'), True),
+        # install: the page's mode and varset tables against fobis build --lmodes (or the fobos when FoBiS is absent)
+        'install-mode-missing': (lambda r: _edit_re(r / INSTALL_PAGE, r'(?m)^\| `tests-gnu-omp` \|.*\n', ''), True),
+        'install-mode-extra': (lambda r: _edit_re(r / INSTALL_PAGE, r'(?m)^(\| `static-gnu` \|.*\n)',
+                                                  lambda m: m.group(1) + '| `static-planted` | Planted |\n'), True),
+        'install-help-stale': (lambda r: _edit(r / INSTALL_PAGE, '| Static library, gfortran, optimised |',
+                                               '| Static library, gfortran, debug |'), True),
+        'install-varset-extra': (lambda r: _edit_re(r / INSTALL_PAGE, r'(?m)^(\| `cc80` \|.*\n)',
+                                                    lambda m: m.group(1) + '| `cc75` | planted |\n'), True),
+        'install-varset-missing': (lambda r: _append(r / 'fobos', '\n[varset:cc100]\n$GPU_CC = cc100\n'), True),
+        'install-fallback-mode-missing': (lambda r: _edit_re(r / INSTALL_PAGE, r'(?m)^\| `tests-gnu-omp` \|.*\n',
+                                                             ''), True),
         # correct statements: no new finding
         'license-added-everywhere': (lambda r: ((r / 'LICENSE.apache.md').write_text('Apache License\n'),
                                                 _append(r / LICENSE_PAGE, '\n| License | SPDX | File |\n|---|---|---|\n'
@@ -691,6 +809,8 @@ def self_test(src: Path) -> int:
                                              f'\n{f["programs"]} test programs, {f["rk"]} Runge\u2013Kutta schemes, '
                                              f'{f["splittings"]} splittings, {f["forms"]} storage forms, '
                                              f'{f["mutants"]} of {f["mutants"]} mutants.\n'), False),
+        'install-correct': (lambda r: _plant_mode(r), False),
+        'install-fallback-correct': (lambda r: _plant_mode(r), False),
         'gpu-claim-recorded': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
             '| ID | Backends | Program |\n|---|---|---|\n| X1 | GPU (A30) | `selah_test_kinds`, '
             '`selah_test_device_kernels` |\n'), False),
@@ -728,6 +848,8 @@ def self_test(src: Path) -> int:
     checks_of = {n: redirects for n in planted if n.startswith(('redirect', 'link', 'relative'))}
     checks_of |= {n: walk for n in planted if n.startswith('walk')}
     checks_of |= {n: about for n in planted if n.startswith('about')}
+    fallback = {'install': functools.partial(check_install, use_fobis=False)}  # FoBiS absent: the fobos parsed
+    checks_of |= {n: fallback for n in planted if n.startswith('install-fallback')}
     global TAG_REPO
     TAG_REPO = src  # the scratch copy has no .git: the tags are the source's
     bad = 0
@@ -746,7 +868,7 @@ def self_test(src: Path) -> int:
             shutil.copy2(lic, base / lic.name)
         _fake_site(base)
         _fake_reference(base)
-        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about)}
+        before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about, fallback)}
         for name, (plant, expect) in planted.items():
             tree = Path(d) / name
             shutil.copytree(base, tree)
