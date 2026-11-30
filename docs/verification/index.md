@@ -90,6 +90,8 @@ stability regions. [Group page](./accuracy/).
 
 [<strong>A8 Particle pushers</strong><span>Boris, relativistic Boris, Vay, Higuera–Cary against their defining equations and the literature's properties</span><em>physics</em>](./accuracy/pushers)
 
+[![Leapfrog orders](/verification/leapfrog-orders.png)<strong>A9 Leapfrog</strong><span>the leapfrog and its RAW filters through the stepper: amplitude drift and phase orders, advection, amplification factors, the bound</span><em>physics</em>](./accuracy/leapfrog)
+
 </div>
 
 ## Properties
@@ -109,6 +111,8 @@ Strong stability, the SSP coefficients, long-time energy behaviour and conservat
 [![Telescoping](/verification/telescoping.png)<strong>P4 Conservation</strong><span>the stage fluxes weighted by stage_weight telescope to the step's mass change</span><em>physics</em>](./properties/conservation)
 
 [<strong>P5 Exact decay</strong><span>a stiff linear decay integrated exactly: frozen source exact at any step, the explicit step at zero rate, stable</span><em>physics</em>](./properties/decay)
+
+[<strong>P6 Leapfrog filter</strong><span>the computational mode damped by the analytic factor, the three-level mean conserved, a linear sequence left alone</span><em>physics</em>](./properties/leapfrog)
 
 </div>
 

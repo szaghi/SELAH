@@ -122,6 +122,12 @@ $\Delta t = 2^{-4}..2^{-9}$; bounds by a scan and a bisection to $10^{-12}$ of t
   [computed]. A damped problem through the unfiltered leapfrog is valid on a short horizon only.
 - **Computational mode.** At $\mu\Delta t\to0$ the roots are 1 and $\nu - 1$: the filter damps the computational mode by
   $|1-\nu|$ per step (0.8 for $\nu = 0.2$), the unfiltered leapfrog not at all.
+- **The stored value is displaced** (found by `selah_vv_leapfrog`, #3 3.4). The state after a step is the *singly*
+  filtered $U^{n+1}$, displaced from the solution by $(\alpha-1)d = O(\nu(1-\alpha)\Delta t^2)$, a bias that does not
+  grow. Williams's third amplitude order is that of the amplification factor (the drift); the error of the stored state
+  at a fixed time is second order for every $\alpha \ne 1$, $\alpha = 1/2$ included: RAW-1/2 at 512 steps per unit
+  time, amplitude error $1.1\cdot10^{-7}$ at $t = 1$, drift between $t = 1$ and 2 $1.2\cdot10^{-10}$ (orders 2.00 and
+  3.00). The tests measure the drift for the amplitude order ([A9](/verification/accuracy/leapfrog)). [computed]
 
 ### 2.3 Start-up, step changes, uses
 

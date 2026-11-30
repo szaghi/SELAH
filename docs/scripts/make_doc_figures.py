@@ -298,6 +298,67 @@ class Figures:
                    'Every step counted: the figure and the table plot the largest error in each of 400 windows of '
                    'the run (point samples would alias the fast oscillation of a splitting\'s energy error).')
 
+    # ------------------------------------------------------------------------------------------- A9/P6 leapfrog
+    LF_STYLE = {'leapfrog': 'ssp-22', 'RA': 'rk4', 'RAW-1/2': 'ssp-54', 'leapfrog-raw': 'lsrk-54'}
+    LF_QUANT = {1: 'amplitude drift', 2: 'phase', 3: 'global', 4: 'amplitude at $t = 1$'}
+    LF_PROB = {1: 'oscillation', 2: 'advection', 3: 'damped oscillation'}
+    LF_DECL = {('leapfrog', 1, 2): 2, ('leapfrog', 2, 3): 2, ('leapfrog', 3, 3): 2, ('RA', 1, 1): 1, ('RA', 1, 2): 2,
+               ('RA', 1, 4): 1, ('RA', 2, 3): 1, ('RAW-1/2', 1, 1): 3, ('RAW-1/2', 1, 2): 2, ('RAW-1/2', 1, 4): 2,
+               ('RAW-1/2', 2, 3): 2, ('leapfrog-raw', 1, 2): 2}
+
+    def leapfrog(self) -> None:
+        if not self.has('leapfrog-orders.dat', 'leapfrog-modes.dat'):
+            return
+        body = []
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
+        for r in self.rows('leapfrog-orders.dat'):
+            name, prob, quant = r[0], int(r[1]), int(r[2])
+            steps = [int(r[3 + 2 * k]) for k in range(5)]
+            errs = [ffloat(r[4 + 2 * k]) for k in range(5)]
+            decl = self.LF_DECL.get((name, prob, quant))
+            body.append([f'`{name}`', self.LF_PROB[prob], self.LF_QUANT[quant], str(decl) if decl else '—'] +
+                        [f'{o:.3f}' for o in orders(steps, errs)] + [fmt(errs[-1])])
+            c, m = style(self.LF_STYLE[name])
+            if prob == 1 and quant in (1, 2):
+                ax = axs[0]
+                ls = '-' if quant == 1 else '--'
+                ax.loglog(steps, errs, m + ls, color=c, mfc='none', ms=5, lw=1.1, label=f'{name}, {self.LF_QUANT[quant]}')
+            elif prob == 2:
+                axs[1].loglog(steps, errs, m + '-', color=c, mfc='none', ms=5, lw=1.1, label=name)
+        axs[0].set_title("oscillation $y' = iy$: amplitude drift (solid), phase error (dashed)", fontsize=10)
+        axs[0].set_xlabel('steps per unit time')
+        axs[1].set_title('advection, 32 cells, centred differences: time error at $t = 0.5$', fontsize=10)
+        axs[1].set_xlabel('steps')
+        for ax in axs:
+            ax.set_ylabel('error')
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(fontsize=7)
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        self.save(fig, 'leapfrog-orders')
+        self.table('leapfrog-orders', ['Filter', 'Problem', 'Error', 'Declared', 'Observed, 1st halving', '2nd', '3rd',
+                                       '4th', 'Finest error'], body,
+                   'RA: $\\nu = 0.2$, $\\alpha = 1$; RAW-1/2: $\\nu = 0.2$, $\\alpha = 1/2$; `leapfrog-raw`: $\\nu = 0.2$, '
+                   '$\\alpha = 0.53$ (amplitude first order with a small constant: no order declared). A declared order '
+                   'passes within 0.15 on the finest halving.')
+        # the amplification factors against omega dt
+        fig, ax = plt.subplots(figsize=(6.6, 4.2))
+        rows = self.rows('leapfrog-modes.dat')
+        for name in self.LF_STYLE:
+            x = [float(r[1]) for r in rows if r[0] == name]
+            ap = [float(r[2]) for r in rows if r[0] == name]
+            ac = [float(r[3]) for r in rows if r[0] == name]
+            c, _ = style(self.LF_STYLE[name])
+            ax.plot(x, ap, '-', color=c, lw=1.3, label=f'{name}, physical')
+            ax.plot(x, ac, ':', color=c, lw=1.3, label=f'{name}, computational')
+        ax.axhline(1, color='0.3', lw=0.8)
+        ax.set_ylim(0.75, 1.2)
+        ax.set_xlabel(r'$\omega\,\Delta t$')
+        ax.set_ylabel('$|A|$')
+        ax.set_title("amplification factors on $y' = i\\omega y$ (Williams 2009, eq. (11))", fontsize=10)
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=7, ncol=2)
+        self.save(fig, 'leapfrog-modes')
+
     # --------------------------------------------------------------------------------------- P4 telescoping
     def telescoping(self) -> None:
         if not self.has('telescoping.dat'):
@@ -368,6 +429,7 @@ def main() -> int:
         'splitting-energy': f.splitting_energy,
         'telescoping': f.telescoping,
         'forms': f.forms,
+        'leapfrog': f.leapfrog,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

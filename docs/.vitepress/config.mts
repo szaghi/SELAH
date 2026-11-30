@@ -153,6 +153,7 @@ export default withMermaid({
           { text: 'A6 Additive splitting',          link: '/verification/accuracy/additive-splitting' },
           { text: 'A7 Particle sub-flows',          link: '/verification/accuracy/particle-flows' },
           { text: 'A8 Particle pushers',            link: '/verification/accuracy/pushers' },
+          { text: 'A9 Leapfrog',                    link: '/verification/accuracy/leapfrog' },
         ] },
         { text: 'Properties', collapsed: false, items: [
           { text: 'Overview',                       link: '/verification/properties/' },
@@ -161,6 +162,7 @@ export default withMermaid({
           { text: 'P3 Splitting energy',            link: '/verification/properties/splitting-energy' },
           { text: 'P4 Conservation',                link: '/verification/properties/conservation' },
           { text: 'P5 Exact decay',                 link: '/verification/properties/decay' },
+          { text: 'P6 Leapfrog filter',             link: '/verification/properties/leapfrog' },
         ] },
         { text: 'Contracts', collapsed: false, items: [
           { text: 'Overview',                       link: '/verification/contracts/' },

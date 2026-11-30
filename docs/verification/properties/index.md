@@ -15,3 +15,4 @@ of a Hamiltonian, conservation through a flux register.
 | [P3 Splitting energy](./splitting-energy) | physics | the energy error of a splitting stays bounded over 1000 periods; a Runge–Kutta scheme's drifts |
 | [P4 Conservation](./conservation) | physics | the stage fluxes weighted by `stage_weight` telescope to the mass change, in every form |
 | [P5 Exact decay](./decay) | physics | a linear decay integrated exactly (`decay=`): frozen source exact at any step, equilibria, stability, order 2 |
+| [P6 Leapfrog filter](./leapfrog) | physics | the RAW filter damps the computational mode by its analytic factor, conserves the three-level mean at $\alpha = 1/2$, leaves a linear sequence alone |
