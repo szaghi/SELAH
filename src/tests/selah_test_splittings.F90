@@ -61,7 +61,7 @@ contains
    real(R8P),    intent(in) :: sum_a !< ADAM's sum of a (notes/integrators-adam-move-check.txt).
    type(splitting_composition) :: full, adam
    real(R8P)    :: errors(4), orders(3)
-   integer(I4P) :: nc, s, k
+   integer(I4P) :: nc, s, k, n0
 
    full = splitting(name, first=1_I4P)
    nc = ((full%flows + 1_I4P) / 2_I4P + 1_I4P) / 2_I4P ! a's in the half sequence a1 b1 ... a_nc
@@ -84,8 +84,9 @@ contains
    orders = observed_orders(errors)
    print '(A,3F7.3,A,ES9.2)', '        '//name//' as ADAM ran it: observed orders', orders, '  finest error', errors(4)
    call check(maxval(abs(orders)) <= 0.2_R8P, name//' as ADAM ran it: no order (the step is not consistent)')
-   do k=1, 4 ! the steps of check_orders: order 6 starts coarser, above the R8P floor
-      errors(k) = error_at_one(full, 1_I4P, merge(2_I4P, 8_I4P, full%order >= 6) * 2_I4P**(k-1))
+   n0 = merge(2_I4P, 8_I4P, full%order >= 6) ! the steps of check_orders: order 6 starts coarser, above the R8P floor
+   do k=1, 4
+      errors(k) = error_at_one(full, 1_I4P, n0 * 2_I4P**(k-1))
    enddo
    orders = observed_orders(errors)
    call check(orders(3) >= real(full%order, R8P) - 0.2_R8P, name//' as SELAH runs it: its order on the same problem')
