@@ -142,11 +142,9 @@ GPUs under AMD's flang (commit `9e7df77`). Contributions are welcome: see the [C
 ## License
 
 SELAH is available under your choice of the GNU GPL v3 (`GPL-3.0-or-later`), BSD 2-Clause (`BSD-2-Clause`), BSD
-3-Clause (`BSD-3-Clause`) or MIT (`MIT`) license: the texts are
-[LICENSE.gpl3.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.gpl3.md),
-[LICENSE.bsd-2.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.bsd-2.md),
-[LICENSE.bsd-3.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.bsd-3.md) and
-[LICENSE.mit.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.mit.md).
+3-Clause (`BSD-3-Clause`) or MIT (`MIT`) license. Its dependencies PENF and FUNDAL (and GIDEON, for the tests) are
+offered under the same four. The license texts, and the licenses of the documentation's media and fonts:
+[License](./license).
 
 © [Stefano Zaghi](https://github.com/szaghi)
 

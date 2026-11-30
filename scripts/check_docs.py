@@ -28,6 +28,11 @@ The checks (the registry CHECKS below; each returns its findings, one line each)
   of the R4P builds") is a finding: nothing ties its claim to a run. Not checked: that the job postdates the
   program's last change (the ideal; the job table records dates per run, not per program, and a test edited for a
   host reason would then fail the device claim of its page too): device.md's record is the single place to update.
+- license: every LICENSE.*.md of the repository root is listed on the License page (LICENSE_PAGE) in a table row that
+  names the file and gives its SPDX id in the table's SPDX column (plain or in backticks), and the ids of those rows
+  are exactly the alternatives of
+  fpm.toml's `license` (its ` OR `-separated SPDX expression). A default check, not an option: it reads sources only,
+  needs no build, and a license added or dropped must not reach a release with the page saying otherwise.
 
 The optional checks (OPTIONAL_CHECKS, each run alone by its option):
 
@@ -54,7 +59,8 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
 
 `--self-test` plants each kind of stale fact in a scratch copy of the files the checks read (a wrong count in a page,
 a new storage form, a new test program, an unnamed export, a missing fpm entry, a GPU claim with no recorded run, a
-dropped mutant; for --redirects a redirected path that is still a page, a redirect to no page, a link to an old path,
+dropped mutant, a license file the License page does not list, a row with no SPDX id, an id fpm.toml does not name;
+for --redirects a redirected path that is still a page, a redirect to no page, a link to an old path,
 absolute or relative; for --walk, on a small synthetic built site, a broken chain, a skipped page, a cycle and an
 order other than the sidebar's; for --about, on built reference pages synthesised with VitePress's slug rule, an
 item with no reference link, a link to no page, a link to no anchor and a CITATION.cff version that is not the
@@ -92,6 +98,7 @@ CONFIG = 'docs/.vitepress/config.mts'
 DIST = 'docs/.vitepress/dist'
 SITE_URL = 'https://szaghi.github.io/SELAH'  # README.md links to the published pages by full URL
 WALK_START = '/guide/'
+LICENSE_PAGE = 'docs/guide/license.md'
 ABOUT = 'docs/guide/index.md'  # the About page: its "What it has" list links to the reference (--about)
 ABOUT_LIST = 'What it has'
 REFERENCE = '/reference/'
@@ -493,12 +500,52 @@ def check_about(root: Path) -> list[str]:
     return out
 
 
+def check_license(root: Path) -> list[str]:
+    files = sorted(p.name for p in root.glob('LICENSE.*.md'))
+    page = root / LICENSE_PAGE
+    if not page.is_file():
+        return [f'license: no page {LICENSE_PAGE} for {", ".join(files)}']
+    rows, header = [], None  # (cells, the index of the SPDX column of the row's table)
+    for line in page.read_text().splitlines():
+        if not line.lstrip().startswith('|'):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if header is None:
+            header = next((i for i, c in enumerate(cells) if c.upper() == 'SPDX'), -1)
+        elif not re.fullmatch(r'[\s:|-]+', line):
+            rows.append((cells, header))
+    out, listed = [], {}
+    for name in files:
+        row = next(((c, h) for c, h in rows if re.search(rf'(?<![\w.]){re.escape(name)}(?![\w.])', ' | '.join(c))),
+                   None)
+        if row is None:
+            out.append(f'license: {name} is not listed in a table row of {LICENSE_PAGE}')
+            continue
+        cells, col = row
+        spdx = cells[col].strip('` ') if 0 <= col < len(cells) else ''
+        if not re.fullmatch(r'[A-Za-z0-9.+-]+', spdx):
+            out.append(f'license: the row of {name} in {LICENSE_PAGE} gives no SPDX id in an SPDX column')
+        else:
+            listed[name] = spdx
+    m = re.search(r'(?m)^\s*license\s*=\s*"([^"]+)"', (root / 'fpm.toml').read_text())
+    if m is None:
+        return [*out, 'license: fpm.toml has no license']
+    expected = {s.strip() for s in re.split(r'\s+OR\s+', m.group(1)) if s.strip()}
+    out += [f'license: {LICENSE_PAGE} gives {name} the id {s}, not in fpm.toml\'s license "{m.group(1)}"'
+            for name, s in listed.items() if s not in expected]
+    out += [f'license: fpm.toml\'s license names {s}, which no LICENSE.*.md row of {LICENSE_PAGE} gives'
+            for s in sorted(expected - set(listed.values()))]
+    return out
+
+
 # the default checks, run without options: name -> check
 CHECKS: dict[str, Callable[[Path], list[str]]] = {
     'prose': check_prose,
     'exports': check_exports,
     'fpm': check_fpm,
     'backends': check_backends,
+    'license': check_license,
 }
 # the checks run only on their option (--facts, --pages: later steps of issue #7)
 OPTIONAL_CHECKS: dict[str, Callable[[Path], list[str]]] = {
@@ -630,7 +677,16 @@ def self_test(src: Path) -> int:
             '| ID | Backends | Program |\n|---|---|---|\n| X1 | GPU | every program |\n'), True),
         'no-backends-column': (lambda r: (r / CASE_DIRS[0] / 'planted.md').write_text(
             '| ID | Program |\n|---|---|\n| X1 | `selah_test_kinds` |\n'), True),
+        'license-file-unlisted': (lambda r: (r / 'LICENSE.apache.md').write_text('Apache License\n'), True),
+        'license-row-no-spdx': (lambda r: _edit(r / LICENSE_PAGE, '| MIT | [LICENSE.mit.md]', '|  | [LICENSE.mit.md]'),
+                                True),
+        'license-spdx-not-in-fpm': (lambda r: _edit(r / 'fpm.toml', ' OR MIT"', ' OR Apache-2.0"'), True),
         # correct statements: no new finding
+        'license-added-everywhere': (lambda r: ((r / 'LICENSE.apache.md').write_text('Apache License\n'),
+                                                _append(r / LICENSE_PAGE, '\n| License | SPDX | File |\n|---|---|---|\n'
+                                                        '| Apache | `Apache-2.0` | '
+                                                        '[LICENSE.apache.md](../../LICENSE.apache.md) |\n'),
+                                                _edit(r / 'fpm.toml', ' OR MIT"', ' OR MIT OR Apache-2.0"')), False),
         'correct-counts': (lambda r: _append(r / 'README.md',
                                              f'\n{f["programs"]} test programs, {f["rk"]} Runge\u2013Kutta schemes, '
                                              f'{f["splittings"]} splittings, {f["forms"]} storage forms, '
@@ -686,6 +742,8 @@ def self_test(src: Path) -> int:
             elif s.is_file():
                 t.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(s, t)
+        for lic in src.glob('LICENSE.*.md'):  # the root's license files (check_license)
+            shutil.copy2(lic, base / lic.name)
         _fake_site(base)
         _fake_reference(base)
         before = {id(c): set(run(base, c)) for c in (CHECKS, redirects, walk, about)}

@@ -77,6 +77,7 @@ export default withMermaid({
           { text: 'Installation', link: '/guide/installation' },
           { text: 'Quick start',  link: '/guide/quickstart' },
           { text: 'Concepts',     link: '/guide/concepts' },
+          { text: 'License',      link: '/guide/license' },
         ] },
         { text: 'Tutorial', collapsed: false, items: [
           { text: 'Overview',             link: '/tutorial/' },
@@ -162,7 +163,7 @@ export default withMermaid({
     ],
 
     footer: {
-      message: 'GPL-3.0-or-later, BSD-2-Clause, BSD-3-Clause or MIT, at your choice',
+      message: '<a href="/SELAH/guide/license">GPL-3.0-or-later, BSD-2-Clause, BSD-3-Clause or MIT</a>, at your choice',
       copyright: '© 2026 Stefano Zaghi',
     },
 

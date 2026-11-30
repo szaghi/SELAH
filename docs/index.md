@@ -209,7 +209,7 @@ call st%finish_step(bx, dt, q)
 
 ## License
 
-<p class="selah-lead">SELAH is available under your choice of license.</p>
+<p class="selah-lead">SELAH is available under your choice of license; the dependencies', the media's and the fonts' licenses are on the <a href="./guide/license">License</a> page.</p>
 
 | License | SPDX | File |
 |---|---|---|
