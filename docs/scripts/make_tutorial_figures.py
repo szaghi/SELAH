@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Draw the figures of SELAH's tutorial (docs/tutorial/NN-*.md) from what its programs printed.
+
+Why this script exists: a chapter whose result is a curve shows it as a figure, and the figure must be what the
+chapter's own program computed. The programs print their data (scripts/docs_examples.sh keeps each run's standard
+output in docs/examples/output/<id>.txt, the file the page includes as "Running it"), and this script parses those
+files: the figure and the printed numbers cannot drift apart.
+
+Writes, into --out (default docs/public/tutorial), each figure with its silver-ink twin <name>-dark.png, drawn by the
+same code inside figure_theme.theme("dark") (the docs theme shows the twin in the dark theme):
+
+    t11-limiters.png   the lowest density of every step's stage states, the limiter's step f_k dt against f_k dt / 2
+
+Usage, from the repository root, after `bash scripts/docs_examples.sh`:
+
+    ~/.venvs/astro/bin/python docs/scripts/make_tutorial_figures.py [--outputs docs/examples/output]
+        [--out docs/public/tutorial] [--theme {light,dark,both}] [--only NAME ...]
+
+NAME is a figure's name without .png (t11-limiters). The output is deterministic: no software version in the PNGs'
+metadata, so a rerun on one machine writes the same bytes. Needs numpy and matplotlib.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+import matplotlib as mpl
+import numpy as np
+
+mpl.use('Agg')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import selah_palette as P  # noqa: E402
+
+mpl.rcParams['figure.facecolor'] = P.WASHI
+mpl.rcParams['savefig.facecolor'] = P.WASHI
+mpl.rcParams['font.size'] = 9
+mpl.rcParams['legend.fontsize'] = 8
+import matplotlib.pyplot as plt  # noqa: E402
+
+from figure_theme import THEMES, theme, themes  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+DPI = 110
+META = {'Software': None}  # no matplotlib version in the PNG: the bytes depend on the drawing only
+
+
+def save(fig: plt.Figure, out: Path, name: str) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / f'{name}.png', dpi=DPI, bbox_inches='tight', metadata=META)
+    plt.close(fig)
+
+
+class Tutorial:
+    def __init__(self, outputs: Path, out: Path) -> None:
+        self.outputs, self.out = outputs, out
+        self.dark = False
+
+    def colour(self, light: str, dark: str) -> str:
+        return dark if self.dark else light
+
+    def t11_limiters(self) -> None:
+        """limiters.txt: the floor RHO_MIN and the table 'step, lowest density at tau_k = f_k dt, at f_k dt / 2'."""
+        text = (self.outputs / 'limiters.txt').read_text()
+        rows = np.array([[float(x) for x in ln.split()] for ln in text.splitlines()
+                         if re.fullmatch(r'\s*\d+\s+\S+\s+\S+\s*', ln)])
+        floor = float(re.search(r'RHO_MIN =\s*(\S+)', text)[1])
+        step, exact, half = rows[:, 0], rows[:, 1], rows[:, 2]
+        fig, ax = plt.subplots(figsize=(7.2, 3.2))
+        ax.axhspan(min(half.min(), 0.) * 1.15, 0., color='0.85', lw=0, zorder=0)
+        ax.axhline(0., color='0.3', lw=0.8)
+        ax.axhline(floor, color='0.4', lw=0.8, ls='--')
+        ax.text(1.01, floor, r'floor $\rho_{min}$', transform=ax.get_yaxis_transform(), va='center', ha='left',
+                fontsize=8, color='0.3')
+        ax.text(0.015, 0.55, 'negative density', transform=ax.transAxes, va='center', ha='left', fontsize=8,
+                color='0.3')
+        ax.plot(step, exact, '-o', color=self.colour(P.BLUE, P.BLUE_D), ms=4, lw=1.2,
+                label=r'limiter at $\tau_k = f_k\,\Delta t$ (the step of stage $k$)')
+        ax.plot(step, half, '--s', color=self.colour(P.UMBER, P.UMBER_D), ms=4, lw=1.2,
+                label=r'limiter at $\tau_k = f_k\,\Delta t / 2$')
+        ax.set_xlabel('step (ssp-54, Butcher form, Courant number 1)')
+        ax.set_ylabel('lowest density of the\nstep\'s stage states')
+        ax.set_xticks(step)
+        ax.set_xlim(0.5, step[-1] + 0.5)
+        ax.set_ylim(min(half.min(), 0.) * 1.15, max(exact.max(), half.max()) * 1.25)
+        ax.grid(alpha=0.3)
+        ax.legend(loc='lower right', frameon=False)
+        save(fig, self.out, 't11-limiters')
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--outputs', type=Path, default=ROOT / 'docs/examples/output')
+    ap.add_argument('--out', type=Path, default=ROOT / 'docs/public/tutorial')
+    ap.add_argument('--theme', choices=THEMES, default='both')
+    ap.add_argument('--only', nargs='*')
+    args = ap.parse_args()
+    tut = Tutorial(args.outputs, args.out)
+    jobs = {'t11-limiters': tut.t11_limiters}
+    for th in themes(args.theme):
+        tut.dark = th == 'dark'
+        with theme(th):
+            for name, job in jobs.items():
+                if args.only and name not in args.only:
+                    continue
+                print(f'{name} ({th})')
+                job()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

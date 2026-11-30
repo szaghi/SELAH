@@ -97,6 +97,7 @@ export default withMermaid({
           { text: '8. The flux register', link: '/tutorial/08-flux-register' },
           { text: '9. On the GPU',        link: '/tutorial/09-gpu' },
           { text: '10. Production',       link: '/tutorial/10-production' },
+          { text: '11. Limiters',         link: '/tutorial/11-limiters' },
         ] },
         { text: 'Cookbook', collapsed: false, items: [
           { text: 'Overview',          link: '/cookbook/' },

@@ -462,6 +462,10 @@ def check_walk(root: Path) -> list[str]:
         href = nxt.group(1) if nxt else None
     out += [f'walk: {p} is in the sidebar but the Next links never reach it' for p in sidebar if p not in visited]
     out += [f'walk: {p} is reached by the Next links but is not in the sidebar' for p in visited if p not in sidebar]
+    # a built page outside the sidebar (the home page, the API's own sidebar and the 404 page aside) is never walked
+    built = {site_path('/' + f.relative_to(dist).as_posix()) for f in dist.rglob('*.html')}
+    out += [f'walk: {p} is a built page in no sidebar: the walk never reaches it' for p in sorted(built)
+            if p not in sidebar and p not in ('/', '/404') and not p.startswith('/api')]
     if not out and visited != sidebar:
         i = next(i for i, (v, s) in enumerate(zip(visited, sidebar, strict=True)) if v != s)
         out.append(f'walk: the Next links leave the sidebar order at step {i + 1}: {visited[i]}, the sidebar has {sidebar[i]}')
@@ -1736,12 +1740,14 @@ def self_test(src: Path) -> int:
         'relative-link-to-old-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Schemes](./schemes)\n'), True),
         'link-to-new-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Stepper](/reference/stepper#leapfrog), '
                                                '[Schemes](../reference/schemes)\n'), False),
-        # --walk, on the synthetic site of the base copy: a chain cut short, a page skipped, a cycle
+        # --walk, on the synthetic site of the base copy: a chain cut short, a page skipped, a cycle, a page in no sidebar
         'walk-chain-broken': (lambda r: _fake_site(r, {'/tutorial/': None}), True),
         'walk-skips-page': (lambda r: _fake_site(r, {'/guide/': '/tutorial/'}), True),
         'walk-cycle': (lambda r: _fake_site(r, {'/tutorial/b': '/guide/a'}), True),
         'walk-out-of-order': (lambda r: _fake_site(r, {'/guide/': '/tutorial/', '/tutorial/': '/guide/a',
                                                        '/guide/a': '/tutorial/b'}), True),
+        'walk-orphan-page': (lambda r: (_fake_site(r), (r / DIST / 'tutorial/planted.html').write_text(
+            '<html><body><main>planted</main></body></html>')), True),
         'walk-correct': (lambda r: _fake_site(r), False),
         # --about: an item with no reference link, a link to no page, a link to no anchor, a stale CITATION.cff
         'about-item-no-reference': (lambda r: _insert_about_item(r, '- **Planted**: no link, or [one](/guide/)'),

@@ -4,10 +4,10 @@ title: Tutorial
 
 # Tutorial
 
-Ten chapters that take a field solver from one Runge–Kutta step written by hand to a production loop on the GPU. Each
-chapter is a complete program in `docs/examples/src/`. The code on these pages is that program, and the output is what
-it printed when the documentation was built (`bash scripts/docs_examples.sh` regenerates both, and CI fails when they
-drift).
+Chapters 1 to 10 take a field solver from one Runge–Kutta step written by hand to a production loop on the GPU; the
+chapters after them add one feature each, on the same blocks and residual. Each chapter is a complete program in
+`docs/examples/src/`. The code on these pages is that program, and the output is what it printed when the
+documentation was built (`bash scripts/docs_examples.sh` regenerates both, and CI fails when they drift).
 
 The model problem is the linear advection $u_t + u_x = 0$ on the periodic unit interval, split into 4 blocks of 16
 cells with one ghost cell each. The residual is the central difference
@@ -37,6 +37,7 @@ next one.
 | [8. The flux register](./08-flux-register) | `stage_weight`: the conservation identity behind AMR refluxing |
 | [9. On the GPU](./09-gpu) | the same solver on device memory, with FUNDAL |
 | [10. Production](./10-production) | your own register pool, stage 1 without a copy, the fused step residual |
+| [11. Limiters](./11-limiters) | a positivity limiter at each stage's forward-Euler step: `stage_euler_fraction`, `ssp_coefficient`, `masked_q` |
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 20}}}%%
@@ -47,6 +48,7 @@ flowchart TD
   D --> G[7 masks]
   D --> H[8 flux register]
   D --> I[9 GPU] --> J[10 production]
+  G --> K[11 limiters]
 ```
 
 ## Building the examples

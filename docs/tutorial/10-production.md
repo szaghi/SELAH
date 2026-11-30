@@ -87,4 +87,4 @@ Reference: [Stepper](/reference/stepper), [Cookbook](/cookbook/).
 That is the whole API surface a solver needs. The [Cookbook](/cookbook/) has recipes for specific tasks, and
 [Verification](/verification/) shows the evidence behind every claim on these pages.
 
-Next: [Cookbook](/cookbook/).
+Next: [11. Limiters and the per-stage Euler step](./11-limiters).

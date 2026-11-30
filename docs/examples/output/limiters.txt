@@ -1,0 +1,26 @@
+$ limiters
+ssp-54 f_k = 0.3918 0.6631 0.6631 0.6631 0.5844
+       C   = 1.5082,  C max f_k = 1.000000
+floor RHO_MIN = 1.000E-02
+step   lowest density of the step's stage states and result
+       tau_k = f_k dt   tau_k = f_k dt / 2
+   1        1.000E-02       -7.629E-02
+   2        1.000E-02       -2.169E-02
+   3        1.161E-02        2.003E-03
+   4        1.000E-02       -5.821E-04
+   5        1.289E-02       -1.176E-02
+   6        2.300E-02       -1.225E-03
+   7        1.659E-02        8.434E-03
+   8        1.461E-02        8.555E-03
+   9        1.000E-02       -2.680E-04
+  10        1.856E-02       -9.289E-03
+  11        1.000E-02       -1.465E-02
+  12        1.000E-02       -2.366E-03
+  13        1.000E-02        1.146E-02
+  14        2.122E-02        3.613E-03
+  15        1.000E-02       -1.807E-02
+  16        1.115E-02        1.161E-02
+cells limited               79               51
+tau_k = f_k dt:     every stage state >= RHO_MIN: T
+tau_k = f_k dt / 2: a stage state < 0:          T
+[exit status 0]
