@@ -91,6 +91,9 @@ $\Delta t$. Every scheme is a palindrome, stored as its half sequence, so its or
 | `blanes-moan-s6`  | 13 | 4 | Blanes & Moan (2002), S6 |
 | `blanes-moan-s10` | 21 | 6 | Blanes & Moan (2002), S10 |
 
+ADAM's `blanes-moan4` and `blanes-moan6` are `blanes-moan-s6` and `blanes-moan-s10`, with the same digits. ADAM's
+loop over them ran only half of the composition and was not consistent ([A4](/verification/accuracy/splittings#adam-s-blanes–moan-loop)).
+
 The flows apply left to right, flow 1 first, and `splitting(name, first=2)` starts with partition 2. Through the
 stepper a flow is one forward-Euler step of its partition, $y_p \mathrel{+}= c_k\,\Delta t\,R_p$. That is the exact
 flow of partition $p$ only when $R_p$ does not depend on partition $p$ itself, as with the positions and momenta of a
