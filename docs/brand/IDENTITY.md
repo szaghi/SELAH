@@ -143,6 +143,27 @@ are fills, never text. `python3 docs/scripts/check_contrast.py` (after `npm run 
 uses every class above, in both themes, and fails on any text below 4.5:1 (3:1 at 24 px, or 18.66 px bold); given
 site paths (`/guide/`), it audits those built pages instead.
 
+**The infographics** (issue #7, step 3.2) are Vue components, `docs/.vitepress/theme/infographics/Selah*.vue`,
+registered globally in `theme/index.ts` and used in a page as `<SelahCatalogue />` (each takes an optional `tag`):
+SelahStageContract (I1), SelahCatalogue (I2), SelahOwnership (I3), SelahLadder (I4), SelahRuns (I5), SelahPicker (I6).
+Their rules:
+
+- **Facts only from `facts.json`.** A component prints what `util.ts` hands it from `infographics/facts.json`, never
+  a number or a name of its own. `python3 scripts/check_docs.py --facts` checks every fact against the source (the
+  code, the library's printed outputs in `docs/examples/output/`, the fobos, the case pages, the run records), and
+  `--facts --write` regenerates the derivable ones; a run is a record with quotes of the page that holds it.
+- **Tokens only.** Colours through `var(--…)`: the frame's local names (`--ink`, `--drop-text`, `--ok-soft`, …) or
+  the theme's; no hex in a `.vue` file. Text in the drop's hue is `--drop-text` (the text-token rule above).
+- **Accessible.** The frame is a region labelled by its title (`aria-labelledby`); a drawing is an `<svg role="img">`
+  with a `<title>` and a `<desc>`, and its sequence again as a screen-reader list (`.sr`); a table has a caption.
+  A mark that carries meaning (a ring, a dot, a pill's colour) has its words for a screen reader too.
+- **Rendered on the server.** Every component renders complete without JavaScript: state is plain refs with a
+  default (the picker's selection), nothing reads `window` at setup (`onMounted` for anything that must), and ids
+  come from `useId()`.
+- **Mobile.** No horizontal page scroll at 390 px: a wide table or drawing sits in `.scroll` (positioned, so its
+  screen-reader text cannot widen the page); layouts switch on the frame's width (container queries), not the
+  viewport's.
+
 **Code and inline code.** The code blocks use `selah-light` / `selah-dark`, GitHub's Shiki themes with each token colour
 that misses 4.5:1 on the code ground moved in lightness only (`docs/scripts/make_code_themes.py` writes
 `docs/.vitepress/theme/code/*.json` and prints each change). Inline code on washi sits on a slip of lighter paper

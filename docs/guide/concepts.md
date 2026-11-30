@@ -51,10 +51,12 @@ untouched, except the step residual `dq`, which is 0 there.
 
 ## The stage contract
 
-The stepper and the caller share the work of a step. The stepper builds stage states and updates. The caller fills
-ghost cells and evaluates residuals. The **stage contract** is the agreement that makes this safe:
+The stepper and the caller share the work of a step, in the same sequence of calls whatever the scheme or the storage
+form:
 
-![The stage contract](/guide/conv-contract.png)
+<SelahStageContract />
+
+The **stage contract** is the agreement that makes this safe:
 
 1. Between `begin_stage(k)` and `end_stage(k)`, the stage state holds the state of stage $k$ in the cells of the box:
    `q` itself when `stage_state_is_q(k)`, else `stage_state()`.
@@ -89,11 +91,8 @@ Only the Butcher form can return the step residual `dq`, because only it holds e
 
 ## Ownership
 
-| What | Owner |
-|---|---|
-| the solution `q`, its ghost cells, the time loop, the residual, the mask | the caller |
-| the registers | the stepper (allocated through FUNDAL, freed by `destroy`), or the caller (`registers=`: the stepper never frees them) |
-| the coefficients | the stepper (device copies of A and b in a device build) |
+<SelahOwnership />
 
-The stepper has no finalizer: call `destroy`. Its components are public for the tests' sake, but they are not part of
+The registers the stepper allocates come from FUNDAL (device memory in a device build, with device copies of the
+coefficients A and b); registers the caller passes with `registers=` the stepper never frees. The stepper has no finalizer: call `destroy`. Its components are public for the tests' sake, but they are not part of
 the API, and code should not read them.

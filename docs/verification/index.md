@@ -4,8 +4,10 @@ title: Verification
 
 # Verification
 
-Every claim these pages make about SELAH is backed by a verification case: a Fortran program in `src/tests/` that runs
-the library and asserts the result against something that shares no code with it. The references are:
+<SelahLadder />
+
+Each verification case is a Fortran program in `src/tests/` that runs the library and asserts the result against
+something that shares no code with it:
 - an exact solution;
 - a closed form;
 - a theorem;

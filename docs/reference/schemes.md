@@ -9,6 +9,8 @@ SELAH's L0 layer holds the coefficients: every scheme in the form its source pub
 it, and every value verified by a test. Nothing in this layer touches a field. The kernels (L1) and the stepper (L2)
 read these coefficients.
 
+<SelahCatalogue />
+
 ## Runge–Kutta schemes
 
 | Name | Stages | Order | SSP coefficient | Primary form | Other forms | Source |
@@ -171,6 +173,14 @@ leapfrog run is second order at best. With $\alpha = 1$ (Robert–Asselin) the o
   $\lambda\Delta t \approx \nu$ stable.
 - **ADAM's leapfrog** (`[leapfrog] is_filtered, nu, alpha`, removed in szaghi/adam#134) filtered the wrong points:
   $\tfrac{\nu}{2}(U^n - U^{n+1})$ instead of the second difference, which a linear sequence exposes. It is not ported.
+
+## Choose a scheme
+
+Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the
+imaginary- and real-axis bounds of [A5](/verification/accuracy/stability), the SSP coefficients of
+[P2](/verification/properties/ssp-coefficients)) and by the cheapest storage form of each:
+
+<SelahPicker />
 
 ## Verification
 

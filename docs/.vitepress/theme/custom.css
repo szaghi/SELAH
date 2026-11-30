@@ -523,8 +523,11 @@
   height: auto;
 }
 .selah-infographic > svg { width: 100%; }
-/* a drawing wider than a phone keeps its size and scrolls inside the frame (its svg sets its own min-width) */
+/* a drawing wider than a phone keeps its size and scrolls inside the frame (its svg sets its own min-width); the
+   positioned scroller also holds the screen-reader text (.sr, absolutely positioned) of a wide table, which would
+   otherwise widen the page */
 .selah-infographic .scroll {
+  position: relative;
   overflow-x: auto;
   min-width: 0;
 }

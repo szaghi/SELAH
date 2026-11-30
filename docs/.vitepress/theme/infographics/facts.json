@@ -1,0 +1,410 @@
+{
+ "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
+ "release": "v0.3.0",
+ "previousRelease": "v0.2.0",
+ "programs": {"total": 37, "regular": 31, "xfail": 6},
+ "modes": {
+  "tests-gnu": 37,
+  "tests-gnu-debug": 37,
+  "tests-gnu-coverage": 37,
+  "tests-gnu-omp": 37,
+  "tests-nvf": 37,
+  "tests-nvf-debug": 37,
+  "tests-nvf-oac": 29,
+  "tests-intel": 37,
+  "tests-intel-debug": 37,
+  "tests-gnu-r4": 33,
+  "tests-gnu-debug-r4": 33,
+  "tests-nvf-r4": 33,
+  "tests-nvf-oac-r4": 27,
+  "tests-intel-r4": 33
+ },
+ "stepCalls": [
+  {"name": "begin_step", "args": ["bx", "q"]},
+  {"name": "begin_stage", "args": ["k", "bx", "dt", "q"]},
+  {"name": "end_stage", "args": ["k", "bx", "dt", "q"]},
+  {"name": "finish_step", "args": ["bx", "dt", "q"]}
+ ],
+ "forms": [
+  {"constant": "FORM_BUTCHER", "value": "butcher", "label": "Butcher", "short": "Butcher", "stateIsQ": false},
+  {"constant": "FORM_SHU_OSHER_2R", "value": "shu-osher-2r", "label": "Shu–Osher 2R", "short": "2R", "stateIsQ": true},
+  {"constant": "FORM_WILLIAMSON_2N", "value": "williamson-2n", "label": "Williamson 2N", "short": "2N", "stateIsQ": true},
+  {"constant": "FORM_KETCHESON_2R", "value": "ketcheson-2r", "label": "Ketcheson 2R", "short": "Ketcheson", "stateIsQ": true},
+  {"constant": "FORM_SPLITTING", "value": "splitting", "label": "Splitting", "short": "splitting", "stateIsQ": true},
+  {"constant": "FORM_LEAPFROG", "value": "leapfrog", "label": "Leapfrog", "short": "leapfrog", "stateIsQ": true}
+ ],
+ "familyLabels": {"rk": "Runge–Kutta", "splitting": "Splitting", "leapfrog": "Leapfrog"},
+ "schemes": [
+  {
+   "name": "euler",
+   "constant": "SCHEME_EULER",
+   "family": "rk",
+   "stages": 1,
+   "evaluations": 1,
+   "order": 1,
+   "ssp": 1.0,
+   "imag": 0.0,
+   "real": 2.0,
+   "registers": {"butcher": 2, "shu-osher-2r": 2}
+  },
+  {
+   "name": "ssp-22",
+   "constant": "SCHEME_SSP_22",
+   "family": "rk",
+   "stages": 2,
+   "evaluations": 2,
+   "order": 2,
+   "ssp": 1.0,
+   "imag": 0.0,
+   "real": 2.0,
+   "registers": {"butcher": 3, "shu-osher-2r": 2}
+  },
+  {
+   "name": "ssp-33",
+   "constant": "SCHEME_SSP_33",
+   "family": "rk",
+   "stages": 3,
+   "evaluations": 3,
+   "order": 3,
+   "ssp": 1.0,
+   "imag": 1.732051,
+   "real": 2.512745,
+   "registers": {"butcher": 4, "shu-osher-2r": 2}
+  },
+  {
+   "name": "ssp-54",
+   "constant": "SCHEME_SSP_54",
+   "family": "rk",
+   "stages": 5,
+   "evaluations": 5,
+   "order": 4,
+   "ssp": 1.5082,
+   "imag": 3.278356,
+   "real": 5.331473,
+   "registers": {"butcher": 6}
+  },
+  {
+   "name": "ssp-104",
+   "constant": "SCHEME_SSP_104",
+   "family": "rk",
+   "stages": 10,
+   "evaluations": 10,
+   "order": 4,
+   "ssp": 6.0,
+   "imag": 4.921453,
+   "real": 13.917047,
+   "registers": {"butcher": 11, "ketcheson-2r": 2}
+  },
+  {
+   "name": "rk4",
+   "constant": "SCHEME_RK4",
+   "family": "rk",
+   "stages": 4,
+   "evaluations": 4,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 2.828427,
+   "real": 2.785294,
+   "registers": {"butcher": 5}
+  },
+  {
+   "name": "lsrk-33",
+   "constant": "SCHEME_LSRK_33",
+   "family": "rk",
+   "stages": 3,
+   "evaluations": 3,
+   "order": 3,
+   "ssp": 0.0,
+   "imag": 1.732051,
+   "real": 2.512745,
+   "registers": {"butcher": 4, "williamson-2n": 2}
+  },
+  {
+   "name": "lsrk-54",
+   "constant": "SCHEME_LSRK_54",
+   "family": "rk",
+   "stages": 5,
+   "evaluations": 5,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 3.340718,
+   "real": 4.656757,
+   "registers": {"butcher": 6, "williamson-2n": 2}
+  },
+  {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
+  {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
+  {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},
+  {"name": "blanes-moan-s10", "constant": "SCHEME_BLANES_MOAN_S10", "family": "splitting", "flows": 21, "order": 6, "registers": {"splitting": 1}},
+  {"name": "lie", "constant": "SCHEME_LIE", "family": "splitting", "flows": 2, "order": 1, "registers": {}, "additiveOnly": true},
+  {
+   "name": "leapfrog",
+   "constant": "SCHEME_LEAPFROG",
+   "family": "leapfrog",
+   "evaluations": 1,
+   "order": 2,
+   "amplitudeOrder": "exact",
+   "nu": 0.0,
+   "alpha": null,
+   "imag": 1.0,
+   "real": 0.0,
+   "registers": {"leapfrog": 2}
+  },
+  {
+   "name": "leapfrog-raw",
+   "constant": "SCHEME_LEAPFROG_RAW",
+   "family": "leapfrog",
+   "evaluations": 1,
+   "order": 2,
+   "amplitudeOrder": "1",
+   "nu": 0.2,
+   "alpha": 0.53,
+   "imag": 0.4371414817,
+   "real": 0.1988071571,
+   "registers": {"leapfrog": 2}
+  }
+ ],
+ "cases": [
+  {"id": "A1", "title": "Order conditions", "group": "Accuracy", "link": "/verification/accuracy/order-conditions", "new": false},
+  {"id": "A2", "title": "Orders on scalar ODEs", "group": "Accuracy", "link": "/verification/accuracy/scalar-orders", "new": false},
+  {"id": "A3", "title": "Orders through the stepper", "group": "Accuracy", "link": "/verification/accuracy/stepper-orders", "new": false},
+  {"id": "A4", "title": "Splittings", "group": "Accuracy", "link": "/verification/accuracy/splittings", "new": false},
+  {"id": "A5", "title": "Linear stability", "group": "Accuracy", "link": "/verification/accuracy/stability", "new": false},
+  {"id": "A6", "title": "Additive splitting", "group": "Accuracy", "link": "/verification/accuracy/additive-splitting", "new": true},
+  {"id": "A7", "title": "Particle sub-flows", "group": "Accuracy", "link": "/verification/accuracy/particle-flows", "new": true},
+  {"id": "A8", "title": "Particle pushers", "group": "Accuracy", "link": "/verification/accuracy/pushers", "new": true},
+  {"id": "A9", "title": "Leapfrog", "group": "Accuracy", "link": "/verification/accuracy/leapfrog", "new": true},
+  {"id": "P1", "title": "Strong stability (TVD)", "group": "Properties", "link": "/verification/properties/ssp-tvd", "new": false},
+  {"id": "P2", "title": "SSP coefficients", "group": "Properties", "link": "/verification/properties/ssp-coefficients", "new": false},
+  {"id": "P3", "title": "Splitting energy", "group": "Properties", "link": "/verification/properties/splitting-energy", "new": false},
+  {"id": "P4", "title": "Conservation", "group": "Properties", "link": "/verification/properties/conservation", "new": false},
+  {"id": "P5", "title": "Exact decay", "group": "Properties", "link": "/verification/properties/decay", "new": true},
+  {"id": "P6", "title": "Leapfrog filter", "group": "Properties", "link": "/verification/properties/leapfrog", "new": true},
+  {"id": "C1", "title": "Equivalence with ADAM", "group": "Contracts", "link": "/verification/contracts/adam-equivalence", "new": false},
+  {"id": "C2", "title": "Storage forms", "group": "Contracts", "link": "/verification/contracts/forms", "new": false},
+  {"id": "C3", "title": "Stage contract", "group": "Contracts", "link": "/verification/contracts/stage-contract", "new": false},
+  {"id": "C4", "title": "Golden regression", "group": "Contracts", "link": "/verification/contracts/golden", "new": false},
+  {"id": "C5", "title": "Device", "group": "Contracts", "link": "/verification/contracts/device", "new": false},
+  {"id": "C6", "title": "Mutation testing", "group": "Contracts", "link": "/verification/contracts/mutation", "new": false},
+  {"id": "C7", "title": "Precision", "group": "Contracts", "link": "/verification/contracts/precision", "new": false},
+  {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": true},
+  {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": true}
+ ],
+ "mutants": {"count": 28, "killed": 28, "date": "2026-11-17", "onPreviousRelease": 28},
+ "golden": {"file": "selah_golden_v2.txt", "version": 2, "cases": 41, "values": 1312, "kinds": {"rk": 14, "split": 4, "box": 17, "flat": 6}},
+ "goldenMissing": ["the leapfrog", "the pushers", "`decay=`", "the stage currents"],
+ "followUp": {"issue": 7, "decision": "D4"},
+ "ownership": {
+  "caller": [
+   {"what": "the solution `q`", "why": "any rank 1 to 5, your bounds and layout"},
+   {"what": "its ghost cells", "why": "filled by you inside each stage window"},
+   {"what": "the residual", "why": "written into `rhs_register()`"},
+   {"what": "the time loop and dt", "why": "CFL, output, regrid, restart"},
+   {"what": "the mask", "why": "solid cells; SELAH applies the policy"},
+   {"what": "optionally the registers", "why": "`registers=`: SELAH never frees them"}
+  ],
+  "selah": [
+   {"what": "the registers", "why": "`registers_needed(scheme, form)` buffers, freed by `destroy`"},
+   {"what": "the coefficients", "why": "tableaux, Shu–Osher, 2N, splitting fractions"},
+   {"what": "every update rule", "why": "stage states, step update, flows, filter"},
+   {"what": "stage times and weights", "why": "`stage_time(k)`, `stage_weight(k)`"},
+   {"what": "the queries", "why": "`ssp_coefficient()`, `stage_euler_fraction(k)`, `imag_axis_bound()`"},
+   {"what": "the leapfrog history", "why": "the one register kept across steps"}
+  ],
+  "fundal": [
+   {"what": "device memory", "why": "`dev_alloc`: registers live on the GPU in a device build"},
+   {"what": "the directives", "why": "one kernel source for the host, OpenMP and OpenACC"},
+   {"what": "transfers", "why": "`dev_memcpy_*` when you move data"}
+  ]
+ },
+ "runs": {
+  "columns": [
+   {"key": "r8", "label": "Host, R8P", "backend": "host", "require": [], "forbid": ["_R_P_IS_R4P", "DEV_OAC", "-fopenmp|-qopenmp|-mp\\b"]},
+   {"key": "r4", "label": "Host, R4P", "backend": "host", "require": ["_R_P_IS_R4P"], "forbid": ["DEV_OAC", "-fopenmp|-qopenmp|-mp\\b"]},
+   {"key": "omp", "label": "Host, OpenMP", "backend": "host OpenMP", "require": ["-fopenmp|-qopenmp|-mp\\b"], "forbid": ["DEV_OAC", "_R_P_IS_R4P"]},
+   {"key": "gpu", "label": "GPU, OpenACC", "backend": "GPU OpenACC", "require": ["DEV_OAC"], "forbid": []}
+  ],
+  "toolchains": [
+   {
+    "name": "gfortran",
+    "version": "16.2.0",
+    "compiler": "gnu",
+    "cells": {
+     "r8": [
+      {
+       "state": "ok",
+       "mode": "tests-gnu",
+       "passed": 37,
+       "of": 37,
+       "where": "CI run 46374690546",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit)"},
+        {"page": "docs/guide/installation.md", "text": "each printed `37/37 passed` and `33/33 passed`"}
+       ]
+      }
+     ],
+     "r4": [
+      {
+       "state": "ok",
+       "mode": "tests-gnu-r4",
+       "passed": 33,
+       "of": 33,
+       "where": "CI run 46374690546",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit)"},
+        {"page": "docs/guide/installation.md", "text": "each printed `37/37 passed` and `33/33 passed`"}
+       ]
+      }
+     ],
+     "omp": [
+      {
+       "state": "partial",
+       "mode": "tests-gnu-omp",
+       "passed": 36,
+       "of": 37,
+       "where": "development machine",
+       "date": "2026-11-30",
+       "detail": "with 4 threads `selah_test_companion` fails; all 37 pass with 1 and 2 threads",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, on the development machine, for this page. With 4 or 8 threads 36/37 pass:"},
+        {"page": "docs/guide/installation.md", "text": "With 1 and 2 threads all 37 pass."}
+       ]
+      }
+     ],
+     "gpu": []
+    }
+   },
+   {
+    "name": "nvfortran",
+    "version": "26.9",
+    "compiler": "nvfortran",
+    "cells": {
+     "r8": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf",
+       "passed": 37,
+       "of": 37,
+       "where": "CI run 46374690546",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit)"},
+        {"page": "docs/guide/installation.md", "text": "each printed `37/37 passed` and `33/33 passed`"}
+       ]
+      }
+     ],
+     "r4": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf-r4",
+       "passed": 33,
+       "of": 33,
+       "where": "CI run 46374690546",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit)"},
+        {"page": "docs/guide/installation.md", "text": "each printed `37/37 passed` and `33/33 passed`"}
+       ]
+      }
+     ],
+     "omp": [],
+     "gpu": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac",
+       "passed": 29,
+       "of": 29,
+       "gpu": "A30",
+       "where": "medooza job 1370967",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/verification/contracts/device.md", "text": "| 1370967 (2026-11-30) | e57c664, v0.3.0 (issues #3, #4, #5) | 29/29"},
+        {"page": "docs/verification/contracts/device.md", "text": "Job 1370967 ran on gnode01 (NVIDIA A30"}
+       ]
+      },
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac-r4",
+       "passed": 27,
+       "of": 27,
+       "gpu": "A30",
+       "where": "medooza job 1370970",
+       "date": "2026-11-30",
+       "cite": [
+        {
+         "page": "docs/verification/contracts/device.md",
+         "text": "| 1370970 (2026-11-30) | e57c664, single precision (`tests-nvf-oac-r4`, [C7](./precision)) | 27/27"
+        },
+        {"page": "docs/verification/contracts/precision.md", "text": "run on the A30 in job 1370970"}
+       ]
+      },
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac-r4",
+       "passed": 27,
+       "of": 27,
+       "gpu": "RTX 4070",
+       "where": "development machine",
+       "date": "2026-11-30",
+       "cite": [
+        {
+         "page": "docs/verification/contracts/device.md",
+         "text": "The same 27 passed on the RTX 4070 (`tests-nvf-oac-r4 --varset wsl`, driver 610.88) the same day."
+        },
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, the development machine (`--varset wsl`, driver 610.88)"}
+       ]
+      },
+      {
+       "state": "old",
+       "mode": "tests-nvf-oac",
+       "passed": 29,
+       "of": 29,
+       "gpu": "RTX 4070",
+       "where": "development machine, the tree of issue #3",
+       "date": "2026-11-29",
+       "cite": [{"page": "docs/verification/contracts/device.md", "text": "The v0.3.0 programs ran on the RTX 4070 first (2026-11-29, the tree of issue #3: 29/29)"}]
+      }
+     ]
+    }
+   },
+   {
+    "name": "ifx",
+    "version": "2026.2",
+    "compiler": "intel_nextgen",
+    "cells": {
+     "r8": [
+      {
+       "state": "ok",
+       "mode": "tests-intel",
+       "passed": 37,
+       "of": 37,
+       "where": "CI run 46374690546",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit)"},
+        {"page": "docs/guide/installation.md", "text": "each printed `37/37 passed` and `33/33 passed`"}
+       ]
+      }
+     ],
+     "r4": [
+      {
+       "state": "ok",
+       "mode": "tests-intel-r4",
+       "passed": 33,
+       "of": 33,
+       "where": "CI run 46374690546",
+       "date": "2026-11-30",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit)"},
+        {"page": "docs/guide/installation.md", "text": "each printed `37/37 passed` and `33/33 passed`"}
+       ]
+      }
+     ],
+     "omp": [],
+     "gpu": []
+    }
+   }
+  ]
+ }
+}

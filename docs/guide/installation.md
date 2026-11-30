@@ -29,28 +29,24 @@ Then [check the install](#check-the-install), [run the tests](#run-the-tests), a
 The last recorded run of the test suite on each toolchain and backend. A cell gives the programs that passed out of
 those the build has: the expected failures count as passed when they stop with their error.
 
-| Toolchain | Host, R8P | Host, R4P | Host, OpenMP | GPU, OpenACC |
-|---|---|---|---|---|
-| gfortran 16.2.0 | 37/37 (`tests-gnu`) [1] [2] | 33/33 (`tests-gnu-r4`) [1] [2] | 36/37 with 4 threads (`tests-gnu-omp`): `selah_test_companion` fails; 37/37 with 1 and 2 threads [6] | no mode |
-| nvfortran 26.9 | 37/37 (`tests-nvf`) [2] | 33/33 (`tests-nvf-r4`) [2] | no mode | NVIDIA A30: 29/29 (`tests-nvf-oac`) [3], 27/27 (`tests-nvf-oac-r4`) [4]; GeForce RTX 4070: 27/27 (`tests-nvf-oac-r4`) [5] |
-| ifx (oneAPI 2026.2) | 37/37 (`tests-intel`) [2] | 33/33 (`tests-intel-r4`) [2] | no mode | no mode |
+<SelahRuns />
 
-1. 2026-11-30, on the development machine: the gate of step 04 of the documentation refactor (issue #7), and again
+The records behind the cells:
+
+1. **gfortran, host R8P and R4P:** 2026-11-30, on the development machine: the gate of step 04 of the documentation refactor (issue #7), and again
    for this page.
-2. 2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit): `scripts/ci/matrix.sh` builds
+2. **Every host R8P and R4P cell:** 2026-11-30, CI (`Matrix` workflow, run 46374690546, the v0.3.0 commit): `scripts/ci/matrix.sh` builds
    `tests-<family>` and `tests-<family>-r4` in the images `gnu-16.2`, `nvhpc-26.9` and `oneapi-2026.2`; each printed
    `37/37 passed` and `33/33 passed`.
-3. 2026-11-30, medooza job 1370967 (e57c664, v0.3.0): 23 passed, 6 expected failures ([C5 Device](/verification/contracts/device)).
-4. 2026-11-30, medooza job 1370970 (e57c664): 21 passed, 6 expected failures
+3. **A30, R8P:** 2026-11-30, medooza job 1370967 (e57c664, v0.3.0): 23 passed, 6 expected failures ([C5 Device](/verification/contracts/device)).
+4. **A30, R4P:** 2026-11-30, medooza job 1370970 (e57c664): 21 passed, 6 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. 2026-11-30, the development machine (`--varset wsl`, driver 610.88); the R8P build ran there on 2026-11-29, before
+5. **RTX 4070:** 2026-11-30, the development machine (`--varset wsl`, driver 610.88); the R8P build ran there on 2026-11-29, before
    v0.3.0, on the tree of issue #3: 29/29 ([C5 Device](/verification/contracts/device)).
-6. 2026-11-30, on the development machine, for this page. With 4 or 8 threads `selah_test_companion` fails 6 to 11
-   of its bitwise checks (field and companion against one state, the two particle layouts), a different number on
-   each run; every other program passes. With 1 and 2 threads all 37 pass. The host OpenMP backend is not part of
-   the CI matrix.
-
-"no mode": the `fobos` has no mode for that combination.
+6. **gfortran, host OpenMP:** 2026-11-30, on the development machine, for this page. With 4 or 8 threads 36/37 pass: `selah_test_companion`
+   fails 6 to 11 of its bitwise checks (field and companion against one state, the two particle layouts), a different
+   number on each run; every other program passes. With 1 and 2 threads all 37 pass. The host OpenMP backend is not
+   part of the CI matrix.
 
 ## Backends
 

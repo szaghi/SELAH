@@ -11,6 +11,12 @@ import { onContentUpdated, useData, useRoute, withBase } from 'vitepress'
 import { pageRedirects } from './redirects'
 import { data as darkFigures } from './dark-figures.data'
 import SelahIcon from './SelahIcon.vue'
+import SelahStageContract from './infographics/SelahStageContract.vue'
+import SelahCatalogue from './infographics/SelahCatalogue.vue'
+import SelahOwnership from './infographics/SelahOwnership.vue'
+import SelahLadder from './infographics/SelahLadder.vue'
+import SelahRuns from './infographics/SelahRuns.vue'
+import SelahPicker from './infographics/SelahPicker.vue'
 import './custom.css'
 
 // The twins are swapped on the client only, after the content is mounted (the server-rendered page always carries the
@@ -99,10 +105,19 @@ const Layout = {
   },
 }
 
+// The infographics of issue #7 step 3.2 (theme/infographics: facts.json, checked by scripts/check_docs.py --facts;
+// colours from the tokens of custom.css), usable on any page as <SelahStageContract />, <SelahCatalogue />,
+// <SelahOwnership />, <SelahLadder />, <SelahRuns /> and <SelahPicker /> (interactive), each with an optional `tag`.
 export default {
   extends: DefaultTheme,
   Layout,
   enhanceApp({ app }) {
     app.component('SelahIcon', SelahIcon)
+    app.component('SelahStageContract', SelahStageContract)
+    app.component('SelahCatalogue', SelahCatalogue)
+    app.component('SelahOwnership', SelahOwnership)
+    app.component('SelahLadder', SelahLadder)
+    app.component('SelahRuns', SelahRuns)
+    app.component('SelahPicker', SelahPicker)
   },
 }

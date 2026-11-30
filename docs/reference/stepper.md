@@ -29,6 +29,8 @@ call st%finish_step(bx, dt, q)        ! the Butcher form can also return the ste
 call st%destroy
 ```
 
+<SelahStageContract />
+
 Every call takes the box (see [Concepts](/guide/concepts#the-box)), and all four step calls take an optional `mask` and
 `mask_comp`. Pass the same mask to all four. A splitting also needs its two partitions (`partitions=`), and for each
 flow `stage_partition(k)` says which partition to compute the residual of. The rules the two sides keep are the

@@ -100,6 +100,13 @@ integrands are elegant but cost too much where the cells are swept. It takes the
 stops and the singer breathes. SELAH's stage boundaries are such pauses: the solver acts there (ghost exchange, AMR
 seam fill, reflux) before the integrator goes on.
 
+## Why trust it
+
+Every claim of these pages points to a program that checks it, and the [Verification](/verification/) pages say what
+each program proves and where the evidence stops:
+
+<SelahLadder />
+
 ## What it is not
 
 SELAH is deliberately scoped to the time operator:
