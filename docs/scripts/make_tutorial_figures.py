@@ -11,13 +11,14 @@ same code inside figure_theme.theme("dark") (the docs theme shows the twin in th
 
     t11-limiters.png   the lowest density of every step's stage states, the limiter's step f_k dt against f_k dt / 2
     t12-additive.png   the error of lie and strang against the step: advection (the stepper) and an exact cooling
+    t13-particles.png  the Gauss residual per step: the direct deposit of q v against the stage currents' bound
 
 Usage, from the repository root, after `bash scripts/docs_examples.sh`:
 
     ~/.venvs/astro/bin/python docs/scripts/make_tutorial_figures.py [--outputs docs/examples/output]
         [--out docs/public/tutorial] [--theme {light,dark,both}] [--only NAME ...]
 
-NAME is a figure's name without .png (t11-limiters, t12-additive). The output is deterministic: no software version
+NAME is a figure's name without .png (t11-limiters, ...). The output is deterministic: no software version
 in the PNGs' metadata, so a rerun on one machine writes the same bytes. Needs numpy and matplotlib.
 """
 
@@ -116,6 +117,30 @@ class Tutorial:
         ax.legend(loc='lower right', frameon=False)
         save(fig, self.out, 't12-additive')
 
+    def t13_particles(self) -> None:
+        """particles.txt: per step, the stage currents' flags (|G| < 1e-12) and the direct deposit's largest |G|."""
+        text = (self.outputs / 'particles.txt').read_text()
+        tol = float(re.search(r'< (\S+) at stages', text)[1])
+        rows = [ln.split() for ln in text.splitlines() if re.fullmatch(r'\s*\d+(\s+[TF])+\s+\S+\s*', ln)]
+        step = np.array([int(r[0]) for r in rows])
+        direct = np.array([float(r[-1]) for r in rows])
+        held = all(all(f == 'T' for f in r[1:-1]) for r in rows)
+        cd, cs = self.colour(P.UMBER, P.UMBER_D), self.colour(P.BLUE, P.BLUE_D)
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        ax.semilogy(step, direct, '-s', color=cd, ms=4, lw=1.2,
+                    label='direct deposit of $q\\,v$: largest residual of the step')
+        ax.axhline(tol, color=cs, lw=1.4, ls='--',
+                   label=f'stage currents: below {tol:.0e} at every stage and step' if held else 'stage currents')
+        ax.axhspan(1e-16, tol, color=cs, alpha=0.12, lw=0)
+        ax.set_ylim(1e-16, direct.max() * 10)
+        ax.set_xticks(step)
+        scheme = text.splitlines()[1].split(',')[0]
+        ax.set_xlabel(f'step ({scheme}, the particles a companion of the field)')
+        ax.set_ylabel('Gauss residual,\nlargest over the cells')
+        ax.grid(alpha=0.3)
+        ax.legend(loc='center right', frameon=False)
+        save(fig, self.out, 't13-particles')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -125,7 +150,7 @@ def main() -> int:
     ap.add_argument('--only', nargs='*')
     args = ap.parse_args()
     tut = Tutorial(args.outputs, args.out)
-    jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive}
+    jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive, 't13-particles': tut.t13_particles}
     for th in themes(args.theme):
         tut.dark = th == 'dark'
         with theme(th):

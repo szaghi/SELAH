@@ -1,0 +1,14 @@
+$ particles
+ssp-54, 64 particles, Gauss residual max |dE/dx - rho| at each stage state and after each step
+step  stage currents: < 1e-12 at stages 1-5, step   direct deposit: largest
+   1   T T T T T T                             8.616E-04
+   2   T T T T T T                             3.404E-03
+   3   T T T T T T                             7.477E-03
+   4   T T T T T T                             1.276E-02
+   5   T T T T T T                             1.871E-02
+   6   T T T T T T                             2.751E-02
+   7   T T T T T T                             2.784E-02
+   8   T T T T T T                             2.522E-02
+stage currents: Gauss's law at every stage and step: T
+Boris pusher (selah_push): Gauss's law after every step: T
+[exit status 0]

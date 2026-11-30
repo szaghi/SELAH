@@ -10,7 +10,8 @@ Charged particles in a field solver (particle-in-cell) are advanced in one of tw
 - **with a two-level pusher** (Boris and its relativistic successors), staggered in time with the fields: a kernel,
   `selah_push`.
 
-The theory, with its sources: `notes/companions-pushers-pml.md` in the repository.
+The theory, with its sources: `notes/companions-pushers-pml.md` in the repository. [Tutorial 13](/tutorial/13-particles)
+builds a 1-D particle-in-cell plasma both ways, with the charge-conserving stage currents described below.
 
 ## With the field's scheme
 
