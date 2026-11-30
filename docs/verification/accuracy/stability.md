@@ -55,6 +55,21 @@ close an interval at the origin). They agree with this case's quadruple-precisio
 scheme (`selah_vv_stability`), and with the closed forms ($\sqrt 3$, $2\sqrt 2$, 0) in `selah_test_rk_particles`.
 PRISM's hard-coded imaginary-axis bound of SSP(5,4), 3.278, is the table's 3.278356.
 
+**The leapfrog.** For the leapfrog form the two bounds are the first crossings of $\max|A_\pm| = 1$, $A_\pm$ the roots of
+the filtered leapfrog's quadratic (Williams 2009, eq. (11); selah_leapfrog), by the same scan and bisection. They agree
+with an 80-digit computation (`notes/integrators-adam-move-check.txt`) to $10^{-9}$ (`selah_test_leapfrog`; in R4P to
+$5\cdot10^{-3}$: the crossing of $|A| = 1$ is shallow, so the rounding tolerance moves it, and 0.53 itself rounds):
+
+| Scheme | $\nu$ | $\alpha$ | `imag_axis_bound()` | `real_axis_bound()` |
+|---|---|---|---|---|
+| `leapfrog` | 0 | — | 1 | 0 |
+| `leapfrog-raw` | 0.2 | 0.53 | 0.4371414817 | 0.1988071571 |
+| Robert–Asselin | 0.2 | 1 | 0.9045340337 | 0.1818181818 |
+| mean-conserving RAW | 0.2 | 0.5 | 0 (unconditionally unstable) | 0.2 |
+
+The unfiltered leapfrog is stable on the imaginary axis up to $\omega\Delta t = 1$ and for no decay; the filter trades a
+part of the imaginary interval for a real one of length about $\nu$.
+
 ## Findings
 
 - Every polynomial agrees with $e^z$ up to $z^p$, every closed-form limit matches, and every SSP scheme is stable on

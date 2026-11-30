@@ -18,7 +18,12 @@ program selah_test_leapfrog
 !<  from the same state (and accepts a new dt); a checkpoint of q and `history_view` written back into a new stepper
 !<  with `resume_history(dt)` continues bitwise as the uninterrupted run; `history()` is null outside the leapfrog form.
 !<  A dt change without restart stops: `selah_test_xfail_leapfrog_dt`.
-use penf, only : I4P, R8P
+!<+ **Queries** (#3 3.3, D5). stage_time 0, stage_weight 0, stage_partition 0, stage_euler_fraction 0 (1 on the start-up's
+!<  stages), ssp_coefficient 0, stage_state_is_q and state_aliases_q true, stage_current_admissible false; the axis
+!<  bounds those of the filter, against the 80-digit values of notes/integrators-adam-move-check.txt (1e-9, R8P; 5e-3,
+!<  R4P, where the shallow crossing of |A| = 1 moves by the 64 eps tolerance divided by its slope, and 0.53 rounds): 1 and 0 unfiltered, 0.4371414817 and 0.1988071571 for leapfrog-raw, 0.9045340337 and 0.1818181818 for RA
+!<  (nu = 0.2, alpha = 1), 0 on the imaginary axis for alpha = 1/2. `decay=` stops: `selah_test_xfail_leapfrog_decay`.
+use penf, only : I4P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
 use fundal, only : dev_init
@@ -42,6 +47,7 @@ call companion_case
 call startup_case
 call restart_case
 call checkpoint_case
+call queries_case
 if (failures > 0) error stop 'selah_test_leapfrog: failed'
 print '(A)', 'selah_test_leapfrog: ok'
 
@@ -428,4 +434,41 @@ contains
    call check(all(qh == ph), 'checkpoint of q and the history, resume_history: bitwise the uninterrupted run')
    call a%destroy ; call b%destroy ; call dev_free(q) ; call dev_free(p)
    endsubroutine checkpoint_case
+   subroutine queries_case()
+   !< The stepper's queries for the leapfrog form, and the axis bounds against the 80-digit values.
+   type(stepper)      :: st
+   real(R_P), pointer :: q(:,:)=>null()
+   real(R_P)          :: tol
+   logical            :: start_ok
+
+   tol = merge(5.e-3_R_P, 1.e-9_R_P, epsilon(1._R_P) > 1.e-10_R_P)
+   call new_state(q, 3_I4P)
+   call st%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   start_ok = st%stage_euler_fraction(1) == 1._R_P .and. st%stage_euler_fraction(2) == 1._R_P
+   call check(start_ok, 'queries: the start-up''s stages are forward-Euler steps of the whole dt (ssp-22)')
+   call run_stepper(st, q, 1.5_R_P, 0.125_R_P, 2_I4P)
+   call check(st%stage_time(1) == 0._R_P .and. st%stage_weight(1) == 0._R_P .and. st%stage_partition(1) == 0 .and. &
+              st%stage_euler_fraction(1) == 0._R_P .and. st%ssp_coefficient() == 0._R_P, &
+              'queries: stage_time 0, stage_weight 0, partition 0, Euler fraction 0, SSP 0')
+   call check(st%stage_state_is_q(1) .and. st%state_aliases_q() .and. .not. st%stage_current_admissible(), &
+              'queries: the stage is on q, no stage currents')
+   call check(abs(st%imag_axis_bound() - 0.4371414817_R_P) <= tol .and. &
+              abs(st%real_axis_bound() - 0.1988071571_R_P) <= tol, 'queries: leapfrog-raw bounds 0.4371414817, 0.1988071571')
+   call st%destroy
+   call st%initialize(SCHEME_LEAPFROG, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true.)
+   call check(abs(st%imag_axis_bound() - 1._R_P) <= tol .and. st%real_axis_bound() <= tol, &
+              'queries: leapfrog bounds 1 and 0')
+   call st%destroy
+   call st%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true., &
+                      nu=0.2_R_P, alpha=1._R_P)
+   call check(abs(st%imag_axis_bound() - 0.9045340337_R_P) <= tol .and. &
+              abs(st%real_axis_bound() - 0.1818181818_R_P) <= tol, 'queries: RA (nu = 0.2) bounds 0.9045340337, 0.1818181818')
+   call st%destroy
+   call st%initialize(SCHEME_LEAPFROG_RAW, FORM_LEAPFROG, lb=[1_I4P, 1_I4P], ub=[2_I4P, 3_I4P], components=.true., &
+                      nu=0.2_R_P, alpha=0.5_R_P)
+   call check(st%imag_axis_bound() <= tol .and. abs(st%real_axis_bound() - 0.2_R_P) <= tol, &
+              'queries: alpha = 1/2 unconditionally unstable on the imaginary axis (0), real bound 0.2')
+   call st%destroy
+   call dev_free(q)
+   endsubroutine queries_case
 endprogram selah_test_leapfrog

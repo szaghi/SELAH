@@ -12,7 +12,11 @@
    real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
    integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
    real(R_P)                          :: two_dt, half_nu, am1 !< 2 dt, nu/2, alpha - 1.
+#ifdef SELAH_UNFILTERED
+   real(R_P)                          :: w                    !< Unfiltered U^{n+1} (private).
+#else
    real(R_P)                          :: w, d                 !< Unfiltered U^{n+1}, displacement (private).
+#endif
 #include "selah_kernel_decl.INC"
 
 #include "selah_kernel_setup.INC"

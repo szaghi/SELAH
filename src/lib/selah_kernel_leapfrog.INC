@@ -4,8 +4,13 @@
    ! SELAH_UNFILTERED (nu = 0): h = q; q = w, bitwise the plain leapfrog.
    ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG adds the mask to the
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
+#ifdef SELAH_UNFILTERED
+   !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w)
+#else
    !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w, d)
    !$omp OMPLOOP collapse(5) DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w, d)
+#endif
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
