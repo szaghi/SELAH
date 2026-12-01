@@ -6,8 +6,9 @@ title: Porting from ADAM
 
 SELAH was carved from ADAM's Runge–Kutta layer. Its FNL path computes exactly what ADAM's FNL kernels compute, bit for
 bit ([C1](/verification/contracts/adam-equivalence)), so a port can be checked against ADAM's own regression goldens.
-ADAM has run on SELAH since szaghi/adam#132 (closed 2026-11-20); szaghi/adam#134 holds the time integrators still left
-in ADAM. This page maps ADAM's former calls to SELAH's: what the wiring replaced, and the map for porting other code
+ADAM has run on SELAH since szaghi/adam#132 (closed 2026-11-20), and since szaghi/adam#134 (closed 2026-12-01) SELAH is
+ADAM's only source of time integration: ADAM's `check_time_separation.py` finds no update rule of its own, four
+statements declared exempt with their reasons. This page maps ADAM's former calls to SELAH's: what the wiring replaced, and the map for porting other code
 written against ADAM's Runge–Kutta layer.
 
 ## The step
@@ -66,8 +67,7 @@ A30 ([Performance](/reference/performance)).
 
 ## ADAM's applications on SELAH v0.3.0
 
-szaghi/adam#134 (steps D4 and D5) moved what FLUME and PRISM still integrated themselves onto the stepper's v0.3.0
-features. The map, for code written against the same ADAM layers:
+szaghi/adam#134 moved what FLUME and PRISM still integrated themselves onto the stepper's v0.3.0 features. The map, for code written against the same ADAM layers:
 
 | ADAM, before | SELAH | What changes |
 |---|---|---|
@@ -78,6 +78,7 @@ features. The map, for code written against the same ADAM layers:
 | PRISM's imaginary-axis bound typed per scheme ($\sqrt 3$, 3.278) | `imag_axis_bound()` ([A stable step](./stable-step)) | 3.2783556 for SSP-54 (the typed value was right to its four digits); 0 for Euler and SSP-22 |
 | PRISM's PML auxiliary fields on stage storage of their own (`prism_rk_pml_object`) | one companion per face (`initialize_companion`); with `[PML] exact_decay`, `decay=` ([An absorbing layer](./absorbing-layer)) | the default is the former explicit step; the exact decay is opt-in |
 | PRISM's particles on stage storage of their own (`prism_rk_pic_object`), the look-ahead state and the stage currents built from the tableau's rows in PRISM, 8 stages at most on the FNL | the particles a companion of the field stepper; `lookahead`; `stage_current` ([Particles](./particles)) | the 8-stage cap is gone |
+| PRISM's fWLayer, a filter applied once per step: the returning characteristic of the layer multiplied by $f$ | a relaxation flow composed with the field step by `additive_splitting`, `lie` with the field first, over the time `[fWLayer] tau` ([Splittings](./splittings)) | bitwise with the former filter at the inputs' own step; refining the step, the relaxation converges at first order, where the filter absorbed more the smaller the step |
 | the PIC leapfrog and the commutator-free Magnus integrator (CFM-4), deleted by szaghi/adam#134 | not ported: the two-level pushers are SELAH's own kernels (`selah_push`); Magnus is szaghi/SELAH#6, blocked on a consumer | — |
 
 ## The layout and the box
