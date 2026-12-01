@@ -47,7 +47,9 @@ const rungs = [
       { cls: 'ok', text: `golden v${golden.version}: ${golden.cases} cases, ${golden.values} values` },
       ...(missing.length ? [{ cls: 'gap', text: `golden v${golden.version}: no ${listing(missing)} values` }] : []),
       { cls: 'ok', text: `${mutants.killed} of ${mutants.count} mutants killed · ${mutants.date}` },
-      { cls: 'gap', text: `${onNew} of ${mutants.count} mutants on ${release} code` },
+      // the release's code without a mutant is a gap; with some, how many (which features they cover: C6's table)
+      onNew ? { cls: 'ok', text: `${onNew} of ${mutants.count} mutants on ${release}'s additions` }
+        : { cls: 'gap', text: `no mutant on ${release} code` },
     ] },
   { key: 'contracts', title: 'Keeps its contracts', group: 'Contracts',
     text: 'What a caller relies on: the stage contract, ADAM bitwise, storage forms to round-off, precision.' },
@@ -60,6 +62,8 @@ const rungs = [
       `${listing(toolchains.map((t) => t.name))}, R8P and R4P.`,
     pills: hostPills },
 ].map((r, i, all) => ({ ...r, level: all.length - i, chips: r.group ? byGroup(r.group) : [] }))
+// the legend names the follow-up only while a gap is shown
+const gaps = rungs.some((r) => r.pills?.some((p) => p.cls === 'gap'))
 </script>
 
 <template>
@@ -93,7 +97,7 @@ const rungs = [
       <span><i class="sw drop" />a case added in {{ release }}</span>
       <span><span class="pill ok">ok</span> a recorded result</span>
       <span><span class="pill warn">before</span> recorded before {{ release }}</span>
-      <span><span class="pill gap">gap</span> not covered yet (issue #{{ followUp.issue }}, {{ followUp.decision }})</span>
+      <span v-if="gaps"><span class="pill gap">gap</span> not covered yet (issue #{{ followUp.issue }}, {{ followUp.decision }})</span>
     </div>
   </section>
 </template>

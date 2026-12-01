@@ -80,11 +80,12 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
   only where `exp` and `sinh` are called (`decay`, the exponential kernels: the two compilers' maths libraries); with
   its optimised build also in the stage currents and the relativistic pushers, which divide and take square roots.
   nvfortran contracts some products into fused multiply–adds, a rounding per affected value.
-- In the mutation run ([C6](./mutation)) the golden test alone kills 21 of the 28 mutants. The seven it misses change
+- In the mutation run ([C6](./mutation)) the golden test alone kills 40 of the 51 mutants. The eleven it misses change
   what its cases do not record:
-  - the SSP coefficient, the stage weight, the register count and the stages-on-q flags;
+  - the SSP coefficient, the stage weight, the stages-on-q flags and the forward-Euler fractions;
   - a mask branch its masked case does not take;
   - a 13th-digit change of a 2N coefficient;
-  - the unread Shu–Osher coefficient.
+  - the unread Shu–Osher coefficient;
+  - the leapfrog's `dt` check, what `initialize_companion` copies, the additive splitting's clocks.
 
   It is the cheapest net, and the least explanatory one: the case pages say *what* broke.

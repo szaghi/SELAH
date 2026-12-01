@@ -131,7 +131,7 @@ tagged commit has therefore already been tested and its documentation deployed.
 computes, so a page cannot go stale silently. It fails on:
 - a count written in `README.md`, `docs/index.md`, `docs/guide/index.md`, [Test programs](/verification/unit-tests) or
   [Regression](/verification/regression) ("37 test programs", "Thirty-three programs", "eight Runge–Kutta schemes",
-  "six storage forms", "28 of 28 mutants") that differs from the source: the test programs of `src/tests/` (the
+  "six storage forms", "51 of 51 mutants") that differs from the source: the test programs of `src/tests/` (the
   `_xfail_` ones included), the elements of each family's catalogue array (`*_SCHEMES`), the `FORM_*` parameters,
   the entries of `MUTANTS` in `scripts/mutation_test.py`;
 - a name exported by `use selah` that no page of the guide (and of `docs/reference/`, `docs/start/`) names, unless the

@@ -4,7 +4,10 @@
 Each mutant changes one thing in a scratch copy of the tree: a coefficient of the catalogue (Butcher, Shu-Osher,
 two-register, 2N, splitting), a kernel body (a sign, a factor, the mask's sign, the empty-sum or a = 0 paths), the box,
 the storage counts, the SSP coefficient, the stepper's form logic (the residual slot, the stage weight, the Ketcheson
-recipe, the stages on q, the copy of q^n, the splitting sub-flow). The tests are rebuilt (--force-compile) and run
+recipe, the stages on q, the copy of q^n, the splitting sub-flow), and the code v0.3.0 added (the leapfrog's filter,
+start-up and dt check, each pusher's rotation and half step, decay='s phi_1 and stage exponent, the stage current's
+divisor, the look-ahead's row, the companion's filter and stages on q, the Strang half, the additive splitting's
+clocks, the masked_q fill, the forward-Euler fractions). The tests are rebuilt (--force-compile) and run
 with scripts/run_tests.sh; the mutant is *killed* when at least one test fails. A surviving mutant is a defect the
 suite cannot see: the report lists them.
 
@@ -76,6 +79,53 @@ MUTANTS = [
      'call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)', 'continue'),
     ('splitting-subflow', L + 'selah_stepper.F90', 'self%sc%coefficient(k) * dt, r1, q', 'self%sc%coefficient(k) * dt',
      '1.0001_R_P * self%sc%coefficient(k) * dt'),
+    # v0.3.0: the leapfrog (SELAH #3)
+    ('leapfrog-raw-alpha', L + 'selah_leapfrog.F90', 'f = leapfrog_filter(nu=0.2_R_P, alpha=0.53_R_P)', '0.53_R_P',
+     '0.5301_R_P'),
+    ('leapfrog-filter-half-nu', L + 'selah_kernel_leapfrog_proc.INC', 'half_nu = 0.5_R_P * nu', '0.5_R_P * nu', 'nu'),
+    ('leapfrog-unfiltered-history', L + 'selah_kernel_leapfrog.INC',
+     'w = h(i1,i2,i3,i4,i5) + two_dt * r(i1,i2,i3,i4,i5)', 'h(i1,i2,i3,i4,i5) = q(i1,i2,i3,i4,i5)',
+     'h(i1,i2,i3,i4,i5) = w'),
+    ('leapfrog-startup-no-un', L + 'selah_stepper.F90', "case(FORM_LEAPFROG) ! the start-up's u^n",
+     'call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)', 'continue'),
+    ('leapfrog-dt-check-shrink', L + 'selah_stepper.F90', 'if (dt /= self%lf_dt)', 'dt /= self%lf_dt',
+     'dt > self%lf_dt'),
+    # v0.3.0: the pushers (SELAH #5): the rotation reversed (tau -> -tau), the half step qh = q dt/(2m) a full one
+    ('boris-rotation-sign', L + 'selah_kernel_push.INC', 'case(PUSHER_BORIS) !',
+     't1 = qh*BB(1) ; t2 = qh*BB(2) ; t3 = qh*BB(3)', 't1 = -qh*BB(1) ; t2 = -qh*BB(2) ; t3 = -qh*BB(3)'),
+    ('boris-half-step', L + 'selah_kernel_push.INC', 'case(PUSHER_BORIS) !', 'qh = 0.5_R_P * dt', 'qh = dt'),
+    ('boris-rel-rotation-sign', L + 'selah_kernel_push.INC', 'case(PUSHER_BORIS_RELATIVISTIC)',
+     't1 = qh*BB(1)/g ; t2 = qh*BB(2)/g ; t3 = qh*BB(3)/g', 't1 = -qh*BB(1)/g ; t2 = -qh*BB(2)/g ; t3 = -qh*BB(3)/g'),
+    ('boris-rel-half-step', L + 'selah_kernel_push.INC', 'case(PUSHER_BORIS_RELATIVISTIC)', 'qh = 0.5_R_P * dt',
+     'qh = dt'),
+    ('vay-rotation-sign', L + 'selah_kernel_push.INC', 'case(PUSHER_VAY)',
+     't1 = qh*BB(1) ; t2 = qh*BB(2) ; t3 = qh*BB(3)', 't1 = -qh*BB(1) ; t2 = -qh*BB(2) ; t3 = -qh*BB(3)'),
+    ('vay-half-step', L + 'selah_kernel_push.INC', 'case(PUSHER_VAY)', 'qh = 0.5_R_P * dt', 'qh = dt'),
+    ('higuera-cary-rotation-sign', L + 'selah_kernel_push.INC', 'case(PUSHER_HIGUERA_CARY)',
+     't1 = qh*BB(1) ; t2 = qh*BB(2) ; t3 = qh*BB(3)', 't1 = -qh*BB(1) ; t2 = -qh*BB(2) ; t3 = -qh*BB(3)'),
+    ('higuera-cary-half-step', L + 'selah_kernel_push.INC', 'case(PUSHER_HIGUERA_CARY)', 'qh = 0.5_R_P * dt',
+     'qh = dt'),
+    # v0.3.0: decay=, the stage currents, the companions (SELAH #5)
+    ('decay-phi1', L + 'selah_kernels_exp.F90', 'subroutine step_update_exp_box', 'ph = exp(x) * sinh(x) / x',
+     'ph = sinh(x) / x'),
+    ('decay-stage-exponent', L + 'selah_kernels_exp.F90', 'subroutine stage_state_exp_box',
+     'z = -c * lam(i1,i2,i3,i4,i5) * dt', 'z = -lam(i1,i2,i3,i4,i5) * dt'),
+    ('stage-current-divisor', L + 'selah_kernel_stage_current.INC', 'y(i1,i2,i3,i4,i5) = d / coef(n)', 'd / coef(n)',
+     'd'),
+    ('lookahead-row', L + 'selah_stepper.F90', 'call selah_stage_state(bx, k, dt, self%at_d(:,k+1)', 'self%at_d(:,k+1)',
+     'self%at_d(:,k)'),
+    ('companion-filter', L + 'selah_stepper.F90', 'if (field%form == FORM_LEAPFROG) then ! the field',
+     ', &\n                           nu=field%lf%nu, alpha=field%lf%alpha)', ')'),
+    ('companion-stages-on-q', L + 'selah_stepper.F90', 'stages_on_q=any(field%on_q)',
+     'stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER', 'stages_on_q=.false.'),
+    # v0.3.0: the additive splitting (SELAH #4), the mask policy, the forward-Euler fractions (SELAH #5)
+    ('strang-half', L + 'selah_splittings.F90', 'case(SCHEME_STRANG)', '[0.5_R_P, 1._R_P]', '[0.5001_R_P, 1._R_P]'),
+    ('additive-substep-time', L + 'selah_additive_splitting.F90', 'c = sum(self%sc%coefficient(1:m-1)',
+     'self%sc%partition(1:m-1) == self%sc%partition(m)', 'self%sc%partition(1:m-1) /= self%sc%partition(m)'),
+    ('masked-q-fill', L + 'selah_kernel_stage_state.INC', '#ifdef SELAH_FILL', 'u(i1,i2,i3,i4,i5) = q(i1,i2,i3,i4,i5)',
+     'u(i1,i2,i3,i4,i5) = u(i1,i2,i3,i4,i5)'),
+    ('euler-fraction-min', L + 'selah_tableaux.F90', 'if (so%beta(i,k) > 0._R_P) f(k) = max(f(k)', 'f(k) = max(',
+     'f(k) = min('),
 ]
 
 

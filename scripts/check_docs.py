@@ -91,7 +91,8 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   regenerates the derivable keys and keeps the records.
   With --facts, the landing page and the README (LANDING_PAGES, check_landing): every number they state is checked,
   and a number no rule covers is a finding. Code, links, HTML attributes, comments and the authors' data are masked
-  first; the rules: the prose counts (above), "N of M mutants ... before vX" (the run of C6, the release), "N tests
+  first; the rules: the prose counts (above), "N of M mutants ... before vX" or "... of vX" (the run of C6, the
+  release; "before" only when every mutant is on the previous release's code, "of" only when some are not), "N tests
   and M expected failures", the golden file's values, every vX.Y.Z (the two releases), every GPU (a run record on it
   passed), "N compilers" (the toolchains), SSP(s,p) and LSRK(s,p) (a scheme with those stages and order), the
   scheme names, Blanes–Moan S6/S10, the forms' names (Williamson 2N), "N registers instead of s + 1" (every RK
@@ -1424,11 +1425,15 @@ def check_landing(root: Path, fx: dict) -> list[str]:
     # (pattern, None if the match is right, else what the source has); {N}: a count in digits or words
     rules: list[tuple[str, Callable[[re.Match], str | None]]] = [
         *[(p, lambda m: None) for p, _key in PROSE_PATTERNS],  # checked by check_prose
-        (r'\b({N})\s+of\s+({N})\s+(?:mutants|planted\s+defects)(?:\s+killed)?(?:\s+(?:on|in)\s+the\s+code\s+before\s+'
-         r'(v\d+(?:\.\d+)+))?',
+        # "on the code before vX": every mutant on the previous release's code; "on the code of vX": some on the
+        # release's additions (onPreviousRelease < count); X the release either way
+        (r'\b({N})\s+of\s+({N})\s+(?:mutants|planted\s+defects)(?:\s+killed)?(?:\s+(?:on|in)\s+the\s+code\s+'
+         r'(before|of)\s+(v\d+(?:\.\d+)+))?',
          lambda m: None if (number(m.group(1)), number(m.group(2))) == (mut.get('killed'), mut.get('count')) and
-         m.group(3) in (None, fx.get('release')) else
-         f'mutants: {mut.get("killed")} of {mut.get("count")} killed, run before {fx.get("release")}'),
+         m.group(4) in (None, fx.get('release')) and
+         (m.group(3) is None or (m.group(3) == 'before') == (mut.get('onPreviousRelease') == mut.get('count'))) else
+         f'mutants: {mut.get("killed")} of {mut.get("count")} killed, {mut.get("onPreviousRelease")} on the code '
+         f'before {fx.get("release")}'),
         (r'\b({N})\s+tests\s+and\s+({N})\s+expected\s+failures\b',
          lambda m: None if (number(m.group(1)), number(m.group(2))) == (f['regular'], f['xfail']) else
          f'{f["regular"]} regular programs and {f["xfail"]} expected failures'),
@@ -2045,7 +2050,11 @@ def self_test(src: Path) -> int:
                                                     'golden file of 1313 values'), True),
         'facts-landing-mutants': (lambda r: _edit_re(r / 'docs/index.md', r'\d+ of (\d+) mutants',
                                                      lambda m: f'27 of {m.group(1)} mutants'), True),
-        'facts-landing-release': (lambda r: _edit_re(r / 'docs/index.md', r'before v[\d.]+', 'before v0.9.0'), True),
+        'facts-landing-release': (lambda r: _edit_re(r / 'docs/index.md', r'code (before|of) v[\d.]+',
+                                                     lambda m: f'code {m.group(1)} v0.9.0'), True),
+        'facts-landing-mutant-scope': (lambda r: _edit_re(r / 'docs/index.md', r'code (before|of) (v[\d.]+)',
+                                                          lambda m: f'code {"of" if m.group(1) == "before" else "before"}'
+                                                          f' {m.group(2)}'), True),
         'facts-landing-rank': (lambda r: _edit(r / 'docs/index.md', 'rank 1 to 5', 'rank 1 to 6'), True),
         'facts-landing-half': (lambda r: _edit(r / 'README.md', 'with half the residual', 'with a third the residual'),
                                True),
