@@ -11,7 +11,8 @@ when they exit with an error. The suite runs:
 - with gfortran 16.2 (optimised, debug with every runtime check), nvfortran 26.9 (optimised, debug) and ifx 2026.2;
 - with gfortran's host OpenMP (`tests-gnu-omp`): all 37 with 1 and 2 threads; with 4 or more threads
   `selah_test_companion` fails some of its bitwise checks (field and companion against one state, the two particle
-  layouts), a different number on each run (2026-11-30, the v0.3.0 tree). The mode is not in the CI matrix;
+  layouts), a different number on each run (2026-11-30, the v0.3.0 tree): the test's own sums combine in an order that depends on the threads, not SELAH
+  ([issue #9](https://github.com/szaghi/SELAH/issues/9)). CI's matrix runs the mode with 4 threads;
   [Installation](/guide/installation#where-it-runs) records the same;
 - under fpm (`fpm test`), the regular programs only: fpm counts a non-zero exit as a failure, so the `*_xfail_*`
   programs run under `scripts/run_tests.sh` alone;

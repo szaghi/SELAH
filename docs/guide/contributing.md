@@ -106,7 +106,7 @@ Pushing the tag triggers the GitHub Actions release workflow, which automaticall
 
 Tests, coverage and this documentation site are not part of the release workflow. On every branch push `matrix.yml` runs
 `scripts/ci/matrix.sh` with gfortran, nvfortran and ifx (`check_separation.py` and `check_docs.py`, then the test suite
-in double and single precision), and `ci.yml` runs the test suite with coverage (gfortran, the fobos rule
+in double and single precision, and with gfortran also under host OpenMP with 4 threads), and `ci.yml` runs the test suite with coverage (gfortran, the fobos rule
 `makecoverage-analysis`). After a green `ci.yml` run on the default branch, `docs.yml` builds and deploys this site. The
 tagged commit has therefore already been tested and its documentation deployed.
 

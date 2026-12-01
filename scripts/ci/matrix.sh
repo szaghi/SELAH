@@ -23,3 +23,9 @@ bash scripts/run_tests.sh
 # single precision (R_P = R4P): the same programs, built into exe-r4/
 fobis build --mode "tests-$TOOLCHAIN_FAMILY-r4"
 bash scripts/run_tests.sh --exe-dir exe-r4
+# host OpenMP (gfortran's family only: no other family has an OpenMP host mode): the kernels' loops in parallel, with
+# 4 threads, since a combination order that depends on the threads shows from 3 on (SELAH issue #9)
+if [ "$TOOLCHAIN_FAMILY" = gnu ]; then
+  fobis build --mode tests-gnu-omp
+  OMP_NUM_THREADS=4 bash scripts/run_tests.sh
+fi

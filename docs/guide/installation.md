@@ -45,8 +45,8 @@ The records behind the cells:
    ([C5 Device](/verification/contracts/device)).
 6. **gfortran, host OpenMP:** 2026-11-30, on the development machine, for this page. With 4 or 8 threads 36/37 pass: `selah_test_companion`
    fails 6 to 11 of its bitwise checks (field and companion against one state, the two particle layouts), a different
-   number on each run; every other program passes. With 1 and 2 threads all 37 pass. The host OpenMP backend is not
-   part of the CI matrix.
+   number on each run; every other program passes. With 1 and 2 threads all 37 pass. The cause is the test's own sums, not
+   SELAH ([issue #9](https://github.com/szaghi/SELAH/issues/9)); CI's matrix runs this mode with 4 threads.
 
 ## Backends
 
