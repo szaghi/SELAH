@@ -45,7 +45,7 @@ const rungs = [
     text: `A golden file pins ${golden.values} values; ${mutants.count} mutants must each turn a test red.`,
     pills: [
       { cls: 'ok', text: `golden v${golden.version}: ${golden.cases} cases, ${golden.values} values` },
-      { cls: 'gap', text: `golden v${golden.version}: no ${listing(missing)} values` },
+      ...(missing.length ? [{ cls: 'gap', text: `golden v${golden.version}: no ${listing(missing)} values` }] : []),
       { cls: 'ok', text: `${mutants.killed} of ${mutants.count} mutants killed · ${mutants.date}` },
       { cls: 'gap', text: `${onNew} of ${mutants.count} mutants on ${release} code` },
     ] },

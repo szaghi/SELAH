@@ -190,8 +190,14 @@
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": true}
  ],
  "mutants": {"count": 28, "killed": 28, "date": "2026-11-17", "onPreviousRelease": 28},
- "golden": {"file": "selah_golden_v2.txt", "version": 2, "cases": 41, "values": 1312, "kinds": {"rk": 14, "split": 4, "box": 17, "flat": 6}},
- "goldenMissing": ["the leapfrog", "the pushers", "`decay=`", "the stage currents"],
+ "golden": {
+  "file": "selah_golden_v3.txt",
+  "version": 3,
+  "cases": 117,
+  "values": 3744,
+  "kinds": {"rk": 14, "split": 4, "box": 28, "flat": 9, "leapfrog": 6, "decay": 8, "current": 24, "push": 24}
+ },
+ "goldenMissing": [],
  "followUp": {"issue": 7, "decision": "D4"},
  "ownership": {
   "caller": [

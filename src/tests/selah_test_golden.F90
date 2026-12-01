@@ -9,21 +9,28 @@ program selah_test_golden
 !< so that the inputs are the same bits on every compiler and option. The linear system's operator is GIDEON's centred
 !< second derivative plus a reaction term, 0.25 d2u/dx2 + 0.125 u (issue #2: the space operators come from GIDEON).
 !< v2 (2026-11-19): that operator rounds 12 of the 1312 values 1 ulp away from v1's (the operator written by hand).
+!< v3 (2026-12-01, issue #8): v2's 41 cases unchanged, first and in v2's order, then the code of v0.3.0 on the same
+!< kind of inputs: the leapfrog form (the start-up, then filtered and unfiltered steps, and the history), the exact decay
+!< through the stepper (`decay=`, every Runge–Kutta scheme), the stage currents (`lookahead` of a companion,
+!< `stage_current` of its field, every Runge–Kutta scheme), each pusher in both layouts, and the kernels added by v0.3.0
+!< (leapfrog, stage current, the exponential stage and step of selah_kernels_exp, the masked_q fill). v2's files are
+!< kept and never edited; nothing reads them.
 !<
 !< Usage: selah_test_golden            compare with the golden file of the build's precision
 !<        selah_test_golden write FILE write a new golden file (refuses to overwrite an existing one)
-!< The golden file is src/tests/golden/selah_golden_v2.txt (R8P) or selah_golden_r4_v2.txt (R4P), looked up from the
+!< The golden file is src/tests/golden/selah_golden_v3.txt (R8P) or selah_golden_r4_v3.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
-!< of results gets a new file (v2, ...) and a new default path here; an existing file is never edited.
+!< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
 use selah
 use selah_test_tools, only : check, failures
+use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
 use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v2.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v2.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v3.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v3.txt'
 integer,      parameter   :: MAXREC=200
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
@@ -67,7 +74,7 @@ contains
    endfunction dyadic
 
    subroutine compute_all
-   !< Every scheme in every form, every splitting, every kernel.
+   !< Every scheme in every form, every splitting, every kernel (v2's cases, in v2's order); then v3's.
    character(14), parameter :: FORMS(4) = [character(14) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
                                                              FORM_KETCHESON_2R]
    integer :: s, f
@@ -81,7 +88,275 @@ contains
       call record('split '//trim(SPLITTING_SCHEMES(s)), split_run(trim(SPLITTING_SCHEMES(s))))
    enddo
    call kernels
+   ! v3: the code of v0.3.0
+   do s=1, size(LEAPFROG_SCHEMES)
+      call leapfrog_run(trim(LEAPFROG_SCHEMES(s)))
+   enddo
+   do s=1, size(RK_SCHEMES)
+      call record('decay '//trim(RK_SCHEMES(s)), decay_run(trim(RK_SCHEMES(s))))
+   enddo
+   do s=1, size(RK_SCHEMES)
+      call current_run(trim(RK_SCHEMES(s)))
+   enddo
+   do s=1, 4
+      call push_run(int(s, I4P), LAYOUT_V_FIRST)
+      call push_run(int(s, I4P), LAYOUT_V_LAST)
+   enddo
+   call kernels_v3
    endsubroutine compute_all
+
+   subroutine linear_residual(u, r)
+   !< r = 0.25 d2u/dx2 + 0.125 u on cells 1..N of u(1,:,1,1,1), the operator of rk_run (its periodic ghosts filled here).
+   real(R_P), intent(inout) :: u(1:,0:,0:,0:,1:)
+   real(R_P), intent(inout) :: r(1:,0:,0:,0:,1:)
+   real(R_P)                :: d
+   integer                  :: i
+
+   u(1,0,1,1,1) = u(1,N,1,1,1) ; u(1,N+1,1,1,1) = u(1,1,1,1,1)
+   do i=1, N
+      call gideon_fd_d2_c2([u(1,i-1,1,1,1), u(1,i,1,1,1), u(1,i+1,1,1,1)], 1._R_P, d)
+      r(1,i,1,1,1) = 0.25_R_P * d + 0.125_R_P * u(1,i,1,1,1)
+   enddo
+   endsubroutine linear_residual
+
+   subroutine leapfrog_run(name)
+   !< The leapfrog form on rk_run's system, dt = 1/16: the start-up step (ssp-22), then 3 leapfrog steps. Records q after
+   !< the start-up, q after the 4 steps and the history (the filtered U^3) after them.
+   character(*), intent(in)       :: name
+   real(R_P), allocatable, target :: y(:,:,:,:,:)
+   real(R_P), pointer             :: r(:,:,:,:,:), h(:,:,:,:,:)
+   type(stepper)                  :: st
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(i, 1), i=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call st%initialize(name, FORM_LEAPFROG, lb=lbound(y), ub=ubound(y))
+   do step=1, 4
+      call st%begin_step(bx, y)
+      do k=1, st%stages() ! 2 at the start-up, then 1; the state of every stage is q
+         call st%begin_stage(k, bx, 0.0625_R_P, y)
+         r => st%rhs_register()
+         call linear_residual(y, r)
+         call st%end_stage(k, bx, 0.0625_R_P, y)
+      enddo
+      call st%finish_step(bx, 0.0625_R_P, y)
+      if (step == 1) call record('leapfrog '//name//' start-up', y(1,1:N,1,1,1))
+   enddo
+   call record('leapfrog '//name//' step 4 q', y(1,1:N,1,1,1))
+   h => st%history()
+   call record('leapfrog '//name//' step 4 history', h(1,1:N,1,1,1))
+   call st%destroy
+   endsubroutine leapfrog_run
+
+   function decay_run(name) result(v)
+   !< 3 steps, dt = 1/16, of y' = L y - lambda y (Butcher form, decay=lambda; the residual is L y alone): lambda = 0 on
+   !< every 4th cell (the explicit kernels' branch), else 2^(i mod 11), up to 1024: lambda dt from 1/16 to 64, through
+   !< both branches of phi_1.
+   character(*), intent(in)       :: name
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:), lam(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:)
+   type(stepper)                  :: st
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   allocate(lam, mold=y) ; lam = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(i, 1), i=1, N)]
+   lam(1,1:N,1,1,1) = [(decay_rate(i), i=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call st%initialize(name, FORM_BUTCHER, lb=lbound(y), ub=ubound(y))
+   do step=1, 3
+      call st%begin_step(bx, y)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, 0.0625_R_P, y, decay=lam)
+         u => st%stage_state()
+         r => st%rhs_register()
+         call linear_residual(u, r)
+         call st%end_stage(k, bx, 0.0625_R_P, y)
+      enddo
+      call st%finish_step(bx, 0.0625_R_P, y, decay=lam)
+   enddo
+   v = y(1,1:N,1,1,1)
+   call st%destroy
+   endfunction decay_run
+
+   pure function decay_rate(i) result(lam)
+   !< 0 on every 4th cell (i mod 4 = 1), else 2^(i mod 11).
+   integer, intent(in) :: i
+   real(R_P)           :: lam
+   lam = 0._R_P
+   if (mod(i, 4) /= 1) lam = 2._R_P**mod(i, 11)
+   endfunction decay_rate
+
+   subroutine current_run(name)
+   !< The stage currents, as a particle-in-cell code drives them: rk_run's system is a companion (the "particles") of a
+   !< field D, D' = -J (Butcher form, dt = 1/16, 3 steps). At stage k, after the companion's residual, its lookahead(k)
+   !< U, the "deposit" H = (U^2 - y^2)/dt (y the companion at the start of the step), the field's stage_current(k) J_k,
+   !< the field's residual -J_k. Records the sum of the look-ahead states and the sum of the stage currents, over every
+   !< stage of every step in that order (the individual J_k: a wrong look-ahead row moves them, not their weighted
+   !< sum), and D after the 3 steps (D + y^2 is conserved to round-off).
+   character(*), intent(in)       :: name
+   real(R_P), parameter           :: DT=0.0625_R_P
+   real(R_P), allocatable, target :: y(:,:,:,:,:), d(:,:,:,:,:), yn(:,:,:,:,:), la(:,:,:,:,:), h(:,:,:,:,:)
+   real(R_P), allocatable, target :: jk(:,:,:,:,:), jr(:,:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:)
+   real(R_P)                      :: sla(N), sj(N)
+   type(stepper)                  :: st, sp
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   allocate(d, yn, la, h, jk, mold=y) ; d = 0._R_P ; yn = 0._R_P ; la = 0._R_P ; h = 0._R_P ; jk = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(i, 1), i=1, N)]
+   d(1,1:N,1,1,1) = [(dyadic(i, 12), i=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call st%initialize(name, FORM_BUTCHER, lb=lbound(d), ub=ubound(d))
+   call sp%initialize_companion(st, lb=lbound(y), ub=ubound(y))
+   allocate(jr(1:1, 0:N+1, 0:2, 0:2, 1:1, 1:st%stages())) ; jr = 0._R_P
+   sla = 0._R_P ; sj = 0._R_P
+   do step=1, 3
+      yn = y
+      call st%begin_step(bx, d) ; call sp%begin_step(bx, y)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, DT, d) ; call sp%begin_stage(k, bx, DT, y)
+         u => sp%stage_state()
+         r => sp%rhs_register()
+         call linear_residual(u, r)
+         call sp%lookahead(k, bx, DT, y, la)
+         h(1,1:N,1,1,1) = (la(1,1:N,1,1,1)**2 - yn(1,1:N,1,1,1)**2) / DT
+         call st%stage_current(k, bx, h, jr, jk)
+         jr(:,:,:,:,:,k) = jk
+         r => st%rhs_register()
+         r(1,1:N,1,1,1) = -jk(1,1:N,1,1,1)
+         sla = sla + la(1,1:N,1,1,1)
+         sj = sj + jk(1,1:N,1,1,1)
+         call st%end_stage(k, bx, DT, d) ; call sp%end_stage(k, bx, DT, y)
+      enddo
+      call st%finish_step(bx, DT, d) ; call sp%finish_step(bx, DT, y)
+   enddo
+   call record('current '//name//' lookahead sum', sla)
+   call record('current '//name//' stage_current sum', sj)
+   call record('current '//name//' field', d(1,1:N,1,1,1))
+   call st%destroy ; call sp%destroy
+   endsubroutine current_run
+
+   subroutine push_run(pusher, layout)
+   !< 3 steps, dt = 1/8, c = 2, of 16 particles in fixed fields (x at components 1:3, v or u at 4:6, q and m at 7, 8;
+   !< each layout its own inputs). Records the particles' (x, u), particle after particle, in 3 lines of 32 values.
+   integer(I4P), intent(in) :: pusher, layout
+   integer,      parameter  :: NP=16
+   character(18), parameter :: NAMES(4) = [character(18) :: 'boris', 'boris-relativistic', 'vay', 'higuera-cary']
+   real(R_P)                :: p8(8,NP), e3(3,NP), b3(3,NP), p8t(NP,8), e3t(NP,3), b3t(NP,3), xu(6*NP)
+   integer                  :: i, j, s, step
+   character(:), allocatable :: t
+
+   s = merge(20, 40, layout == LAYOUT_V_FIRST)
+   do i=1, NP
+      do j=1, 3
+         p8(j,i) = dyadic(i, s + j)                      ! x
+         p8(3+j,i) = 0.5_R_P * dyadic(i, s + 3 + j)      ! v or u, |.| <= 1/2
+         e3(j,i) = 0.5_R_P * dyadic(i, s + 6 + j)
+         b3(j,i) = 2._R_P * dyadic(i, s + 9 + j)
+      enddo
+      p8(7,i) = merge(1._R_P, -1._R_P, mod(i, 2) == 0) * real(1 + mod(i, 4), R_P) / 4._R_P ! q
+      p8(8,i) = real(1 + mod(i, 3), R_P) / 2._R_P                                          ! m
+   enddo
+   if (layout == LAYOUT_V_FIRST) then ! fixed-size arrays: nvfortran 26.9 faulted on p = transpose(p8), p allocatable
+      do step=1, 3
+         call selah_push(pusher, layout, int(NP, I4P), 0.125_R_P, 1_I4P, 4_I4P, 7_I4P, 8_I4P, p8, e3, b3, c=2._R_P)
+      enddo
+      t = 'v-first'
+   else
+      do i=1, NP
+         p8t(i,:) = p8(:,i) ; e3t(i,:) = e3(:,i) ; b3t(i,:) = b3(:,i)
+      enddo
+      do step=1, 3
+         call selah_push(pusher, layout, int(NP, I4P), 0.125_R_P, 1_I4P, 4_I4P, 7_I4P, 8_I4P, p8t, e3t, b3t, c=2._R_P)
+      enddo
+      do i=1, NP
+         p8(:,i) = p8t(i,:)
+      enddo
+      t = 'v-last'
+   endif
+   xu = reshape(p8(1:6,:), [6*NP])
+   t = 'push '//trim(NAMES(pusher))//' '//t
+   call record(t//' values 1-32', xu(1:32))
+   call record(t//' values 33-64', xu(33:64))
+   call record(t//' values 65-96', xu(65:96))
+   endsubroutine push_run
+
+   subroutine kernels_v3
+   !< The kernels of v0.3.0 on kernels' inputs: leapfrog (filtered, nu = 1/4 and alpha = 3/4, and unfiltered), stage
+   !< current, the exponential stage state (c = 1/2) and step (decay_rate per value: both branches of phi_1, and 0) on
+   !< the box V_FIRST unmasked; leapfrog and the stage state with masked_q on the box V_LAST masked; leapfrog flat.
+   real(R_P), parameter   :: COEF(3) = [0.25_R_P, -0.5_R_P, 0.75_R_P], DT=0.125_R_P, NU=0.25_R_P, ALPHA=0.75_R_P
+   real(R_P), allocatable :: x(:,:,:,:,:), y(:,:,:,:,:), q(:,:,:,:,:), r(:,:,:,:,:), m(:,:,:,:,:), lam(:,:,:,:,:)
+   real(R_P), allocatable :: regs(:,:,:,:,:,:)
+   real(R_P)              :: fx(N), fy(N), fq(N), fr(N), fregs(N,3), fm(N), fl(N), fh(N), fd(N)
+   type(box)              :: bx
+   integer                :: ly, i, k
+   character(:), allocatable :: t
+
+   do i=1, N
+      fx(i) = dyadic(i, 4) ; fy(i) = dyadic(i, 5) ; fq(i) = dyadic(i, 6) ; fr(i) = dyadic(i, 7)
+      fm(i) = merge(1._R_P, -1._R_P, mod(i, 3) == 0)
+      fl(i) = decay_rate(i)
+      do k=1, 3
+         fregs(i,k) = dyadic(i, 7 + k)
+      enddo
+   enddo
+   do ly=LAYOUT_V_FIRST, LAYOUT_V_LAST
+      bx = box_interior(ly, 2_I4P, 4_I4P, 1_I4P, 1_I4P, 1_I4P, 4_I4P)
+      call field(x, fx, ly) ; call field(y, fy, ly) ; call field(q, fq, ly) ; call field(r, fr, ly)
+      call field(m, fm, ly) ; call field(lam, fl, ly)
+      allocate(regs(lbound(x,1):ubound(x,1), lbound(x,2):ubound(x,2), lbound(x,3):ubound(x,3), lbound(x,4):ubound(x,4), &
+                    lbound(x,5):ubound(x,5), 3))
+      do k=1, 3
+         call field(q, fregs(:,k), ly)
+         regs(:,:,:,:,:,k) = q
+      enddo
+      call field(q, fq, ly)
+      if (ly == LAYOUT_V_FIRST) then
+         t = 'box v-first '
+         call selah_leapfrog_step(bx, DT, NU, ALPHA, x, r, y) ! h = x, q = y
+         call record(t//'leapfrog q', cells(y, ly))
+         call record(t//'leapfrog h', cells(x, ly))
+         call field(x, fx, ly) ; call field(y, fy, ly)
+         call selah_leapfrog_step(bx, DT, 0._R_P, ALPHA, x, r, y)
+         call record(t//'leapfrog nu=0 q', cells(y, ly))
+         call field(x, fx, ly) ; call field(y, fy, ly)
+         call selah_stage_current(bx, 3_I4P, COEF, x, regs, y)
+         call record(t//'stage_current', cells(y, ly))
+         call field(y, fy, ly)
+         call stage_state_exp_box(bx, 3_I4P, DT, COEF, 0.5_R_P, q, regs, lam, y)
+         call record(t//'stage_state_exp', cells(y, ly))
+         call field(y, fy, ly)
+         call step_update_exp_box(bx, 3_I4P, DT, COEF, regs, lam, y)
+         call record(t//'step_update_exp', cells(y, ly))
+      else
+         t = 'box v-last masked '
+         call selah_leapfrog_step(bx, DT, NU, ALPHA, x, r, y, m)
+         call record(t//'leapfrog q', cells(y, ly))
+         call record(t//'leapfrog h', cells(x, ly))
+         call field(x, fx, ly) ; call field(y, fy, ly)
+         call selah_leapfrog_step(bx, DT, 0._R_P, ALPHA, x, r, y, m)
+         call record(t//'leapfrog nu=0 q', cells(y, ly))
+         call record(t//'leapfrog nu=0 h', cells(x, ly))
+         call field(y, fy, ly)
+         call selah_stage_state(bx, 3_I4P, DT, COEF, q, regs, y, mask=m, masked_q=.true.)
+         call record(t//'stage_state masked_q', cells(y, ly))
+      endif
+      deallocate(regs, x, y, q, r, m, lam)
+   enddo
+   fh = fx ; fd = fy ; call selah_leapfrog_step(DT, NU, ALPHA, fh, fr, fd)
+   call record('flat leapfrog q', fd)
+   call record('flat leapfrog h', fh)
+   fh = fx ; fd = fy ; call selah_leapfrog_step(DT, 0._R_P, ALPHA, fh, fr, fd)
+   call record('flat leapfrog nu=0 q', fd)
+   endsubroutine kernels_v3
 
    function rk_run(name, form) result(v)
    !< 3 steps of y' = L y, L periodic tridiagonal (1/4, -1/2 + 1/8, 1/4), dt = 1/16, y0 dyadic.

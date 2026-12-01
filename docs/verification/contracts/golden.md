@@ -13,49 +13,73 @@ icon: selah
 
 The verification cases assert orders, properties and bounds. A change of a few ulp, or an error that grows inside its
 bound, passes them. The golden test pins the values themselves: what every Runge–Kutta scheme in every form, every
-splitting and every kernel that predates v0.3.0 computes on fixed inputs. The additions of v0.3.0 (the leapfrog, the
-pushers, `decay=`, the stage currents) are not in the file yet: a new golden file with their values is a follow-up of
-issue #7, D4.
+splitting and every kernel computes on fixed inputs, and since v3 the additions of v0.3.0 too: the leapfrog form, the
+exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each pusher and the kernels v0.3.0 added.
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 41: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat |
-| Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option |
-| Files | `src/tests/golden/selah_golden_v2.txt` (R8P) and `selah_golden_r4_v2.txt` (R4P), 1312 values each, written by gfortran 16.2 `-O3` (compiler and options in the header) |
+| Cases | 117 (v2's 41, then 76 new). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
+| Files | `src/tests/golden/selah_golden_v3.txt` (R8P) and `selah_golden_r4_v3.txt` (R4P), 3744 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v2's 41 lines are v3's first 41, byte for byte. v2's files (`selah_golden_v2.txt`, `selah_golden_r4_v2.txt`, 1312 values) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
-| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results gets a new file (v2) and a new default path in the test |
+| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v3) and a new default path in the test |
+
+The cases v3 adds, each a line of 32 values:
+
+| Cases | Lines | What they pin | Inputs |
+|---|---|---|---|
+| `leapfrog <scheme>` | 6 | for `leapfrog` and `leapfrog-raw`: q after the start-up step (one `ssp-22` step), q after 3 more leapfrog steps (unfiltered, and filtered with the scheme's $\nu$, $\alpha$), and the history after them | the linear system of the Runge–Kutta cases, $\Delta t = 1/16$ |
+| `decay <scheme>` | 8 | every Runge–Kutta scheme, Butcher form, with `decay=lambda` (selah_kernels_exp through the stepper): the stage exponents $e^{c_i z}$, $\varphi_1$ in both of its branches, and $\lambda = 0$ | the linear system, 3 steps of $\Delta t = 1/16$; $\lambda = 0$ on every 4th cell, else $2^{i \bmod 11}$ (up to 1024: $\lambda\Delta t$ up to 64) |
+| `current <scheme>` | 24 | every Runge–Kutta scheme: the linear system is the companion of a field $D' = -J$; at each stage its `lookahead` $U$, the deposit $H = (U^2 - y^2)/\Delta t$, the field's `stage_current` $J_k$. The sum of the look-ahead states, the sum of the stage currents (a wrong look-ahead row moves the $J_k$, not their weighted sum) and $D$ after the steps ($D + y^2$ is conserved to round-off) | 3 steps of $\Delta t = 1/16$, $D^0$ dyadic |
+| `push <pusher> <layout>` | 24 | each pusher (`PUSHER_BORIS`, `PUSHER_BORIS_RELATIVISTIC`, `PUSHER_VAY`, `PUSHER_HIGUERA_CARY`) in both layouts: the $(x, u)$ of 16 particles, 3 lines each | 3 steps of $\Delta t = 1/8$, $c = 2$, fixed fields; dyadic $x$, $u$, $E$, $B$, $q$, $m$, other values per layout |
+| `box`, `flat` | 14 | the kernels v0.3.0 added: `selah_leapfrog_step` filtered ($\nu = 1/4$, $\alpha = 3/4$) and unfiltered, box V_FIRST, box V_LAST masked (the history of the masked cells kept) and flat; `selah_stage_current`; `stage_state_exp_box` ($c = 1/2$) and `step_update_exp_box`; `selah_stage_state` with `masked_q` | the inputs of the v2 kernel cases; $\lambda$ as for `decay` |
 
 ## Program
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v2.txt   # only for a deliberate change, new file
+./exe/selah_test_golden write src/tests/golden/selah_golden_v3.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v3.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
 
-Measured on 2026-11-17:
+Measured on 2026-12-01, v3 (3744 values; in brackets, v2's 1312 among them):
 
 | Build | Bitwise equal | Worst relative difference |
 |---|---|---|
-| gfortran 16.2, optimised (the writer) and debug | 1312 / 1312 | 0 |
-| ifx 2026.2, optimised and debug | 1312 / 1312 | 0 |
-| nvfortran 26.9, optimised and debug | 1246 / 1312 | $6.7\cdot10^{-16}$ |
-| gfortran 16.2, R4P (the writer of the R4P file) | 1312 / 1312 | 0 |
-| nvfortran 26.9, R4P | 1232 / 1312 | $4.2\cdot10^{-7}$ |
+| gfortran 16.2, optimised (the writer) and debug | 3744 / 3744 (1312) | 0 |
+| ifx 2026.2, optimised | 3611 / 3744 (1312) | $4.1\cdot10^{-16}$ |
+| ifx 2026.2, debug | 3708 / 3744 (1312) | $1.7\cdot10^{-18}$ |
+| nvfortran 26.9, optimised | 3165 / 3744 (1247) | $1.7\cdot10^{-15}$ |
+| nvfortran 26.9, debug | 3157 / 3744 (1247) | $1.7\cdot10^{-15}$ |
+| gfortran 16.2, R4P (the writer of the R4P file) | 3744 / 3744 (1312) | 0 |
+| ifx 2026.2, R4P | 3551 / 3744 (1312) | $1.8\cdot10^{-7}$ |
+| nvfortran 26.9, R4P | 3138 / 3744 (1233) | $1.4\cdot10^{-6}$ |
+
+The worst difference is about 8 $\varepsilon$ in R8P and 11 $\varepsilon$ in R4P (nvfortran, in the sums of the stage
+currents, which amplify a rounding up to 25 times), two orders of magnitude inside the tolerance.
 
 ## Findings
 
+- **v3 (2026-12-01).** New cases, not new results: the additions of v0.3.0, which the audit of issue #7 found
+  unpinned (its follow-up, issue #7, D4; done in issue #8, step 1.2). v2's 41 lines are v3's first 41 byte for byte,
+  in both precisions (the same compiler and options wrote both): no value of v2 moved. The new cases check themselves
+  as well as pin: in the `current` cases $D + y^2$ after the steps equals its initial value to $2.2\cdot10^{-16}$,
+  the Gauss law of [C9](./stage-currents); the `leapfrog` start-up is the same for both schemes, as the filter waits
+  for the first leapfrog step.
 - **v2 (2026-11-19).** The linear system's operator became GIDEON's (issue #2): the same operator, written through
   `gideon_fd_d2_c2`, rounds differently. 12 of the 1312 R8P values moved by 1 ulp (worst relative difference
   1.11e-16) and 21 of the R4P values by about 1 ulp (1.49e-7), all in Runge–Kutta cases (the kernels and the
   splittings do not use the operator). Inside the tolerance, but a deliberate change of results: new files, v2,
   written by gfortran 16.2 `-O3`; v1 removed, nothing reads it.
-- gfortran and ifx agree bit for bit at every optimisation level: the kernels' private-sum-then-store order leaves the
-  compilers nothing to reorder. nvfortran contracts some products into fused multiply–adds, a rounding per affected
-  value.
+- gfortran and ifx agree bit for bit on v2's 1312 values at every optimisation level: the kernels' private-sum-then-store
+  order leaves the compilers nothing to reorder. On v3's new cases they differ in a few values: with ifx's debug build
+  only where `exp` and `sinh` are called (`decay`, the exponential kernels: the two compilers' maths libraries); with
+  its optimised build also in the stage currents and the relativistic pushers, which divide and take square roots.
+  nvfortran contracts some products into fused multiply–adds, a rounding per affected value.
 - In the mutation run ([C6](./mutation)) the golden test alone kills 21 of the 28 mutants. The seven it misses change
   what its cases do not record:
   - the SSP coefficient, the stage weight, the register count and the stages-on-q flags;
