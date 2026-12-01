@@ -31,26 +31,51 @@ The step itself is chapter 4's, unchanged, called with the device array `q_d`.
 
 ## Building it for the GPU
 
-No fobos mode builds SELAH as an OpenACC library today. `static-nvf` is a host build (nvfortran without `-acc` or
-`DEV_OAC`): its kernels are host loops, and a device program linked against it would hand them device addresses. The
-OpenACC builds are the test modes (`tests-nvf-oac`, and `tests-nvf-oac-r4` in single precision), which compile SELAH's
-sources and the test programs together with `-acc -gpu=<cc> -DDEV_OAC -DCOMPILER_NVF -DFUNDAL_NO_MPI`; the
-`--varset` sets the compute capability:
+`static-nvf-oac` builds SELAH as an OpenACC library: nvfortran with `-acc -gpu=$GPU_CC -DDEV_OAC -DCOMPILER_NVF
+-DFUNDAL_NO_MPI`, into `lib/nvf/static-oac/`. Its kernels are device loops and the stepper's registers device memory.
+The residual calls GIDEON's stencil inside a device loop, so GIDEON needs a device build too:
+`static-gideon-nvf-oac` compiles GIDEON alone into `lib/nvf/static-gideon-oac/`, with PENF taken from
+`static-nvf-oac`'s modules. Build it second, with the same varset:
 
 ```bash
-fobis build --mode tests-nvf-oac --varset cc80    # cc80, cc89, cc90, or iac (medooza's A30, CUDA 12.9)
-bash scripts/run_tests.sh                         # on a node with the GPU
+fobis fetch                                            # PENF, FUNDAL and GIDEON into src/third_party
+fobis build --mode static-nvf-oac --varset cc89        # lib/nvf/static-oac/libselah.a and its modules
+fobis build --mode static-gideon-nvf-oac --varset cc89 # lib/nvf/static-gideon-oac/libgideon.a: GIDEON only
+nvfortran -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF -DFUNDAL_NO_MPI \
+          -I lib/nvf/static-oac/mod -I lib/nvf/static-gideon-oac/mod -I src/third_party/FUNDAL/src/lib \
+          docs/examples/src/gpu.F90 lib/nvf/static-gideon-oac/libgideon.a lib/nvf/static-oac/libselah.a -o gpu
+./gpu                                                  # on the machine with the GPU
 ```
 
-A program of your own does the same: it compiles SELAH's `src/lib` with its own sources and those flags. An OpenACC
-library mode is a planned follow-up of issue #7 (decision D4).
+- **`-acc -gpu=cc89`** compiles the program's two loops for the device and links the OpenACC runtime. The compute
+  capability is the library's: the varset's `$GPU_CC` ([Installation](/guide/installation#build-modes)), `cc80` for
+  an A100 or an A30; on medooza, `--varset iac` and `-gpu=cc80,cuda12.9`.
+- **`-DDEV_OAC -DCOMPILER_NVF`** turn `fundal.H`'s macros in those loops into OpenACC directives, the library's
+  backend, and compile the call to `dev_init`; `-DFUNDAL_NO_MPI` as in the library.
+- **`libgideon.a` before `libselah.a`:** GIDEON's objects use PENF's, which `libselah.a` carries.
+- **Relocatable device code** (`-gpu=rdc`) is nvfortran's default, and this program needs it: its device loop calls
+  `gideon_fd_d1_c2`, compiled in another archive. Do not add `-gpu=nordc`.
+
+The one-line installer builds the same library with `--acc cc89`, and its pkg-config file carries `-acc -gpu=cc89`
+([Installation: OpenACC](/guide/installation#the-openacc-library)).
 
 ## Running it
 
-The documentation is built on the host, so this is the host build's output; the device build prints the same error.
-The device runs are verified separately on an NVIDIA A30 ([C5](/verification/contracts/device)).
+The documentation is built on the host, so this is the host build's output (`scripts/docs_examples.sh`, gfortran):
 
 <<< @/examples/output/gpu.txt{text}
+
+The device build prints the same line. On the development machine's GeForce RTX 4070 (nvfortran 26.9, driver 610.88,
+`--varset wsl`, that is `cc89`), on 2026-12-01, the commands above printed:
+
+```text
+$ ./gpu
+error at t = 0.25:  5.581E-07
+```
+
+With `NV_ACC_NOTIFY=1` the same run lists its kernel launches: SELAH's kernels (`selah_kernel_*.INC`), FUNDAL's
+device allocation, and the program's `fill_ghosts` and `residual`. On medooza's A30,
+`scripts/medooza/selah-lib.slurm` builds the library and the program the same way and checks the same line.
 
 ## What you learned
 
@@ -82,8 +107,13 @@ These run in the host build, as the documentation does.
   `dev_memcpy_from_device`), never element by element from the host. Fix: copy back once, as the program does after
   the time loop.
 - **A device program linked against a host library.** `static-nvf` is a host build: its kernels are host loops, and a
-  device program linked against it hands them device addresses. Fix: compile SELAH's `src/lib` with your sources and
-  the OpenACC flags, as the test modes do.
+  device program linked against it hands them device addresses. Fix: link `static-nvf-oac`'s library, built with the
+  `-gpu=` of your program.
+- **Two copies of PENF in the device link.** `nvlink error : Multiple definition of
+  '_penf_global_parameters_variables_21'`: a second archive carries its own PENF, as a GIDEON library built with its
+  PENF does. The host linker takes the first copy and ignores the other; the device linker refuses the duplicate.
+  Fix: `libselah.a` carries PENF (and FUNDAL), so link no other copy of it: `static-gideon-nvf-oac` leaves PENF out for
+  this reason.
 - **Strided or host coefficients.** Coefficient arrays passed to the kernels must be device arrays too, and
   contiguous: a device kernel receives its arrays by address (`deviceptr`). Fix: drive the kernels through the
   stepper, which keeps its coefficients on the device, or pass contiguous device copies (chapter 1).

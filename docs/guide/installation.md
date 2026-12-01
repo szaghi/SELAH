@@ -21,8 +21,8 @@ Then [check the install](#check-the-install), [run the tests](#run-the-tests), a
 | **Fortran compiler** | Fortran 2018: gfortran 16.2.0, nvfortran 26.9 (NVIDIA HPC SDK) or Intel ifx (oneAPI 2026.2) | The versions of the CI's toolchain images (`gnu-16.2`, `nvhpc-26.9`, `oneapi-2026.2`), which build and run the tests on every push ([Where it runs](#where-it-runs)). gfortran 16.2.0 and nvfortran 26.9 are also the development toolchains. Older versions are not tested. |
 | **Operating system** | Linux | The CI runs in Linux images; development is on Linux (WSL 2) and on a Linux cluster. macOS and Windows are not tested. |
 | **Build system** | [FoBiS](https://github.com/szaghi/FoBiS) 3.8+ (`fobis`) or [fpm](https://fpm.fortran-lang.org) | On the development machine: FoBiS 3.19.2 and fpm 0.13.0; the release check of v0.3.0 installed with FoBiS 3.16.9 and fpm 0.13.0. The one-line installer installs FoBiS itself when it is missing (a private virtual environment, Python 3.11+). No CMake or make build is shipped: the repository and the release tarball carry `fobos` and `fpm.toml` only. |
-| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) and [FUNDAL](https://github.com/szaghi/FUNDAL) (device memory, the portable loop directives) are compiled into SELAH's library. [GIDEON](https://github.com/szaghi/GIDEON) supplies the space operators of the tests and the documentation examples; no library mode compiles it. `fobis fetch` clones all three into `src/third_party/`, fpm fetches them itself, and the release tarball carries them. |
-| **GPU** (optional) | an NVIDIA GPU and nvfortran 26.9 with OpenACC | Built by the OpenACC test modes only ([FoBiS](#build-modes)). |
+| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) and [FUNDAL](https://github.com/szaghi/FUNDAL) (device memory, the portable loop directives) are compiled into SELAH's library. [GIDEON](https://github.com/szaghi/GIDEON) supplies the space operators of the tests and the documentation examples; SELAH's library never compiles it (`static-gideon-gnu` and `static-gideon-nvf-oac` build it for the examples). `fobis fetch` clones all three into `src/third_party/`, fpm fetches them itself, and the release tarball carries them. |
+| **GPU** (optional) | an NVIDIA GPU and nvfortran 26.9 with OpenACC | The OpenACC library `static-nvf-oac` ([The OpenACC library](#the-openacc-library)), and the OpenACC test and benchmark modes ([Build modes](#build-modes)). |
 
 ## Where it runs
 
@@ -59,7 +59,7 @@ The kernels' loops carry FUNDAL's portable directives (`fundal.H`); the build's 
 |---|---|---|
 | host, serial | every mode without `-fopenmp` or `-acc` | [Where it runs](#where-it-runs) |
 | host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 37 with 4 threads in CI's matrix ([6](#where-it-runs)) |
-| GPU, OpenACC | `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)) |
+| GPU, OpenACC | the library `static-nvf-oac`; the tests `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | the tests: NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)); the library: [Tutorial 9](/tutorial/09-gpu#running-it)'s program on the RTX 4070 |
 | GPU, OpenMP offload | the kernels carry the directives (FUNDAL's `DEV_OMP` macros) | **not built or tested**: no fobos mode defines `DEV_OMP` |
 
 In a device build every array a kernel receives must be device memory, the coefficient arrays included, and
@@ -77,7 +77,8 @@ This downloads the latest release's tarball, builds the library and installs it 
   stop with `SELAH ships fobis fpm only`). Without `--build`, a menu asks on the terminal; with no terminal, FoBiS.
 - **Compiler:** `--fc NAME`, or `--gnu`, `--intel`, `--nvidia` (gfortran, ifx, nvfortran); `$FC`, else gfortran, by
   default. The FoBiS build uses the library mode of the compiler's family: `static-gnu`, `static-intel` or
-  `static-nvf`. Each is a host build: none carries OpenACC ([Build modes](#build-modes)).
+  `static-nvf`. Each is a host build; `--acc VARSET` builds the OpenACC library instead
+  ([The OpenACC library](#the-openacc-library)).
 - **One install per compiler:** the library in `lib/selah/<family>-<version>/`, the module files in
   `include/selah/<family>-<version>/` (`gnu-16.2.0` for gfortran 16.2.0), so installs by several compilers coexist.
 - **pkg-config:** `lib/pkgconfig/selah-<family>-<version>.pc`, and `selah.pc` for the last install.
@@ -100,6 +101,8 @@ install.sh 2: download a release of SELAH and install it, with the build system 
   --build B     fobis, fpm, cmake or make, among those the release ships (default: the only one; else a menu on the
                 terminal; else the first of fobis, fpm, cmake, make)
   --fc FC       the Fortran compiler (default: $FC, else gfortran); --gnu, --intel, --nvidia: gfortran, ifx, nvfortran
+  --acc VARSET  the OpenACC library: nvfortran and fobis, mode static-nvf-oac, for the GPU of the fobos varset
+                VARSET (cc80, cc89, cc90; iac and wsl are the developer's machines)
   --prefix DIR  where to install (default: ~/.local), per compiler: lib/<name>/<compiler-version>/, include/...
   --tag TAG     the release (default: the latest)
   --source DIR  build a local tree instead of downloading a release
@@ -121,7 +124,7 @@ and a dry run with gfortran 16.2.0 (`bash -s -- --dry-run --gnu --build fobis`, 
 ```
 
 The script is `scripts/install.sh` of the repository, attached to every release; `fobis scaffold` renders it from
-the `fobos`. Every release is
+the `fobos`, all but `--acc`, which is SELAH's own addition. Every release is
 installed by both build systems on a fresh runner right after it is published (the `Install` workflow; for v0.3.0:
 `38 files` each, resolved by pkg-config, then uninstalled).
 
@@ -133,8 +136,8 @@ gfortran $(pkg-config --cflags selah) my_program.F90 $(pkg-config --libs selah) 
 ```
 
 The install holds the library and the module files (SELAH's, PENF's and FUNDAL's), not FUNDAL's `fundal.H`: a program
-that writes its own device loops with FUNDAL's directives, as [Tutorial 9](/tutorial/09-gpu) does, builds against
-the sources instead.
+that writes its own device loops with FUNDAL's directives, as [Tutorial 9](/tutorial/09-gpu) does, takes it from the
+sources (`-I src/third_party/FUNDAL/src/lib`).
 
 ## With FoBiS
 
@@ -167,6 +170,8 @@ text:
 | `static-gideon-gnu` | GIDEON's static library from src/third_party/GIDEON, gfortran, optimised (the docs examples' space operators) |
 | `static-nvf` | Static library, nvfortran, optimised |
 | `shared-nvf` | Shared library, nvfortran, optimised |
+| `static-nvf-oac` | Static library, nvfortran, optimised, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac) |
+| `static-gideon-nvf-oac` | GIDEON's static library from src/third_party/GIDEON, nvfortran, OpenACC, without PENF: after static-nvf-oac (Tutorial 9) |
 | `static-intel` | Static library, ifx, optimised |
 | `shared-intel` | Shared library, ifx, optimised |
 | `tests-gnu` | Tests, gfortran, optimised (fortran-toolchains matrix: family gnu) |
@@ -195,19 +200,19 @@ text:
 | `tests-intel-r4` | Tests, ifx, optimised, single precision (R_P = R4P) |
 
 - **Library modes** (`static-*`, `shared-*`) build `src/lib/selah.F90`'s tree, PENF and FUNDAL into
-  `lib/<compiler>/<static|shared>/`. `static-gideon-gnu` builds GIDEON's library into `lib/gnu/static-gideon/`, for
-  the documentation examples ([Quick start](./quickstart)); the SELAH library modes never compile GIDEON.
+  `lib/<compiler>/<static|shared>/`; `static-nvf-oac`, the OpenACC library, into `lib/nvf/static-oac/`
+  ([The OpenACC library](#the-openacc-library)). `static-gideon-gnu` builds GIDEON's library into
+  `lib/gnu/static-gideon/`, for the documentation examples ([Quick start](./quickstart)), and `static-gideon-nvf-oac`
+  its device build into `lib/nvf/static-gideon-oac/`, for Tutorial 9; the SELAH library modes never compile GIDEON.
 - **Single precision** (`*-r4`): `R_P` is `R4P` (`-D_R_P_IS_R4P`, for SELAH and PENF alike). The libraries are
   `libselah_r4.a` and `libselah_r4.so`, in `lib/<compiler>/<static|shared>-r4/`; the tests go into `exe-r4/` and
   leave out the programs that compare with ADAM's double-precision code ([C7 Precision](/verification/contracts/precision)).
 - **Test modes** (`tests-*`) compile the library with every program of `src/tests/` into `exe/`; `tests-nvf-oac`
   leaves out the programs that hand host arrays to the kernels (their device twins run instead). **Benchmarks**
   (`bench-*`) go into `exe-bench/`.
-- **No mode builds an OpenACC library yet.** `static-nvf` and `shared-nvf` are host builds: nvfortran without `-acc`.
-  The GPU builds are the test and benchmark modes (`tests-nvf-oac`, `tests-nvf-oac-r4`, `bench-nvf-oac`, `bench-stepper-nvf-oac`), which
-  compile SELAH's sources with the test programs and `-acc -gpu=$GPU_CC -DDEV_OAC -DCOMPILER_NVF`; a program of your
-  own does the same ([Tutorial 9](/tutorial/09-gpu#building-it-for-the-gpu)). An OpenACC library mode is a follow-up
-  issue of [#7](https://github.com/szaghi/SELAH/issues/7) (its decision D4).
+- **GPU builds** (`-acc -gpu=$GPU_CC -DDEV_OAC -DCOMPILER_NVF`): the library `static-nvf-oac`, and the test and
+  benchmark modes (`tests-nvf-oac`, `tests-nvf-oac-r4`, `bench-nvf-oac`, `bench-stepper-nvf-oac`), which compile
+  SELAH's sources with their programs. `static-nvf` and `shared-nvf` are host builds: nvfortran without `-acc`.
 
 The OpenACC modes compile for the compute capability `$GPU_CC`: `cc89` by default (the `fobos`'s
 `[common-variables]`), another with `--varset`:
@@ -239,6 +244,47 @@ SELAH    = https://github.com/szaghi/SELAH :: branch=main
 
 Build your program with `-DFUNDAL_NO_MPI` (unless it uses FUNDAL's MPI handler) and with FUNDAL's `src/lib` among
 the include directories: SELAH's kernels include `fundal.H`.
+
+## The OpenACC library
+
+`static-nvf-oac` is SELAH built for the GPU (issue [#8](https://github.com/szaghi/SELAH/issues/8)): nvfortran with
+`-acc -gpu=$GPU_CC -DDEV_OAC -DCOMPILER_NVF -DFUNDAL_NO_MPI`, a static `libselah.a` in `lib/nvf/static-oac/`. Its
+kernels are device loops and the stepper's registers device memory, so every array your program hands it is device
+memory too ([Tutorial 9](/tutorial/09-gpu)). It is static only: relocatable device code (nvfortran's default
+`-gpu=rdc`, kept) is restricted in shared objects. There is no single-precision twin: the R4P device runs are the
+test mode `tests-nvf-oac-r4`'s.
+
+From the sources, with the varset of your GPU ([Build modes](#build-modes)):
+
+```bash
+fobis build --mode static-nvf-oac --varset cc89
+nvfortran -acc -gpu=cc89 -I lib/nvf/static-oac/mod my_program.F90 lib/nvf/static-oac/libselah.a -o my_program
+```
+
+Compile and link your program with the library's `-gpu=` (its `$GPU_CC`): `-acc` links the OpenACC runtime and the
+device code, and compiles your own device loops. A program that writes them with `fundal.H`'s macros adds
+`-DDEV_OAC -DCOMPILER_NVF` and FUNDAL's `src/lib` among its include directories; Tutorial 9 gives the whole command,
+GIDEON's device library included.
+
+With the one-line installer, `--acc VARSET` builds this mode with nvfortran for the varset's `$GPU_CC`
+(`cc80`, `cc89`, `cc90`; `--acc` implies `--nvidia` and `--build fobis`). The install goes into its own directories,
+`lib/selah/nvidia-<version>-oac-<varset>/` and `include/selah/...`, next to a host install, and its pkg-config file,
+`selah-nvidia-<version>-oac-<varset>.pc`, carries `-acc -gpu=<cc>` in both its flags. `--acc` is in the repository's
+script, not yet in a release's (v0.3.0 has no OpenACC mode), so run it from a clone:
+
+```bash
+bash scripts/install.sh --source . --acc cc89
+export PKG_CONFIG_PATH=$HOME/.local/lib/pkgconfig:$PKG_CONFIG_PATH
+pkg-config --cflags --libs selah-nvidia-26.9-oac-cc89
+```
+
+which prints, for a user whose home is `/home/user`:
+
+```text
+-I/home/user/.local/include/selah/nvidia-26.9-oac-cc89 -acc -gpu=cc89 -L/home/user/.local/lib/selah/nvidia-26.9-oac-cc89 -lselah -acc -gpu=cc89
+```
+
+`bash scripts/install.sh --uninstall --acc cc89` removes it.
 
 ## With fpm
 

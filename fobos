@@ -37,7 +37,7 @@ GIDEON   = https://github.com/szaghi/GIDEON :: branch=main
 [modes]
 # the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
 modes = static-gnu shared-gnu static-gideon-gnu
-        static-nvf shared-nvf
+        static-nvf shared-nvf static-nvf-oac static-gideon-nvf-oac
         static-intel shared-intel
         tests-gnu tests-gnu-debug tests-gnu-coverage tests-gnu-omp
         tests-nvf tests-nvf-debug tests-nvf-oac
@@ -105,6 +105,33 @@ help      = Shared library, nvfortran, optimised
 template  = template-lib-shared template-nvf template-release
 cflags    = -c -fPIC
 build_dir = lib/nvf/shared/
+
+# the OpenACC library (issue #8, D1 = A, static only): the kernels are device loops, the stepper's registers device
+# memory; a program links it with -acc -gpu=<the same $GPU_CC> (Tutorial 9). Relocatable device code (nvfortran's
+# default -gpu=rdc) is kept: a caller's device loop may call an !$acc routine of another library (GIDEON's stencils),
+# which needs the device link of rdc; it is also why there is no shared OpenACC mode
+[static-nvf-oac]
+help      = Static library, nvfortran, optimised, OpenACC on the GPU ($GPU_CC; medooza: --varset iac)
+template  = template-lib-static template-nvf template-release
+preproc   = -DFUNDAL_NO_MPI -DDEV_OAC -DCOMPILER_NVF
+cflags    = -c -acc -gpu=$GPU_CC
+lflags    = -acc -gpu=$GPU_CC
+build_dir = lib/nvf/static-oac/
+
+# GIDEON's library for the GPU: the space operator of Tutorial 9's device program (its stencils are !$acc routine seq).
+# GIDEON only, PENF taken from static-nvf-oac's modules (build that mode first, with the same varset): the device
+# linker (nvlink) refuses a second copy of PENF's device objects, which a GIDEON archive with its own PENF would carry
+[static-gideon-nvf-oac]
+help      = GIDEON's static library from src/third_party/GIDEON, nvfortran, OpenACC, without PENF: after static-nvf-oac (Tutorial 9)
+template  = template-nvf template-release
+target    = src/third_party/GIDEON/src/lib/gideon.F90
+exclude_dirs = $EXDIRS PENF/src/lib/
+include   = lib/nvf/static-oac/mod/
+mklib     = static
+output    = libgideon.a
+cflags    = -c -acc -gpu=$GPU_CC
+lflags    = -acc -gpu=$GPU_CC
+build_dir = lib/nvf/static-gideon-oac/
 
 [static-intel]
 help      = Static library, ifx, optimised

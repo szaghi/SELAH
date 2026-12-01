@@ -3,14 +3,17 @@
 #
 #   curl -fsSL https://github.com/szaghi/SELAH/releases/latest/download/install.sh | bash -s -- [options]
 #
-# Usage: install.sh [--build fobis|fpm|cmake|make] [--fc FC | --gnu | --intel | --nvidia] [--prefix DIR]
-#                   [--tag TAG] [--source DIR] [--deps] [--dry-run] [--uninstall] [--keep] [--verbose]
+# Usage: install.sh [--build fobis|fpm|cmake|make] [--fc FC | --gnu | --intel | --nvidia] [--acc VARSET]
+#                   [--prefix DIR] [--tag TAG] [--source DIR] [--deps] [--dry-run] [--uninstall] [--keep] [--verbose]
 #                   [--version] [-h | --help]
 #
 #   --build B     the build system, among those the release ships (fobis, fpm, cmake, make): with one, it is used;
 #                 with several and no --build, a menu on the terminal, else the first of fobis, fpm, cmake, make
 #   --fc FC       the Fortran compiler, by name or path (default: $FC, else gfortran); --gnu, --intel and --nvidia
 #                 are gfortran, ifx and nvfortran
+#   --acc VARSET  the OpenACC library (SELAH's addition to the scaffold's installer, issue #8): the fobos mode
+#                 MODE_NVIDIA_ACC, built by fobis with nvfortran for the GPU of the fobos varset VARSET (cc80, cc89,
+#                 cc90, ...); installed as <compiler-version>-oac-VARSET, its pkg-config file carries -acc -gpu=<cc>
 #   --prefix DIR  where to install (default: ~/.local); per compiler: lib/<name>/<compiler-version>/ and
 #                 include/<name>/<compiler-version>/, with lib/pkgconfig/<name>-<compiler-version>.pc and <name>.pc
 #   --tag TAG     the release (default: the latest)
@@ -41,6 +44,7 @@ NAME='SELAH'               # the release tarball is NAME-TAG.tar.gz
 MODE_GNU='static-gnu'       # the fobos mode of each compiler family (fobis builds)
 MODE_INTEL='static-intel'
 MODE_NVIDIA='static-nvf'
+MODE_NVIDIA_ACC='static-nvf-oac' # --acc: the OpenACC library mode (not rendered by fobis scaffold: SELAH's own)
 PRE_RULE=''            # a fobos rule run before the build, any build system
 CHECK_RULE=''        # a fobos rule run after the install
 APT_PACKAGES=''        # system packages for --deps
@@ -76,6 +80,8 @@ install.sh $INSTALLER_VERSION: download a release of $NAME and install it, with 
   --build B     fobis, fpm, cmake or make, among those the release ships (default: the only one; else a menu on the
                 terminal; else the first of fobis, fpm, cmake, make)
   --fc FC       the Fortran compiler (default: \$FC, else gfortran); --gnu, --intel, --nvidia: gfortran, ifx, nvfortran
+  --acc VARSET  the OpenACC library: nvfortran and fobis, mode $MODE_NVIDIA_ACC, for the GPU of the fobos varset
+                VARSET (cc80, cc89, cc90; iac and wsl are the developer's machines)
   --prefix DIR  where to install (default: ~/.local), per compiler: lib/<name>/<compiler-version>/, include/...
   --tag TAG     the release (default: the latest)
   --source DIR  build a local tree instead of downloading a release
@@ -89,7 +95,7 @@ USAGE
 
 # ---- arguments ------------------------------------------------------------------------------------------------------
 BUILD=''; FC_ARG=''; PREFIX="${HOME}/.local"; TAG='latest'; SOURCE=''; DEPS=0; DRY_RUN=0; UNINSTALL=0; KEEP=0
-VERBOSE=0
+VERBOSE=0; ACC=''; ACC_FLAGS=''
 while [ $# -gt 0 ]; do
   case $1 in
     --build)     [ $# -ge 2 ] || usage_error "--build needs fobis, fpm, cmake or make"; BUILD=$2; shift 2 ;;
@@ -97,6 +103,7 @@ while [ $# -gt 0 ]; do
     --gnu)       FC_ARG=gfortran; shift ;;
     --intel)     FC_ARG=ifx; shift ;;
     --nvidia)    FC_ARG=nvfortran; shift ;;
+    --acc)       [ $# -ge 2 ] || usage_error "--acc needs a varset of the fobos (e.g. cc80)"; ACC=$2; shift 2 ;;
     --prefix)    [ $# -ge 2 ] || usage_error "--prefix needs a directory"; PREFIX=$2; shift 2 ;;
     --tag)       [ $# -ge 2 ] || usage_error "--tag needs a tag"; TAG=$2; shift 2 ;;
     --source)    [ $# -ge 2 ] || usage_error "--source needs a directory"; SOURCE=$2; shift 2 ;;
@@ -111,6 +118,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 case $BUILD in ''|fobis|fpm|cmake|make) ;; *) usage_error "--build $BUILD: fobis, fpm, cmake or make" ;; esac
+if [ -n "$ACC" ]; then # the OpenACC library: a fobis mode, nvfortran's (\$FC when it is one, else nvfortran)
+  case $ACC in *[!A-Za-z0-9_.-]*) usage_error "--acc $ACC: the name of a varset of the fobos (e.g. cc80)" ;; esac
+  case $BUILD in ''|fobis) BUILD=fobis ;; *) usage_error "--acc builds with fobis only, not --build $BUILD" ;; esac
+  if [ -z "$FC_ARG" ]; then
+    case $(basename "${FC:-}") in nvfortran*|pgfortran*) FC_ARG=$FC ;; *) FC_ARG=nvfortran ;; esac
+  fi
+fi
 case $PREFIX in /*) ;; *) PREFIX="$(pwd)/$PREFIX" ;; esac
 LOWER_NAME=$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')
 
@@ -140,7 +154,7 @@ if [ "$UNINSTALL" = 1 ]; then
   manifests=()
   if [ -n "$FC_ARG" ]; then
     command -v "$FC_USED" > /dev/null || usage_error "$FC_USED not found (needed to name the install to remove)"
-    read -r family version <<< "$(compiler_tag)"; tag_dir="$share/$family-$version"
+    read -r family version <<< "$(compiler_tag)"; tag_dir="$share/$family-$version${ACC:+-oac-$ACC}"
     [ -f "$tag_dir/manifest" ] && manifests+=("$tag_dir/manifest")
   else
     for m in "$share"/*/manifest; do [ -f "$m" ] && manifests+=("$m"); done
@@ -227,7 +241,8 @@ say "build system: $BUILD (available: ${available[*]})"
 
 # ---- stage 3: the toolchain -----------------------------------------------------------------------------------------
 command -v "$FC_USED" > /dev/null || usage_error "the Fortran compiler $FC_USED was not found (--fc, --gnu, ...)"
-read -r FAMILY FC_VERSION <<< "$(compiler_tag)"; FC_TAG="$FAMILY-$FC_VERSION"
+read -r FAMILY FC_VERSION <<< "$(compiler_tag)"; FC_TAG="$FAMILY-$FC_VERSION${ACC:+-oac-$ACC}"
+[ -z "$ACC" ] || [ "$FAMILY" = nvidia ] || usage_error "--acc: OpenACC needs nvfortran, not $FC_USED (--nvidia)"
 LIBDIR="lib/$LOWER_NAME/$FC_TAG"; INCDIR="include/$LOWER_NAME/$FC_TAG"
 say "compiler: $FC_USED ($FC_TAG); prefix: $PREFIX"
 need_fobis=0
@@ -259,6 +274,14 @@ if [ "$BUILD" = fobis ]; then
     nvidia) MODE=$MODE_NVIDIA ;;
     *)      usage_error "no fobos mode for the compiler family $FAMILY: choose another --build or compiler" ;;
   esac
+  if [ -n "$ACC" ]; then
+    MODE=$MODE_NVIDIA_ACC
+    if command -v fobis > /dev/null; then # a dry run without FoBiS cannot check the varset: the build does
+      fobis introspect --varsets 2> /dev/null | grep "^ *\"$ACC\": {" > /dev/null \
+        || usage_error "--acc $ACC: not a varset of the fobos ($(fobis introspect --varsets 2> /dev/null \
+                       | sed -n 's/^ *\"\([^"]*\)\": {.*/\1/p' | grep -vx varsets | paste -s -d ' ' -))"
+    fi
+  fi
 fi
 
 # ---- stage 4: system packages ---------------------------------------------------------------------------------------
@@ -280,7 +303,8 @@ if [ "$DEPS" = 1 ]; then
 fi
 
 if [ "$DRY_RUN" = 1 ]; then
-  say "dry run: would build $NAME $TAG with $BUILD${MODE:+ (mode $MODE)} and install it in $PREFIX/{$LIBDIR,$INCDIR}"
+  say "dry run: would build $NAME $TAG with $BUILD${MODE:+ (mode $MODE${ACC:+, varset $ACC})} and install it in" \
+      "$PREFIX/{$LIBDIR,$INCDIR}"
   exit 0
 fi
 
@@ -296,9 +320,17 @@ fi
 say "building and installing with $BUILD (log: $LOG)"
 case $BUILD in
   fobis)
-    fobis build --lmodes 2> /dev/null | grep -qw -- "$MODE" \
+    # grep reads all of fobis's output (no -q): an early exit would end fobis with SIGPIPE, a failure under pipefail
+    fobis build --lmodes 2> /dev/null | grep -w -- "$MODE" > /dev/null \
       || die "the fobos has no mode $MODE (set [installer] mode_$FAMILY to one of: fobis build --lmodes)"
-    run fobis build --mode "$MODE" --fc "$FC_USED" --track-build || die "fobis build failed"
+    run fobis build --mode "$MODE" ${ACC:+--varset "$ACC"} --fc "$FC_USED" --track-build || die "fobis build failed"
+    if [ -n "$ACC" ]; then # the OpenACC flags a program needs, as the build used them (after it: introspect
+      # rewrites the build's cflags heritage)
+      ACC_FLAGS=$(fobis introspect --mode "$MODE" --varset "$ACC" --compile-commands 2> /dev/null \
+                  | grep -o '"-gpu=[^"]*"' | sed -n '1s/"//gp')
+      [ -n "$ACC_FLAGS" ] || die "--acc $ACC: the mode $MODE compiles with no -gpu= flag"
+      ACC_FLAGS="-acc $ACC_FLAGS"
+    fi
     run fobis install --mode "$MODE" --prefix "$PREFIX" --lib "$LIBDIR" --include "$INCDIR" || die "fobis install failed"
     ;;
   fpm)
@@ -402,8 +434,8 @@ if [ "$PKGCONFIG" = true ]; then
       echo "Name: $LOWER_NAME"
       echo "Description: $NAME built by $FC_USED $FC_VERSION"
       echo "Version: ${TAG#v}"
-      echo "Libs:$lflags${first:+ $first}$libs"
-      echo "Cflags:$cflags"
+      echo "Libs:$lflags${first:+ $first}$libs${ACC_FLAGS:+ $ACC_FLAGS}"
+      echo "Cflags:$cflags${ACC_FLAGS:+ $ACC_FLAGS}"
     } > "$pc"
     cp "$pc" "$pcdir/$LOWER_NAME.pc"
   fi
@@ -425,4 +457,4 @@ ok "$NAME $TAG installed in $PREFIX ($(grep -c . "$share/manifest") files; $LIBD
 if [ "$PKGCONFIG" = true ]; then
   echo "  use it: PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig pkg-config --cflags --libs $LOWER_NAME-$FC_TAG" >&2
 fi
-echo "  remove it: install.sh --uninstall --prefix $PREFIX --fc $FC_USED" >&2
+echo "  remove it: install.sh --uninstall --prefix $PREFIX --fc $FC_USED${ACC:+ --acc $ACC}" >&2
