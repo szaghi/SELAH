@@ -9,11 +9,10 @@ the single-precision `tests-*-r4` modes). Each program exits
 non-zero on any failed check, and prints one line per check. The `*_xfail_*` programs must fail: the runner passes them
 when they exit with an error. The suite runs:
 - with gfortran 16.2 (optimised, debug with every runtime check), nvfortran 26.9 (optimised, debug) and ifx 2026.2;
-- with gfortran's host OpenMP (`tests-gnu-omp`): all 37 with 1 and 2 threads; with 4 or more threads
-  `selah_test_companion` fails some of its bitwise checks (field and companion against one state, the two particle
-  layouts), a different number on each run (2026-11-30, the v0.3.0 tree): the test's own sums combine in an order that depends on the threads, not SELAH
-  ([issue #9](https://github.com/szaghi/SELAH/issues/9)). CI's matrix runs the mode with 4 threads;
-  [Installation](/guide/installation#where-it-runs) records the same;
+- with gfortran's host OpenMP (`tests-gnu-omp`), 4 threads in CI's matrix. `selah_test_companion` sums over its
+  particles in a fixed order, so that its bitwise checks hold with any number of threads: as OpenMP reductions, its
+  sums combined in an order that depended on the threads, and up to v0.3.0 it failed from 3 threads on
+  ([issue #9](https://github.com/szaghi/SELAH/issues/9), [Installation](/guide/installation#where-it-runs));
 - under fpm (`fpm test`), the regular programs only: fpm counts a non-zero exit as a failure, so the `*_xfail_*`
   programs run under `scripts/run_tests.sh` alone;
 - in single precision ([C7](./contracts/precision));

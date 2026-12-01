@@ -43,10 +43,13 @@ The records behind the cells:
    ([C7 Precision](/verification/contracts/precision)).
 5. **RTX 4070:** 2026-11-30, the development machine (`--varset wsl`, driver 610.88), the v0.3.0 code: R8P 29/29 and R4P 27/27
    ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-11-30, on the development machine, for this page. With 4 or 8 threads 36/37 pass: `selah_test_companion`
-   fails 6 to 11 of its bitwise checks (field and companion against one state, the two particle layouts), a different
-   number on each run; every other program passes. With 1 and 2 threads all 37 pass. The cause is the test's own sums, not
-   SELAH ([issue #9](https://github.com/szaghi/SELAH/issues/9)); CI's matrix runs this mode with 4 threads.
+6. **gfortran, host OpenMP:** 2026-12-01, on the development machine: 37/37 with 4 threads, and `selah_test_companion`
+   passes 5 of 5 runs at 3, 4 and 8 threads. Up to v0.3.0 that program failed some of its bitwise checks from 3
+   threads on: its own sums over the particles were OpenMP reductions, whose partial sums combine in an order that
+   depends on the threads. They are now sequential ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's
+   matrix runs this mode with 4 threads. With as many threads as the machine has hardware threads, gfortran's waiting
+   threads spin: on this 8-core, 16-thread machine the program takes 583 s at 16 threads, 2.2 s at 8, and 12.5 s at 16
+   with `OMP_WAIT_POLICY=passive`.
 
 ## Backends
 
@@ -55,7 +58,7 @@ The kernels' loops carry FUNDAL's portable directives (`fundal.H`); the build's 
 | Backend | How | Status |
 |---|---|---|
 | host, serial | every mode without `-fopenmp` or `-acc` | [Where it runs](#where-it-runs) |
-| host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | one program fails with 4 or more threads ([6](#where-it-runs)) |
+| host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 37 with 4 threads in CI's matrix ([6](#where-it-runs)) |
 | GPU, OpenACC | `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)) |
 | GPU, OpenMP offload | the kernels carry the directives (FUNDAL's `DEV_OMP` macros) | **not built or tested**: no fobos mode defines `DEV_OMP` |
 

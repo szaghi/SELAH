@@ -96,8 +96,9 @@ contains
    integer(I4P)                :: i
 
    acc = 0._R_P
-   !$acc parallel loop DEVICEVAR(w, z) reduction(+:acc)
-   !$omp OMPLOOP DEVICEPTR(w, z) reduction(+:acc)
+   ! a sum in a fixed order (#9): one thread on the device and none on the host, since a parallel reduction combines
+   ! its partial sums in an unspecified order, and the field must stay bitwise the one state
+   !$acc serial loop DEVICEVAR(w, z) reduction(+:acc)
    do i=1, n
       acc = acc + z(3,i) * w(1,i)**2
    enddo
@@ -145,8 +146,9 @@ contains
    integer(I4P)                :: i
 
    acc = 0._R_P
-   !$acc parallel loop DEVICEVAR(w, z) reduction(+:acc)
-   !$omp OMPLOOP DEVICEPTR(w, z) reduction(+:acc)
+   ! a sum in a fixed order (#9): one thread on the device and none on the host, since a parallel reduction combines
+   ! its partial sums in an unspecified order, and the field must stay bitwise the one state
+   !$acc serial loop DEVICEVAR(w, z) reduction(+:acc)
    do i=1, n
       acc = acc + z(i,3) * w(i,1)**2
    enddo
@@ -233,8 +235,8 @@ contains
    n = (size(w) - 1) / 3
 
    acc = 0._R_P
-   !$acc parallel loop DEVICEVAR(u, w) reduction(+:acc)
-   !$omp OMPLOOP DEVICEPTR(u, w) reduction(+:acc)
+   ! a sum in a fixed order (#9), as field_residual's
+   !$acc serial loop DEVICEVAR(u, w) reduction(+:acc)
    do i=1, n
       acc = acc + w(1+2*n+i) * u(1+i)**2
    enddo

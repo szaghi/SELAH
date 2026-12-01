@@ -259,16 +259,16 @@
      ],
      "omp": [
       {
-       "state": "partial",
+       "state": "ok",
        "mode": "tests-gnu-omp",
-       "passed": 36,
+       "passed": 37,
        "of": 37,
        "where": "development machine",
-       "date": "2026-11-30",
-       "detail": "with 4 threads `selah_test_companion` fails; all 37 pass with 1 and 2 threads",
+       "date": "2026-12-01",
+       "detail": "4 threads; selah_test_companion passes at 3, 4 and 8 threads",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-11-30, on the development machine, for this page. With 4 or 8 threads 36/37 pass:"},
-        {"page": "docs/guide/installation.md", "text": "With 1 and 2 threads all 37 pass."}
+        {"page": "docs/guide/installation.md", "text": "2026-12-01, on the development machine: 37/37 with 4 threads"},
+        {"page": "docs/guide/installation.md", "text": "passes 5 of 5 runs at 3, 4 and 8 threads"}
        ]
       }
      ],
