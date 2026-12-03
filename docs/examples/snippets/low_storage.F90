@@ -6,7 +6,7 @@ implicit none
 integer(I4P), parameter :: NI=16, NB=4, NSTEPS=16
 real(R_P),    parameter :: PI=acos(-1._R_P), T_END=0.25_R_P
 character(14)           :: forms(3) = [character(14) :: FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
-character(7)            :: schemes(3) = [character(7) :: SCHEME_SSP_33, SCHEME_LSRK_54, SCHEME_SSP_104]
+character(SCHEME_NAME_LEN) :: schemes(3) = [character(SCHEME_NAME_LEN) :: SCHEME_SSP_33, SCHEME_LSRK_54, SCHEME_SSP_104]
 real(R_P), allocatable  :: q_b(:,:), q_l(:,:)
 integer(I4P)            :: s
 

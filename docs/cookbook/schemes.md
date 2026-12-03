@@ -33,6 +33,27 @@ step up to $\Delta t_{FE}$, an SSP scheme with coefficient $C$ keeps that proper
 
 The bound is verified on a TVD advection in [P1](/verification/properties/ssp-tvd).
 
+## The optimised low-storage schemes
+
+The five 2N schemes ported from FOODIE (#10) trade more stages for a larger stable step, in the same two registers as
+`lsrk-54`. What matters for an explicit solver is the stable step per residual evaluation: an axis limit divided by
+the number of stages ([A5](/verification/accuracy/stability) checks the limits in 60 digits).
+
+<<< @/examples/snippets/cookbook_schemes-optimised.F90{fortran}
+
+<<< @/examples/output/schemes-optimised.txt{text}
+
+`lsrk-64` and `lsrk-74` are HALE-RK 6 and 7 (Allampalli et al. 2009); `lsrk-124`, `lsrk-134` and `lsrk-144` are
+Niegemann, Diehl and Busch's (2012).
+
+- For a spectrum close to the imaginary axis (central differences, waves with little damping) `lsrk-124` gives the
+  most step per evaluation, 37 % more than `lsrk-54`; the HALE-RK schemes give 22 % more with half the stages.
+- For a spectrum close to the negative real axis (diffusion, strong upwind damping) `lsrk-144` gives 42 % more than
+  `lsrk-54`.
+- The limits on the axes are not the whole region: Niegemann, Diehl and Busch optimised theirs for the spectra of
+  discontinuous Galerkin operators. For your operator, compute the stable step of its spectrum
+  ([A stable step](./stable-step#a-spectrum-off-the-axes)) before you choose.
+
 ::: warning Not SSP is not unstable
 `rk4` and the `lsrk-*` schemes have no SSP coefficient: they are not guaranteed to preserve TVD-like properties at any
 step. They are still stable for smooth problems up to their linear stability limit ([A5](/verification/accuracy/stability)).

@@ -13,6 +13,8 @@ private
 public :: QP
 public :: TOL_COEF
 public :: order_residuals
+public :: order_scales
+public :: tree_residuals
 public :: max_order_residual
 public :: conditions_number
 public :: integrate_scalar
@@ -59,6 +61,96 @@ contains
    res(7) = real(abs(sum(b*ac2)       - 1._QP/12._QP ), R8P)
    res(8) = real(abs(sum(b*aac)       - 1._QP/24._QP ), R8P)
    endfunction order_residuals
+
+   pure function order_scales(bt) result(sc)
+   !< The eight sums of order_residuals with every coefficient replaced by its absolute value.
+   !<
+   !< The rounding of a condition evaluated on R_P coefficients (a tableau derived from another form in R_P, or typed
+   !< in it) is bounded by epsilon times this sum: a scheme with weights of both signs and large magnitudes (lsrk-144:
+   !< b_14 = 5.5, a_14 = -7.1 in its 2N form) has larger sums than 1/gamma, so a tolerance on its residuals scales with
+   !< them. For a scheme with non-negative coefficients the sums are the exact values, at most 1.
+   type(butcher_tableau), intent(in) :: bt    !< Butcher tableau.
+   real(R8P)                         :: sc(8) !< Absolute sums of the conditions.
+   real(QP), allocatable             :: a(:,:), b(:), c(:), ac(:), ac2(:), aac(:) !< Absolute QP copies and products.
+
+   a = abs(real(bt%a, QP))
+   b = abs(real(bt%b, QP))
+   c = abs(real(bt%c, QP))
+   ac  = matmul(a, c)
+   ac2 = matmul(a, c*c)
+   aac = matmul(a, ac)
+   sc = real([sum(b), sum(b*c), sum(b*c*c), sum(b*ac), sum(b*c*c*c), sum(b*c*ac), sum(b*ac2), sum(b*aac)], R8P)
+   endfunction order_scales
+
+   pure function tree_residuals(bt, w, pmax, absolute) result(res)
+   !< The order conditions of the weights w on the tableau's A, over every rooted tree of 1..pmax nodes (1, 1, 2, 4,
+   !< 9, 20, 48, 115, 286, 719 trees for orders 1..10): res(n) = max over the trees of n nodes of |w . Phi(t) - 1/gamma(t)|,
+   !< in QP. With absolute, res(n) is instead the largest w . Phi(t) with |w| and |A|: the size of the terms each
+   !< condition sums, which bounds its rounding (a tolerance scales with it where it exceeds 1).
+   !<
+   !< The trees are generated as level sequences by Beyer & Hedetniemi's successor rule (SIAM J. Comput. 9 (1980) 706):
+   !< from the path 0, 1, ..., n-1, p the last node above level 1, q its parent, the levels from p on copied from q on;
+   !< the sequence ends at the star. Phi(t) is built from the leaves up, each node the product of A Phi(child) over
+   !< its children; gamma(t) is the product of the subtree sizes.
+   type(butcher_tableau), intent(in) :: bt       !< Butcher tableau (its A).
+   real(R_P),             intent(in) :: w(:)     !< Weights (b, or b_hat).
+   integer(I4P),          intent(in) :: pmax     !< Largest order (number of nodes), at most 12.
+   logical,               intent(in) :: absolute !< The absolute sums instead of the residuals.
+   real(R8P)                         :: res(pmax) !< Per order.
+   real(QP), allocatable             :: a(:,:), ww(:), v(:,:) !< QP copies; v(:,i): the product at node i.
+   integer(I4P)                      :: lev(12), par(12), sz(12) !< Levels, parents, subtree sizes.
+   integer(I4P)                      :: n, i, j, p, q, s
+   real(QP)                          :: gam, r
+
+   a = real(bt%a, QP) ; ww = real(w, QP)
+   if (absolute) then
+      a = abs(a) ; ww = abs(ww)
+   endif
+   s = size(ww)
+   allocate(v(s, 12))
+   res = 0._R8P
+   do n=1, pmax
+      lev(1:n) = [(i - 1, i=1, n)]
+      do
+         ! the tree of the level sequence lev(1:n): parents, sizes, Phi, gamma
+         do i=2, n
+            do j=i-1, 1, -1
+               if (lev(j) == lev(i) - 1) then
+                  par(i) = j ; exit
+               endif
+            enddo
+         enddo
+         v(:, 1:n) = 1._QP ; sz(1:n) = 1
+         do i=n, 2, -1
+            v(:, par(i)) = v(:, par(i)) * matmul(a, v(:, i))
+            sz(par(i)) = sz(par(i)) + sz(i)
+         enddo
+         gam = product(real(sz(1:n), QP))
+         if (absolute) then
+            r = sum(ww * v(:, 1))
+         else
+            r = abs(sum(ww * v(:, 1)) - 1._QP / gam)
+         endif
+         res(n) = max(res(n), real(r, R8P))
+         ! the successor
+         p = 0
+         do i=n, 1, -1
+            if (lev(i) > 1) then
+               p = i ; exit
+            endif
+         enddo
+         if (p == 0) exit
+         do i=p-1, 1, -1
+            if (lev(i) == lev(p) - 1) then
+               q = i ; exit
+            endif
+         enddo
+         do i=p, n
+            lev(i) = lev(i - (p - q))
+         enddo
+      enddo
+   enddo
+   endfunction tree_residuals
 
    pure function max_order_residual(bt, p) result(r)
    !< Largest residual among the order conditions up to order p (1 <= p <= 4).

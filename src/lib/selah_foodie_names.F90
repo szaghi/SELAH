@@ -34,6 +34,16 @@ contains
       name = SCHEME_SSP_54
    case('runge_kutta_ls_stages_5_order_4')
       name = SCHEME_LSRK_54
+   case('runge_kutta_ls_stages_6_order_4')
+      name = SCHEME_LSRK_64
+   case('runge_kutta_ls_stages_7_order_4')
+      name = SCHEME_LSRK_74
+   case('runge_kutta_ls_stages_12_order_4')
+      name = SCHEME_LSRK_124
+   case('runge_kutta_ls_stages_13_order_4')
+      name = SCHEME_LSRK_134
+   case('runge_kutta_ls_stages_14_order_4')
+      name = SCHEME_LSRK_144
    case('leapfrog')
       name = SCHEME_LEAPFROG
    case('leapfrog_raw')

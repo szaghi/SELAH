@@ -40,9 +40,11 @@ from figure_theme import THEMES, theme, themes  # noqa: E402
 
 DPI = 110
 STYLE = dict(STYLE_LIGHT)  # swapped for STYLE_DARK while the dark twins are drawn (main)
-RK = ['euler', 'ssp-22', 'ssp-33', 'ssp-54', 'ssp-104', 'rk4', 'lsrk-33', 'lsrk-54']
+RK = ['euler', 'ssp-22', 'ssp-33', 'ssp-54', 'ssp-104', 'rk4', 'lsrk-33', 'lsrk-54', 'lsrk-64', 'lsrk-74', 'lsrk-124',
+      'lsrk-134', 'lsrk-144']
 SPLIT = ['strang', 'yoshida-4', 'blanes-moan-s6', 'blanes-moan-s10']
 ORDER = {'euler': 1, 'ssp-22': 2, 'ssp-33': 3, 'ssp-54': 4, 'ssp-104': 4, 'rk4': 4, 'lsrk-33': 3, 'lsrk-54': 4,
+         'lsrk-64': 4, 'lsrk-74': 4, 'lsrk-124': 4, 'lsrk-134': 4, 'lsrk-144': 4,
          'strang': 2, 'yoshida-4': 4, 'blanes-moan-s6': 4, 'blanes-moan-s10': 6}
 FORM_LABEL = {'butcher': 'Butcher', 'butcher-q': 'Butcher, stages on q', 'two-reg': 'two-register',
               'shu-osher-2r': 'two-register', '2n': 'Williamson 2N', 'williamson-2n': 'Williamson 2N',
@@ -228,9 +230,10 @@ class Figures:
         if not self.has('stability-summary.dat'):
             return
         rows = self.rows('stability-summary.dat')
-        fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
+        fig, axs = plt.subplots(1, 3, figsize=(16, 4.4))
         panels = (('SSP schemes', ['euler', 'ssp-22', 'ssp-33', 'ssp-54', 'ssp-104']),
-                  ('rk4 and the 2N schemes', ['rk4', 'lsrk-33', 'lsrk-54']))
+                  ('rk4 and the 2N schemes', ['rk4', 'lsrk-33', 'lsrk-54']),
+                  ('the optimised 2N schemes', ['lsrk-64', 'lsrk-74', 'lsrk-124', 'lsrk-134', 'lsrk-144']))
         for ax, (title, names) in zip(axs, panels):
             for n in names:
                 if not self.has(f'stability-{n}.dat'):
@@ -254,6 +257,8 @@ class Figures:
         axs[0].set_ylim(-11, 11)
         axs[1].set_xlim(-5.5, 1.5)
         axs[1].set_ylim(-4, 4)
+        axs[2].set_xlim(-20, 2)
+        axs[2].set_ylim(-12, 12)
         self.save(fig, 'stability')
         body = []
         for r in rows:

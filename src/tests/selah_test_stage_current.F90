@@ -14,7 +14,7 @@ program selah_test_stage_current
 !<  stage k the particle's residual, its `lookahead(k)` X, H = (sin X - sin x^n)/dt, the field's `stage_current(k)`
 !<  J_k, the field's residual -J_k. D + sin x is constant to round-off in every stage state and after every step.
 !<+ **The look-ahead is the next stage's state.** lookahead(k) equals the state of stage k+1 bit for bit, and at the
-!<  last stage the step's result to round-off.
+!<  last stage the step's result to round-off (8 eps times max(1, sum |b_k|): lsrk-144's b_14 is 5.5).
 !<+ **Admissibility.** Every catalogue scheme is admissible; a tableau with a(3,2) = 0 is not; a splitting is not.
 !<
 !< Report mode (SELAH_VV_DIR set, selah_vv_cases), for the figure of C9 (docs/scripts/make_doc_figures.py):
@@ -62,6 +62,8 @@ contains
    real(R_P), pointer       :: jall(:,:,:,:,:,:)=>null(), jk(:,:,:,:,:)=>null()
    real(R_P), pointer       :: ud(:,:,:,:,:), up(:,:), rd(:,:,:,:,:), rp(:,:)
    real(R_P)                :: hd(1,1,1,1,1), hp(2,1), hpt(2,1), c0, worst, xn, prev(2,1)
+   real(R_P)                :: bsum !< sum |b_k|: the rounding of the two sums of the weighted residuals scales with it
+   type(butcher_tableau)    :: btab !< The scheme's tableau.
    integer(I4P)             :: step, k, ns, ierr
    logical                  :: next_same, last_close
 
@@ -80,6 +82,8 @@ contains
    call dev_memcpy_to_device(dst=d, src=hd) ; call dev_memcpy_to_device(dst=p, src=hp)
    c0 = hd(1,1,1,1,1) + sin(hp(1,1))
    worst = 0._R_P ; next_same = .true. ; last_close = .true.
+   btab = butcher(name)
+   bsum = max(1._R_P, sum(abs(btab%b)))
    do step=1, 10
       xn = hp(1,1)
       call st%begin_step(bd, d) ; call sp%begin_step(bp, p)
@@ -119,7 +123,7 @@ contains
       worst = max(worst, abs(hd(1,1,1,1,1) + sin(hp(1,1)) - c0))
       if (vv_report()) write(u_rep, '(A,A,3I4,ES14.6)') name, ' stage ', step, 0, ns, &
                                                       abs(hd(1,1,1,1,1) + sin(hp(1,1)) - c0)
-      last_close = last_close .and. all(abs(hp - prev) <= 8*epsilon(1._R_P))
+      last_close = last_close .and. all(abs(hp - prev) <= 8*epsilon(1._R_P)*bsum)
    enddo
    print '(A,ES10.2)', '        '//name//': max |D + sin x - (D + sin x)^0| over every stage and step', worst
    call check(worst <= 64*epsilon(1._R_P), name//': Gauss''s law at every stage and step')

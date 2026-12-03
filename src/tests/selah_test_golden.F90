@@ -77,11 +77,15 @@ contains
    !< Every scheme in every form, every splitting, every kernel (v2's cases, in v2's order); then v3's.
    character(FORM_NAME_LEN), parameter :: FORMS(4) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
                                                       FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
+   ! the Runge-Kutta schemes the golden file pins: v3's eight (the schemes of #10 enter with the next golden file)
+   character(SCHEME_NAME_LEN), parameter :: GOLDEN_RK(8) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
+                                                            SCHEME_LSRK_33, SCHEME_LSRK_54]
    integer :: s, f
-   do s=1, size(RK_SCHEMES)
+   do s=1, size(GOLDEN_RK)
       do f=1, size(FORMS)
-         if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS(f))) < 0) cycle
-         call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS(f))))
+         if (registers_needed(trim(GOLDEN_RK(s)), trim(FORMS(f))) < 0) cycle
+         call record('rk '//trim(GOLDEN_RK(s))//' '//trim(FORMS(f)), rk_run(trim(GOLDEN_RK(s)), trim(FORMS(f))))
       enddo
    enddo
    do s=1, size(SPLITTING_SCHEMES)
@@ -92,11 +96,11 @@ contains
    do s=1, size(LEAPFROG_SCHEMES)
       call leapfrog_run(trim(LEAPFROG_SCHEMES(s)))
    enddo
-   do s=1, size(RK_SCHEMES)
-      call record('decay '//trim(RK_SCHEMES(s)), decay_run(trim(RK_SCHEMES(s))))
+   do s=1, size(GOLDEN_RK)
+      call record('decay '//trim(GOLDEN_RK(s)), decay_run(trim(GOLDEN_RK(s))))
    enddo
-   do s=1, size(RK_SCHEMES)
-      call current_run(trim(RK_SCHEMES(s)))
+   do s=1, size(GOLDEN_RK)
+      call current_run(trim(GOLDEN_RK(s)))
    enddo
    do s=1, 4
       call push_run(int(s, I4P), LAYOUT_V_FIRST)

@@ -14,10 +14,19 @@ module selah_schemes
 !<| `rk4`     | 4  | 4 | 0     | Butcher | — | Kutta (1901) |
 !<| `lsrk-33` | 3  | 3 | 0     | Williamson 2N | Butcher | Williamson (1980) |
 !<| `lsrk-54` | 5  | 4 | 0     | Williamson 2N | Butcher | Carpenter & Kennedy (1994) |
+!<| `lsrk-64` | 6  | 4 | 0     | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 6 |
+!<| `lsrk-74` | 7  | 4 | 0     | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7 |
+!<| `lsrk-124`| 12 | 4 | 0     | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+!<| `lsrk-134`| 13 | 4 | 0     | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+!<| `lsrk-144`| 14 | 4 | 0     | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
 !< the two give the same tableaux bitwise. An unknown name returns a form of 0 stages.
+!<
+!< The five 2N schemes of 6 to 14 stages are FOODIE's (issue #10): their stability regions are optimised, and their
+!< coefficients come from notes/foodie-port-check.py, which refines the Niegemann–Diehl–Busch doubles to meet the order
+!< conditions to 60 digits (each moved by less than 1e-16) and checks every set against the next order.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
@@ -25,6 +34,7 @@ implicit none
 private
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54
+public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144
 public :: RK_SCHEMES
 public :: butcher
 public :: shu_osher
@@ -39,13 +49,23 @@ character(*), parameter :: SCHEME_SSP_104 = 'ssp-104' !< SSP, 10 stages, order 4
 character(*), parameter :: SCHEME_RK4     = 'rk4'     !< Classic 4-stage, order 4.
 character(*), parameter :: SCHEME_LSRK_33 = 'lsrk-33' !< Williamson 2N, 3 stages, order 3.
 character(*), parameter :: SCHEME_LSRK_54 = 'lsrk-54' !< Carpenter–Kennedy 2N, 5 stages, order 4.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(8) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
-                                                          SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
-                                                          SCHEME_LSRK_33, SCHEME_LSRK_54] !< Every RK scheme.
+character(*), parameter :: SCHEME_LSRK_64  = 'lsrk-64'  !< HALE-RK 2N, 6 stages, order 4.
+character(*), parameter :: SCHEME_LSRK_74  = 'lsrk-74'  !< HALE-RK 2N, 7 stages, order 4.
+character(*), parameter :: SCHEME_LSRK_124 = 'lsrk-124' !< Niegemann–Diehl–Busch 2N, 12 stages, order 4.
+character(*), parameter :: SCHEME_LSRK_134 = 'lsrk-134' !< Niegemann–Diehl–Busch 2N, 13 stages, order 4.
+character(*), parameter :: SCHEME_LSRK_144 = 'lsrk-144' !< Niegemann–Diehl–Busch 2N, 14 stages, order 4.
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(13) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                           SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
+                                                           SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
+                                                           SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
+                                                           SCHEME_LSRK_144] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
                                                              len(SCHEME_SSP_104), len(SCHEME_RK4), &
-                                                             len(SCHEME_LSRK_33), len(SCHEME_LSRK_54)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_LSRK_33), len(SCHEME_LSRK_54), &
+                                                             len(SCHEME_LSRK_64), len(SCHEME_LSRK_74), &
+                                                             len(SCHEME_LSRK_124), len(SCHEME_LSRK_134), &
+                                                             len(SCHEME_LSRK_144)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -87,7 +107,7 @@ contains
       bt%c = [0._R_P, 0.5_R_P, 0.5_R_P, 1._R_P]
    case(SCHEME_LSRK_33)
       bt = butcher_from_williamson_2n(williamson_2n(scheme), order=3_I4P)
-   case(SCHEME_LSRK_54)
+   case(SCHEME_LSRK_54, SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144)
       bt = butcher_from_williamson_2n(williamson_2n(scheme), order=4_I4P)
    endselect
    endfunction butcher
@@ -155,7 +175,7 @@ contains
    endfunction shu_osher_2r
 
    pure function williamson_2n(scheme) result(w)
-   !< Williamson 2N form (lsrk-33, lsrk-54).
+   !< Williamson 2N form (lsrk-33, lsrk-54, lsrk-64, lsrk-74, lsrk-124, lsrk-134, lsrk-144).
    character(*), intent(in) :: scheme !< Scheme name.
    type(williamson_2n_form) :: w      !< 2N form (0 stages if the scheme has none).
 
@@ -173,6 +193,127 @@ contains
                              b=[1432997174477._R_P/9575080441755._R_P,       5161836677717._R_P/13612068292357._R_P, &
                                 1720146321549._R_P/2090206949498._R_P,       3134564353537._R_P/4481467310338._R_P,  &
                                 2277821191437._R_P/14882151754819._R_P])
+   case(SCHEME_LSRK_64)
+      ! Allampalli, Hixon, Nallasamy & Sawyer (2009, J. Comput. Phys. 228, 3837), HALE-RK 6: the published 12 digits
+      ! refined by FOODIE to meet the order-4 conditions exactly (notes/foodie-port-check.txt)
+      w = williamson_2n_form(stages=6_I4P, &
+                             a=[0._R_P, &
+                                -0.691750960670129380621710005102948835_R_P, &
+                                -1.72712740521097955580482282874732599_R_P, &
+                                -0.694890150986328367690385735277670688_R_P, &
+                                -1.03994275619665098271443911787421138_R_P, &
+                                -1.53197744761113997033324585478248351_R_P], &
+                             b=[0.122000000000000000000000000000000000_R_P, &
+                                0.477263056357729117232129222677095734_R_P, &
+                                0.381941220319650432858898612142976167_R_P, &
+                                0.447757195744362611755353063823587292_R_P, &
+                                0.498614246821663195298212316422333102_R_P, &
+                                0.186648570846205665540822539444519653_R_P])
+   case(SCHEME_LSRK_74)
+      ! Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7: the published digits refined by FOODIE
+      w = williamson_2n_form(stages=7_I4P, &
+                             a=[0._R_P, &
+                                -0.647900745934023517810188388019123048_R_P, &
+                                -2.70476086320398741600520611265299329_R_P, &
+                                -0.460080550117981102899097189547247350_R_P, &
+                                -0.500581787785235808293235053129087308_R_P, &
+                                -1.90653225591303735717740976496379421_R_P, &
+                                -1.45000000000000000000000000000000000_R_P], &
+                             b=[0.117322146869265279599929181687546365_R_P, &
+                                0.503270262127331765852060010778248143_R_P, &
+                                0.233663281658049858437220194247642509_R_P, &
+                                0.283419634624866221138974675697912082_R_P, &
+                                0.540367414022780771920442359368406553_R_P, &
+                                0.371499414620238482317395112252704138_R_P, &
+                                0.136670099385240850505093243661877713_R_P])
+   case(SCHEME_LSRK_124)
+      ! Niegemann, Diehl & Busch (2012, J. Comput. Phys. 231, 364), RK(12,4): the published doubles refined by
+      ! a minimum-norm Newton projection onto the order-4 conditions, each moved by < 1e-16 (notes/foodie-port-check.txt)
+      w = williamson_2n_form(stages=12_I4P, &
+                             a=[0._R_P, &
+                                -0.0923311242368072326627481331251896518_R_P, &
+                                -0.944105658115881869081672456844531188_R_P, &
+                                -4.32712732475763940169245623645532343_R_P, &
+                                -2.15577713290260719766361785831412985_R_P, &
+                                -0.977072719018906200307502674280964255_R_P, &
+                                -0.758183534257113871225462559032152232_R_P, &
+                                -1.79775254708254990784620255726969277_R_P, &
+                                -2.69156679727007699891810621423092589_R_P, &
+                                -4.64667989602681430015140448502012436_R_P, &
+                                -0.15396137838251887286053422649561623_R_P, &
+                                -0.594329390183061587779600925905478794_R_P], &
+                             b=[0.0650008435125904230721062096489119417_R_P, &
+                                0.0161459902249841813886959708064919684_R_P, &
+                                0.575862717835815895596829626619628217_R_P, &
+                                0.164975884836167091194258644369638466_R_P, &
+                                0.393461949424818202591390370586349621_R_P, &
+                                0.044350964160271941072535185563853385_R_P, &
+                                0.207450426840877788769065965056943521_R_P, &
+                                0.691424743301510186715318366465268437_R_P, &
+                                0.376664688345044881940067208608062147_R_P, &
+                                0.0757190350155483364325920209681764338_R_P, &
+                                0.202786203105408828536830734570779038_R_P, &
+                                0.216702936563184181632195505060429043_R_P])
+   case(SCHEME_LSRK_134)
+      ! Niegemann, Diehl & Busch (2012), RK(13,4): refined as lsrk-124
+      w = williamson_2n_form(stages=13_I4P, &
+                             a=[0._R_P, &
+                                -0.616017865017056493590889979607424548_R_P, &
+                                -0.444948706077411804090758444435800171_R_P, &
+                                -1.09520333452761778989791178645668932_R_P, &
+                                -1.22560307859591869933772272522749766_R_P, &
+                                -0.274018222233280498199820217377972012_R_P, &
+                                -0.0411952089052646904439118415947236349_R_P, &
+                                -0.179708489915356043790282576072655505_R_P, &
+                                -1.17715306520642876673381753641374297_R_P, &
+                                -0.407883146312087793784131031964385365_R_P, &
+                                -0.829563642619177743489403983090275909_R_P, &
+                                -4.78959705842522879621396235953858633_R_P, &
+                                -0.660667143296450399320587769111076738_R_P], &
+                             b=[0.0271990297818803373812148490428794879_R_P, &
+                                0.177248881990510806450948894117630866_R_P, &
+                                0.037852841894969442205730911486060045_R_P, &
+                                0.608643183014299104586640548012144105_R_P, &
+                                0.21543139743160999397325961548352576_R_P, &
+                                0.206615256388584297435075834304708572_R_P, &
+                                0.0415864076069796976020679375955263258_R_P, &
+                                0.0219891884310924732122612617224296368_R_P, &
+                                0.989308122265099302175072781512634032_R_P, &
+                                0.00631990198598261519394374175258302103_R_P, &
+                                0.374964072110531819131606796545490767_R_P, &
+                                1.60802351510031950340964044336784702_R_P, &
+                                0.096120912381818933135491706904441624_R_P])
+   case(SCHEME_LSRK_144)
+      ! Niegemann, Diehl & Busch (2012), RK(14,4): refined as lsrk-124
+      w = williamson_2n_form(stages=14_I4P, &
+                             a=[0._R_P, &
+                                -0.718801210867240990806961443584980298_R_P, &
+                                -0.778533117342156999752428347288951968_R_P, &
+                                -0.0053282796654044002700616630883654833_R_P, &
+                                -0.855297993402928163740330766626261246_R_P, &
+                                -3.95641382457745649754233434433963653_R_P, &
+                                -1.57805753805873850436949573945579132_R_P, &
+                                -2.08370945525740539860032430423789601_R_P, &
+                                -0.748333418276161000339910895957938281_R_P, &
+                                -0.703286110656335900154813668546225659_R_P, &
+                                0.00139170961176807722354234347954939049_R_P, &
+                                -0.0932075369637459852120229310623858571_R_P, &
+                                -0.951420047087594815693279566262634851_R_P, &
+                                -7.11515716939225479985167445296341431_R_P], &
+                             b=[0.0367762454319672520327170456138921919_R_P, &
+                                0.313629660755395898425998041907778935_R_P, &
+                                0.153184869186902702174308690077299731_R_P, &
+                                0.0030097086818181498596939448223672154_R_P, &
+                                0.332629379064611000988331340439099711_R_P, &
+                                0.244025140535086397138565383586403736_R_P, &
+                                0.371887923959227702990174162374558337_R_P, &
+                                0.620412622158244400151288742361678159_R_P, &
+                                0.152404317302874098667705793325072908_R_P, &
+                                0.0760894927419266048236347643464793945_R_P, &
+                                0.00776042140409784639617668048435139929_R_P, &
+                                0.00246472847553823677998581205502636295_R_P, &
+                                0.0780348340049385873626409088671944696_R_P, &
+                                5.5059777270269627999323841695057052_R_P])
    endselect
    endfunction williamson_2n
 

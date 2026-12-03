@@ -1,7 +1,8 @@
 !run schemes-choose cookbook_schemes choose
 !run schemes-ssp-dt cookbook_schemes ssp-dt
+!run schemes-optimised cookbook_schemes optimised
 program cookbook_schemes
-!< Cookbook, schemes: choosing a scheme and its form; the SSP time step.
+!< Cookbook, schemes: choosing a scheme and its form; the SSP time step; the optimised low-storage schemes.
 use selah
 implicit none
 character(16) :: recipe
@@ -10,18 +11,19 @@ call get_command_argument(1, recipe)
 select case(trim(recipe))
 case('choose') ; call choose
 case('ssp-dt') ; call ssp_dt
-case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt'
+case('optimised') ; call optimised
+case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised'
 endselect
 
 contains
    subroutine choose
    !< For each scheme: its order, the fewest registers any of its forms needs, and in which form.
    !region choose
-   character(14), parameter :: FORMS(4) = [character(14) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
-                                                             FORM_KETCHESON_2R]
+   character(FORM_NAME_LEN), parameter :: FORMS(4) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
+                                                                        FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
    type(butcher_tableau)    :: bt
    integer(I4P)             :: s, f, n, best
-   character(14)            :: form
+   character(FORM_NAME_LEN) :: form
 
    print '(A)', 'scheme   order  SSP   fewest registers  in form'
    do s=1, size(RK_SCHEMES)
@@ -56,4 +58,21 @@ contains
    enddo
    !endregion ssp-dt
    endsubroutine ssp_dt
+
+   subroutine optimised
+   !< The low-storage 2N schemes, all in two registers: the stable step per residual evaluation on each axis.
+   !region optimised
+   character(SCHEME_NAME_LEN), parameter :: LS(6) = [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_54, SCHEME_LSRK_64, &
+                                                     SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144]
+   type(butcher_tableau) :: bt
+   integer(I4P)          :: s
+
+   print '(A)', 'scheme    stages  registers  imaginary limit / stages  real limit / stages'
+   do s=1, size(LS)
+      bt = butcher(trim(LS(s)))
+      print '(A9,I7,I11,F26.3,F21.3)', LS(s), bt%stages, registers_needed(trim(LS(s)), FORM_WILLIAMSON_2N), &
+            imag_axis_bound(bt) / bt%stages, real_axis_bound(bt) / bt%stages
+   enddo
+   !endregion optimised
+   endsubroutine optimised
 endprogram cookbook_schemes

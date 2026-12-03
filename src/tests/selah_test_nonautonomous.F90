@@ -189,7 +189,7 @@ contains
    endsubroutine split_power_residual
 
    subroutine order_rk(name, form)
-   !< The observed order on the Riccati equation, four halvings of dt.
+   !< The observed order on the Riccati equation, four halvings of dt (16 to 128 steps up to order 4).
    character(*), intent(in) :: name !< Scheme.
    character(*), intent(in) :: form !< Storage form.
    type(butcher_tableau)    :: bt
@@ -198,7 +198,9 @@ contains
 
    bt = butcher(name)
    p = bt%order
-   n0 = merge(4_I4P, 16_I4P, p >= 3)
+   ! 16 to 128 steps up to order 4: the many-stage order-4 schemes are pre-asymptotic on coarser grids (lsrk-74, in 60
+   ! digits: orders 5.37, 2.67, 3.29 from 4 to 32 steps, then 3.72 and 3.87); orders above 4 reach the R8P floor sooner
+   n0 = merge(4_I4P, 16_I4P, p >= 5)
    do i=1, 4
       errors(i) = riccati_error(name, form, n0 * 2_I4P**(i-1))
    enddo

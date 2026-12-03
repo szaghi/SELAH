@@ -125,6 +125,23 @@ contains
    r = 1._R_P + z * sum(bt%b * k)
    endfunction r_of
 
+   function rabs_of(name, y) result(r)
+   !< R(z) of r_of with every coefficient and z replaced by their absolute values: the size of the terms R sums.
+   character(*), intent(in) :: name
+   real(R_P),    intent(in) :: y
+   real(R_P)                :: r
+   type(butcher_tableau)    :: bt
+   real(R_P), allocatable   :: k(:)
+   integer(I4P)             :: m
+
+   bt = butcher(name)
+   allocate(k(bt%stages))
+   do m=1, bt%stages
+      k(m) = 1._R_P + y * sum(abs(bt%a(m,1:m-1)) * k(1:m-1))
+   enddo
+   r = 1._R_P + y * sum(abs(bt%b) * k)
+   endfunction rabs_of
+
    subroutine push(st, sp, dt, y, p, w2, e0, n)
    !< n steps of a trivial field (residual 0) and its companion, particles p = (x, y, vx, vy): x' = v,
    !< v' = (E + v x B) with B = (0, 0, w2) (q/m = 1) and E = (0, e0).
@@ -195,7 +212,10 @@ contains
    we = r_of(name, cmplx(0._R_P, -yy, R_P))**n * w0
    print '(A,F4.1,A,2ES11.3)', '        '//name//' '//form//': omega dt =', yy, ': |w_n|/|w_0| and |w_n - R^n w_0|', &
                                abs(wn)/abs(w0), abs(wn - we)
-   call check(abs(wn - we) <= 1.e3_R_P * epsilon(1._R_P) * abs(w0), name//' '//form//': w_n = R(-i omega dt)^n w_0')
+   ! 1000 eps, times the condition of R at the point (the sum of |b|, |A| weighted stage magnitudes over |R|), which
+   ! exceeds 1 for coefficients of both signs (lsrk-144: 2.4 at omega dt = 0.5; the R4P error is 2.9e-4 there)
+   call check(abs(wn - we) <= 1.e3_R_P * epsilon(1._R_P) * abs(w0) * max(1._R_P, rabs_of(name, yy) / abs(r_of(name, &
+              cmplx(0._R_P, -yy, R_P)))), name//' '//form//': w_n = R(-i omega dt)^n w_0')
 #if defined _R_P_IS_R4P
    ! stability at the bound: below R4P's resolution of the bound (1e-6) and of the growth per step
    if (.false.) then
@@ -215,6 +235,7 @@ contains
          call dev_memcpy_from_device(dst=h, src=p)
          s1 = sqrt(h(3,1)**2 + h(4,1)**2)
          smax = max(smax, s1)
+         if (i == 2 .and. s1 > s0) exit ! growth shown: stop before it overflows (lsrk-124: |R| = 1.12 per step there)
       enddo
       if (beta > 0._R_P .and. i == 1) then
          call check(smax <= s0 * (1._R_P + 1.e3_R_P * epsilon(1._R_P)), name//' '//form// &

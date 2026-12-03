@@ -4,10 +4,13 @@ FOODIE sources: /home/stefano/fortran/FOODIE/src/lib  (mpmath 1.2.1, 60 digits);
 
 lsrk-64   <- runge_kutta_ls_stages_6_order_4  ok   FOODIE's 36 digits as they are
           residuals 1:1.65e-38 2:7.44e-38 3:4.26e-38 4:8.73e-38 5:4.01e-3
+          axis limits: real -3.22891898357 (interior margin of |R|^2 1.56e-2), imaginary 4.89476447069 (margin 1.2e-2)
 lsrk-74   <- runge_kutta_ls_stages_7_order_4  ok   FOODIE's 36 digits as they are
           residuals 1:3.93e-37 2:4.36e-37 3:6.07e-37 4:7.06e-37 5:2.4e-3
+          axis limits: real -3.95746745007 (interior margin of |R|^2 1.8e-2), imaginary 5.67698878951 (margin 8.25e-5)
 lsrk-124  <- runge_kutta_ls_stages_12_order_4 ok   refined: largest change 4.11e-17 (accepted)
           residuals 1:8.51e-58 2:3.4e-58 3:6.92e-59 4:1.53e-58 5:2.82e-3
+          axis limits: real -4.04650360578 (interior margin of |R|^2 1.54e-2), imaginary 10.9537944392 (margin 2.03e-4)
           a = [0._R_P, &
                -0.0923311242368072326627481331251896518_R_P, &
                -0.944105658115881869081672456844531188_R_P, &
@@ -34,6 +37,7 @@ lsrk-124  <- runge_kutta_ls_stages_12_order_4 ok   refined: largest change 4.11e
                0.216702936563184181632195505060429043_R_P]
 lsrk-134  <- runge_kutta_ls_stages_13_order_4 ok   refined: largest change 4.38e-17 (accepted)
           residuals 1:1.56e-60 2:1.56e-60 3:5.45e-61 4:3.89e-61 5:3.9e-3
+          axis limits: real -10.9261607958 (interior margin of |R|^2 1.92e-2), imaginary 6.54910181076 (margin 1.08e-2)
           a = [0._R_P, &
                -0.616017865017056493590889979607424548_R_P, &
                -0.444948706077411804090758444435800171_R_P, &
@@ -62,6 +66,7 @@ lsrk-134  <- runge_kutta_ls_stages_13_order_4 ok   refined: largest change 4.38e
                0.096120912381818933135491706904441624_R_P]
 lsrk-144  <- runge_kutta_ls_stages_14_order_4 ok   refined: largest change 6.37e-17 (accepted)
           residuals 1:1.16e-58 2:5.91e-59 3:2.69e-58 4:6.02e-58 5:1.42e-3
+          axis limits: real -18.5214680639 (interior margin of |R|^2 1.08e-2), imaginary 6.07932816394 (margin 1.63e-2)
           a = [0._R_P, &
                -0.718801210867240990806961443584980298_R_P, &
                -0.778533117342156999752428347288951968_R_P, &

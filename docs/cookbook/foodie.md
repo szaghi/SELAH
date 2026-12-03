@@ -39,11 +39,11 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `runge_kutta_ssp_stages_5_order_4` | `ssp-54` | RK-SSP | in SELAH |
 | `runge_kutta_ls_stages_1_order_1` | `euler` | low-storage 2N | in SELAH |
 | `runge_kutta_ls_stages_5_order_4` | `lsrk-54` | low-storage 2N | in SELAH |
-| `runge_kutta_ls_stages_6_order_4` | — | low-storage 2N | #10 step 1.1 |
-| `runge_kutta_ls_stages_7_order_4` | — | low-storage 2N | #10 step 1.1 |
-| `runge_kutta_ls_stages_12_order_4` | — | low-storage 2N | #10 step 1.1 |
-| `runge_kutta_ls_stages_13_order_4` | — | low-storage 2N | #10 step 1.1 |
-| `runge_kutta_ls_stages_14_order_4` | — | low-storage 2N | #10 step 1.1 |
+| `runge_kutta_ls_stages_6_order_4` | `lsrk-64` | low-storage 2N | in SELAH |
+| `runge_kutta_ls_stages_7_order_4` | `lsrk-74` | low-storage 2N | in SELAH |
+| `runge_kutta_ls_stages_12_order_4` | `lsrk-124` | low-storage 2N | in SELAH |
+| `runge_kutta_ls_stages_13_order_4` | `lsrk-134` | low-storage 2N | in SELAH |
+| `runge_kutta_ls_stages_14_order_4` | `lsrk-144` | low-storage 2N | in SELAH |
 | `runge_kutta_emd_stages_2_order_2` | — | embedded RK | #10 step 1.2 |
 | `runge_kutta_emd_stages_6_order_5` | — | embedded RK | #10 step 1.2 |
 | `runge_kutta_emd_stages_7_order_4` | — | embedded RK | #10 step 1.2 |

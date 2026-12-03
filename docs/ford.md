@@ -57,6 +57,11 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_RK4`     | `'rk4'`     | 4  | 4 | —           | Butcher (5) | Kutta (1901) |
 | `SCHEME_LSRK_33` | `'lsrk-33'` | 3  | 3 | —           | Butcher (4), Williamson 2N (2) | Williamson (1980) |
 | `SCHEME_LSRK_54` | `'lsrk-54'` | 5  | 4 | —           | Butcher (6), Williamson 2N (2) | Carpenter & Kennedy (1994) |
+| `SCHEME_LSRK_64` | `'lsrk-64'` | 6  | 4 | —           | Butcher (7), Williamson 2N (2) | Allampalli et al. (2009), HALE-RK |
+| `SCHEME_LSRK_74` | `'lsrk-74'` | 7  | 4 | —           | Butcher (8), Williamson 2N (2) | Allampalli et al. (2009), HALE-RK |
+| `SCHEME_LSRK_124` | `'lsrk-124'` | 12 | 4 | —          | Butcher (13), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
+| `SCHEME_LSRK_134` | `'lsrk-134'` | 13 | 4 | —          | Butcher (14), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
+| `SCHEME_LSRK_144` | `'lsrk-144'` | 14 | 4 | —          | Butcher (15), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

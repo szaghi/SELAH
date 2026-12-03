@@ -58,12 +58,15 @@ contains
    type(butcher_tableau), intent(in) :: bt   !< Its tableau.
    type(shu_osher_form)              :: so                           !< Shu-Osher form.
    real(R8P)                         :: res(8), errors(5), orders(4) !< Residuals, errors, observed orders.
+   real(R8P)                         :: sc(8)                        !< Absolute sums of the conditions.
    integer(I4P)                      :: p, problem, k                !< Order, problem, counter.
 
    p = bt%order
    res = order_residuals(bt)
    if (vv_report()) write(u_res, '(A,I3,8ES12.3)') name, p, res
-   call check(maxval(res(1:conditions_number(p))) <= TOL_COEF, name//': order conditions up to the declared order')
+   sc = order_scales(bt)
+   call check(all(res(1:conditions_number(p)) <= TOL_COEF * max(1._R8P, sc(1:conditions_number(p)))), &
+              name//': order conditions up to the declared order (64 eps, times the absolute sum where it exceeds 1)')
    print '(A,ES9.2)', '        '//name//' largest residual up to the declared order:', maxval(res(1:conditions_number(p)))
    if (p < 4) call check(maxval(res(conditions_number(p)+1:conditions_number(p+1))) > 1.e-6_R8P, &
                          name//': some condition of the next order fails (the order is exact)')
@@ -77,7 +80,8 @@ contains
       call check(abs(bt%ssp_coefficient - 1._R_P) <= TOL_COEF, name//': SSP coefficient 1')
       call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
       call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
-   case(SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54)
+   case(SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
+        SCHEME_LSRK_144)
       call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (coefficient 0)')
       so = shu_osher(name)
       call check(so%stages == 0, name//': no Shu-Osher form in the catalogue')

@@ -27,6 +27,7 @@ What the case catches:
 | Arithmetic | quadruple precision (R8P with nvfortran); the polynomial by Horner |
 | Limits | bisection to $|R| = 1$ along the negative real and the imaginary axis, from 0 |
 | Closed forms | euler, ssp-22: $-2$ and 0; ssp-33: $-2.512745$ and $\sqrt 3$; rk4: $-2.785294$ and $2\sqrt 2$ |
+| 60-digit limits | the five 2N schemes ported from FOODIE (#10): the limits `notes/foodie-port-check.py` computes in 60 digits from the coefficients SELAH types, within $10^{-3}$ ($10^{-2}$ in R4P) |
 | SSP disc | 720 points of the circle $|z + C| = C$ (the maximum principle covers its inside); real limit $\le -2C$ |
 | Tolerance | coefficients and limits: $\max(10^{-9}, 1000\,\varepsilon(R_P))$; on the imaginary axis $|R| \le 1 + 64\,\varepsilon(R_P)$, the rounding of the coefficients; "no interval" (euler, ssp-22) allows the one this rounding opens, up to $(8 \cdot 64\,\varepsilon)^{1/4}$ |
 
@@ -41,17 +42,19 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_stability     # stability-<scheme>.dat (
 
 ![Stability regions](/verification/stability.png)
 
-*The boundary $|R(z)| = 1$ of every scheme. Left: the SSP schemes; ssp-104's region is the largest by far. Right: rk4
-and the 2N schemes.*
+*The boundary $|R(z)| = 1$ of every scheme. Left: the SSP schemes; ssp-104's region is the largest by far. Middle: rk4
+and the 2N schemes of Williamson and of Carpenter and Kennedy. Right: the optimised 2N schemes ported from FOODIE,
+HALE-RK 6 and 7 and the schemes of Niegemann, Diehl and Busch; lsrk-124 stretches along the imaginary axis, lsrk-144
+along the real one.*
 
 <!--@include: ../_tables/stability.md-->
 
 ## The library's bounds
 
-`imag_axis_bound()` and `real_axis_bound()` (selah_tableaux, the stepper) compute the two limits in the working
-precision: the imaginary one from $P(w) = |R(iy)|^2 - 1$ as a polynomial in $w = y^2$, its coefficients of $w^j$,
-$2j \le p$, set to the exact 0 the order gives them (so that the rounding of the tableau's digits does not open or
-close an interval at the origin). They agree with this case's quadruple-precision bisection to $10^{-6}$ for every
+`imag_axis_bound()` and `real_axis_bound()` (selah_tableaux, the stepper) compute the two limits in R8P from the
+tableau's $R_P$ coefficients, in every build: the imaginary one from $P(w) = |R(iy)|^2 - 1$ as a polynomial in
+$w = y^2$, its coefficients of $w^j$, $2j \le p$, set to the exact 0 the order gives them for $y \le 1$ (so that the
+rounding of the tableau's digits does not open or close an interval at the origin), and evaluated as computed beyond. They agree with this case's quadruple-precision bisection to $10^{-6}$ for every
 scheme (`selah_vv_stability`), and with the closed forms ($\sqrt 3$, $2\sqrt 2$, 0) in `selah_test_rk_particles`.
 PRISM's hard-coded imaginary-axis bound of SSP(5,4), 3.278, is the table's 3.278356.
 
@@ -75,6 +78,18 @@ part of the imaginary interval for a real one of length about $\nu$.
 - Every polynomial agrees with $e^z$ up to $z^p$, every closed-form limit matches, and every SSP scheme is stable on
   its disc.
 - lsrk-33 has the stability polynomial of ssp-33: three stages of third order leave no freedom.
+- **In single precision the library's bounds were wrong for the 12- to 14-stage schemes, before #10 step 1.1 fixed
+  them.** Computed in $R_P$, the stability polynomial of an R4P tableau of 12 stages loses its small coefficients to
+  cancellation; and the zeroed coefficients, exact in R8P, shift $P$ by their rounding times $w^j$ at large $y$
+  ($10^{-3}$ at $y = 10.5$ for lsrk-124, against a margin of $1.5\cdot10^{-4}$ in $|R|^2$). The bounds came out at 7.06
+  (lsrk-124, imaginary) and 17.49 (lsrk-144, real) for limits of 10.95 and 18.51: safe, but a third and a twentieth
+  of the step lost. They are now computed in R8P, the zeroing kept to $y \le 1$; this case's check of the library
+  against its bisection is what found it, and R8P results did not change by more than the bisection's resolution.
+- **The optimised 2N schemes have no interior near-tangency on the axes.** Their regions are wavy, so a scan that
+  stops at the first $|R| > 1$ could stop before the true limit if $|R|$ came close to 1 inside the interval. In 60
+  digits the smallest margin $1 - |R|^2$ over the outer half of each interval is $8\cdot10^{-5}$ (lsrk-74, imaginary
+  axis) and at least $10^{-2}$ elsewhere (`notes/foodie-port-check.txt`): far above the rounding of $R_P$, and the
+  library's bounds agree with the 60-digit limits.
 - **In single precision the imaginary axis is a matter of rounding.** rk4 is tangent to $|R| = 1$ at the origin, and its
   R4P coefficients cross that line by about $10^{-8}$: strictly, no interval is left. Conversely, euler and ssp-22, which
   have no interval, gain one at the rounding scale (0.004 and 0.088 in R4P). Measured with the tolerance of the

@@ -1,8 +1,8 @@
-character(14), parameter :: FORMS(4) = [character(14) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
-                                                          FORM_KETCHESON_2R]
+character(FORM_NAME_LEN), parameter :: FORMS(4) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
+                                                                     FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
 type(butcher_tableau)    :: bt
 integer(I4P)             :: s, f, n, best
-character(14)            :: form
+character(FORM_NAME_LEN) :: form
 
 print '(A)', 'scheme   order  SSP   fewest registers  in form'
 do s=1, size(RK_SCHEMES)

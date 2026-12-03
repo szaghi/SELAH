@@ -7,7 +7,8 @@ program selah_vv_stability
 !< the compiler has no quad kind). Asserted:
 !<+ the first p+1 coefficients are those of exp(z), 1/j! (the order p, through the tall trees);
 !<+ the limits on the negative real axis and on the imaginary axis match the closed forms where they are known:
-!<  euler and ssp-22 -2 and 0; ssp-33 -2.512745 and sqrt(3); rk4 -2.785294 and 2 sqrt(2);
+!<  euler and ssp-22 -2 and 0; ssp-33 -2.512745 and sqrt(3); rk4 -2.785294 and 2 sqrt(2); and, for the 2N schemes ported
+!<  from FOODIE (#10), the limits notes/foodie-port-check.py computes in 60 digits;
 !<+ an SSP scheme with coefficient C is stable on the disc |z + C| <= C (checked on 720 points of its boundary), so
 !<  its real-axis limit is at most -2C.
 !< Report mode (SELAH_VV_DIR): |R| on a grid around each scheme's region (stability-<scheme>.dat), the coefficients
@@ -18,6 +19,7 @@ use selah_vv_cases
 implicit none
 real(QP), parameter   :: PI_Q = acos(-1._QP)
 real(QP), parameter   :: TOL = max(1.e-9_QP, 1.e3_QP * real(epsilon(1._R_P), QP)) !< R4P coefficients: ~1e-4
+real(QP), parameter   :: TOL_PORT = merge(1.e-3_QP, 1.e-2_QP, epsilon(1._R_P) < 1.e-10_R_P) !< The limits of #10's schemes
 real(QP), parameter   :: TOL_AXIS = 64._QP * real(epsilon(1._R_P), QP) !< |R| - 1 allowed on the imaginary axis: the
                                                                        !< rounding of the coefficients
 type(butcher_tableau) :: bt
@@ -35,7 +37,8 @@ do s=1, size(RK_SCHEMES)
    call check(all([(abs(coef(j+1) - 1._QP / gamma(real(j+1, QP))) < TOL, j=0, bt%order)]), &
               name//': R(z) agrees with exp(z) up to z^p')
    xr = real_limit(coef) ; yi = imag_limit(coef)
-   print '(A,2F12.6)', '        '//name//' real and imaginary limits:', real(xr, R8P), real(yi, R8P)
+   print '(A,2F12.6,A,2F12.6)', '        '//name//' real and imaginary limits:', real(xr, R8P), real(yi, R8P), &
+                                '; the library''s:', -real(real_axis_bound(bt), R8P), real(imag_axis_bound(bt), R8P)
    ! the library's bounds (selah_tableaux, R_P arithmetic) against this QP bisection
    call check(abs(real(imag_axis_bound(bt), QP) - merge(0._QP, yi, yi < 0.1_QP)) < max(1.e-6_QP, 1.e3_QP*TOL_AXIS) .and. &
               abs(real(real_axis_bound(bt), QP) + xr) < max(1.e-6_QP, 1.e3_QP*TOL_AXIS), &
@@ -50,6 +53,22 @@ do s=1, size(RK_SCHEMES)
    case('rk4')
       call check(abs(xr + 2.7852935634761548_QP) < TOL .and. abs(yi - 2._QP*sqrt(2._QP)) < TOL, &
                  name//': limits -2.785294 and 2 sqrt(2)')
+   ! the 2N schemes of #10: the limits computed in 60 digits by notes/foodie-port-check.py, within 1e-3 (R4P: 1e-2)
+   case('lsrk-64')
+      call check(abs(xr + 3.22891898357_QP) < TOL_PORT .and. abs(yi - 4.89476447069_QP) < TOL_PORT, &
+                 name//': limits -3.228919 and 4.894764 (60 digits)')
+   case('lsrk-74')
+      call check(abs(xr + 3.95746745007_QP) < TOL_PORT .and. abs(yi - 5.67698878951_QP) < TOL_PORT, &
+                 name//': limits -3.957467 and 5.676989 (60 digits)')
+   case('lsrk-124')
+      call check(abs(xr + 4.04650360578_QP) < TOL_PORT .and. abs(yi - 10.9537944392_QP) < TOL_PORT, &
+                 name//': limits -4.046504 and 10.953794 (60 digits)')
+   case('lsrk-134')
+      call check(abs(xr + 10.9261607958_QP) < TOL_PORT .and. abs(yi - 6.54910181076_QP) < TOL_PORT, &
+                 name//': limits -10.926161 and 6.549102 (60 digits)')
+   case('lsrk-144')
+      call check(abs(xr + 18.5214680639_QP) < TOL_PORT .and. abs(yi - 6.07932816394_QP) < TOL_PORT, &
+                 name//': limits -18.521468 and 6.079328 (60 digits)')
    endselect
    if (bt%ssp_coefficient > 0._R_P) then
       call check(disc_stable(coef, real(bt%ssp_coefficient, QP)), name//': stable on the disc |z + C| <= C (SSP)')

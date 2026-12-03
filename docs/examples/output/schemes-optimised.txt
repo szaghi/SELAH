@@ -1,0 +1,8 @@
+$ cookbook_schemes optimised
+scheme    stages  registers  imaginary limit / stages  real limit / stages
+lsrk-54        5          2                     0.668                0.931
+lsrk-64        6          2                     0.816                0.538
+lsrk-74        7          2                     0.811                0.565
+lsrk-124      12          2                     0.913                0.337
+lsrk-134      13          2                     0.504                0.840
+lsrk-144      14          2                     0.434                1.323

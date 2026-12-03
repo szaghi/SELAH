@@ -151,6 +151,49 @@ def low_storage(lib: Path, flags: list) -> list[tuple]:
     return out
 
 
+def stability_coefficients(a: list[list], b: list) -> list:
+    """R(z) = sum_j g_j z^j of an explicit tableau: g_0 = 1, g_j = b . A^(j-1) 1."""
+    s = len(b)
+    v = [mp.mpf(1)] * s
+    g = [mp.mpf(1)]
+    for _ in range(s):
+        g.append(mp.fsum(b[i] * v[i] for i in range(s)))
+        v = [mp.fsum(a[i][j] * v[j] for j in range(s)) for i in range(s)]
+    return g
+
+
+def axis_limits(a: list[list], b: list) -> tuple:
+    """The first exit of |R| from the unit disc along the negative real axis and along the imaginary axis.
+
+    A scan in steps of 1e-4 finds the first point where |R| > 1 (on the imaginary axis after a stable start: 0 when
+    |R(iy)| > 1 for small y), then the root of |R|^2 - 1 is refined. Returned with the smallest margin 1 - |R|^2 over
+    the outer half of each stable interval (up to 50 scan steps before the limit): a margin near 0 is a
+    near-tangency, where a scan in R_P could stop early.
+    """
+    g = stability_coefficients(a, b)
+
+    def r2(z: mp.mpc) -> mp.mpf:
+        return abs(mp.polyval(g[::-1], z)) ** 2 - 1
+
+    out = []
+    for direction in (mp.mpc(-1, 0), mp.mpc(0, 1)):
+        h = mp.mpf('1e-4')
+        x = h
+        margin = mp.mpf(1)
+        if r2(direction * x) > 0:
+            out.append((mp.mpf(0), mp.mpf(0)))
+            continue
+        while r2(direction * x) <= 0 and x < 100:
+            x += h
+        root = mp.findroot(lambda t, d=direction: r2(d * t), (x - h, x), solver='bisect')
+        t = root / 2
+        while t < root - 50 * h:  # the outer half of the stable interval: where a near-tangency would stop a scan
+            margin = min(margin, -r2(direction * t))
+            t += h
+        out.append((root, margin))
+    return out[0], out[1]
+
+
 def report_low_storage(lib: Path, flags: list) -> int:
     print('## Low-storage 2N, order 4 (Williamson: dQ = A_k dQ + dt F; q = q + B_k dQ)\n')
     bad = 0
@@ -171,6 +214,9 @@ def report_low_storage(lib: Path, flags: list) -> int:
         ok, res = verdict(a, b, 4)
         bad += 0 if ok else 1
         print(f'{selah:9s} <- {scheme:32s} {"ok  " if ok else "FAIL"} {note}\n          residuals {res}')
+        (xr, mr), (yi, mi) = axis_limits(a, b)
+        print(f'          axis limits: real -{mp.nstr(xr, 12)} (interior margin of |R|^2 {audit.fmt(mr)}), '
+              f'imaginary {mp.nstr(yi, 12)} (margin {audit.fmt(mi)})')
         if needs:
             print('          ' + literals('a', A2).replace('\n', '\n          '))
             print('          ' + literals('b', B2).replace('\n', '\n          '))

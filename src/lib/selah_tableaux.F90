@@ -16,7 +16,7 @@ module selah_tableaux
 !<  \(A_1 = 0\), \(Y_1 = u^n\), \(u^{n+1} = Y_{s+1}\) (Williamson 1980).
 !<
 !< The tableau `a` is not assumed strictly lower triangular: `is_explicit` tells (notes/PLAN.md, "Beyond v0.x").
-use penf, only : I4P
+use penf, only : I4P, R8P
 use selah_kind_parameters, only : R_P
 implicit none
 private
@@ -68,6 +68,11 @@ type :: williamson_2n_form
    real(R_P), allocatable :: b(:)           !< B_i [s].
 endtype williamson_2n_form
 
+
+integer, parameter :: RB = R8P !< The axis bounds' kind: R8P in every build. In R4P the stability polynomial of a scheme
+                               !< of 12 to 14 stages loses its small coefficients to cancellation, and the scan finds false
+                               !< crossings (lsrk-124's imaginary bound 7.06 instead of 10.95, lsrk-144's real one 17.49
+                               !< instead of 18.52): the bounds are host scalars, so they are computed in R8P and returned in R_P.
 contains
    pure function butcher_from_shu_osher(so, order) result(bt)
    !< Butcher tableau of a Shu–Osher form.
@@ -242,6 +247,21 @@ contains
    enddo
    endfunction stability_polynomial
 
+   pure function stability_polynomial_rb(bt) result(g)
+   !< stability_polynomial in RB: the axis bounds' kind (R8P, also in a single-precision build).
+   type(butcher_tableau), intent(in) :: bt             !< Butcher tableau (explicit).
+   real(RB)                          :: g(0:bt%stages) !< Coefficients.
+   real(RB)                          :: v(bt%stages)   !< A^{k-1} 1.
+   integer(I4P)                      :: k              !< Counter.
+
+   g(0) = 1._RB
+   v = 1._RB
+   do k=1, bt%stages
+      g(k) = sum(real(bt%b, RB) * v)
+      v = matmul(real(bt%a, RB), v)
+   enddo
+   endfunction stability_polynomial_rb
+
    pure function imag_axis_bound(bt) result(beta)
    !< The imaginary-axis stability bound: the largest \(\beta\) with \(|R(iy)| \le 1\) for \(|y| \le \beta\), 0 when
    !< none (euler, ssp-22). The step of an oscillatory mode of frequency \(\omega\) (a gyration, a wave) is stable
@@ -249,95 +269,112 @@ contains
    !<
    !< \(P(w) = |R(iy)|^2 - 1\) is a polynomial in \(w = y^2\); its coefficients of \(w^j\), \(2j \le p\), vanish
    !< for a scheme of order p (\(R\) agrees with \(e^z\) to \(z^p\)) and are set to 0, so that the rounding of the
-   !< tableau's digits does not decide the sign near 0. \(\beta = 0\) when the lowest remaining coefficient is
+   !< tableau's digits does not decide the sign near 0 (for y <= 1 only: beyond, P is evaluated as computed).
+   !< \(\beta = 0\) when the lowest remaining coefficient is
    !< positive, else \(\sqrt{w^*}\), \(w^*\) the first point where \(P\) turns positive (a scan of \(y\) by
-   !< 1e-3, then bisection to round-off).
+   !< 1e-3, then bisection to round-off). Computed in R8P (RB) whatever R_P is, from the tableau's R_P coefficients.
    type(butcher_tableau), intent(in) :: bt          !< Butcher tableau (explicit).
    real(R_P)                         :: beta        !< Bound.
-   real(R_P)                         :: g(0:bt%stages), pw(0:bt%stages) !< R's coefficients; P's in w.
-   real(R_P)                         :: re(0:bt%stages), im(0:bt%stages) !< Re R(iy) and Im R(iy)/y as polynomials in w.
-   real(R_P)                         :: lo, hi, mid !< Bisection.
+   real(RB)                          :: bound       !< Bound, in RB.
+   real(RB)                         :: g(0:bt%stages), pw(0:bt%stages) !< R's coefficients; P's in w.
+   real(RB)                         :: pf(0:bt%stages) !< P's coefficients as computed, before the zeroing.
+   real(RB)                         :: re(0:bt%stages), im(0:bt%stages) !< Re R(iy) and Im R(iy)/y as polynomials in w.
+   real(RB)                         :: lo, hi, mid !< Bisection.
    integer(I4P)                      :: j, k, s     !< Counters, stages.
 
    s = bt%stages
-   g = stability_polynomial(bt)
-   re = 0._R_P ; im = 0._R_P
+   g = stability_polynomial_rb(bt)
+   re = 0._RB ; im = 0._RB
    do k=0, s
       if (mod(k, 2_I4P) == 0_I4P) then
-         re(k/2) = re(k/2) + (-1._R_P)**(k/2) * g(k)
+         re(k/2) = re(k/2) + (-1._RB)**(k/2) * g(k)
       else
-         im((k-1)/2) = im((k-1)/2) + (-1._R_P)**((k-1)/2) * g(k)
+         im((k-1)/2) = im((k-1)/2) + (-1._RB)**((k-1)/2) * g(k)
       endif
    enddo
-   pw = 0._R_P
+   pw = 0._RB
    do j=0, s
       do k=0, s - j
          pw(j+k) = pw(j+k) + re(j) * re(k)
          if (j + k + 1 <= s) pw(j+k+1) = pw(j+k+1) + im(j) * im(k)
       enddo
    enddo
-   pw(0) = pw(0) - 1._R_P
+   pw(0) = pw(0) - 1._RB
+   pf = pw
    do j=0, s
-      if (2 * j <= bt%order) pw(j) = 0._R_P
+      if (2 * j <= bt%order) pw(j) = 0._RB
    enddo
    beta = 0._R_P
    do j=0, s
-      if (pw(j) > 0._R_P) return
-      if (pw(j) < 0._R_P) exit
+      if (pw(j) > 0._RB) return
+      if (pw(j) < 0._RB) exit
    enddo
-   if (all(pw == 0._R_P)) then
+   if (all(pw == 0._RB)) then
       beta = huge(1._R_P)
       return
    endif
-   hi = 0._R_P
-   do while (p_of(hi + 1.e-3_R_P) <= 0._R_P .and. hi < 100._R_P)
-      hi = hi + 1.e-3_R_P
+   hi = 0._RB
+   do while (p_of(hi + 1.e-3_RB) <= 0._RB .and. hi < 100._RB)
+      hi = hi + 1.e-3_RB
    enddo
-   lo = hi ; hi = hi + 1.e-3_R_P
+   lo = hi ; hi = hi + 1.e-3_RB
    do k=1, 100
-      mid = 0.5_R_P * (lo + hi)
-      if (p_of(mid) <= 0._R_P) then ; lo = mid ; else ; hi = mid ; endif
+      mid = 0.5_RB * (lo + hi)
+      if (p_of(mid) <= 0._RB) then ; lo = mid ; else ; hi = mid ; endif
    enddo
-   beta = lo
+   bound = lo
+   beta = real(bound, R_P)
    contains
       pure function p_of(y) result(p)
-      !< P(y^2), Horner.
-      real(R_P), intent(in) :: y
-      real(R_P)             :: p
+      !< P(y^2), Horner: with the low coefficients zeroed for y <= 1, where their rounding would decide the sign, and
+      !< as computed beyond, where zeroing them would shift P by their rounding times w^j: for an R4P tableau of 12
+      !< stages that is 1e-3 at y = 10.5, larger than the margin of |R|^2 there (lsrk-124: 1.5e-4).
+      real(RB), intent(in) :: y
+      real(RB)             :: p
       integer(I4P)          :: i
 
-      p = pw(s)
-      do i=s-1, 0, -1
-         p = p * y**2 + pw(i)
-      enddo
+      if (y <= 1._RB) then
+         p = pw(s)
+         do i=s-1, 0, -1
+            p = p * y**2 + pw(i)
+         enddo
+      else
+         p = pf(s)
+         do i=s-1, 0, -1
+            p = p * y**2 + pf(i)
+         enddo
+      endif
       endfunction p_of
    endfunction imag_axis_bound
 
    pure function real_axis_bound(bt) result(beta)
    !< The real-axis stability bound: the largest \(\beta\) with \(|R(-x)| \le 1\) for \(0 \le x \le \beta\) (a decay of
-   !< rate \(\lambda\) is stable for \(\lambda \Delta t \le \beta\)); a scan by 1e-3, then bisection.
+   !< rate \(\lambda\) is stable for \(\lambda \Delta t \le \beta\)); a scan by 1e-3, then bisection. Computed in
+   !< R8P (RB) whatever R_P is, from the tableau's R_P coefficients.
    type(butcher_tableau), intent(in) :: bt          !< Butcher tableau (explicit).
    real(R_P)                         :: beta        !< Bound.
-   real(R_P)                         :: g(0:bt%stages) !< R's coefficients.
-   real(R_P)                         :: lo, hi, mid !< Bisection.
+   real(RB)                          :: bound       !< Bound, in RB.
+   real(RB)                         :: g(0:bt%stages) !< R's coefficients.
+   real(RB)                         :: lo, hi, mid !< Bisection.
    integer(I4P)                      :: k           !< Counter.
 
-   g = stability_polynomial(bt)
-   hi = 0._R_P
-   do while (abs(r_of(-(hi + 1.e-3_R_P))) <= 1._R_P .and. hi < 100._R_P)
-      hi = hi + 1.e-3_R_P
+   g = stability_polynomial_rb(bt)
+   hi = 0._RB
+   do while (abs(r_of(-(hi + 1.e-3_RB))) <= 1._RB .and. hi < 100._RB)
+      hi = hi + 1.e-3_RB
    enddo
-   lo = hi ; hi = hi + 1.e-3_R_P
+   lo = hi ; hi = hi + 1.e-3_RB
    do k=1, 100
-      mid = 0.5_R_P * (lo + hi)
-      if (abs(r_of(-mid)) <= 1._R_P) then ; lo = mid ; else ; hi = mid ; endif
+      mid = 0.5_RB * (lo + hi)
+      if (abs(r_of(-mid)) <= 1._RB) then ; lo = mid ; else ; hi = mid ; endif
    enddo
-   beta = lo
+   bound = lo
+   beta = real(bound, R_P)
    contains
       pure function r_of(x) result(r)
       !< R(x), Horner.
-      real(R_P), intent(in) :: x
-      real(R_P)             :: r
+      real(RB), intent(in) :: x
+      real(RB)             :: r
       integer(I4P)          :: i
 
       r = g(bt%stages)

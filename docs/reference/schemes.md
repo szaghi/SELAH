@@ -23,6 +23,11 @@ read these coefficients.
 | `rk4`     | 4  | 4 | —           | Butcher       | — | Kutta (1901) |
 | `lsrk-33` | 3  | 3 | —           | Williamson 2N | Butcher | Williamson (1980) |
 | `lsrk-54` | 5  | 4 | —           | Williamson 2N | Butcher | Carpenter & Kennedy (1994), NASA TM-109112 |
+| `lsrk-64` | 6  | 4 | —           | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 6 |
+| `lsrk-74` | 7  | 4 | —           | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7 |
+| `lsrk-124` | 12 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `lsrk-134` | 13 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `lsrk-144` | 14 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -33,7 +38,8 @@ coefficient ([P2](/verification/properties/ssp-coefficients)). For a tableau bui
 well as "not SSP".
 
 The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `SCHEME_SSP_54`, `SCHEME_SSP_104`,
-`SCHEME_RK4`, `SCHEME_LSRK_33` and `SCHEME_LSRK_54`; `RK_SCHEMES` lists them all. The entries of `RK_SCHEMES` are
+`SCHEME_RK4`, `SCHEME_LSRK_33`, `SCHEME_LSRK_54`, `SCHEME_LSRK_64`, `SCHEME_LSRK_74`, `SCHEME_LSRK_124`,
+`SCHEME_LSRK_134` and `SCHEME_LSRK_144`; `RK_SCHEMES` lists them all. The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
 stages.
 

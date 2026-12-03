@@ -54,7 +54,8 @@ contains
    case(FORM_SHU_OSHER_2R)
       if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33])) n = 2_I4P
    case(FORM_WILLIAMSON_2N)
-      if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_33, SCHEME_LSRK_54])) n = 2_I4P
+      if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
+                         SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144])) n = 2_I4P
    case(FORM_KETCHESON_2R)
       if (name == SCHEME_SSP_104) n = 2_I4P
    case(FORM_SPLITTING)

@@ -131,6 +131,66 @@
    "real": 4.656757,
    "registers": {"butcher": 6, "williamson-2n": 2}
   },
+  {
+   "name": "lsrk-64",
+   "constant": "SCHEME_LSRK_64",
+   "family": "rk",
+   "stages": 6,
+   "evaluations": 6,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 4.894764,
+   "real": 3.228919,
+   "registers": {"butcher": 7, "williamson-2n": 2}
+  },
+  {
+   "name": "lsrk-74",
+   "constant": "SCHEME_LSRK_74",
+   "family": "rk",
+   "stages": 7,
+   "evaluations": 7,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 5.676989,
+   "real": 3.957467,
+   "registers": {"butcher": 8, "williamson-2n": 2}
+  },
+  {
+   "name": "lsrk-124",
+   "constant": "SCHEME_LSRK_124",
+   "family": "rk",
+   "stages": 12,
+   "evaluations": 12,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 10.953794,
+   "real": 4.046504,
+   "registers": {"butcher": 13, "williamson-2n": 2}
+  },
+  {
+   "name": "lsrk-134",
+   "constant": "SCHEME_LSRK_134",
+   "family": "rk",
+   "stages": 13,
+   "evaluations": 13,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 6.549102,
+   "real": 10.926161,
+   "registers": {"butcher": 14, "williamson-2n": 2}
+  },
+  {
+   "name": "lsrk-144",
+   "constant": "SCHEME_LSRK_144",
+   "family": "rk",
+   "stages": 14,
+   "evaluations": 14,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 6.079328,
+   "real": 18.521468,
+   "registers": {"butcher": 15, "williamson-2n": 2}
+  },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
   {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},
@@ -189,7 +249,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": true},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": true}
  ],
- "mutants": {"count": 52, "killed": 52, "date": "2026-12-03", "onPreviousRelease": 29},
+ "mutants": {"count": 54, "killed": 54, "date": "2026-12-03", "onPreviousRelease": 29},
  "golden": {
   "file": "selah_golden_v3.txt",
   "version": 3,
