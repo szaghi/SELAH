@@ -53,22 +53,22 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `runge_kutta_lssp_stages_s_order_s` | `lssp-<s>` | linear-SSP RK | in SELAH: `selah_scheme_name(name, stages)` |
 | `leapfrog` | `leapfrog` | leapfrog | in SELAH |
 | `leapfrog_raw` | `leapfrog-raw` | leapfrog | in SELAH |
-| `adams_bashforth_1` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_2` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_3` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_4` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_5` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_6` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_7` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_8` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_9` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_10` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_11` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_12` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_13` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_14` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_15` | — | Adams–Bashforth | #10 step 3.2 |
-| `adams_bashforth_16` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_1` | `ab-1` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_2` | `ab-2` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_3` | `ab-3` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_4` | `ab-4` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_5` | `ab-5` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_6` | `ab-6` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_7` | `ab-7` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_8` | `ab-8` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_9` | `ab-9` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_10` | `ab-10` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_11` | `ab-11` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_12` | `ab-12` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_13` | `ab-13` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_14` | `ab-14` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_15` | `ab-15` | Adams–Bashforth | in SELAH |
+| `adams_bashforth_16` | `ab-16` | Adams–Bashforth | in SELAH |
 | `lmm_ssp_steps_3_order_2` | `lmm-ssp-32` | LMM-SSP | in SELAH |
 | `lmm_ssp_steps_4_order_3` | `lmm-ssp-43` | LMM-SSP | in SELAH |
 | `lmm_ssp_steps_5_order_3` | `lmm-ssp-53` | LMM-SSP | in SELAH |

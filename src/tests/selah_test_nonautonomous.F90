@@ -18,6 +18,11 @@ program selah_test_nonautonomous
 !<  (the error the largest over the steps and cells, at four halvings of dt). The splittings, on the forced oscillator
 !<  x' = y, y' = -x - 3 sin 2t (exact x = sin 2t) and on its mirror x' = y + 3 sin 2t, y' = -x (exact y = sin 2t):
 !<  every sub-flow exact, the declared order with either partition time-dependent.
+!<+ **Adams–Bashforth (#10, step 3.2).** Quadrature: ab-<k>, k = 1..16, in FORM_MULTISTEP from an exact history at
+!<  t = 1 (the residual levels q t^(q-1) at t = 1 - j/16, written by the caller), three steps of dt = 1/16: u_q = t^q
+!<  exact for q <= k, to 1000 eps times the sum of |b_j| (AB16's weights reach 3.3e3), and not for q = k + 1 (more
+!<  than 10 times that; R4P: q <= k only, its tolerance is above the q = k + 1 error). Observed order: ab-1 .. ab-6 on the Riccati equation, with the built-in start-up, within 0.15
+!<  of k at the finest pair (R8P).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -45,6 +50,10 @@ enddo
 do s=1, size(OTHER_SCHEMES)
    call quadrature_rk(trim(OTHER_SCHEMES(s)), trim(OTHER_FORMS(s)))
 enddo
+print '(A)', 'quadrature, Adams–Bashforth (exact history; u_q = t^q exact for q <= k, not for k + 1):'
+do s=1, AB_MAX_STEPS
+   call quadrature_ab(s)
+enddo
 print '(A)', 'quadrature, splittings (the time-dependent residual in partition 2, then in partition 1):'
 do s=1, size(SPLITTING_SCHEMES)
    call quadrature_splitting(trim(SPLITTING_SCHEMES(s)), 2_I4P)
@@ -59,6 +68,10 @@ do s=1, size(RK_SCHEMES)
 enddo
 do s=1, size(OTHER_SCHEMES)
    call order_rk(trim(OTHER_SCHEMES(s)), trim(OTHER_FORMS(s)))
+enddo
+print '(A)', 'observed order, Adams–Bashforth (Riccati, the built-in start-up):'
+do s=1, 6
+   call order_ab(s)
 enddo
 print '(A)', 'observed order, splittings (the forced oscillator, either partition time-dependent):'
 do s=1, size(SPLITTING_SCHEMES)
@@ -111,6 +124,74 @@ contains
                                 '; q = p + 1:', abs(h(m) - 1._R_P)
    call check(maxval(abs(h(1:p) - 1._R_P)) <= TOL_EXACT, name//' '//form//': t^(q-1) integrated exactly for q <= p')
    endsubroutine quadrature_rk
+
+   subroutine quadrature_ab(kk)
+   !< u_q' = q t^(q-1), q = 1, ..., k + 1, ab-<k> from the exact history at t = 1, three steps of 1/16.
+   integer(I4P), intent(in)  :: kk !< Steps.
+   character(:), allocatable :: name
+   type(stepper)             :: st
+   type(box)                 :: bx
+   type(lmm_coefficients)    :: c
+   real(R_P), pointer        :: u(:)=>null(), r(:), lev(:)
+   real(R_P), allocatable    :: h(:)
+   real(R_P)                 :: dt, t, tol, e_in, e_out
+   integer(I4P)              :: m, q, j, step, ierr
+
+   name = ab_name(kk)
+   c = lmm(name)
+   m = kk + 1_I4P
+   allocate(h(m))
+   dt = 1._R_P / 16._R_P ; t = 1._R_P
+   call dev_alloc(fptr_dev=u, ubounds=[m], lbounds=[1_I4P], ierr=ierr)
+   h = 1._R_P                                        ! u_q(1) = 1
+   call dev_memcpy_to_device(dst=u, src=h)
+   bx = box_interior(lb=[1_I4P], ub=[m], ngc=0_I4P, components=.false.)
+   call st%initialize(name, FORM_MULTISTEP, lb=[1_I4P], ub=[m], components=.false.)
+   do j=1, st%history_levels()                       ! ab-<k>: the residual levels R^{n-j}, j = 1..k-1
+      call st%history_view(lev, j)
+      h = [(real(q, R_P) * (t - j * dt)**(q - 1), q=1, m)]
+      call dev_memcpy_to_device(dst=lev, src=h)
+   enddo
+   call st%resume_history(dt)
+   do step=1, 3
+      call st%begin_step(bx, u)
+      call st%begin_stage(1_I4P, bx, dt, u)
+      call st%rhs_register_view(r)
+      call power_residual(m, t, r)
+      call st%end_stage(1_I4P, bx, dt, u)
+      call st%finish_step(bx, dt, u)
+      t = 1._R_P + step * dt
+   enddo
+   call dev_memcpy_from_device(dst=h, src=u)
+   call st%destroy
+   call dev_free(u)
+   h = h / [(t**q, q=1, m)] - 1._R_P                 ! relative errors
+   tol = 1000._R_P * epsilon(1._R_P) * sum(abs(c%b))
+   e_in = maxval(abs(h(1:kk))) ; e_out = abs(h(m))
+   print '(A,ES10.2,A,ES10.2,A,ES10.2)', '        '//name//': max relative error, q <= k:', e_in, '; q = k + 1:', &
+         e_out, '; tolerance', tol
+#if defined _R_P_IS_R4P
+   call check(e_in <= tol, name//': t^q exact for q <= k from an exact history (R4P: k + 1 not resolved)')
+#else
+   call check(e_in <= tol .and. e_out > 10._R_P * tol, &
+              name//': t^q exact for q <= k from an exact history, not for k + 1')
+#endif
+   endsubroutine quadrature_ab
+
+   subroutine order_ab(kk)
+   !< ab-<k> on the Riccati equation, the built-in start-up, four halvings of dt.
+   integer(I4P), intent(in) :: kk !< Steps.
+   real(R8P)                :: errors(4), orders(3)
+   integer(I4P)             :: n0, i
+
+   n0 = merge(16_I4P, 64_I4P, kk <= 3)               ! past ab-3 the coarse grids are pre-asymptotic
+   do i=1, 4
+      errors(i) = riccati_error(ab_name(kk), FORM_MULTISTEP, n0 * 2_I4P**(i-1))
+   enddo
+   orders = observed_orders(errors)
+   print '(A,3F7.3,A,ES9.2)', '        '//ab_name(kk)//' observed orders:', orders, '  finest error', errors(4)
+   call check(abs(orders(3) - real(kk, R8P)) <= 0.15_R8P, ab_name(kk)//': the order k on the Riccati equation, within 0.15')
+   endsubroutine order_ab
 
    subroutine quadrature_splitting(name, tp)
    !< u_q' = q t^(q-1) in partition tp (component tp), 0 in the other, q = 1, ..., p + 1 (one cell each).

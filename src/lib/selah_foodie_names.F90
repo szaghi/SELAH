@@ -9,6 +9,8 @@ module selah_foodie_names
 !< the two agree, name by name. The translation is outside every `select case` of the dispatch: a scheme has one name
 !< in SELAH.
 !<
+!< FOODIE's `adams_bashforth_<k>` is `ab-<k>` (k = 1..16; `adams_bashforth_moulton_<k>` is another family).
+!<
 !< FOODIE's three names of forward Euler (`euler_explicit` and the one-stage members of its SSP and low-storage
 !< families) are all `euler`.
 use penf, only : I4P
@@ -68,6 +70,38 @@ contains
       name = SCHEME_LEAPFROG
    case('leapfrog_raw')
       name = SCHEME_LEAPFROG_RAW
+   case('adams_bashforth_1')
+      name = 'ab-1'
+   case('adams_bashforth_2')
+      name = 'ab-2'
+   case('adams_bashforth_3')
+      name = 'ab-3'
+   case('adams_bashforth_4')
+      name = 'ab-4'
+   case('adams_bashforth_5')
+      name = 'ab-5'
+   case('adams_bashforth_6')
+      name = 'ab-6'
+   case('adams_bashforth_7')
+      name = 'ab-7'
+   case('adams_bashforth_8')
+      name = 'ab-8'
+   case('adams_bashforth_9')
+      name = 'ab-9'
+   case('adams_bashforth_10')
+      name = 'ab-10'
+   case('adams_bashforth_11')
+      name = 'ab-11'
+   case('adams_bashforth_12')
+      name = 'ab-12'
+   case('adams_bashforth_13')
+      name = 'ab-13'
+   case('adams_bashforth_14')
+      name = 'ab-14'
+   case('adams_bashforth_15')
+      name = 'ab-15'
+   case('adams_bashforth_16')
+      name = 'ab-16'
    case('lmm_ssp_steps_3_order_2')
       name = SCHEME_LMM_SSP_32
    case('lmm_ssp_steps_4_order_3')

@@ -251,7 +251,10 @@ largest). Their bounds, from the root condition:
 
 Only the orders 3, 4, 7, 8, 11, 12, 15 and 16 contain a segment of the imaginary axis; past $k = 6$ the bounds shrink
 by about half per step. The high orders are for smooth, non-stiff problems, or for a caller who wants the
-polynomial exactness itself.
+polynomial exactness itself. Every `ab-<k>` runs in the stepper's [multistep form](./stepper#the-history): one residual
+per step, the $k - 1$ earlier ones kept in a ring (FOODIE's Adams–Bashforth evaluated all $k$ at every step, its defect
+F4), exact on $t^q$ for $q \le k$ from an exact history and of order $k$ on the Riccati equation for $k \le 6$
+(`selah_test_nonautonomous`); `ab-1` to `ab-11` start themselves, past that the caller writes the history.
 
 - **The order**, `lmm_order(c)`: the largest $p$ for which the scheme is exact on polynomials of degree $\le p$ with an
   exact history, each condition checked relative to the magnitude of its terms (the origin of time at the middle of

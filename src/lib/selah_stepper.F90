@@ -656,7 +656,7 @@ contains
                              mask, mask_comp, masked_q=self%masked_q)
    elseif (self%form == FORM_MULTISTEP) then
       if (history_ready(self)) then
-         if (k == 1_I4P .and. dt /= self%hs_dt .and. .not. self%ms_vss) &
+         if (k == 1_I4P .and. self%hs_need > 0_I4P .and. dt /= self%hs_dt .and. .not. self%ms_vss) & ! ab-1: no history
             error stop 'selah stepper: the multistep step changed (dt): call restart_history() before such a step'
          if (k == 1_I4P .and. self%ms_ssp) call multistep_ssp_step(self, dt)
          if (k > 1_I4P) call multistep_stage(self, k - 1_I4P, bx, dt, q, mask, mask_comp)
