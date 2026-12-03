@@ -44,11 +44,11 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `runge_kutta_ls_stages_12_order_4` | `lsrk-124` | low-storage 2N | in SELAH |
 | `runge_kutta_ls_stages_13_order_4` | `lsrk-134` | low-storage 2N | in SELAH |
 | `runge_kutta_ls_stages_14_order_4` | `lsrk-144` | low-storage 2N | in SELAH |
-| `runge_kutta_emd_stages_2_order_2` | — | embedded RK | #10 step 1.2 |
-| `runge_kutta_emd_stages_6_order_5` | — | embedded RK | #10 step 1.2 |
-| `runge_kutta_emd_stages_7_order_4` | — | embedded RK | #10 step 1.2 |
-| `runge_kutta_emd_stages_9_order_6` | — | embedded RK | #10 step 1.2 |
-| `runge_kutta_emd_stages_17_order_10` | — | embedded RK | #10 step 1.2 |
+| `runge_kutta_emd_stages_2_order_2` | `heun-euler-21` | embedded RK | in SELAH |
+| `runge_kutta_emd_stages_6_order_5` | `cash-karp-54` | embedded RK | in SELAH |
+| `runge_kutta_emd_stages_7_order_4` | `dopri-54` | embedded RK | in SELAH |
+| `runge_kutta_emd_stages_9_order_6` | `calvo-65` | embedded RK | in SELAH |
+| `runge_kutta_emd_stages_17_order_10` | `feagin-108` | embedded RK | in SELAH |
 | `runge_kutta_lssp_stages_s_order_s_1` | — | linear-SSP RK | #10 step 1.4 |
 | `runge_kutta_lssp_stages_s_order_s` | — | linear-SSP RK | #10 step 1.4 |
 | `leapfrog` | `leapfrog` | leapfrog | in SELAH |

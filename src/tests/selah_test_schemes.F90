@@ -19,7 +19,8 @@ type(butcher_tableau) :: bt
 integer(I4P)          :: s
 
 if (vv_report()) then
-   call vv_open('order-conditions.dat', u_res, 'scheme order residuals of the 8 conditions (trees of 1..4 nodes), in QP')
+   call vv_open('order-conditions.dat', u_res, 'scheme order largest_residual_up_to_p largest_residual_at_p+1 '// &
+                '(every rooted tree, in QP)')
    call vv_open('scalar-orders.dat', u_ord, 'scheme problem(1: y''=-y, 2: y''=-y^2) steps error, 8..128 steps')
 endif
 do s=1, size(RK_SCHEMES)
@@ -58,18 +59,24 @@ contains
    type(butcher_tableau), intent(in) :: bt   !< Its tableau.
    type(shu_osher_form)              :: so                           !< Shu-Osher form.
    real(R8P)                         :: res(8), errors(5), orders(4) !< Residuals, errors, observed orders.
-   real(R8P)                         :: sc(8)                        !< Absolute sums of the conditions.
-   integer(I4P)                      :: p, problem, k                !< Order, problem, counter.
+   integer(I4P)                      :: p, problem, k, n0            !< Order, problem, counter, coarsest steps.
 
    p = bt%order
    res = order_residuals(bt)
-   if (vv_report()) write(u_res, '(A,I3,8ES12.3)') name, p, res
-   sc = order_scales(bt)
-   call check(all(res(1:conditions_number(p)) <= TOL_COEF * max(1._R8P, sc(1:conditions_number(p)))), &
-              name//': order conditions up to the declared order (64 eps, times the absolute sum where it exceeds 1)')
-   print '(A,ES9.2)', '        '//name//' largest residual up to the declared order:', maxval(res(1:conditions_number(p)))
-   if (p < 4) call check(maxval(res(conditions_number(p)+1:conditions_number(p+1))) > 1.e-6_R8P, &
-                         name//': some condition of the next order fails (the order is exact)')
+   if (vv_report()) then
+      block
+         real(R8P) :: rr(p+1)
+         rr = tree_residuals(bt, bt%b, p + 1_I4P, .false.)
+         write(u_res, '(A,I3,2ES12.3)') name, p, maxval(rr(1:p)), rr(p+1)
+      endblock
+   endif
+   call order_check(name, bt, bt%b, p, 'b')
+   if (allocated(bt%b_hat)) then
+      call check(bt%embedded_order > 0 .and. bt%embedded_order < p, name//': an embedded order below the order')
+      call order_check(name, bt, bt%b_hat, bt%embedded_order, 'b_hat')
+   else
+      call check(bt%embedded_order == 0, name//': no embedded weights, no embedded order')
+   endif
    call check(maxval(abs(bt%c - sum(bt%a, dim=2))) <= TOL_COEF, name//': c = A.1')
    so = shu_osher(name)
    if (so%stages > 0) call check(maxval(abs(sum(so%alpha(2:,:), dim=2) - 1._R_P)) <= TOL_COEF, &
@@ -81,7 +88,7 @@ contains
       call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
       call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
    case(SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
-        SCHEME_LSRK_144)
+        SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108)
       call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (coefficient 0)')
       so = shu_osher(name)
       call check(so%stages == 0, name//': no Shu-Osher form in the catalogue')
@@ -89,17 +96,41 @@ contains
 #if defined _R_P_IS_R4P
    print '(A)', '  skip  '//name//': observed order (R4P coefficients cannot show the order of the exact ones)'
 #else
+   if (p > 6) then ! order 10 on 8 to 128 steps sits below the R8P rounding of the coefficients (1e-16)
+      print '(A)', '  skip  '//name//': observed order (beyond what R8P coefficients show: the order conditions above '// &
+                   'and the polynomial exactness of selah_test_nonautonomous check it)'
+      return
+   endif
+   n0 = merge(2_I4P, 8_I4P, p >= 6) ! order 6 on 128 steps reaches the R8P rounding of the coefficients (calvo-65)
    do problem=1, 2
       do k=1, 5
-         errors(k) = integrate_scalar(bt, problem, 8_I4P * 2_I4P**(k-1))
+         errors(k) = integrate_scalar(bt, problem, n0 * 2_I4P**(k-1))
       enddo
       orders = observed_orders(errors)
-      if (vv_report()) write(u_ord, '(A,I3,5(I5,ES14.6))') name, problem, (8 * 2**(k-1), errors(k), k=1, 5)
+      if (vv_report()) write(u_ord, '(A,I3,5(I5,ES14.6))') name, problem, (n0 * 2**(k-1), errors(k), k=1, 5)
       print '(A,I1,A,4F7.3)', '        '//name//' problem ', problem, ' observed orders:', orders
       call check(orders(4) >= real(p, R8P) - 0.2_R8P, name//': observed order on problem '//merge('1','2',problem==1))
    enddo
 #endif
    endsubroutine check_scheme
+
+   subroutine order_check(name, bt, w, p, label)
+   !< The order conditions of the weights w over every rooted tree up to order p (tree_residuals), each within 64 eps
+   !< times its absolute sum where that exceeds 1, and some condition of order p + 1 failing by more than 1e-6.
+   character(*),          intent(in) :: name, label !< Scheme name; the weights' name.
+   type(butcher_tableau), intent(in) :: bt          !< Tableau.
+   real(R_P),             intent(in) :: w(:)        !< Weights.
+   integer(I4P),          intent(in) :: p           !< Their order.
+   real(R8P)                         :: res(p+1), sc(p+1) !< Residuals and absolute sums per order.
+
+   res = tree_residuals(bt, w, p + 1_I4P, .false.)
+   sc  = tree_residuals(bt, w, p + 1_I4P, .true.)
+   call check(all(res(1:p) <= TOL_COEF * max(1._R8P, sc(1:p))), &
+              name//' '//label//': order conditions up to its order (64 eps, times the absolute sum where it exceeds 1)')
+   print '(A,ES9.2,A,ES9.2)', '        '//name//' '//label//' largest residual up to its order:', maxval(res(1:p)), &
+                              '; at the next order:', res(p+1)
+   call check(res(p+1) > 1.e-6_R8P, name//' '//label//': some condition of the next order fails (the order is exact)')
+   endsubroutine order_check
 
    logical function same(x, y)
    !< Same stages and coefficients within TOL_COEF.

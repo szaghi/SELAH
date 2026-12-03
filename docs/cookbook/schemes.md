@@ -54,6 +54,19 @@ Niegemann, Diehl and Busch's (2012).
   discontinuous Galerkin operators. For your operator, compute the stable step of its spectrum
   ([A stable step](./stable-step#a-spectrum-off-the-axes)) before you choose.
 
+## The embedded pairs
+
+An embedded pair carries a second set of weights, `b_hat`, of a lower order, `embedded_order`: the difference of the
+two steps estimates the error of the step. Each pair advances with its higher-order weights, and runs in the Butcher
+form only (every stage residual is kept).
+
+<<< @/examples/snippets/cookbook_schemes-pairs.F90{fortran}
+
+<<< @/examples/output/schemes-pairs.txt{text}
+
+`dopri-54` and `calvo-65` are "first same as last": their last stage is the next step's first. SELAH evaluates it again
+at the next step (one residual more per step than the minimum): the stage contract has no stage carried across steps.
+
 ::: warning Not SSP is not unstable
 `rk4` and the `lsrk-*` schemes have no SSP coefficient: they are not guaranteed to preserve TVD-like properties at any
 step. They are still stable for smooth problems up to their linear stability limit ([A5](/verification/accuracy/stability)).

@@ -43,6 +43,7 @@ type :: butcher_tableau
    real(R_P), allocatable :: b(:)                    !< Weights b [s].
    real(R_P), allocatable :: c(:)                    !< Abscissas c [s].
    real(R_P), allocatable :: b_hat(:)                !< Embedded weights [s], unallocated when the scheme has none.
+   integer(I4P)           :: embedded_order = 0_I4P  !< Order of the embedded weights, 0 when the scheme has none.
    real(R_P)              :: ssp_coefficient = 0._R_P !< SSP coefficient, 0 when the scheme is not SSP.
 endtype butcher_tableau
 

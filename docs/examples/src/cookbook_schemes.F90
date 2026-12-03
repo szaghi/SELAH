@@ -1,8 +1,10 @@
 !run schemes-choose cookbook_schemes choose
 !run schemes-ssp-dt cookbook_schemes ssp-dt
 !run schemes-optimised cookbook_schemes optimised
+!run schemes-pairs cookbook_schemes pairs
 program cookbook_schemes
-!< Cookbook, schemes: choosing a scheme and its form; the SSP time step; the optimised low-storage schemes.
+!< Cookbook, schemes: choosing a scheme and its form; the SSP time step; the optimised low-storage schemes; the
+!< embedded pairs.
 use selah
 implicit none
 character(16) :: recipe
@@ -12,7 +14,8 @@ select case(trim(recipe))
 case('choose') ; call choose
 case('ssp-dt') ; call ssp_dt
 case('optimised') ; call optimised
-case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised'
+case('pairs')  ; call pairs
+case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised|pairs'
 endselect
 
 contains
@@ -25,7 +28,7 @@ contains
    integer(I4P)             :: s, f, n, best
    character(FORM_NAME_LEN) :: form
 
-   print '(A)', 'scheme   order  SSP   fewest registers  in form'
+   print '(A)', 'scheme         order  SSP   fewest registers  in form'
    do s=1, size(RK_SCHEMES)
       bt = butcher(trim(RK_SCHEMES(s)))
       best = huge(1_I4P)
@@ -35,7 +38,7 @@ contains
             best = n ; form = FORMS(f)
          endif
       enddo
-      print '(A8,I6,A6,I12,6X,A)', RK_SCHEMES(s), bt%order, merge('  yes', '   no', bt%ssp_coefficient > 0._R_P), &
+      print '(A14,I6,A6,I12,6X,A)', RK_SCHEMES(s), bt%order, merge('  yes', '   no', bt%ssp_coefficient > 0._R_P), &
             best, trim(form)
    enddo
    !endregion choose
@@ -49,11 +52,11 @@ contains
    type(butcher_tableau) :: bt
    integer(I4P)          :: s
 
-   print '(A)', 'scheme   C (SSP coeff)  dt_max = C dt_FE  residuals per unit time  C / stages'
+   print '(A)', 'scheme         C (SSP coeff)  dt_max = C dt_FE  residuals per unit time  C / stages'
    do s=1, size(RK_SCHEMES)
       bt = butcher(trim(RK_SCHEMES(s)))
       if (bt%ssp_coefficient <= 0._R_P) cycle   ! not SSP: no strong-stability guarantee
-      print '(A8,F12.4,ES17.3,F21.1,F15.3)', RK_SCHEMES(s), bt%ssp_coefficient, bt%ssp_coefficient * DT_FE, &
+      print '(A14,F12.4,ES17.3,F21.1,F15.3)', RK_SCHEMES(s), bt%ssp_coefficient, bt%ssp_coefficient * DT_FE, &
             bt%stages / (bt%ssp_coefficient * DT_FE), bt%ssp_coefficient / bt%stages
    enddo
    !endregion ssp-dt
@@ -75,4 +78,22 @@ contains
    enddo
    !endregion optimised
    endsubroutine optimised
+
+   subroutine pairs
+   !< The embedded pairs: the order they advance at, the order of their embedded weights, and what a step costs.
+   !region pairs
+   character(SCHEME_NAME_LEN), parameter :: PAIRS_(5) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+                                                         SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
+                                                         SCHEME_FEAGIN_108]
+   type(butcher_tableau) :: bt
+   integer(I4P)          :: s
+
+   print '(A)', 'pair            order  embedded  stages  registers (Butcher)'
+   do s=1, size(PAIRS_)
+      bt = butcher(trim(PAIRS_(s)))
+      print '(A15,I6,I10,I8,I11)', PAIRS_(s), bt%order, bt%embedded_order, bt%stages, &
+            registers_needed(trim(PAIRS_(s)), FORM_BUTCHER)
+   enddo
+   !endregion pairs
+   endsubroutine pairs
 endprogram cookbook_schemes

@@ -32,6 +32,7 @@ public :: is_explicit, ssp_coefficient, euler_step_fractions, stability_polynomi
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54, RK_SCHEMES
 public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144
+public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
 public :: butcher, shu_osher, shu_osher_2r, williamson_2n
 ! splittings
 public :: splitting_composition, palindrome, splitting

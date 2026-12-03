@@ -1,0 +1,4 @@
+baseline green in /tmp/selah-mutants-8behbskh
+dopri-b-hat                  killed by selah_test_schemes
+cash-karp-A                  killed by selah_test_companion, selah_test_decay, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+2 of 2 mutants killed

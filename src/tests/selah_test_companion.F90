@@ -30,7 +30,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures, observed_orders
+use selah_test_tools, only : check, failures, observed_orders, check_high_order
 use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P), parameter :: NP = 4                                   !< Particles.
@@ -389,7 +389,11 @@ contains
    enddo
    o = observed_orders(real(err, R8P))
    print '(A,4ES10.2,A,3F6.2)', '        '//name//' '//form//': err', err, '  orders', o
-   call check(all(abs(o(2:) - bt%order) <= 0.2_R_P), name//' '//form//': the scheme''s order, coupled')
+   if (bt%order >= 5) then
+      call check_high_order(err, bt%order, name//' '//form//' (coupled)')
+   else
+      call check(all(abs(o(2:) - bt%order) <= 0.2_R_P), name//' '//form//': the scheme''s order, coupled')
+   endif
    endsubroutine order
 
    function reference() result(v)

@@ -30,7 +30,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Thirteen Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
+    details: Eighteen Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
     link: /reference/schemes
     linkText: Schemes
   - icon:
@@ -66,7 +66,7 @@ features:
       width: 44
       height: 44
     title: Evidence, not adjectives
-    details: 38 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 3744 values; the mutation runs killed 54 of 54 mutants on the code of v0.3.0 and after it (its new features and the FOODIE port included). Every figure regenerated from the programs.
+    details: 38 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 3744 values; the mutation runs killed 56 of 56 mutants on the code of v0.3.0 and after it (its new features and the FOODIE port included). Every figure regenerated from the programs.
     link: /verification/
     linkText: Verification
   - icon:

@@ -8,18 +8,21 @@ program selah_test_foodie_names
 use selah
 use selah_test_tools, only : check, failures
 implicit none
-character(40), parameter :: FOODIE(14) = [character(40) :: 'euler_explicit', 'runge_kutta_ssp_stages_1_order_1', &
+character(40), parameter :: FOODIE(19) = [character(40) :: 'euler_explicit', 'runge_kutta_ssp_stages_1_order_1', &
                                           'runge_kutta_ls_stages_1_order_1', 'runge_kutta_ssp_stages_2_order_2', &
                                           'runge_kutta_ssp_stages_3_order_3', 'runge_kutta_ssp_stages_5_order_4', &
                                           'runge_kutta_ls_stages_5_order_4', 'leapfrog', 'leapfrog_raw', &
                                           'runge_kutta_ls_stages_6_order_4', 'runge_kutta_ls_stages_7_order_4', &
                                           'runge_kutta_ls_stages_12_order_4', 'runge_kutta_ls_stages_13_order_4', &
-                                          'runge_kutta_ls_stages_14_order_4']
-character(SCHEME_NAME_LEN), parameter :: SELAH(14) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_EULER, &
+                                          'runge_kutta_ls_stages_14_order_4', 'runge_kutta_emd_stages_2_order_2', &
+                                          'runge_kutta_emd_stages_6_order_5', 'runge_kutta_emd_stages_7_order_4', &
+                                          'runge_kutta_emd_stages_9_order_6', 'runge_kutta_emd_stages_17_order_10']
+character(SCHEME_NAME_LEN), parameter :: SELAH(19) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_EULER, &
                                                       SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, &
                                                       SCHEME_LSRK_54, SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW, &
                                                       SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
-                                                      SCHEME_LSRK_144]
+                                                      SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, &
+                                                      SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108]
 character(FORM_NAME_LEN), parameter :: FORMS(3) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_WILLIAMSON_2N, &
                                                    FORM_LEAPFROG]
 integer(I4P) :: s, f, n

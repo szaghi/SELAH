@@ -24,7 +24,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures, observed_orders
+use selah_test_tools, only : check, failures, observed_orders, check_high_order
 implicit none
 character(SCHEME_NAME_LEN), parameter :: OTHER_SCHEMES(6) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, &
                                                              SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_LSRK_33, &
@@ -206,7 +206,11 @@ contains
    enddo
    orders = observed_orders(errors)
    print '(A,3F7.3,A,ES9.2)', '        '//name//' '//form//' observed orders:', orders, '  finest error', errors(4)
-   call check(orders(3) >= real(p, R8P) - 0.2_R8P, name//' '//form//': the declared order on the Riccati equation')
+   if (p >= 5) then
+      call check_high_order(real(errors, R_P), p, name//' '//form//' (Riccati)')
+   else
+      call check(orders(3) >= real(p, R8P) - 0.2_R8P, name//' '//form//': the declared order on the Riccati equation')
+   endif
    endsubroutine order_rk
 
    function riccati_error(name, form, n) result(err)

@@ -1,15 +1,20 @@
 $ cookbook_forms catalogue
-scheme       Shu-Osher   two-register  Williamson 2N   (max |A, b - butcher(scheme)|)
-euler                 0              0              -
-ssp-22                0              0              -
-ssp-33                0              0              -
-ssp-54                0              -              -
-ssp-104               0              -              -
-rk4                   -              -              -
-lsrk-33               -              -              0
-lsrk-54               -              -              0
-lsrk-64               -              -              0
-lsrk-74               -              -              0
-lsrk-124              -              -              0
-lsrk-134              -              -              0
-lsrk-144              -              -              0
+scheme             Shu-Osher   two-register  Williamson 2N   (max |A, b - butcher(scheme)|)
+euler                       0              0              -
+ssp-22                      0              0              -
+ssp-33                      0              0              -
+ssp-54                      0              -              -
+ssp-104                     0              -              -
+rk4                         -              -              -
+lsrk-33                     -              -              0
+lsrk-54                     -              -              0
+lsrk-64                     -              -              0
+lsrk-74                     -              -              0
+lsrk-124                    -              -              0
+lsrk-134                    -              -              0
+lsrk-144                    -              -              0
+heun-euler-21               -              -              -
+cash-karp-54                -              -              -
+dopri-54                    -              -              -
+calvo-65                    -              -              -
+feagin-108                  -              -              -

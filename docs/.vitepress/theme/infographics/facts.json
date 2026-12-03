@@ -191,6 +191,66 @@
    "real": 18.521468,
    "registers": {"butcher": 15, "williamson-2n": 2}
   },
+  {
+   "name": "heun-euler-21",
+   "constant": "SCHEME_HEUN_EULER_21",
+   "family": "rk",
+   "stages": 2,
+   "evaluations": 2,
+   "order": 2,
+   "ssp": 0.0,
+   "imag": 0.000000,
+   "real": 2.000000,
+   "registers": {"butcher": 3}
+  },
+  {
+   "name": "cash-karp-54",
+   "constant": "SCHEME_CASH_KARP_54",
+   "family": "rk",
+   "stages": 6,
+   "evaluations": 6,
+   "order": 5,
+   "ssp": 0.0,
+   "imag": 0.000000,
+   "real": 3.734360,
+   "registers": {"butcher": 7}
+  },
+  {
+   "name": "dopri-54",
+   "constant": "SCHEME_DOPRI_54",
+   "family": "rk",
+   "stages": 7,
+   "evaluations": 7,
+   "order": 5,
+   "ssp": 0.0,
+   "imag": 0.997189,
+   "real": 3.306568,
+   "registers": {"butcher": 8}
+  },
+  {
+   "name": "calvo-65",
+   "constant": "SCHEME_CALVO_65",
+   "family": "rk",
+   "stages": 9,
+   "evaluations": 9,
+   "order": 6,
+   "ssp": 0.0,
+   "imag": 2.609268,
+   "real": 4.463377,
+   "registers": {"butcher": 10}
+  },
+  {
+   "name": "feagin-108",
+   "constant": "SCHEME_FEAGIN_108",
+   "family": "rk",
+   "stages": 17,
+   "evaluations": 17,
+   "order": 10,
+   "ssp": 0.0,
+   "imag": 1.154018,
+   "real": 2.527945,
+   "registers": {"butcher": 18}
+  },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
   {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},
@@ -249,7 +309,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": true},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": true}
  ],
- "mutants": {"count": 54, "killed": 54, "date": "2026-12-03", "onPreviousRelease": 29},
+ "mutants": {"count": 56, "killed": 56, "date": "2026-12-03", "onPreviousRelease": 29},
  "golden": {
   "file": "selah_golden_v3.txt",
   "version": 3,

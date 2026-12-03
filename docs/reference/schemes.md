@@ -28,6 +28,11 @@ read these coefficients.
 | `lsrk-124` | 12 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
 | `lsrk-134` | 13 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
 | `lsrk-144` | 14 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `heun-euler-21` | 2  | 2(1)  | — | Butcher | — | Heun's method, forward Euler embedded |
+| `cash-karp-54`  | 6  | 5(4)  | — | Butcher | — | Cash & Karp (1990) |
+| `dopri-54`      | 7  | 5(4)  | — | Butcher | — | Dormand & Prince (1980) |
+| `calvo-65`      | 9  | 6(5)  | — | Butcher | — | Calvo, Montijano & Rández (1990) |
+| `feagin-108`    | 17 | 10(8) | — | Butcher | — | Feagin (2007) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -39,7 +44,10 @@ well as "not SSP".
 
 The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `SCHEME_SSP_54`, `SCHEME_SSP_104`,
 `SCHEME_RK4`, `SCHEME_LSRK_33`, `SCHEME_LSRK_54`, `SCHEME_LSRK_64`, `SCHEME_LSRK_74`, `SCHEME_LSRK_124`,
-`SCHEME_LSRK_134` and `SCHEME_LSRK_144`; `RK_SCHEMES` lists them all. The entries of `RK_SCHEMES` are
+`SCHEME_LSRK_134`, `SCHEME_LSRK_144`, and the embedded pairs `SCHEME_HEUN_EULER_21`, `SCHEME_CASH_KARP_54`,
+`SCHEME_DOPRI_54`, `SCHEME_CALVO_65` and `SCHEME_FEAGIN_108`; `RK_SCHEMES` lists them all. The order of a pair is
+that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
+order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
 stages.
 
@@ -111,8 +119,9 @@ Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated w
 
 <<< @/examples/output/tableaux.txt{text}
 
-`butcher_tableau%b_hat`, the embedded weights of a pair, is reserved for the planned adaptive schemes (an embedded
-error estimate, [About](/guide/#not-yet)): no scheme of the catalogue has one yet, and it stays unallocated.
+`butcher_tableau%b_hat` holds the embedded weights of a pair and `butcher_tableau%embedded_order` their order: the five
+embedded pairs ported from FOODIE (#10) have them; every other scheme leaves `b_hat` unallocated and
+`embedded_order` 0. A pair advances with b, its higher-order weights; `b - b_hat` gives the error estimate.
 
 ## Splitting schemes
 

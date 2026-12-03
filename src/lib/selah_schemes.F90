@@ -19,6 +19,11 @@ module selah_schemes
 !<| `lsrk-124`| 12 | 4 | 0     | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
 !<| `lsrk-134`| 13 | 4 | 0     | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
 !<| `lsrk-144`| 14 | 4 | 0     | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+!<| `heun-euler-21` | 2  | 2(1)  | 0 | Butcher | — | Heun's method, forward Euler embedded |
+!<| `cash-karp-54`  | 6  | 5(4)  | 0 | Butcher | — | Cash & Karp (1990) |
+!<| `dopri-54`      | 7  | 5(4)  | 0 | Butcher | — | Dormand & Prince (1980) |
+!<| `calvo-65`      | 9  | 6(5)  | 0 | Butcher | — | Calvo, Montijano & Rández (1990) |
+!<| `feagin-108`    | 17 | 10(8) | 0 | Butcher | — | Feagin (2007) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -27,6 +32,10 @@ module selah_schemes
 !< The five 2N schemes of 6 to 14 stages are FOODIE's (issue #10): their stability regions are optimised, and their
 !< coefficients come from notes/foodie-port-check.py, which refines the Niegemann–Diehl–Busch doubles to meet the order
 !< conditions to 60 digits (each moved by less than 1e-16) and checks every set against the next order.
+!<
+!< The five embedded pairs are FOODIE's too: each advances with its higher-order weights b, and carries the embedded
+!< weights b_hat of order `embedded_order` for an error estimate. The rationals of Heun–Euler, Cash–Karp,
+!< Dormand–Prince and Calvo–Montijano–Rández are typed as published; Feagin's 10(8) to FOODIE's 21 digits.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
@@ -35,6 +44,7 @@ private
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54
 public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144
+public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
 public :: RK_SCHEMES
 public :: butcher
 public :: shu_osher
@@ -54,18 +64,26 @@ character(*), parameter :: SCHEME_LSRK_74  = 'lsrk-74'  !< HALE-RK 2N, 7 stages,
 character(*), parameter :: SCHEME_LSRK_124 = 'lsrk-124' !< Niegemann–Diehl–Busch 2N, 12 stages, order 4.
 character(*), parameter :: SCHEME_LSRK_134 = 'lsrk-134' !< Niegemann–Diehl–Busch 2N, 13 stages, order 4.
 character(*), parameter :: SCHEME_LSRK_144 = 'lsrk-144' !< Niegemann–Diehl–Busch 2N, 14 stages, order 4.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(13) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+character(*), parameter :: SCHEME_HEUN_EULER_21 = 'heun-euler-21' !< Embedded pair 2(1), 2 stages.
+character(*), parameter :: SCHEME_CASH_KARP_54  = 'cash-karp-54'  !< Embedded pair 5(4), 6 stages.
+character(*), parameter :: SCHEME_DOPRI_54      = 'dopri-54'      !< Embedded pair 5(4), 7 stages (first same as last).
+character(*), parameter :: SCHEME_CALVO_65      = 'calvo-65'      !< Embedded pair 6(5), 9 stages (first same as last).
+character(*), parameter :: SCHEME_FEAGIN_108    = 'feagin-108'    !< Embedded pair 10(8), 17 stages.
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(18) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                                                            SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
-                                                           SCHEME_LSRK_144] !< Every RK scheme.
+                                                           SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, &
+                                                           SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
                                                              len(SCHEME_SSP_104), len(SCHEME_RK4), &
                                                              len(SCHEME_LSRK_33), len(SCHEME_LSRK_54), &
                                                              len(SCHEME_LSRK_64), len(SCHEME_LSRK_74), &
                                                              len(SCHEME_LSRK_124), len(SCHEME_LSRK_134), &
-                                                             len(SCHEME_LSRK_144)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_LSRK_144), len(SCHEME_HEUN_EULER_21), &
+                                                             len(SCHEME_CASH_KARP_54), len(SCHEME_DOPRI_54), &
+                                                             len(SCHEME_CALVO_65), len(SCHEME_FEAGIN_108)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -109,6 +127,292 @@ contains
       bt = butcher_from_williamson_2n(williamson_2n(scheme), order=3_I4P)
    case(SCHEME_LSRK_54, SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144)
       bt = butcher_from_williamson_2n(williamson_2n(scheme), order=4_I4P)
+   case(SCHEME_HEUN_EULER_21)
+      ! Heun–Euler 2(1): Heun's method advancing, forward Euler embedded
+      bt = zero_tableau(2_I4P, 2_I4P)
+      allocate(bt%b_hat(2)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 1_I4P
+      bt%a(2,1) = 1._R_P
+      bt%b(1) = 0.5_R_P
+      bt%b(2) = 0.5_R_P
+      bt%b_hat(1) = 1._R_P
+      bt%c(2) = 1._R_P
+   case(SCHEME_CASH_KARP_54)
+      ! Cash & Karp (1990, ACM Trans. Math. Softw. 16, 201), 5(4), advancing with the fifth-order row
+      bt = zero_tableau(6_I4P, 5_I4P)
+      allocate(bt%b_hat(6)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 4_I4P
+      bt%a(2,1) = 1._R_P/5._R_P
+      bt%a(3,1) = 3._R_P/40._R_P
+      bt%a(3,2) = 9._R_P/40._R_P
+      bt%a(4,1) = 3._R_P/10._R_P
+      bt%a(4,2) = -9._R_P/10._R_P
+      bt%a(4,3) = 6._R_P/5._R_P
+      bt%a(5,1) = -11._R_P/54._R_P
+      bt%a(5,2) = 5._R_P/2._R_P
+      bt%a(5,3) = -70._R_P/27._R_P
+      bt%a(5,4) = 35._R_P/27._R_P
+      bt%a(6,1) = 1631._R_P/55296._R_P
+      bt%a(6,2) = 175._R_P/512._R_P
+      bt%a(6,3) = 575._R_P/13824._R_P
+      bt%a(6,4) = 44275._R_P/110592._R_P
+      bt%a(6,5) = 253._R_P/4096._R_P
+      bt%b(1) = 37._R_P/378._R_P
+      bt%b(3) = 250._R_P/621._R_P
+      bt%b(4) = 125._R_P/594._R_P
+      bt%b(6) = 512._R_P/1771._R_P
+      bt%b_hat(1) = 2825._R_P/27648._R_P
+      bt%b_hat(3) = 18575._R_P/48384._R_P
+      bt%b_hat(4) = 13525._R_P/55296._R_P
+      bt%b_hat(5) = 277._R_P/14336._R_P
+      bt%b_hat(6) = 1._R_P/4._R_P
+      bt%c(2) = 1._R_P/5._R_P
+      bt%c(3) = 3._R_P/10._R_P
+      bt%c(4) = 3._R_P/5._R_P
+      bt%c(5) = 1._R_P
+      bt%c(6) = 7._R_P/8._R_P
+   case(SCHEME_DOPRI_54)
+      ! Dormand & Prince (1980, J. Comput. Appl. Math. 6, 19), 5(4), advancing with the fifth-order row (local
+      ! extrapolation; FOODIE names it order 4); first same as last: a(7,:) = b
+      bt = zero_tableau(7_I4P, 5_I4P)
+      allocate(bt%b_hat(7)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 4_I4P
+      bt%a(2,1) = 1._R_P/5._R_P
+      bt%a(3,1) = 3._R_P/40._R_P
+      bt%a(3,2) = 9._R_P/40._R_P
+      bt%a(4,1) = 44._R_P/45._R_P
+      bt%a(4,2) = -56._R_P/15._R_P
+      bt%a(4,3) = 32._R_P/9._R_P
+      bt%a(5,1) = 19372._R_P/6561._R_P
+      bt%a(5,2) = -25360._R_P/2187._R_P
+      bt%a(5,3) = 64448._R_P/6561._R_P
+      bt%a(5,4) = -212._R_P/729._R_P
+      bt%a(6,1) = 9017._R_P/3168._R_P
+      bt%a(6,2) = -355._R_P/33._R_P
+      bt%a(6,3) = 46732._R_P/5247._R_P
+      bt%a(6,4) = 49._R_P/176._R_P
+      bt%a(6,5) = -5103._R_P/18656._R_P
+      bt%a(7,1) = 35._R_P/384._R_P
+      bt%a(7,3) = 500._R_P/1113._R_P
+      bt%a(7,4) = 125._R_P/192._R_P
+      bt%a(7,5) = -2187._R_P/6784._R_P
+      bt%a(7,6) = 11._R_P/84._R_P
+      bt%b(1) = 35._R_P/384._R_P
+      bt%b(3) = 500._R_P/1113._R_P
+      bt%b(4) = 125._R_P/192._R_P
+      bt%b(5) = -2187._R_P/6784._R_P
+      bt%b(6) = 11._R_P/84._R_P
+      bt%b_hat(1) = 5179._R_P/57600._R_P
+      bt%b_hat(3) = 7571._R_P/16695._R_P
+      bt%b_hat(4) = 393._R_P/640._R_P
+      bt%b_hat(5) = -92097._R_P/339200._R_P
+      bt%b_hat(6) = 187._R_P/2100._R_P
+      bt%b_hat(7) = 1._R_P/40._R_P
+      bt%c(2) = 1._R_P/5._R_P
+      bt%c(3) = 3._R_P/10._R_P
+      bt%c(4) = 4._R_P/5._R_P
+      bt%c(5) = 8._R_P/9._R_P
+      bt%c(6) = 1._R_P
+      bt%c(7) = 1._R_P
+   case(SCHEME_CALVO_65)
+      ! Calvo, Montijano & Rández (1990, Comput. Math. Appl. 20, 15), 6(5), their published rationals (order
+      ! conditions met to 1.1e-15: notes/foodie-port-check.txt); first same as last: a(9,:) = b
+      bt = zero_tableau(9_I4P, 6_I4P)
+      allocate(bt%b_hat(9)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 5_I4P
+      bt%a(2,1) = 2._R_P/15._R_P
+      bt%a(3,1) = 1._R_P/20._R_P
+      bt%a(3,2) = 3._R_P/20._R_P
+      bt%a(4,1) = 3._R_P/40._R_P
+      bt%a(4,3) = 9._R_P/40._R_P
+      bt%a(5,1) = 86727015._R_P/196851553._R_P
+      bt%a(5,2) = -60129073._R_P/52624712._R_P
+      bt%a(5,3) = 957436434._R_P/1378352377._R_P
+      bt%a(5,4) = 83886832._R_P/147842441._R_P
+      bt%a(6,1) = -86860849._R_P/45628967._R_P
+      bt%a(6,2) = 111022885._R_P/25716487._R_P
+      bt%a(6,3) = 108046682._R_P/101167669._R_P
+      bt%a(6,4) = -141756746._R_P/36005461._R_P
+      bt%a(6,5) = 73139862._R_P/60170633._R_P
+      bt%a(7,1) = 77759591._R_P/16096467._R_P
+      bt%a(7,2) = -49252809._R_P/6452555._R_P
+      bt%a(7,3) = -381680111._R_P/51572984._R_P
+      bt%a(7,4) = 879269579._R_P/66788831._R_P
+      bt%a(7,5) = -90453121._R_P/33722162._R_P
+      bt%a(7,6) = 111179552._R_P/157155827._R_P
+      bt%a(8,1) = 237564263._R_P/39280295._R_P
+      bt%a(8,2) = -100523239._R_P/10677940._R_P
+      bt%a(8,3) = -265574846._R_P/27330247._R_P
+      bt%a(8,4) = 317978411._R_P/18988713._R_P
+      bt%a(8,5) = -124494385._R_P/35453627._R_P
+      bt%a(8,6) = 86822444._R_P/100138635._R_P
+      bt%a(8,7) = -12873523._R_P/724232625._R_P
+      bt%a(9,1) = 17572349._R_P/289262523._R_P
+      bt%a(9,3) = 57513011._R_P/201864250._R_P
+      bt%a(9,4) = 15587306._R_P/354501571._R_P
+      bt%a(9,5) = 71783021._R_P/234982865._R_P
+      bt%a(9,6) = 29672000._R_P/180480167._R_P
+      bt%a(9,7) = 65567621._R_P/127060952._R_P
+      bt%a(9,8) = -79074570._R_P/210557597._R_P
+      bt%b(1) = 17572349._R_P/289262523._R_P
+      bt%b(3) = 57513011._R_P/201864250._R_P
+      bt%b(4) = 15587306._R_P/354501571._R_P
+      bt%b(5) = 71783021._R_P/234982865._R_P
+      bt%b(6) = 29672000._R_P/180480167._R_P
+      bt%b(7) = 65567621._R_P/127060952._R_P
+      bt%b(8) = -79074570._R_P/210557597._R_P
+      bt%b_hat(1) = 15231665._R_P/510830334._R_P
+      bt%b_hat(3) = 59452991._R_P/116050448._R_P
+      bt%b_hat(4) = -28398517._R_P/122437738._R_P
+      bt%b_hat(5) = 56673824._R_P/137010559._R_P
+      bt%b_hat(6) = 68003849._R_P/426673583._R_P
+      bt%b_hat(7) = 7097631._R_P/37564021._R_P
+      bt%b_hat(8) = -71226429._R_P/583093742._R_P
+      bt%b_hat(9) = 1._R_P/20._R_P
+      bt%c(2) = 2._R_P/15._R_P
+      bt%c(3) = 1._R_P/5._R_P
+      bt%c(4) = 3._R_P/10._R_P
+      bt%c(5) = 14._R_P/25._R_P
+      bt%c(6) = 19._R_P/25._R_P
+      bt%c(7) = 35226607._R_P/35688279._R_P
+      bt%c(8) = 1._R_P
+      bt%c(9) = 1._R_P
+   case(SCHEME_FEAGIN_108)
+      ! Feagin (2007, IAENG Conf. on Scientific Computing), 10(8), to FOODIE's 21 digits (order conditions met to
+      ! 2e-21: notes/foodie-port-check.txt)
+      bt = zero_tableau(17_I4P, 10_I4P)
+      allocate(bt%b_hat(17)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 8_I4P
+      bt%a(2,1) = 0.1_R_P
+      bt%a(3,1) = -0.915176561375291440520_R_P
+      bt%a(3,2) = 1.454534402178273228052_R_P
+      bt%a(4,1) = 0.202259190301118170324_R_P
+      bt%a(4,3) = 0.606777570903354510974_R_P
+      bt%a(5,1) = 0.184024714708643575149_R_P
+      bt%a(5,3) = 0.197966831227192369068_R_P
+      bt%a(5,4) = -0.072954784731363262918_R_P
+      bt%a(6,1) = 0.087900734020668133731_R_P
+      bt%a(6,4) = 0.410459702520260645318_R_P
+      bt%a(6,5) = 0.482713753678866489204_R_P
+      bt%a(7,1) = 0.085970050490246030218_R_P
+      bt%a(7,4) = 0.330885963040722183948_R_P
+      bt%a(7,5) = 0.489662957309450192844_R_P
+      bt%a(7,6) = -0.073185637507085073678_R_P
+      bt%a(8,1) = 0.120930449125333720660_R_P
+      bt%a(8,5) = 0.260124675758295622809_R_P
+      bt%a(8,6) = 0.032540262154909133015_R_P
+      bt%a(8,7) = -0.059578021181736100156_R_P
+      bt%a(9,1) = 0.110854379580391483508_R_P
+      bt%a(9,6) = -0.060576148825500558762_R_P
+      bt%a(9,7) = 0.321763705601778390100_R_P
+      bt%a(9,8) = 0.510485725608063031577_R_P
+      bt%a(10,1) = 0.112054414752879004829_R_P
+      bt%a(10,6) = -0.144942775902865915672_R_P
+      bt%a(10,7) = -0.333269719096256706589_R_P
+      bt%a(10,8) = 0.499269229556880061353_R_P
+      bt%a(10,9) = 0.509504608929686104236_R_P
+      bt%a(11,1) = 0.113976783964185986138_R_P
+      bt%a(11,6) = -0.076881336420335693858_R_P
+      bt%a(11,7) = 0.239527360324390649107_R_P
+      bt%a(11,8) = 0.397774662368094639047_R_P
+      bt%a(11,9) = 0.010755895687360745555_R_P
+      bt%a(11,10) = -0.327769124164018874147_R_P
+      bt%a(12,1) = 0.079831452828019604635_R_P
+      bt%a(12,6) = -0.052032968680060307651_R_P
+      bt%a(12,7) = -0.057695414616854888173_R_P
+      bt%a(12,8) = 0.194781915712104164976_R_P
+      bt%a(12,9) = 0.145384923188325069727_R_P
+      bt%a(12,10) = -0.078294271035167077755_R_P
+      bt%a(12,11) = -0.114503299361098912184_R_P
+      bt%a(13,1) = 0.985115610164857280120_R_P
+      bt%a(13,4) = 0.330885963040722183948_R_P
+      bt%a(13,5) = 0.489662957309450192844_R_P
+      bt%a(13,6) = -1.378964865748435675821_R_P
+      bt%a(13,7) = -0.861164195027635666673_R_P
+      bt%a(13,8) = 5.784288136375372200229_R_P
+      bt%a(13,9) = 3.288077619851035668904_R_P
+      bt%a(13,10) = -2.386339050931363840134_R_P
+      bt%a(13,11) = -3.254793424836439186545_R_P
+      bt%a(13,12) = -2.163435416864229823539_R_P
+      bt%a(14,1) = 0.895080295771632891049_R_P
+      bt%a(14,3) = 0.197966831227192369068_R_P
+      bt%a(14,4) = -0.072954784731363262918_R_P
+      bt%a(14,6) = -0.851236239662007619739_R_P
+      bt%a(14,7) = 0.398320112318533301719_R_P
+      bt%a(14,8) = 3.639372631810356060294_R_P
+      bt%a(14,9) = 1.548228770398303223653_R_P
+      bt%a(14,10) = -2.122217147040537160260_R_P
+      bt%a(14,11) = -1.583503985453261727133_R_P
+      bt%a(14,12) = -1.715616082859362649220_R_P
+      bt%a(14,13) = -0.024403640575012745213_R_P
+      bt%a(15,1) = -0.915176561375291440520_R_P
+      bt%a(15,2) = 1.454534402178273228052_R_P
+      bt%a(15,5) = -0.777333643644968233538_R_P
+      bt%a(15,7) = -0.091089566215517606959_R_P
+      bt%a(15,13) = 0.091089566215517606959_R_P
+      bt%a(15,14) = 0.777333643644968233538_R_P
+      bt%a(16,1) = 0.1_R_P
+      bt%a(16,3) = -0.157178665799771163367_R_P
+      bt%a(16,15) = 0.157178665799771163367_R_P
+      bt%a(17,1) = 0.181781300700095283888_R_P
+      bt%a(17,2) = 0.675_R_P
+      bt%a(17,3) = 0.342758159847189839942_R_P
+      bt%a(17,5) = 0.259111214548322744512_R_P
+      bt%a(17,6) = -0.358278966717952089048_R_P
+      bt%a(17,7) = -1.045948959408833060950_R_P
+      bt%a(17,8) = 0.930327845415626983292_R_P
+      bt%a(17,9) = 1.779509594317081024461_R_P
+      bt%a(17,10) = 0.1_R_P
+      bt%a(17,11) = -0.282547569539044081612_R_P
+      bt%a(17,12) = -0.159327350119972549169_R_P
+      bt%a(17,13) = -0.145515894647001510860_R_P
+      bt%a(17,14) = -0.259111214548322744512_R_P
+      bt%a(17,15) = -0.342758159847189839942_R_P
+      bt%a(17,16) = -0.675_R_P
+      bt%b(1) = 0.033333333333333333333_R_P
+      bt%b(2) = 0.025_R_P
+      bt%b(3) = 0.033333333333333333333_R_P
+      bt%b(5) = 0.05_R_P
+      bt%b(7) = 0.04_R_P
+      bt%b(9) = 0.189237478148923490158_R_P
+      bt%b(10) = 0.277429188517743176508_R_P
+      bt%b(11) = 0.277429188517743176508_R_P
+      bt%b(12) = 0.189237478148923490158_R_P
+      bt%b(13) = -0.04_R_P
+      bt%b(14) = -0.05_R_P
+      bt%b(15) = -0.033333333333333333333_R_P
+      bt%b(16) = -0.025_R_P
+      bt%b(17) = 0.033333333333333333333_R_P
+      bt%b_hat(1) = 0.033333333333333333333_R_P
+      bt%b_hat(2) = 1._R_P/36._R_P
+      bt%b_hat(3) = 0.033333333333333333333_R_P
+      bt%b_hat(5) = 0.05_R_P
+      bt%b_hat(7) = 0.04_R_P
+      bt%b_hat(9) = 0.189237478148923490158_R_P
+      bt%b_hat(10) = 0.277429188517743176508_R_P
+      bt%b_hat(11) = 0.277429188517743176508_R_P
+      bt%b_hat(12) = 0.189237478148923490158_R_P
+      bt%b_hat(13) = -0.04_R_P
+      bt%b_hat(14) = -0.05_R_P
+      bt%b_hat(15) = -0.033333333333333333333_R_P
+      bt%b_hat(16) = -1._R_P/36._R_P
+      bt%b_hat(17) = 0.033333333333333333333_R_P
+      bt%c(2) = 0.1_R_P
+      bt%c(3) = 0.539357840802981787532_R_P
+      bt%c(4) = 0.809036761204472681298_R_P
+      bt%c(5) = 0.309036761204472681298_R_P
+      bt%c(6) = 0.981074190219795268254_R_P
+      bt%c(7) = 0.833333333333333333333_R_P
+      bt%c(8) = 0.354017365856802376329_R_P
+      bt%c(9) = 0.882527661964732346425_R_P
+      bt%c(10) = 0.642615758240322548157_R_P
+      bt%c(11) = 0.357384241759677451842_R_P
+      bt%c(12) = 0.117472338035267653574_R_P
+      bt%c(13) = 0.833333333333333333333_R_P
+      bt%c(14) = 0.309036761204472681298_R_P
+      bt%c(15) = 0.539357840802981787532_R_P
+      bt%c(16) = 0.1_R_P
+      bt%c(17) = 1._R_P
    endselect
    endfunction butcher
 

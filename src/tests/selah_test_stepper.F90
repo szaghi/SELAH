@@ -33,7 +33,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures
+use selah_test_tools, only : check, failures, check_high_order
 use gideon, only : gideon_fv_face_c2
 use selah_vv_cases
 implicit none
@@ -100,7 +100,11 @@ contains
       orders = log(errors(1:3) / errors(2:4)) / log(2._R_P)
       if (vv_report()) write(u_ord, '(A,1X,A,4(I6,ES14.6))') name, trim(RK_FORMS(f)), (n * 2**(k-1), errors(k), k=1, 4)
       print '(A,3F7.3)', '        '//tag//' observed orders:', orders
-      call check(orders(3) >= real(bt%order, R_P) - 0.2_R_P, tag//': observed order through the stepper')
+      if (bt%order >= 5) then
+         call check_high_order(errors, bt%order, tag//' (through the stepper)')
+      else
+         call check(orders(3) >= real(bt%order, R_P) - 0.2_R_P, tag//': observed order through the stepper')
+      endif
 #endif
       errors(1) = advect(name, form_of(trim(RK_FORMS(f))), 4_I4P, .false., on_q) ! contract and telescoping, inside
       endassociate

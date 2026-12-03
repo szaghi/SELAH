@@ -13,26 +13,28 @@ icon: order-conditions
 
 A Runge–Kutta scheme has order $p$ when its Butcher coefficients satisfy one algebraic condition per rooted tree of up
 to $p$ nodes. SELAH's coefficients come from several sources:
-- typed literals (euler, ssp-22, ssp-33, rk4);
+- typed literals (euler, ssp-22, ssp-33, rk4, the embedded pairs);
 - Shu–Osher coefficients converted at run time (ssp-54, ssp-104);
-- 2N coefficients converted at run time (lsrk-33, lsrk-54).
+- 2N coefficients converted at run time (lsrk-33 to lsrk-144).
 
 A digit lost in any of them shows up here first.
 
 What the case catches:
 - **a wrong coefficient**: a residual far above round-off, up to the declared order;
-- **a scheme better than declared**: when $p < 4$, some condition of order $p+1$ must fail. Otherwise the declared
-  order is not the scheme's order;
+- **a scheme better than declared**: some condition of order $p+1$ must fail. Otherwise the declared order is not the
+  scheme's order;
+- **an embedded pair whose weights are mixed up**: its embedded weights $\hat b$ meet their own order $\hat p$, and fail
+  the next one;
 - **an inconsistent tableau**: $c = A\mathbf{1}$, and A strictly lower triangular (explicit).
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Conditions | the 8 trees of 1–4 nodes: $\sum b = 1$, $\sum bc = 1/2$, $\sum bc^2 = 1/3$, $\sum bAc = 1/6$, $\sum bc^3 = 1/4$, $\sum bcAc = 1/8$, $\sum bAc^2 = 1/12$, $\sum bAAc = 1/24$ |
+| Conditions | every rooted tree up to $p + 1$ nodes, $b \cdot \Phi(t) = 1/\gamma(t)$ (1, 1, 2, 4, 9, 20, 48, 115, 286, 719 trees for orders 1 to 10), generated as level sequences (Beyer & Hedetniemi 1980); the same for $\hat b$ up to $\hat p + 1$; the 8 trees of 1–4 nodes ($\sum b = 1$, $\sum bc = 1/2$, ..., $\sum bAAc = 1/24$) are also written to the report |
 | Arithmetic | the stored coefficients converted to quadruple precision (`selected_real_kind(33)`; R8P with nvfortran, which has none) |
-| Bound | 64 ε(R_P) on every condition up to $p$; at least one condition of order $p+1$ above $10^{-6}$ |
-| Code | `order_residuals` in [`selah_test_tools.F90`](https://github.com/szaghi/SELAH/blob/main/src/tests/selah_test_tools.F90) |
+| Bound | 64 ε(R_P) on every condition up to $p$, times the condition's absolute sum where it exceeds 1 (lsrk-144: $b_{14} = 5.5$); at least one condition of order $p+1$ above $10^{-6}$ |
+| Code | `tree_residuals` and `order_residuals` in [`selah_test_tools.F90`](https://github.com/szaghi/SELAH/blob/main/src/tests/selah_test_tools.F90) |
 
 ## Program
 
@@ -54,6 +56,11 @@ order (grey).*
 
 - Every scheme satisfies its conditions to round-off of the stored coefficients. The coefficients converted at run
   time (ssp-54, ssp-104, the 2N schemes) are within a few ε, the literal ones exact.
-- No scheme of order below 4 is accidentally of higher order.
+- No scheme is accidentally of higher order, and every embedded pair's $\hat b$ has exactly its order.
+- **The 2N tableaux of many stages need the scaled bound.** lsrk-144's Butcher form, derived in $R_P$ from 60-digit
+  exact 2N coefficients, misses its conditions by $3.7\cdot10^{-14}$: its weights reach 5.5, so the rounding of the
+  derivation exceeds 64 ε; scaled by the absolute sum of each condition, the bound holds.
+- Calvo's pair is typed as its published rationals, which meet its conditions to $1.1\cdot10^{-15}$; Feagin's to
+  FOODIE's 21 digits, to about $10^{-16}$ once rounded to R8P (`notes/foodie-port-check.txt`).
 - The same program also checks the SSP coefficients ([P2](../properties/ssp-coefficients)), the equivalence of the
   coefficient forms, the consistency of the Shu–Osher forms (each row of α sums to 1) and the published values.

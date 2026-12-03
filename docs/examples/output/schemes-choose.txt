@@ -1,15 +1,20 @@
 $ cookbook_schemes choose
-scheme   order  SSP   fewest registers  in form
-euler        1   yes           2      butcher
-ssp-22       2   yes           2      shu-osher-2r
-ssp-33       3   yes           2      shu-osher-2r
-ssp-54       4   yes           6      butcher
-ssp-104      4   yes           2      ketcheson-2r
-rk4          4    no           5      butcher
-lsrk-33      3    no           2      williamson-2n
-lsrk-54      4    no           2      williamson-2n
-lsrk-64      4    no           2      williamson-2n
-lsrk-74      4    no           2      williamson-2n
-lsrk-124     4    no           2      williamson-2n
-lsrk-134     4    no           2      williamson-2n
-lsrk-144     4    no           2      williamson-2n
+scheme         order  SSP   fewest registers  in form
+euler              1   yes           2      butcher
+ssp-22             2   yes           2      shu-osher-2r
+ssp-33             3   yes           2      shu-osher-2r
+ssp-54             4   yes           6      butcher
+ssp-104            4   yes           2      ketcheson-2r
+rk4                4    no           5      butcher
+lsrk-33            3    no           2      williamson-2n
+lsrk-54            4    no           2      williamson-2n
+lsrk-64            4    no           2      williamson-2n
+lsrk-74            4    no           2      williamson-2n
+lsrk-124           4    no           2      williamson-2n
+lsrk-134           4    no           2      williamson-2n
+lsrk-144           4    no           2      williamson-2n
+heun-euler-21      2    no           3      butcher
+cash-karp-54       5    no           7      butcher
+dopri-54           5    no           8      butcher
+calvo-65           6    no          10      butcher
+feagin-108        10    no          18      butcher

@@ -15,6 +15,7 @@ public :: TOL_COEF
 public :: order_residuals
 public :: order_scales
 public :: tree_residuals
+public :: check_high_order
 public :: max_order_residual
 public :: conditions_number
 public :: integrate_scalar
@@ -81,6 +82,36 @@ contains
    aac = matmul(a, ac)
    sc = real([sum(b), sum(b*c), sum(b*c*c), sum(b*ac), sum(b*c*c*c), sum(b*c*ac), sum(b*ac2), sum(b*aac)], R8P)
    endfunction order_scales
+
+   subroutine check_high_order(err, p, tag)
+   !< The observed order of a scheme of order p >= 5 in a program whose grids were drawn for order 4 at most.
+   !<
+   !< Such a program checks that the stage machinery carries the scheme's order (a wiring defect gives order 1 or 2),
+   !< not the order itself, which selah_test_schemes checks in QP. On its grids an order above 4 meets the R8P floor
+   !< (about 1e-14) at the fine end and is pre-asymptotic at the coarse one, so: the finest pair of consecutive errors
+   !< both above 1e-13 must show at least p - 0.5 (order 5 or 6); for p >= 7 (feagin-108, order 10) no pair of these
+   !< grids is both asymptotic and above the floor, and the check is skipped with a message (the order conditions of
+   !< selah_test_schemes and the polynomial exactness of selah_test_nonautonomous cover it).
+   real(R_P),    intent(in) :: err(:) !< Errors at halved steps, coarse to fine.
+   integer(I4P), intent(in) :: p      !< Declared order (>= 5).
+   character(*), intent(in) :: tag    !< Check label.
+   integer                  :: i
+   real(R8P)                :: o
+
+   if (p >= 7) then
+      print '(A)', '  skip  '//tag//': observed order (order 10 is not measurable on these grids in R8P)'
+      return
+   endif
+   do i=size(err)-1, 1, -1
+      if (min(err(i), err(i+1)) >= 1.e-13_R_P) then
+         o = log(real(err(i), R8P) / real(err(i+1), R8P)) / log(2._R8P)
+         print '(A,F7.3)', '        '//tag//': the finest pair above the R8P floor shows the order', o
+         call check(o >= real(p, R8P) - 0.5_R8P, tag//': observed order (order >= 5: the finest pair above 1e-13)')
+         return
+      endif
+   enddo
+   call check(.false., tag//': observed order (no pair of errors above 1e-13)')
+   endsubroutine check_high_order
 
    pure function tree_residuals(bt, w, pmax, absolute) result(res)
    !< The order conditions of the weights w on the tableau's A, over every rooted tree of 1..pmax nodes (1, 1, 2, 4,

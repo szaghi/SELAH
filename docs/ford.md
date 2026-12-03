@@ -62,6 +62,11 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_LSRK_124` | `'lsrk-124'` | 12 | 4 | —          | Butcher (13), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
 | `SCHEME_LSRK_134` | `'lsrk-134'` | 13 | 4 | —          | Butcher (14), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
 | `SCHEME_LSRK_144` | `'lsrk-144'` | 14 | 4 | —          | Butcher (15), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
+| `SCHEME_HEUN_EULER_21` | `'heun-euler-21'` | 2 | 2(1) | — | Butcher (3) | Heun, forward Euler embedded |
+| `SCHEME_CASH_KARP_54` | `'cash-karp-54'` | 6 | 5(4) | — | Butcher (7) | Cash & Karp (1990) |
+| `SCHEME_DOPRI_54` | `'dopri-54'` | 7 | 5(4) | — | Butcher (8) | Dormand & Prince (1980) |
+| `SCHEME_CALVO_65` | `'calvo-65'` | 9 | 6(5) | — | Butcher (10) | Calvo, Montijano & Rández (1990) |
+| `SCHEME_FEAGIN_108` | `'feagin-108'` | 17 | 10(8) | — | Butcher (18) | Feagin (2007) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

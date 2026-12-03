@@ -365,7 +365,7 @@ program selah_test_stepper_ranks
 !<+ **Splittings** (the shapes with components): the oscillator q' = p, p' = -q cell by cell reaches each splitting's
 !<  order (R8P builds).
 use selah_test_ranks_support
-use selah_test_tools, only : check, failures
+use selah_test_tools, only : check, failures, check_high_order
 #if defined DEV_OAC || defined DEV_OMP
 use fundal, only : dev_init
 #endif
@@ -565,8 +565,12 @@ contains
    endif
    call unmake(f) ; call unmake(g)
 #if !defined _R_P_IS_R4P
-   ! order on y' = -y^2, cell by cell
-   n = merge(8_I4P, 16_I4P, bt%order >= 4)
+   ! order on y' = -y^2, cell by cell: from 16 steps below order 4, 8 at order 4, 2 at order 5 (cash-karp-54 is
+   ! pre-asymptotic on 1 to 8 steps), 1 from order 6 (calvo-65's errors are below 1e-13 from 8 steps on)
+   n = 16_I4P
+   if (bt%order == 4) n = 8_I4P
+   if (bt%order == 5) n = 2_I4P
+   if (bt%order >= 6) n = 1_I4P
    do i=1_I4P, 4_I4P
       call make_shape(f, c, .false.) ; call fill(f, h0)
       if (on_q) then ; call init_stepper_q(st, f, name) ; else ; call init_stepper(st, f, name, form_of(ftag)) ; endif
@@ -579,7 +583,11 @@ contains
       call st%destroy ; call unmake(f)
    enddo
    err(4) = max(err(4), tiny(1._R_P))
-   call check(log(err(3) / err(4)) / log(2._R_P) >= real(bt%order, R_P) - 0.2_R_P, tag//': observed order')
+   if (bt%order >= 5) then
+      call check_high_order(err, bt%order, tag)
+   else
+      call check(log(err(3) / err(4)) / log(2._R_P) >= real(bt%order, R_P) - 0.2_R_P, tag//': observed order')
+   endif
 #endif
    endsubroutine rk_case
 

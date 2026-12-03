@@ -1,15 +1,20 @@
 $ cookbook_particles route
-scheme    stage currents   largest omega dt
-euler              T            0.0000
-ssp-22             T            0.0000
-ssp-33             T            1.7321
-ssp-54             T            3.2784
-ssp-104            T            4.9215
-rk4                T            2.8284
-lsrk-33            T            1.7321
-lsrk-54            T            3.3407
-lsrk-64            T            4.8948
-lsrk-74            T            5.6770
-lsrk-124           T           10.9538
-lsrk-134           T            6.5491
-lsrk-144           T            6.0793
+scheme          stage currents   largest omega dt
+euler                    T            0.0000
+ssp-22                   T            0.0000
+ssp-33                   T            1.7321
+ssp-54                   T            3.2784
+ssp-104                  T            4.9215
+rk4                      T            2.8284
+lsrk-33                  T            1.7321
+lsrk-54                  T            3.3407
+lsrk-64                  T            4.8948
+lsrk-74                  T            5.6770
+lsrk-124                 T           10.9538
+lsrk-134                 T            6.5491
+lsrk-144                 T            6.0793
+heun-euler-21            T            0.0000
+cash-karp-54             T            0.0000
+dopri-54                 F            0.9972
+calvo-65                 F            2.6093
+feagin-108               T            1.1540

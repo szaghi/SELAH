@@ -37,10 +37,17 @@ do s=1, size(RK_SCHEMES)
    call check(all([(abs(coef(j+1) - 1._QP / gamma(real(j+1, QP))) < TOL, j=0, bt%order)]), &
               name//': R(z) agrees with exp(z) up to z^p')
    xr = real_limit(coef) ; yi = imag_limit(coef)
+   ! no interval when the lowest coefficient of |R(iy)|^2 - 1 the order leaves is positive (cash-karp-54): the 1 + TOL_AXIS
+   ! of the bisection would report the width it opens (0.0216 in R8P)
+   if (no_interval(coef, bt%order)) yi = 0._QP
    print '(A,2F12.6,A,2F12.6)', '        '//name//' real and imaginary limits:', real(xr, R8P), real(yi, R8P), &
                                 '; the library''s:', -real(real_axis_bound(bt), R8P), real(imag_axis_bound(bt), R8P)
    ! the library's bounds (selah_tableaux, R_P arithmetic) against this QP bisection
-   call check(abs(real(imag_axis_bound(bt), QP) - merge(0._QP, yi, yi < 0.1_QP)) < max(1.e-6_QP, 1.e3_QP*TOL_AXIS) .and. &
+   ! the library decides "no interval" from the lowest coefficient of |R(iy)|^2 - 1 that the order leaves (the
+   ! bisection's 1 + TOL_AXIS opens one of width (TOL_AXIS / c)^(1/2m): 0.59 for cash-karp-54 in R4P), and it ends the
+   ! interval at |R| = 1, the bisection at 1 + TOL_AXIS: TOL_AXIS / (d|R|/dy) apart, 0.014 for dopri-54 in R4P
+   call check(abs(real(imag_axis_bound(bt), QP) - merge(0._QP, yi, no_interval(coef, bt%order) .or. yi < 0.1_QP)) < &
+              max(1.e-6_QP, 1.e3_QP*TOL_AXIS, 4._QP*TOL_AXIS/imag_slope(coef, yi)) .and. &
               abs(real(real_axis_bound(bt), QP) + xr) < max(1.e-6_QP, 1.e3_QP*TOL_AXIS), &
               name//': imag_axis_bound and real_axis_bound agree with the bisection')
    select case(name)
@@ -99,6 +106,52 @@ contains
       v = matmul(a, v)
    enddo
    endfunction stability_polynomial
+
+   pure function no_interval(c, p) result(none)
+   !< True when |R(iy)|^2 - 1 = sum_j w_j y^(2j) has its lowest coefficient with 2j > p positive: no interval of the
+   !< imaginary axis around 0, whatever the rounding (the library's criterion, selah_tableaux imag_axis_bound).
+   real(QP),     intent(in) :: c(:) !< R's coefficients, c(1) = 1.
+   integer(I4P), intent(in) :: p    !< Order.
+   logical                  :: none
+   real(QP)                 :: re(0:size(c)), im(0:size(c)), w(0:2*size(c))
+   integer                  :: m, n, s
+
+   s = size(c) - 1
+   re = 0._QP ; im = 0._QP ; w = 0._QP
+   ! (the indices m, n: the separation check reads i, j, k plus an offset as a stencil)
+   do n=0, s
+      if (mod(n, 2) == 0) then
+         re(n/2) = re(n/2) + (-1._QP)**(n/2) * c(n+1)
+      else
+         im((n-1)/2) = im((n-1)/2) + (-1._QP)**((n-1)/2) * c(n+1)
+      endif
+   enddo
+   do m=0, s
+      do n=0, s
+         w(m+n) = w(m+n) + re(m) * re(n)
+         w(m+n+1) = w(m+n+1) + im(m) * im(n)
+      enddo
+   enddo
+   w(0) = w(0) - 1._QP
+   none = .false.
+   do m=0, 2*s
+      if (2 * m <= p) cycle
+      if (w(m) > 0._QP) then
+         none = .true. ; return
+      endif
+      if (w(m) < 0._QP) return
+   enddo
+   endfunction no_interval
+
+   pure function imag_slope(c, y) result(d)
+   !< d|R(iy)|/dy at y (central difference), at least tiny: the rate at which |R| leaves 1 at the limit.
+   real(QP), intent(in) :: c(:), y
+   real(QP)             :: d, h
+
+   h = 1.e-6_QP * max(1._QP, y)
+   d = max(abs(absr(c, cmplx(0._QP, y + h, QP)) - absr(c, cmplx(0._QP, max(y - h, 0._QP), QP))) / (2._QP * h), &
+           tiny(1._QP))
+   endfunction imag_slope
 
    pure function absr(c, z) result(r)
    !< |R(z)|, Horner.

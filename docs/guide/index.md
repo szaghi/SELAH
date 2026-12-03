@@ -55,8 +55,9 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 
 ## What it has
 
-- **Thirteen Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4), and
-  LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4), LSRK(14,4) with optimised stability regions (ported from FOODIE), each
+- **Eighteen Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
+  LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4), LSRK(14,4) with optimised stability regions, and the embedded pairs
+  Heun–Euler 2(1), Cash–Karp 5(4), Dormand–Prince 5(4), Calvo 6(5) and Feagin 10(8) (the last ten ported from FOODIE), each
   in the coefficient form its source publishes, the other forms derived from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
 - **Four splittings**: Strang, Yoshida and Blanes–Moan S6 and S10, over partitions of the components
@@ -127,10 +128,10 @@ Two things SELAH does not do today, and is meant to:
   no Newton or Krylov solve. Implicit and IMEX schemes are planned. A diagonally implicit stage fits the stage
   contract as it stands: SELAH builds the stage's explicit part, as it does now, and your code solves the stage
   equation, as it already owns the residual.
-- **Adaptive steps.** There is no error estimator yet: you choose `dt`, and SELAH gives the bounds that help you
-  choose it (the SSP coefficient, the stability bounds on the axes, the forward-Euler fraction of each stage).
-  Adaptive Runge–Kutta schemes, with an embedded error estimate, are planned: the tableau already holds a slot for
-  the embedded weights (`b_hat`), unused by every scheme of the catalogue.
+- **Adaptive steps.** The five embedded pairs carry their embedded weights (`b_hat`), but there is no error
+  estimator yet: you choose `dt`, and SELAH gives the bounds that help you choose it (the SSP coefficient, the
+  stability bounds on the axes, the forward-Euler fraction of each stage). The estimate and the step-size rule come
+  with #10, step 1.3.
 
 ## Where to start
 

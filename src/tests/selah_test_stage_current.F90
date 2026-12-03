@@ -43,6 +43,10 @@ print '(A)', 'Gauss''s law (D + sin x) at every stage and step:'
 if (vv_report()) call vv_open('stage-currents.dat', u_rep, 'scheme current(stage, direct) step stage(0: the '// &
                               'step''s result) stages |D + sin x - (D + sin x)^0|')
 do s=1, size(RK_SCHEMES)
+   if (.not. admissible(trim(RK_SCHEMES(s)))) then ! b_s = 0 (dopri-54, calvo-65): no stage currents
+      print '(A)', '  skip  '//trim(RK_SCHEMES(s))//': no stage currents (a zero a(k+1,k) or b_s)'
+      cycle
+   endif
    call gauss(trim(RK_SCHEMES(s)))
    if (vv_report()) call gauss_direct(trim(RK_SCHEMES(s)))
 enddo
@@ -209,7 +213,8 @@ contains
    endsubroutine minus
 
    subroutine admissibility
-   !< Every catalogue scheme admissible; a(3,2) = 0 not; a splitting not.
+   !< Every catalogue scheme admissible but the pairs whose last weight is 0 (dopri-54, calvo-65: first same as last,
+   !< b_s = 0); a(3,2) = 0 not; a splitting not.
    type(stepper) :: st
    integer(I4P)  :: k
    logical       :: all_ok
@@ -217,10 +222,10 @@ contains
    all_ok = .true.
    do k=1, size(RK_SCHEMES)
       call st%initialize(trim(RK_SCHEMES(k)), FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
-      all_ok = all_ok .and. st%stage_current_admissible()
+      all_ok = all_ok .and. (st%stage_current_admissible() .neqv. (st%bt%b(st%bt%stages) == 0._R_P))
       call st%destroy
    enddo
-   call check(all_ok, 'every catalogue scheme admits stage currents')
+   call check(all_ok, 'every catalogue scheme admits stage currents, but those with b_s = 0')
    call st%initialize(SCHEME_SSP_33, FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
    st%bt%a(3,2) = 0._R_P
    call check(.not. st%stage_current_admissible(), 'a(3,2) = 0: no stage currents')
@@ -230,4 +235,16 @@ contains
    call check(.not. st%stage_current_admissible(), 'a splitting: no stage currents')
    call st%destroy
    endsubroutine admissibility
+   logical function admissible(name)
+   !< A scheme that can give stage currents: a(k+1,k) /= 0 for every k and b_s /= 0 (stepper%stage_current_admissible).
+   character(*), intent(in) :: name
+   type(butcher_tableau)    :: bt
+   integer(I4P)             :: k
+
+   bt = butcher(name)
+   admissible = bt%b(bt%stages) /= 0._R_P
+   do k=1, bt%stages-1
+      admissible = admissible .and. bt%a(k+1,k) /= 0._R_P
+   enddo
+   endfunction admissible
 endprogram selah_test_stage_current
