@@ -4,8 +4,9 @@ module selah
 !<
 !< `use selah` gives the working kinds (R_P, the operators' kind, chosen at build time: selah_kind_parameters) and L0,
 !< the coefficients: the coefficient forms and their conversions (selah_tableaux), the Runge–Kutta catalogue
-!< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog), the
-!< buffers each storage form needs (selah_storage) and FOODIE's scheme names in SELAH's (selah_foodie_names); and L1,
+!< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog), the linear
+!< multistep schemes (selah_lmm), the buffers each storage form needs (selah_storage) and FOODIE's scheme names in
+!< SELAH's (selah_foodie_names); and L1,
 !< the kernels: the box (selah_box) and the stage operations over a box or a flat array (selah_kernels); and L2, the
 !< stepper a caller drives stage by stage (selah_stepper).
 use penf, only : I4P, I8P, R4P, R8P
@@ -14,6 +15,7 @@ use selah_tableaux
 use selah_schemes
 use selah_splittings
 use selah_leapfrog
+use selah_lmm
 use selah_storage
 use selah_foodie_names
 use selah_box
@@ -42,6 +44,9 @@ public :: SCHEME_STRANG, SCHEME_YOSHIDA_4, SCHEME_BLANES_MOAN_S6, SCHEME_BLANES_
 ! leapfrog and its filter
 public :: SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW, LEAPFROG_SCHEMES, leapfrog_filter, leapfrog, leapfrog_roots
 public :: leapfrog_imag_axis_bound, leapfrog_real_axis_bound
+! linear multistep schemes
+public :: lmm_coefficients, AB_MAX_STEPS, ab_name, ab_steps, lmm, lmm_order, lmm_roots
+public :: lmm_imag_axis_bound, lmm_real_axis_bound
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_LINEAR_SSP_2R, LSSP_MAX_STAGES, lssp_name

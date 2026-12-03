@@ -216,6 +216,52 @@ and without the filter, a checkpoint, a change of step and the stability bound.
 - **ADAM's leapfrog** (`[leapfrog] is_filtered, nu, alpha`, removed in szaghi/adam#134) filtered the wrong points:
   $\tfrac{\nu}{2}(U^n - U^{n+1})$ instead of the second difference, which a linear sequence exposes. It is not ported.
 
+## Linear multistep schemes
+
+A $k$-step linear multistep scheme advances $u' = R(t, u)$ from $k$ earlier levels:
+
+$$u^{n+1} = \sum_{j=1}^{k} a_j\,u^{n+1-j} + \Delta t \sum_{j=0}^{k} b_j\,R^{n+1-j},\qquad R^m = R(t^m, u^m),$$
+
+explicit when $b_0 = 0$. One residual per step, on the newest level; the earlier residuals are history. The
+coefficients are an `lmm_coefficients` (module `selah_lmm`): `k`, `a(1:k)` and `b(0:k)`; `lmm(name)` returns them
+(`k` = 0 for an unknown name).
+
+| Name | Steps | Order | Real-axis bound | Imaginary-axis bound | Source |
+|------|-------|-------|-----------------|----------------------|--------|
+| `ab-1` … `ab-16` | $k$ | $k$ | below | below | Adams–Bashforth; exact rationals |
+| `leapfrog` (as a multistep scheme) | 2 | 2 | 0 | 1 | $a = (0, 1)$, $b = (0, 2, 0)$ |
+
+The Adams–Bashforth weights are solved in rational arithmetic from the exactness conditions and typed with 40 digits;
+`ab_name(k)` writes a name and `ab_steps(name)` parses one (0 for any other name; `AB_MAX_STEPS` = 16, FOODIE's
+largest). Their bounds, from the root condition:
+
+| $k$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| real | 2 | 1 | 0.5455 (6/11) | 0.3 | 0.1633 | 0.0877 | 0.0465 | 0.0244 |
+| imaginary | 0 | 0 | 0.7236 | 0.4300 | 0 | 0 | 0.0581 | 0.0295 |
+
+| $k$ | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|
+| real | 0.0127 | 0.0066 | 0.0034 | 0.0017 | 8.9e-4 | 4.5e-4 | 2.3e-4 | 1.2e-4 |
+| imaginary | 0 | 0 | 0.0038 | 0.0019 | 0 | 0 | 2.5e-4 | 1.3e-4 |
+
+Only the orders 3, 4, 7, 8, 11, 12, 15 and 16 contain a segment of the imaginary axis; past $k = 6$ the bounds shrink
+by about half per step. The high orders are for smooth, non-stiff problems, or for a caller who wants the
+polynomial exactness itself.
+
+- **The order**, `lmm_order(c)`: the largest $p$ for which the scheme is exact on polynomials of degree $\le p$ with an
+  exact history, each condition checked relative to the magnitude of its terms (the origin of time at the middle of
+  the levels).
+- **The stability bounds**, `lmm_real_axis_bound(c)` and `lmm_imag_axis_bound(c)`: on $u' = \mu u$ with
+  $z = \mu\Delta t$, the scheme is stable when every root of $\rho(\zeta) - z\sigma(\zeta)$ has $\lvert\zeta\rvert \le 1$
+  (`lmm_roots(c, z, roots)`). Near $z = 0$ the principal root leaves the unit circle by $O(z^{p+1})$, far below
+  round-off for a high order. It is computed apart, from the Taylor series of $\rho(e^z) - z\sigma(e^z)$ with its
+  order-condition terms dropped, so that AB6's $\lvert\zeta_1\rvert - 1 \sim y^8$ reads as the instability it is. In
+  R8P in every build, as the Runge–Kutta bounds.
+- **The leapfrog** through the same routine has the bounds of `leapfrog_imag_axis_bound` and
+  `leapfrog_real_axis_bound` without the filter: the filter makes the leapfrog a map of two levels that is not a linear
+  multistep scheme, so `selah_leapfrog` keeps its own analysis.
+
 ## Choose a scheme
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the
@@ -236,4 +282,5 @@ imaginary- and real-axis bounds of [A5](/verification/accuracy/stability), the S
 | the splittings as kick–drift on particles: orders and bounded energy on Kepler orbits | [A7](/verification/accuracy/particle-flows) |
 | the leapfrog's orders, amplification factors and stability bounds, every filter | [A9](/verification/accuracy/leapfrog) |
 | the filter's damping of the computational mode, the mean it conserves | [P6](/verification/properties/leapfrog) |
+| the linear multistep schemes: order by polynomial exactness, the axis bounds (the leapfrog's among them) | `selah_test_lmm` |
 | ADAM's coefficients, bitwise | [C1](/verification/contracts/adam-equivalence) |

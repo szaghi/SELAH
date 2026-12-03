@@ -77,6 +77,10 @@ carry time.
 | `substep_time(m)` | the substep's start as a fraction of the step |
 | `order()`, `backward()` | the order with exact sub-flows; whether a substep runs backward |
 
+**The field step is a one-step scheme.** A multistep scheme (`leapfrog`, `ab-<k>`) builds its step from the
+field's earlier levels, but between two field steps your flow has moved the state: the history no longer belongs to the
+state the step starts from, and the order is lost. Use a Runge–Kutta scheme for the field step of a splitting.
+
 ## Particles: kick and drift
 
 A particle array whose first dimension holds positions and velocities, say `p(6, np)` with $x$ = 1:3 and $v$ = 4:6,

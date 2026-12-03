@@ -1,0 +1,10 @@
+$ cookbook_schemes multistep
+scheme  steps  order  real-axis bound  imaginary-axis bound
+  ab-1      1      1         2.000000              0.000000
+  ab-2      2      2         1.000000              0.000000
+  ab-3      3      3         0.545455              0.723627
+  ab-4      4      4         0.300000              0.429987
+  ab-8      8      8         0.024409              0.029490
+ ab-12     12     12         0.001735              0.001947
+ ab-16     16     16         0.000117              0.000127
+leapfrog: |roots| at z = i  1.000000  1.000000

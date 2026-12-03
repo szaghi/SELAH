@@ -1,0 +1,543 @@
+!< SELAH, L0: linear multistep schemes: their coefficients, their order and their stability bounds.
+module selah_lmm
+!< SELAH, L0: linear multistep schemes: their coefficients, their order and their stability bounds.
+!<
+!< A k-step linear multistep scheme advances u' = R(t, u) by
+!<
+!< u^{n+1} = sum_{j=1..k} a_j u^{n+1-j} + dt sum_{j=0..k} b_j R^{n+1-j},  R^m = R(t^m, u^m),
+!<
+!< explicit when b_0 = 0. `lmm_coefficients` holds k, a(1:k) and b(0:k); it is the L0 data of every multistep family
+!< (Adams–Bashforth here; LMM-SSP, Adams–Moulton and BDF in later steps of #10). Its characteristic polynomials are
+!< rho(zeta) = zeta^k - sum_j a_j zeta^{k-j} and sigma(zeta) = sum_j b_j zeta^{k-j}.
+!<
+!< **Order.** `lmm_order(c)` is the largest p for which the scheme is exact on the polynomials of degree <= p
+!< (u = t^q, q = 0..p, with exact history), checked in R8P with the time origin at the middle of the k levels and each
+!< condition scaled by the sum of the magnitudes of its terms: a condition holds when that relative residual is below
+!< 1e3 eps(R_P) (the coefficients are R_P values). The order of an explicit k-step Adams–Bashforth scheme is k.
+!<
+!< **Stability.** On u' = mu u, z = mu dt, the scheme is stable when every root of rho(zeta) - z sigma(zeta) has
+!< |zeta| <= 1: `lmm_roots` (Aberth–Ehrlich iterations in complex R8P), and from them `lmm_imag_axis_bound` (the
+!< largest beta with z = i y stable for 0 <= y <= beta) and `lmm_real_axis_bound` (z = -x). Each is a scan by 1e-4 up
+!< to 1e-2, by 1e-3 up to 3 and by 1e-2 up to 100 (100 means "at least 100"), ended by bisection to round-off at the
+!< first crossing. Near z = 0 the principal root, zeta_1 = e^z (1 + delta) with delta ~ C z^{p+1}, leaves the unit
+!< circle by far less than round-off (AB6: |zeta_1| - 1 ~ y^8 on the imaginary axis), so it is computed apart: Newton
+!< on delta, with rho(e^z) - z sigma(e^z) summed as its Taylor series in z, whose terms of degree <= p (the order
+!< conditions) are exactly zero and are dropped, and ln|zeta_1| = Re z + Re log(1 + delta) evaluated without
+!< cancellation; it counts as stable when ln|zeta_1| <= 64 times the rounding bound of delta. The others count as stable when
+!< |zeta| <= 1 + 64 eps. Computed in R8P in every build, as the Runge–Kutta bounds (selah_tableaux).
+!<
+!<| Scheme | k | Order | Real-axis bound | Imaginary-axis bound |
+!<|--------|---|-------|-----------------|----------------------|
+!<| `ab-1` (explicit Euler) | 1 | 1 | 2 | 0 |
+!<| `ab-2` | 2 | 2 | 1 | 0 |
+!<| `ab-3` | 3 | 3 | 6/11 | 0.7236 |
+!<| `ab-<k>`, k <= 16 | k | k | `lmm_real_axis_bound` | `lmm_imag_axis_bound` |
+!<
+!< The Adams–Bashforth coefficients b_j (a_1 = 1, the other a_j = 0, b_0 = 0) are exact rationals, solved from the
+!< polynomial-exactness conditions in rational arithmetic and typed with 40 digits (notes/foodie-port-check.py prints
+!< and checks them). The leapfrog, u^{n+1} = u^{n-1} + 2 dt R^n, is the 2-step scheme a = (0, 1), b = (0, 2, 0):
+!< `lmm('leapfrog')`, whose bounds are those of selah_leapfrog without its filter (1 and 0).
+use penf, only : I4P, R8P
+use selah_kind_parameters, only : R_P
+implicit none
+private
+public :: lmm_coefficients
+public :: AB_MAX_STEPS, ab_name, ab_steps
+public :: lmm
+public :: lmm_order
+public :: lmm_roots
+public :: lmm_imag_axis_bound
+public :: lmm_real_axis_bound
+
+integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
+
+integer(I4P), parameter :: AB_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth step count (FOODIE's).
+
+type :: lmm_coefficients
+   !< A k-step linear multistep scheme: u^{n+1} = sum_{j=1..k} a(j) u^{n+1-j} + dt sum_{j=0..k} b(j) R^{n+1-j}.
+   integer(I4P)           :: k = 0_I4P !< Steps (levels of history); 0 for an unknown scheme.
+   real(R_P), allocatable :: a(:)      !< Solution weights [1:k].
+   real(R_P), allocatable :: b(:)      !< Residual weights [0:k]; b(0) the implicit one.
+endtype lmm_coefficients
+
+real(RB), parameter :: TOL_UNIT = 64._RB * epsilon(1._RB) !< |zeta| <= 1 + TOL_UNIT counts as stable (non-principal).
+integer(I4P), parameter :: SERIES_TERMS = 80_I4P !< Terms of the Taylor series of rho(e^z) - z sigma(e^z), |z| <= 1/4.
+
+contains
+   pure function ab_name(k) result(name)
+   !< The name of the k-step Adams–Bashforth scheme, `ab-<k>`.
+   integer(I4P), intent(in)  :: k    !< Steps.
+   character(:), allocatable :: name !< Name.
+   character(8)              :: buf  !< Digits.
+
+   write(buf, '(I0)') k
+   name = 'ab-'//trim(buf)
+   endfunction ab_name
+
+   pure function ab_steps(scheme) result(k)
+   !< The step count of an Adams–Bashforth name (`ab-<k>`, 1 <= k <= AB_MAX_STEPS), 0 for any other name.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   integer(I4P)              :: k      !< Steps, 0 if not an Adams–Bashforth name.
+   character(:), allocatable :: name   !< Trimmed name.
+   integer                   :: ios    !< I/O status.
+   integer(I4P)              :: n      !< The digits read.
+
+   k = 0_I4P
+   name = trim(adjustl(scheme))
+   if (len(name) < 4) return
+   if (name(1:3) /= 'ab-') return
+   if (verify(name(4:), '0123456789') /= 0) return
+   read(name(4:), *, iostat=ios) n
+   if (ios /= 0) return
+   if (n < 1_I4P .or. n > AB_MAX_STEPS) return
+   if (ab_name(n) /= name) return ! no leading zeros
+   k = n
+   endfunction ab_steps
+
+   pure function lmm(scheme) result(c)
+   !< The coefficients of a linear multistep scheme; k = 0 if the name is unknown.
+   character(*), intent(in) :: scheme !< Scheme name.
+   type(lmm_coefficients)   :: c      !< Coefficients.
+   integer(I4P)             :: k      !< Steps.
+
+   k = ab_steps(scheme)
+   if (k > 0_I4P) then
+      c%k = k
+      allocate(c%a(k), c%b(0:k))
+      c%a = 0._R_P ; c%a(1) = 1._R_P
+      c%b(0) = 0._R_P
+      c%b(1:k) = ab_beta(k)
+   elseif (trim(adjustl(scheme)) == 'leapfrog') then
+      c%k = 2_I4P
+      c%a = [0._R_P, 1._R_P]
+      allocate(c%b(0:2))
+      c%b = [0._R_P, 2._R_P, 0._R_P]
+   endif
+   endfunction lmm
+
+   pure function ab_beta(k) result(b)
+   !< The k-step Adams–Bashforth weights b_1..b_k (exact rationals, 40 digits).
+   integer(I4P), intent(in) :: k    !< Steps, 1..AB_MAX_STEPS.
+   real(R_P)                :: b(k) !< Weights.
+
+   select case(k)
+   case(1)
+      b(1:1) = [1._R_P]
+   case(2)
+      b(1:2) = [1.500000000000000000000000000000000000000_R_P, -0.5000000000000000000000000000000000000000_R_P]
+   case(3)
+      b(1:3) = [1.916666666666666666666666666666666666667_R_P, -1.333333333333333333333333333333333333333_R_P, &
+                  0.4166666666666666666666666666666666666667_R_P]
+   case(4)
+      b(1:4) = [2.291666666666666666666666666666666666667_R_P, -2.458333333333333333333333333333333333333_R_P, &
+                  1.541666666666666666666666666666666666667_R_P, -0.3750000000000000000000000000000000000000_R_P]
+   case(5)
+      b(1:5) = [2.640277777777777777777777777777777777778_R_P, -3.852777777777777777777777777777777777778_R_P, &
+                  3.633333333333333333333333333333333333333_R_P, -1.769444444444444444444444444444444444444_R_P, &
+                  0.3486111111111111111111111111111111111111_R_P]
+   case(6)
+      b(1:6) = [2.970138888888888888888888888888888888889_R_P, -5.502083333333333333333333333333333333333_R_P, &
+                  6.931944444444444444444444444444444444444_R_P, -5.068055555555555555555555555555555555556_R_P, &
+                  1.997916666666666666666666666666666666667_R_P, -0.3298611111111111111111111111111111111111_R_P]
+   case(7)
+      b(1:7) = [3.285730820105820105820105820105820105820_R_P, -7.395634920634920634920634920634920634921_R_P, &
+                  11.66582341269841269841269841269841269841_R_P, -11.37989417989417989417989417989417989418_R_P, &
+                  6.731795634920634920634920634920634920635_R_P, -2.223412698412698412698412698412698412698_R_P, &
+                  0.3155919312169312169312169312169312169312_R_P]
+   case(8)
+      b(1:8) = [3.589955357142857142857142857142857142857_R_P, -9.525206679894179894179894179894179894180_R_P, &
+                  18.05453869047619047619047619047619047619_R_P, -22.02775297619047619047619047619047619048_R_P, &
+                  17.37965443121693121693121693121693121693_R_P, -8.612127976190476190476190476190476190476_R_P, &
+                  2.445163690476190476190476190476190476190_R_P, -0.3042245370370370370370370370370370370370_R_P]
+   case(9)
+      b(1:9) = [3.884823357583774250440917107583774250441_R_P, -11.88415068342151675485008818342151675485_R_P, &
+                  26.31084270282186948853615520282186948854_R_P, -38.54036100088183421516754850088183421517_R_P, &
+                  38.02041446208112874779541446208112874780_R_P, -25.12473600088183421516754850088183421517_R_P, &
+                  10.70146770282186948853615520282186948854_R_P, -2.663168540564373897707231040564373897707_R_P, &
+                  0.2948680004409171075837742504409171075838_R_P]
+   case(10)
+      b(1:10) = [4.171798804012345679012345679012345679012_R_P, -14.46692970127865961199294532627865961199_R_P, &
+                  36.64195877425044091710758377425044091711_R_P, -62.64629850088183421516754850088183421517_R_P, &
+                  74.17932071208112874779541446208112874780_R_P, -61.28364225088183421516754850088183421517_R_P, &
+                  34.80740520282186948853615520282186948854_R_P, -12.99428461199294532627865961199294532628_R_P, &
+                  2.877647018298059964726631393298059964727_R_P, -0.2869754464285714285714285714285714285714_R_P]
+   case(11)
+      b(1:11) = [4.451988400456282400726845171289615734060_R_P, -17.26882566571802682913794024905136016247_R_P, &
+                  49.25049061422759339426006092672759339426_R_P, -96.26905007415424082090748757415424082091_R_P, &
+                  133.0191359653078403078403078403078403078_R_P, -131.8914205547538880872214205547538880872_R_P, &
+                  93.64722045604858104858104858104858104858_R_P, -46.61703618526535193201859868526535193202_R_P, &
+                  15.48617885827521244187910854577521244188_R_P, -3.088871410867938645716423494201271979050_R_P, &
+                  0.2801895964439367217144994922772700550478_R_P]
+   case(12)
+      b(1:12) = [4.726253940487881460103682325904548126770_R_P, -20.28574660606561648228314894981561648228_R_P, &
+                  64.33509531596554165998610443054887499332_R_P, -141.5228641793680856180856180856180856181_R_P, &
+                  223.5267641757355299021965688632355299022_R_P, -258.6021000493526535193201859868526535193_R_P, &
+                  220.3578999506473464806798140131473464807_R_P, -137.1246643956930415263748597081930415264_R_P, &
+                  60.73999296348905723905723905723905723906_R_P, -18.17347611260588691144246699802255357811_R_P, &
+                  3.297110536791526374859708193041526374860_R_P, -0.2742655400315990593768371546149323927102_R_P]
+   case(13)
+      b(1:13) = [4.995282787261530234413832297430181028065_R_P, -23.51409276734940177400494860812321129781_R_P, &
+                  82.09099920302636076445600255124064647874_R_P, -200.7092104695708159663186118212573239028_R_P, &
+                  356.6960433286916731857208047684238160429_R_P, -471.6729466940824827729589634351539113444_R_P, &
+                  468.9405543694988139432583877028321472766_R_P, -350.1955110404228707800136371564942993514_R_P, &
+                  193.9092721164452005225814749624273433797_R_P, -77.35982240280861725967546073366179186285_R_P, &
+                  21.05301442385234547932960631373329786028_R_P, -3.502611701315384351098636812922527208241_R_P, &
+                  0.2690288467736487743101499715256329012943_R_P]
+   case(14)
+      b(1:14) = [5.259634135628136744208172779601351029922_R_P, -26.95066029611528640133137487634842132197_R_P, &
+                  102.7104043756216685284145601605919066237_R_P, -276.3136961024202777674999897222119444342_R_P, &
+                  545.7072574108153276886742495208103673712_R_P, -811.8931320419050608782751639894497037354_R_P, &
+                  922.5674681665955847503466551085598704646_R_P, -803.8224248375196415871019045622220225395_R_P, &
+                  534.1294574642677786278976755167231357708_R_P, -266.3710364849322717626289054860483431912_R_P, &
+                  96.65750005670180728051098421468791839162_R_P, -24.12201687391069211505719442227378735315_R_P, &
+                  3.705596375539533401636576239750842925446_R_P, -0.2643513483666065097943404821711700018578_R_P]
+   case(15)
+      b(1:15) = [5.519770531755737781145629470144461326119_R_P, -30.59256984190170091845576854395196546872_R_P, &
+                  126.3828164232333628897231190000149435776_R_P, -371.0033442928670552127342250799040922498_R_P, &
+                  806.1037899345439656630683967544637738641_R_P, -1332.686197089362336827063458456756516721_R_P, &
+                  1703.757065737781498673529096809520089943_R_P, -1696.610536347446400356453266506176559087_R_P, &
+                  1315.319055035453692551080117217683355249_R_P, -787.1641015323895477114171999533551561770_R_P, &
+                  357.0540325804304452549051314483413248845_R_P, -118.8116650643574695602914297799659351688_R_P, &
+                  27.37800842315122776294513507917387987935_R_P, -3.906260894153021026918734149774714148612_R_P, &
+                  0.2601363961276010369374566905431102961967_R_P]
+   case(16)
+      b(1:16) = [5.776080028330126933659781984296975478633_R_P, -34.43721229051753820616805625623967775643_R_P, &
+                  153.2953135635442239037091329860289295915_R_P, -487.6241652342141196066736190192980316437_R_P, &
+                  1155.966252758585158844886578572645592046_R_P, -2102.383615302252961827063458456756516721_R_P, &
+                  2986.586096092599207006862430142853423277_R_P, -3345.962146803640596785024695077605130515_R_P, &
+                  2964.670665491647888979651545789111926678_R_P, -2069.993131887207256044750533286688489510_R_P, &
+                  1126.751450793321070254905131448341324885_R_P, -468.6741278883986627421096115981477533506_R_P, &
+                  143.9988293644982921568845290185678192733_R_P, -30.81875803446388204090474813578870016260_R_P, &
+                  4.104778844743438324649744402830822583909_R_P, -0.2563094965743891525141525141525141525142_R_P]
+   case default
+      b = 0._R_P
+   endselect
+   endfunction ab_beta
+
+   pure function lmm_order(c) result(p)
+   !< The order of the scheme by polynomial exactness (see "Order" above); -1 if it is not even consistent with
+   !< constants (sum a_j /= 1).
+   type(lmm_coefficients), intent(in) :: c   !< Coefficients.
+   integer(I4P)                       :: p   !< Order.
+   real(RB)                           :: tau(0:c%k), a(1:c%k), b(0:c%k) !< Level times, weights.
+   real(RB)                           :: lhs, rhs, mag, tol !< Condition terms, their magnitude, tolerance.
+   integer(I4P)                       :: q, j !< Degree, level.
+
+   tol = 1.e3_RB * real(epsilon(1._R_P), RB)
+   do j=0, c%k
+      tau(j) = 0.5_RB * real(c%k, RB) - real(j, RB) ! level n+1-j at -j, origin at -k/2
+   enddo
+   a = real(c%a, RB) ; b = real(c%b, RB)
+   p = -1_I4P
+   do q=0, 2_I4P * c%k + 4_I4P
+      lhs = pw(tau(0), q)
+      rhs = 0._RB ; mag = abs(lhs)
+      do j=1, c%k
+         rhs = rhs + a(j) * pw(tau(j), q)
+         mag = mag + abs(a(j) * pw(tau(j), q))
+      enddo
+      if (q > 0) then
+         do j=0, c%k
+            rhs = rhs + real(q, RB) * b(j) * pw(tau(j), q - 1)
+            mag = mag + abs(real(q, RB) * b(j) * pw(tau(j), q - 1))
+         enddo
+      endif
+      if (abs(lhs - rhs) > tol * mag) exit
+      p = q
+   enddo
+   endfunction lmm_order
+
+   pure function pw(x, q) result(y)
+   !< x**q with 0**0 = 1.
+   real(RB),     intent(in) :: x !< Base.
+   integer(I4P), intent(in) :: q !< Exponent.
+   real(RB)                 :: y !< Power.
+
+   if (q == 0_I4P) then
+      y = 1._RB
+   else
+      y = x**q
+   endif
+   endfunction pw
+
+   pure subroutine lmm_roots(c, z, roots, guess)
+   !< The k roots of rho(zeta) - z sigma(zeta) (Aberth–Ehrlich iterations, complex R8P); a root at infinity (an
+   !< implicit scheme with z b_0 = 1) is returned as huge. `guess`, the roots at a nearby z, starts the iterations
+   !< (unless two of its values coincide: a multiple root, from which Aberth's iterations cannot separate them).
+   type(lmm_coefficients), intent(in)           :: c            !< Coefficients.
+   complex(RB),            intent(in)           :: z            !< mu dt.
+   complex(RB),            intent(out)          :: roots(c%k)   !< Roots.
+   complex(RB),            intent(in), optional :: guess(c%k)   !< Starting values.
+   complex(RB)                                  :: p(0:c%k)     !< Monic polynomial, p(m) the coefficient of zeta^m.
+   complex(RB)                                  :: lead, f, df, w, s !< Leading coefficient, value, derivative, step.
+   real(RB)                                     :: radius, change !< Cauchy bound, largest step.
+   integer(I4P)                                 :: i, j, m, it !< Counters.
+   real(RB), parameter                          :: PI = acos(-1._RB) !< Pi.
+   logical                                      :: use_guess !< The guess starts the iterations.
+
+   lead = cmplx(1._RB, 0._RB, RB) - z * real(c%b(0), RB)
+   if (abs(lead) <= epsilon(1._RB)) then
+      roots = cmplx(huge(1._RB), 0._RB, RB)
+      return
+   endif
+   p(c%k) = cmplx(1._RB, 0._RB, RB)
+   do j=1, c%k
+      p(c%k - j) = (-real(c%a(j), RB) - z * real(c%b(j), RB)) / lead
+   enddo
+   if (c%k == 1_I4P) then
+      roots(1) = -p(0)
+      return
+   endif
+   use_guess = present(guess)
+   if (use_guess) then ! coincident starting values never separate (Aberth): then start afresh
+      do i=1, c%k
+         do j=i+1, c%k
+            if (abs(guess(i) - guess(j)) <= 1.e-6_RB * max(1._RB, abs(guess(i)))) use_guess = .false.
+         enddo
+      enddo
+   endif
+   if (use_guess) then
+      roots = guess
+   else
+      radius = 1._RB + maxval(abs(p(0:c%k-1)))
+      do i=1, c%k
+         roots(i) = 0.5_RB * radius * exp(cmplx(0._RB, 2._RB * PI * (real(i, RB) - 0.75_RB) / real(c%k, RB), RB))
+      enddo
+   endif
+   do it=1, 500
+      change = 0._RB
+      do i=1, c%k
+         f = p(c%k) ; df = cmplx(0._RB, 0._RB, RB)
+         do m=c%k-1, 0, -1
+            df = df * roots(i) + f
+            f = f * roots(i) + p(m)
+         enddo
+         if (abs(f) == 0._RB) cycle
+         w = f / df
+         s = cmplx(0._RB, 0._RB, RB)
+         do j=1, c%k
+            if (j /= i) then
+               if (roots(i) /= roots(j)) s = s + 1._RB / (roots(i) - roots(j))
+            endif
+         enddo
+         w = w / (1._RB - w * s)
+         roots(i) = roots(i) - w
+         change = max(change, abs(w) / max(1._RB, abs(roots(i))))
+      enddo
+      if (change <= 4._RB * epsilon(1._RB)) exit
+   enddo
+   endsubroutine lmm_roots
+
+   pure function lmm_imag_axis_bound(c) result(beta)
+   !< The largest beta with every root |zeta| <= 1 for z = i y, 0 <= y <= beta (see "Stability" above).
+   type(lmm_coefficients), intent(in) :: c    !< Coefficients.
+   real(R_P)                          :: beta !< Bound.
+
+   beta = real(first_crossing(c, .true.), R_P)
+   endfunction lmm_imag_axis_bound
+
+   pure function lmm_real_axis_bound(c) result(beta)
+   !< The largest beta with every root |zeta| <= 1 for z = -x, 0 <= x <= beta (see "Stability" above).
+   type(lmm_coefficients), intent(in) :: c    !< Coefficients.
+   real(R_P)                          :: beta !< Bound.
+
+   beta = real(first_crossing(c, .false.), R_P)
+   endfunction lmm_real_axis_bound
+
+   pure function first_crossing(c, imag) result(beta)
+   !< The first y (imag) or x (real) where the root condition fails (see "Stability" above), 100 if not before 100.
+   type(lmm_coefficients), intent(in) :: c    !< Coefficients.
+   logical,                intent(in) :: imag !< Imaginary axis, else the negative real axis.
+   real(RB)                           :: beta !< Bound.
+   real(RB)                           :: x, dx, lo, hi, mid !< Scan, bisection.
+   real(RB)                           :: d(0:SERIES_TERMS), derr(0:SERIES_TERMS) !< Taylor coefficients of
+                                                                              !< rho(e^z) - z sigma(e^z), their rounding.
+   complex(RB)                        :: r(c%k), r0(c%k) !< Roots at the scan point, at the last stable one.
+
+   beta = 0._RB
+   if (c%k == 0_I4P) return
+   call taylor_coefficients(c, d, derr)
+   call lmm_roots(c, point(0._RB), r0)
+   x = 0._RB
+   do
+      if (x < 1.e-2_RB - 0.5e-4_RB) then
+         dx = 1.e-4_RB
+      elseif (x < 3._RB - 0.5e-3_RB) then
+         dx = 1.e-3_RB
+      else
+         dx = 1.e-2_RB
+      endif
+      if (x + dx > 100._RB) then
+         beta = 100._RB
+         return
+      endif
+      call lmm_roots(c, point(x + dx), r, r0)
+      if (.not. stable_at(c, d, derr, point(x + dx), r)) exit
+      x = x + dx
+      r0 = r
+   enddo
+   lo = x ; hi = x + dx
+   do while (hi - lo > 4._RB * spacing(hi))
+      mid = 0.5_RB * (lo + hi)
+      if (mid <= lo .or. mid >= hi) exit
+      call lmm_roots(c, point(mid), r, r0)
+      if (stable_at(c, d, derr, point(mid), r)) then
+         lo = mid
+      else
+         hi = mid
+      endif
+   enddo
+   beta = lo
+   contains
+      pure function point(t) result(zz)
+      !< z on the axis.
+      real(RB), intent(in) :: t  !< Abscissa.
+      complex(RB)          :: zz !< z.
+
+      if (imag) then
+         zz = cmplx(0._RB, t, RB)
+      else
+         zz = cmplx(-t, 0._RB, RB)
+      endif
+      endfunction point
+   endfunction first_crossing
+
+   pure subroutine taylor_coefficients(c, d, derr)
+   !< rho(e^z) - z sigma(e^z) = sum_q d(q) z^q: d(q) = sum_m alpha_m m^q / q! - sum_m beta_m m^{q-1} / (q-1)!, with
+   !< rho(zeta) - z sigma(zeta) = sum_m (alpha_m - z beta_m) zeta^m; the terms of degree <= the order are zero exactly
+   !< (the order conditions) and are set to zero. derr(q): the rounding bound of d(q), eps times its terms' magnitudes.
+   type(lmm_coefficients), intent(in)  :: c                    !< Coefficients.
+   real(RB),               intent(out) :: d(0:SERIES_TERMS)    !< Taylor coefficients.
+   real(RB),               intent(out) :: derr(0:SERIES_TERMS) !< Their rounding bounds.
+   real(RB)                            :: al(0:c%k), be(0:c%k) !< rho and sigma by power of zeta.
+   real(RB)                            :: ta(0:c%k), tb(0:c%k) !< m^q / q! and m^{q-1} / (q-1)!.
+   integer(I4P)                        :: q, m, p !< Degree, power, order.
+
+   al(c%k) = 1._RB
+   do m=1, c%k
+      al(c%k - m) = -real(c%a(m), RB)
+   enddo
+   do m=0, c%k
+      be(c%k - m) = real(c%b(m), RB)
+   enddo
+   ta = 1._RB ! q = 0: m^0 / 0! (0^0 = 1)
+   tb = 0._RB
+   d(0) = sum(al)
+   derr(0) = epsilon(1._RB) * sum(abs(al))
+   do q=1, SERIES_TERMS
+      tb = ta                                     ! m^{q-1} / (q-1)!
+      ta = ta * [(real(m, RB), m=0, c%k)] / real(q, RB) ! m^q / q!
+      d(q) = sum(al * ta) - sum(be * tb)
+      derr(q) = epsilon(1._RB) * (sum(abs(al * ta)) + sum(abs(be * tb)))
+   enddo
+   p = lmm_order(c)
+   if (p >= 0_I4P) then
+      d(0:min(p, SERIES_TERMS)) = 0._RB
+      derr(0:min(p, SERIES_TERMS)) = 0._RB
+   endif
+   endsubroutine taylor_coefficients
+
+   pure function stable_at(c, d, derr, z, r) result(yes)
+   !< The root condition at z (see "Stability" above): the principal root computed apart, the others from r.
+   type(lmm_coefficients), intent(in) :: c                    !< Coefficients.
+   real(RB),               intent(in) :: d(0:SERIES_TERMS)    !< Taylor coefficients of rho(e^z) - z sigma(e^z).
+   real(RB),               intent(in) :: derr(0:SERIES_TERMS) !< Their rounding bounds.
+   complex(RB),            intent(in) :: z                 !< mu dt.
+   complex(RB),            intent(in) :: r(c%k)            !< Roots.
+   logical                            :: yes               !< Stable.
+   real(RB)                           :: lnmod, dmod, emod !< ln|zeta_1|, |delta|, its rounding bound.
+   logical                            :: ok                !< The principal root was found apart.
+   integer(I4P)                       :: i1, i             !< The root nearest e^z, a root.
+
+   i1 = minloc(abs(r - exp(z)), dim=1)
+   call principal_root(c, d, derr, z, lnmod, dmod, emod, ok)
+   if (ok) then
+      yes = lnmod <= 64._RB * (epsilon(1._RB) * dmod + emod)
+   else
+      yes = abs(r(i1)) <= 1._RB + TOL_UNIT
+   endif
+   if (c%k > 1_I4P) yes = yes .and. all(abs(r) <= 1._RB + TOL_UNIT .or. [(i == i1, i=1, c%k)])
+   endfunction stable_at
+
+   pure subroutine principal_root(c, d, derr, z, lnmod, dmod, emod, ok)
+   !< The principal root zeta_1 = e^z (1 + delta) by Newton on delta from 0: ln|zeta_1|; |delta| times the condition
+   !< of its equation (sum_m |p_m e^{mz} m (1 + delta)^{m-1}| / |F'|), and the rounding bound of rho(e^z) - z sigma(e^z)
+   !< over |F'|, whose sum, times eps, bounds the rounding of delta; ok false when Newton does not converge to a small
+   !< delta (|delta| < 1/2).
+   type(lmm_coefficients), intent(in)  :: c                    !< Coefficients.
+   real(RB),               intent(in)  :: d(0:SERIES_TERMS)    !< Taylor coefficients of rho(e^z) - z sigma(e^z).
+   real(RB),               intent(in)  :: derr(0:SERIES_TERMS) !< Their rounding bounds.
+   complex(RB),            intent(in)  :: z                    !< mu dt.
+   real(RB),               intent(out) :: lnmod                !< ln|zeta_1|.
+   real(RB),               intent(out) :: dmod                 !< |delta| times the condition of its equation.
+   real(RB),               intent(out) :: emod                 !< Rounding bound of delta.
+   logical,                intent(out) :: ok                !< Converged.
+   complex(RB)                         :: pz(0:c%k), em(0:c%k) !< Coefficients at z, e^{m z}.
+   complex(RB)                         :: p0, f, df, delta, step, bm, dp !< P(e^z), F, F', delta, Newton step.
+   integer(I4P)                        :: m, i, it !< Counters.
+   real(RB)                            :: x    !< 2 Re delta + |delta|^2.
+   real(RB)                            :: perr !< Rounding bound of P(e^z).
+   real(RB)                            :: cnd  !< Condition of the Newton equation.
+
+   pz(c%k) = cmplx(1._RB, 0._RB, RB) - z * real(c%b(0), RB)
+   do m=1, c%k
+      pz(c%k - m) = -real(c%a(m), RB) - z * real(c%b(m), RB)
+   enddo
+   do m=0, c%k
+      em(m) = exp(real(m, RB) * z)
+   enddo
+   if (abs(z) <= 0.25_RB) then ! the series, its order terms dropped: no cancellation
+      p0 = cmplx(0._RB, 0._RB, RB) ; perr = 0._RB
+      do i=SERIES_TERMS, 0, -1
+         p0 = p0 * z + d(i)
+         perr = perr * abs(z) + derr(i)
+      enddo
+   else
+      p0 = sum(pz * em)
+      perr = epsilon(1._RB) * sum(abs(pz * em))
+   endif
+   delta = cmplx(0._RB, 0._RB, RB)
+   ok = .false.
+   do it=1, 60
+      f = p0 ; df = cmplx(0._RB, 0._RB, RB) ; cnd = 0._RB
+      do m=1, c%k ! (1 + delta)^m - 1 by its binomial sum, and m (1 + delta)^{m-1}
+         bm = cmplx(0._RB, 0._RB, RB) ; dp = cmplx(1._RB, 0._RB, RB)
+         do i=1, m
+            dp = dp * delta * real(m - i + 1, RB) / real(i, RB) ! binom(m, i) delta^i
+            bm = bm + dp
+         enddo
+         f = f + pz(m) * em(m) * bm
+         df = df + pz(m) * em(m) * real(m, RB) * (1._RB + delta)**(m - 1)
+         cnd = cnd + abs(pz(m) * em(m) * real(m, RB) * (1._RB + delta)**(m - 1))
+      enddo
+      if (abs(df) == 0._RB) return
+      cnd = cnd / abs(df) ! the condition of F(delta) = 0: its residual's rounding is eps cnd |delta| |F'|
+      step = f / df
+      delta = delta - step
+      if (abs(delta) >= 0.5_RB) return
+      if (abs(step) <= 4._RB * epsilon(1._RB) * cnd * abs(delta) .or. abs(delta) == 0._RB) then
+         ok = .true.
+         exit
+      endif
+   enddo
+   if (.not. ok) return
+   dmod = abs(delta) * cnd
+   emod = perr / abs(df)
+   x = 2._RB * real(delta, RB) + abs(delta)**2
+   lnmod = real(z, RB) + 0.5_RB * log1p_rb(x)
+   endsubroutine principal_root
+
+   pure function log1p_rb(x) result(y)
+   !< log(1 + x) without cancellation for small x (Kahan's formula; Fortran has no log1p).
+   real(RB), intent(in) :: x !< Argument, > -1.
+   real(RB)             :: y !< log(1 + x).
+   real(RB)             :: u !< 1 + x rounded.
+
+   u = 1._RB + x
+   if (u == 1._RB) then
+      y = x
+   else
+      y = log(u) * x / (u - 1._RB)
+   endif
+   endfunction log1p_rb
+endmodule selah_lmm

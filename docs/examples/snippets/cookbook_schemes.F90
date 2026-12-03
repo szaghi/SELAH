@@ -1,6 +1,6 @@
 program cookbook_schemes
 !< Cookbook, schemes: choosing a scheme and its form; the SSP time step; the optimised low-storage schemes; the
-!< embedded pairs; the linear-SSP family.
+!< embedded pairs; the linear-SSP family; the linear multistep schemes.
 use selah
 implicit none
 character(16) :: recipe
@@ -12,7 +12,8 @@ case('ssp-dt') ; call ssp_dt
 case('optimised') ; call optimised
 case('pairs')  ; call pairs
 case('linear-ssp') ; call linear_ssp
-case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised|pairs|linear-ssp'
+case('multistep') ; call multistep
+case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised|pairs|linear-ssp|multistep'
 endselect
 
 contains
@@ -103,4 +104,22 @@ contains
       enddo
    enddo
    endsubroutine linear_ssp
+
+   subroutine multistep
+   !< The Adams–Bashforth schemes: their order by polynomial exactness and their axis bounds, from the root condition.
+   type(lmm_coefficients) :: c
+   integer(I4P)           :: k
+   complex(R8P)           :: roots(2)
+
+   print '(A)', 'scheme  steps  order  real-axis bound  imaginary-axis bound'
+   do k=1, AB_MAX_STEPS
+      c = lmm(ab_name(k))                                  ! a(1:k), b(0:k): u^{n+1} = sum a u + dt sum b R
+      if (k > 4 .and. mod(k, 4) /= 0) cycle                ! a sample: 1, 2, 3, 4, 8, 12, 16
+      print '(A6,I7,I7,F17.6,F22.6)', ab_name(k), ab_steps(ab_name(k)), lmm_order(c), lmm_real_axis_bound(c), &
+            lmm_imag_axis_bound(c)
+   enddo
+   c = lmm(SCHEME_LEAPFROG)                                ! the leapfrog, unfiltered: a = (0, 1), b = (0, 2, 0)
+   call lmm_roots(c, (0._R8P, 1._R8P), roots)              ! z = i: its two roots meet on the unit circle
+   print '(A,2F10.6)', 'leapfrog: |roots| at z = i', abs(roots)
+   endsubroutine multistep
 endprogram cookbook_schemes

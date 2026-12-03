@@ -80,6 +80,17 @@ and does not depend on t.
 
 <<< @/examples/output/schemes-linear-ssp.txt{text}
 
+## The linear multistep schemes
+
+A multistep scheme reaches order $k$ with one residual per step, by keeping the residuals (or solutions) of $k - 1$
+earlier steps ([Schemes: linear multistep schemes](/reference/schemes#linear-multistep-schemes)). Its stable steps are
+short: past $k = 4$ the real-axis bound of Adams–Bashforth halves with each step, and only the orders 3, 4, 7, 8, 11,
+12, 15 and 16 have any stable segment of the imaginary axis.
+
+<<< @/examples/snippets/cookbook_schemes-multistep.F90{fortran}
+
+<<< @/examples/output/schemes-multistep.txt{text}
+
 ::: warning Not SSP is not unstable
 `rk4` and the `lsrk-*` schemes have no SSP coefficient: they are not guaranteed to preserve TVD-like properties at any
 step. They are still stable for smooth problems up to their linear stability limit ([A5](/verification/accuracy/stability)).
