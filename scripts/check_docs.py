@@ -1616,6 +1616,12 @@ EXAMPLES_EXEMPT: dict[str, str] = {
            '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
     'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "
                            '13 calls the method, and a direct call has no task the method does not cover',
+    'SCHEME_NAME_LEN': 'the length of every list of scheme names, for a caller declaring a list of its own; the '
+                       'catalogue lists (RK_SCHEMES, ...) the examples use already have it',
+    'FORM_NAME_LEN': 'the length of every list of storage-form names, for a caller declaring a list of its own',
+    'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
+                         'FOODIE, shown on Porting from FOODIE (a reference page, as Porting from ADAM) and checked by '
+                         'selah_test_foodie_names and scripts/check_foodie_parity.py',
 }
 
 

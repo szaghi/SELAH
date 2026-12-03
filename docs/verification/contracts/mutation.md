@@ -65,9 +65,9 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 1 h 45 min for th
 
 ## Results
 
-**52 of 52 mutants killed**: 51 in the run of 2026-12-01 (`notes/mutation-run-2026-12-01.txt`), and the mutants added since
-then, each in its own run (`--only`): `foodie-name-ssp33`, on the FOODIE name map of #10, killed by
-`selah_test_foodie_names` (2026-12-03, `notes/mutation-run-2026-12-03-foodie-names.txt`). The 28 of the first
+**52 of 52 mutants killed** (2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and
+`foodie-name-ssp33`, on the FOODIE name map of #10, killed by `selah_test_foodie_names` in its own run with `--only`,
+`notes/mutation-run-2026-12-03-foodie-names.txt`). The 28 of the first
 run (2026-11-17, `notes/mutation-run-2026-11-17.txt`) are on the code that predates v0.3.0. The other 23 cover each
 feature v0.3.0 added: the leapfrog, the pushers, `decay=`, the stage currents and the look-ahead, the companions, the
 additive splitting, `masked_q` and `stage_euler_fraction`. 22 of them are on that new code. The 23rd, `strang-half`,
