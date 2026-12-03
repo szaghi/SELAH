@@ -6,7 +6,9 @@ program selah_test_schemes
 !< condition of the next order does not (the order is exact); c = A·1; the tableau is explicit; the SSP coefficient,
 !< computed from the Shu–Osher form, matches the literature; every other form converts to the same tableau. Then the
 !< published facts a typo would break: the abscissas of Carpenter & Kennedy, the weights 1/10 of SSPRK(10,4). In R8P
-!< builds, the observed order on y' = -y and y' = -y² (4 halvings from 8 steps) reaches the declared order.
+!< builds, the observed order on y' = -y and y' = -y² (4 halvings from 8 steps) reaches the declared order, at the
+!< finest pair of steps whose errors are both above 1e-13: below it the order-5 pairs read their rounding, which
+!< depends on the machine (cash-karp-54 at 64 -> 128 steps, error 1.3e-15: 5.16 on one CPU, 4.58 on a CI runner).
 use penf, only : I4P, R8P
 use selah_kind_parameters, only : R_P
 use selah_tableaux
@@ -109,7 +111,11 @@ contains
       orders = observed_orders(errors)
       if (vv_report()) write(u_ord, '(A,I3,5(I5,ES14.6))') name, problem, (n0 * 2**(k-1), errors(k), k=1, 5)
       print '(A,I1,A,4F7.3)', '        '//name//' problem ', problem, ' observed orders:', orders
-      call check(orders(4) >= real(p, R8P) - 0.2_R8P, name//': observed order on problem '//merge('1','2',problem==1))
+      k = 4 ! the finest pair whose errors are both above the R8P floor, 1e-13 (as check_high_order)
+      do while (k > 1 .and. errors(k+1) <= 1.e-13_R8P)
+         k = k - 1
+      enddo
+      call check(orders(k) >= real(p, R8P) - 0.2_R8P, name//': observed order on problem '//merge('1','2',problem==1))
    enddo
 #endif
    endsubroutine check_scheme
