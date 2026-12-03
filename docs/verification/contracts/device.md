@@ -51,6 +51,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1368457 (2026-11-18) | the stepper on fields of rank 1 to 4 (issue #2, phase 1) | 16/16 |
 | 1370967 (2026-11-30) | e57c664, v0.3.0 (issues #3, #4, #5) | 29/29: 23 passed, 6 expected failures |
 | 1370970 (2026-11-30) | e57c664, single precision (`tests-nvf-oac-r4`, [C7](./precision)) | 27/27: 21 passed, 6 expected failures |
+| 1371406 (2026-12-03) | 919bff3, the FOODIE port's phase 1 (#10, G1) | 34/34: 27 passed, 7 expected failures |
+| 1371407 (2026-12-03) | 919bff3, single precision (`tests-nvf-oac-r4`) | 32/32: 25 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -70,6 +72,14 @@ Job 1370967 ran on gnode01 (NVIDIA A30, driver 575.51.03), every program of the 
 ADAM's reference programs (`selah_test_adam_parity`, `selah_test_device_adam`): the other 27. The same 27 passed on the RTX 4070
 (`tests-nvf-oac-r4 --varset wsl`, driver 610.88) the same day. The double-precision build of the v0.3.0 code
 (`tests-nvf-oac --varset wsl`) passed there 29/29, the same 29 programs as job 1370967.
+
+The FOODIE port's phase 1 (#10) added `selah_test_embedded`, `selah_vv_embedded`, `selah_test_lssp`,
+`selah_test_foodie_names` and the expected failure `selah_test_xfail_step_error` to the device build. Jobs 1371406
+and 1371407 ran it on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-03: 34/34 and, in single precision, 32/32.
+The same day the RTX 4070 (`--varset wsl`, driver 610.88) passed 34/34 and 32/32. The first runs of that tree had
+found what the host builds of gfortran had not: `selah_test_embedded` crashed every nvfortran build (an absent
+optional pointer passed on, which nvfortran's copy-in dereferences), and compared the error estimate with its host
+reference bitwise, which the GPU's rounding of a sum that cancels does not give; both are fixed in the test.
 
 ## Findings
 
