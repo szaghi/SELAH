@@ -17,7 +17,7 @@ character(40), parameter :: FOODIE(19) = [character(40) :: 'euler_explicit', 'ru
                                           'runge_kutta_ls_stages_14_order_4', 'runge_kutta_emd_stages_2_order_2', &
                                           'runge_kutta_emd_stages_6_order_5', 'runge_kutta_emd_stages_7_order_4', &
                                           'runge_kutta_emd_stages_9_order_6', 'runge_kutta_emd_stages_17_order_10']
-character(SCHEME_NAME_LEN), parameter :: SELAH(19) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_EULER, &
+character(SCHEME_NAME_LEN), parameter :: NAMES(19) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_EULER, &
                                                       SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, &
                                                       SCHEME_LSRK_54, SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW, &
                                                       SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
@@ -28,7 +28,7 @@ character(FORM_NAME_LEN), parameter :: FORMS(3) = [character(FORM_NAME_LEN) :: F
 integer(I4P) :: s, f, n
 
 do s=1, size(FOODIE)
-   call check(selah_scheme_name(trim(FOODIE(s))) == trim(SELAH(s)), trim(FOODIE(s))//' -> '//trim(SELAH(s)))
+   call check(selah_scheme_name(trim(FOODIE(s))) == trim(NAMES(s)), trim(FOODIE(s))//' -> '//trim(NAMES(s)))
    n = -1
    do f=1, size(FORMS)
       n = max(n, registers_needed(selah_scheme_name(trim(FOODIE(s))), trim(FORMS(f))))

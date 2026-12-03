@@ -8,8 +8,9 @@ program selah_test_embedded
 !< embedded pairs, then stepper%step_error after the last end_stage:
 !<+ **The partials against a host reference.** The caller's stage residuals are kept, and the scaled error
 !<  w = dt sum_k (b_k - b_hat_k) R_k / (atol + rtol max(|q^n|, |q^n + dt sum_k b_k R_k|)) is formed on the host in the
-!<  kernel's order: emax = max |w| bitwise, ncells exact, esum = sum w² within 64 eps of the reference (the sum is
-!<  bitwise only in a serial host build: an OpenMP or OpenACC reduction adds in its own order).
+!<  kernel's order: with gfortran and ifx on the host emax = max |w| bitwise and esum = sum w² within 64 eps (an OpenMP
+!<  reduction adds in its own order); on a GPU and with nvfortran, both within 64 eps times the largest scaled
+!<  sum_k |b_k - b_hat_k| |R_k|, the scale of e's rounding (its terms cancel). ncells exact.
 !<+ **Ghost sentinels.** The ghost cells of q and of every residual register hold NaN: the partials stay finite.
 !<+ **A rejected step leaves q.** After the stages and step_error, without finish_step, q is bitwise q^n; the step done
 !<  again with dt/2 and finished equals a fresh step of dt/2, bitwise.
@@ -96,6 +97,7 @@ contains
    type(butcher_tableau)    :: bt
    real(R_P), pointer       :: u(:)=>null(), mk(:)=>null()
    real(R_P)                :: h(0:M+1), hm(0:M+1), rk(0:M+1, 17), dt, emax, esum, rmax, rsum, d, e, w, nan
+   real(R_P)                :: ea, wa, rabs !< sum |b - b_hat| |R|, its scaled value, its largest: the rounding's scale
    integer(I8P)             :: ncells, rcells
    integer(I4P)             :: j, k, ierr
    character(:), allocatable :: tag
@@ -117,20 +119,29 @@ contains
    call one_step(st, bx, dt, u, rk, mk, .true.)
    call st%step_error(bx, dt, u, ATOL, RTOL, emax, esum, ncells, mask=mk)
    ! the host reference, in the kernel's order
-   rmax = 0._R_P ; rsum = 0._R_P ; rcells = 0_I8P
+   rmax = 0._R_P ; rsum = 0._R_P ; rcells = 0_I8P ; rabs = 0._R_P
    do j=1, M
       if (hm(j) >= 0._R_P) cycle
-      d = 0._R_P ; e = 0._R_P
+      d = 0._R_P ; e = 0._R_P ; ea = 0._R_P
       do k=1, bt%stages
          d = d + bt%b(k) * rk(j, k)
          e = e + (bt%b(k) - bt%b_hat(k)) * rk(j, k)
+         ea = ea + abs((bt%b(k) - bt%b_hat(k)) * rk(j, k))
       enddo
       w = dt * e / (ATOL + RTOL * max(abs(h(j)), abs(h(j) + dt * d)))
-      rmax = max(rmax, abs(w)) ; rsum = rsum + w * w ; rcells = rcells + 1_I8P
+      wa = dt * ea / (ATOL + RTOL * max(abs(h(j)), abs(h(j) + dt * d)))
+      rmax = max(rmax, abs(w)) ; rsum = rsum + w * w ; rcells = rcells + 1_I8P ; rabs = max(rabs, wa)
    enddo
    print '(A,2ES12.4,I4)', '        '//tag//': emax, esum, ncells', emax, esum, ncells
-   call check(emax == rmax, tag//': emax bitwise the host reference')
-   call check(abs(esum - rsum) <= 64._R_P * epsilon(1._R_P) * rsum, tag//': esum the reference within 64 eps')
+   if (serial_host()) then
+      call check(emax == rmax, tag//': emax bitwise the host reference')
+      call check(abs(esum - rsum) <= 64._R_P * epsilon(1._R_P) * rsum, tag//': esum the reference within 64 eps')
+   else ! e sums terms that cancel (b and b_hat agree to the pair's order): a rounding of its own moves it by eps times
+      ! the sum of their magnitudes, rabs (the A30 in R4P: calvo-65 and feagin-108 not bitwise)
+      call check(abs(emax - rmax) <= 64._R_P * epsilon(1._R_P) * rabs, tag//': emax the reference within 64 eps rabs')
+      call check(abs(sqrt(esum) - sqrt(rsum)) <= 64._R_P * epsilon(1._R_P) * rabs * sqrt(real(rcells, R_P)), &
+                 tag//': esum the reference within its rounding')
+   endif
    call check(ncells == rcells .and. ncells == merge(M/2, M, masked), tag//': ncells the cells visited')
    ! finite (emax may be 0: feagin-108's b and b_hat agree to R4P's rounding at this step)
    call check(emax == emax .and. esum == esum .and. emax <= huge(1._R_P), tag//': finite with NaN ghosts')
@@ -201,4 +212,14 @@ contains
    real(R_P) :: x
    x = ieee_value(1._R_P, ieee_quiet_nan)
    endfunction ieee_nan
+   logical function serial_host()
+   !< A host build of gfortran or ifx: the kernel and this test's reference round alike, so emax is bitwise. On a GPU,
+   !< and with nvfortran (it contracts products into FMAs in its own way), only to rounding.
+   use, intrinsic :: iso_fortran_env, only : compiler_version
+#if defined DEV_OAC || defined DEV_OMP
+   serial_host = .false.
+#else
+   serial_host = index(compiler_version(), 'nvfortran') == 0
+#endif
+   endfunction serial_host
 endprogram selah_test_embedded
