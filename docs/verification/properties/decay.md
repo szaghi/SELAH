@@ -44,8 +44,8 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_decay   # decay-stability.dat, decay-o
 | Check | Result | Bound |
 |---|---|---|
 | frozen source, the largest relative error over every $\lambda\Delta t$ and step | 3.4e-16 … 1.0e-15 (ssp-54), every scheme | $10^{-13}$ |
-| $\lambda = 0$ | bitwise the explicit step, every scheme | exact |
-| $\lambda$ the smallest subnormal ($\lambda\Delta t/2$ rounds to 0) | bitwise the explicit step, no NaN | exact |
+| $\lambda = 0$ | bitwise the explicit step, every scheme (nvfortran: within 32 ε, see below) | exact |
+| $\lambda$ the smallest subnormal ($\lambda\Delta t/2$ rounds to 0) | bitwise the explicit step, no NaN (nvfortran: within 32 ε) | exact |
 | coupled equilibrium at $\lambda\Delta t = 50$ | kept, every scheme | 64 ε |
 | stability at $\lambda\Delta t = 50$ | bounded with `decay`; the explicit stages blow up, every scheme | — |
 | coupled order | 1.01 (euler), 1.98 (ssp-22, ssp-33, lsrk-33), 2.00 (ssp-54, ssp-104, rk4, lsrk-54) | $\min(p, 2) \pm 0.15$ |
@@ -54,6 +54,11 @@ Four mutants each fail it: the stage exponent without its abscissa, $\varphi_1 =
 without the $-1$, every abscissa 1.
 
 ## Findings
+
+- **nvfortran's optimised build: equal to rounding, not bitwise, for the 13- and 14-stage schemes.** With gfortran and
+  ifx the $\lambda = 0$ step is the explicit one bit for bit for every scheme. nvfortran 26.9 (`tests-nvf`) sums the
+  stages of `lsrk-134` and `lsrk-144` in an order of its own in one of the two kernels: 2 and 16 ulp apart (found by
+  #10's G1); every scheme of 12 stages or fewer stays bitwise. The test allows 32 ε with nvfortran only.
 
 - **Second order, whatever the scheme.** The exponential stage caps the order of the auxiliary field at 2: an
   established, stable construction chosen over higher-order variants that are new (the row-normalised Lawson variant

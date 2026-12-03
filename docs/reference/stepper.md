@@ -186,7 +186,8 @@ With $z = -\lambda\Delta t$ the state of stage $i$ is $e^{c_i z}\psi^n + \varphi
 and the step $e^{z}\psi^n + \varphi_1(z)\,\Delta t\sum_j b_j g_j$, $\varphi_1(z) = (e^z - 1)/z$: exponential Euler on
 the Runge–Kutta-averaged source, the Runge–Kutta analogue of the convolutional PML of Roden & Gedney (2000). It is exact
 for a source frozen over the step and for static equilibria at any $\lambda\Delta t$, stable for any $\lambda\Delta t$,
-second order with a varying source (whatever the scheme's order), and bitwise the explicit step where $\lambda = 0$.
+second order with a varying source (whatever the scheme's order), and bitwise the explicit step where $\lambda = 0$
+(nvfortran's optimised build: within a few ulp for the 13- and 14-stage schemes, [P5](/verification/properties/decay)).
 The Butcher form only, no mask, no `dq`.
 
 The source is stiff too ($g \propto \hat\sigma$): inside a stiff layer the coupled field–ψ system has a smaller

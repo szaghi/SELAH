@@ -115,7 +115,9 @@ contains
       call st%finish_step(bx, dt, q0)
    enddo
    call dev_memcpy_from_device(dst=h, src=q) ; call dev_memcpy_from_device(dst=ex, src=q0)
-   call check(all(h == ex), name//': lambda = 0 bitwise the explicit step')
+   print '(A,ES10.2)', '        '//name//': lambda = 0, largest relative difference to the explicit step', &
+                       maxval(abs(h - ex) / max(abs(ex), tiny(1._R_P)))
+   call check(same(h, ex), name//': lambda = 0 bitwise the explicit step (nvfortran: within 32 eps)')
    ! lambda the smallest subnormal: lambda dt / 2 rounds to 0, the kernels take the explicit branch (never 0/0)
    hl = nearest(0._R_P, 1._R_P) ; h = P0
    call dev_memcpy_to_device(dst=lam, src=hl) ; call dev_memcpy_to_device(dst=q, src=h)
@@ -130,7 +132,7 @@ contains
       call st%finish_step(bx, dt, q, decay=lam)
    enddo
    call dev_memcpy_from_device(dst=h, src=q)
-   call check(all(h == ex), name//': lambda subnormal, bitwise the explicit step (no NaN)')
+   call check(same(h, ex), name//': lambda subnormal, bitwise the explicit step, no NaN (nvfortran: within 32 eps)')
    call st%destroy
    call dev_free(q) ; call dev_free(q0) ; call dev_free(lam)
    endsubroutine frozen
@@ -284,4 +286,17 @@ contains
 
    d = [-z(2) + j, sig * z(1) - lam * z(2)]
    endfunction f
+   logical function same(x, y)
+   !< x and y bitwise equal; with nvfortran within 32 eps relative: its optimised build sums the stages of the 13- and
+   !< 14-stage schemes (lsrk-134, lsrk-144) in an order of its own in one of the two kernels (2 and 16 ulp, #10), so the
+   !< exponential kernel's lambda = 0 branch and the explicit kernel are equal to rounding there, not bitwise.
+   use, intrinsic :: iso_fortran_env, only : compiler_version
+   real(R_P), intent(in) :: x(:), y(:)
+
+   if (index(compiler_version(), 'nvfortran') > 0) then
+      same = all(abs(x - y) <= 32._R_P * epsilon(1._R_P) * max(abs(y), tiny(1._R_P)))
+   else
+      same = all(x == y)
+   endif
+   endfunction same
 endprogram selah_test_decay

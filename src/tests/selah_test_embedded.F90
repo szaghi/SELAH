@@ -44,21 +44,32 @@ if (failures > 0) error stop 'selah_test_embedded: failed'
 print '(A)', 'selah_test_embedded: ok'
 
 contains
-   subroutine one_step(st, bx, dt, u, rk, mk)
-   !< The stages of one step from t = 0 (no finish_step), the residuals kept in rk(:, k); mk, if present, the mask.
-   type(stepper),      intent(inout)        :: st
-   type(box),          intent(in)           :: bx
-   real(R_P),          intent(in)           :: dt
-   real(R_P), pointer, intent(inout)        :: u(:)
-   real(R_P),          intent(out)          :: rk(0:, 1:)
-   real(R_P), pointer, intent(in), optional :: mk(:)
-   real(R_P), pointer                       :: us(:), r(:)
-   real(R_P)                                :: hr(0:M+1)
-   integer(I4P)                             :: k
+   subroutine one_step(st, bx, dt, u, rk, mk, masked)
+   !< The stages of one step from t = 0 (no finish_step), the residuals kept in rk(:, k); with the mask mk if masked.
+   !< (No optional pointer dummy passed on as an optional actual: nvfortran 26.9 segfaults in its copy-in when it is
+   !< absent.)
+   type(stepper),      intent(inout) :: st
+   type(box),          intent(in)    :: bx
+   real(R_P),          intent(in)    :: dt
+   real(R_P), pointer, intent(inout) :: u(:)
+   real(R_P),          intent(out)   :: rk(0:, 1:)
+   real(R_P), pointer, intent(in)    :: mk(:)
+   logical,            intent(in)    :: masked
+   real(R_P), pointer                :: us(:), r(:)
+   real(R_P)                         :: hr(0:M+1)
+   integer(I4P)                      :: k
 
-   call st%begin_step(bx, u, mask=mk)
+   if (masked) then
+      call st%begin_step(bx, u, mask=mk)
+   else
+      call st%begin_step(bx, u)
+   endif
    do k=1, st%stages()
-      call st%begin_stage(k, bx, dt, u, mask=mk)
+      if (masked) then
+         call st%begin_stage(k, bx, dt, u, mask=mk)
+      else
+         call st%begin_stage(k, bx, dt, u)
+      endif
       if (st%stage_state_is_q(k)) then
          us => u
       else
@@ -68,7 +79,11 @@ contains
       call riccati_residual(st%stage_time(k) * dt, us, r)
       call dev_memcpy_from_device(dst=hr, src=r)
       rk(:, k) = hr
-      call st%end_stage(k, bx, dt, u, mask=mk)
+      if (masked) then
+         call st%end_stage(k, bx, dt, u, mask=mk)
+      else
+         call st%end_stage(k, bx, dt, u)
+      endif
    enddo
    endsubroutine one_step
 
@@ -99,7 +114,7 @@ contains
    bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
    call st%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
    dt = 0.125_R_P
-   call one_step(st, bx, dt, u, rk, mk)
+   call one_step(st, bx, dt, u, rk, mk, .true.)
    call st%step_error(bx, dt, u, ATOL, RTOL, emax, esum, ncells, mask=mk)
    ! the host reference, in the kernel's order
    rmax = 0._R_P ; rsum = 0._R_P ; rcells = 0_I8P
@@ -141,12 +156,12 @@ contains
    bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
    call st%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
    call sf%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
-   call one_step(st, bx, 0.5_R_P, u, rk)
+   call one_step(st, bx, 0.5_R_P, u, rk, u, .false.)
    call st%step_error(bx, 0.5_R_P, u, ATOL, RTOL, emax, esum, ncells)
    call dev_memcpy_from_device(dst=h, src=u)
    call check(all(h == h0), name//': a rejected step leaves q bitwise')
-   call one_step(st, bx, 0.25_R_P, u, rk) ; call st%finish_step(bx, 0.25_R_P, u)
-   call one_step(sf, bx, 0.25_R_P, v, rk) ; call sf%finish_step(bx, 0.25_R_P, v)
+   call one_step(st, bx, 0.25_R_P, u, rk, u, .false.) ; call st%finish_step(bx, 0.25_R_P, u)
+   call one_step(sf, bx, 0.25_R_P, v, rk, v, .false.) ; call sf%finish_step(bx, 0.25_R_P, v)
    call dev_memcpy_from_device(dst=h, src=u) ; call dev_memcpy_from_device(dst=hv, src=v)
    call check(all(h == hv), name//': the step redone with dt/2 is bitwise a fresh one')
    call st%destroy ; call sf%destroy
