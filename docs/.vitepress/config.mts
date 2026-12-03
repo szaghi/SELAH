@@ -112,6 +112,7 @@ export default withMermaid({
           { text: 'AMR',               link: '/cookbook/amr' },
           { text: 'Diagnostics',       link: '/cookbook/diagnostics' },
           { text: 'A stable step',     link: '/cookbook/stable-step' },
+          { text: 'An adaptive step',  link: '/cookbook/adaptive-step' },
           { text: 'Limiters',          link: '/cookbook/limiters' },
           { text: 'Coefficient forms', link: '/cookbook/forms' },
           { text: 'A step of your own', link: '/cookbook/own-step' },

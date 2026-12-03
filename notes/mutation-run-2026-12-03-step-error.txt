@@ -1,0 +1,4 @@
+baseline green in /tmp/selah-mutants-8hfcp0l0
+step-error-weight            killed by selah_test_embedded, selah_vv_embedded
+step-size-exponent           killed by selah_test_embedded, selah_vv_embedded
+2 of 2 mutants killed

@@ -6,7 +6,8 @@ module selah
 !< the coefficients: the coefficient forms and their conversions (selah_tableaux), the Runge–Kutta catalogue
 !< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog), the
 !< buffers each storage form needs (selah_storage) and FOODIE's scheme names in SELAH's (selah_foodie_names); and L1,
-!< the kernels: the box (selah_box) and the stage operations over a box or a flat array (selah_kernels); and L2, the stepper a caller drives stage by stage (selah_stepper).
+!< the kernels: the box (selah_box) and the stage operations over a box or a flat array (selah_kernels); and L2, the
+!< stepper a caller drives stage by stage (selah_stepper).
 use penf, only : I4P, I8P, R4P, R8P
 use selah_kind_parameters
 use selah_tableaux
@@ -28,6 +29,7 @@ public :: I4P, I8P, R4P, R8P, R_P, SCHEME_NAME_LEN, FORM_NAME_LEN
 public :: butcher_tableau, shu_osher_form, shu_osher_2r_form, williamson_2n_form
 public :: butcher_from_shu_osher, butcher_from_shu_osher_2r, butcher_from_williamson_2n, shu_osher_from_2r
 public :: is_explicit, ssp_coefficient, euler_step_fractions, stability_polynomial, imag_axis_bound, real_axis_bound
+public :: embedded_step_size
 ! Runge–Kutta catalogue
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54, RK_SCHEMES
@@ -46,7 +48,7 @@ public :: registers_needed
 public :: selah_scheme_name
 ! L1: box and kernels
 public :: box, LAYOUT_V_FIRST, LAYOUT_V_LAST, box_interior, box_range, box_components, box_dim, component_dim
-public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
+public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update, selah_step_error
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 ! L2: stepper
 public :: stepper

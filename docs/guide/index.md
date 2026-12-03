@@ -128,10 +128,10 @@ Two things SELAH does not do today, and is meant to:
   no Newton or Krylov solve. Implicit and IMEX schemes are planned. A diagonally implicit stage fits the stage
   contract as it stands: SELAH builds the stage's explicit part, as it does now, and your code solves the stage
   equation, as it already owns the residual.
-- **Adaptive steps.** The five embedded pairs carry their embedded weights (`b_hat`), but there is no error
-  estimator yet: you choose `dt`, and SELAH gives the bounds that help you choose it (the SSP coefficient, the
-  stability bounds on the axes, the forward-Euler fraction of each stage). The estimate and the step-size rule come
-  with #10, step 1.3.
+- **Adaptive steps.** The five embedded pairs give an error estimate per step (`step_error`) and FOODIE's step-size
+  rule (`embedded_step_size`); the control loop is yours ([An adaptive step](/cookbook/adaptive-step)). With the other
+  schemes you choose `dt`, and SELAH gives the bounds that help you choose it (the SSP coefficient, the stability
+  bounds on the axes, the forward-Euler fraction of each stage).
 
 ## Where to start
 

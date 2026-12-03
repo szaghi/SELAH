@@ -67,6 +67,16 @@ source-dir = "src/tests"
 main = "selah_test_foodie_names.F90"
 
 [[test]]
+name = "selah_test_embedded"
+source-dir = "src/tests"
+main = "selah_test_embedded.F90"
+
+[[test]]
+name = "selah_vv_embedded"
+source-dir = "src/tests"
+main = "selah_vv_embedded.F90"
+
+[[test]]
 name = "selah_test_fundal"
 source-dir = "src/tests"
 main = "selah_test_fundal.F90"

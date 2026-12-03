@@ -9,6 +9,7 @@ module selah_kernels
 !<| `selah_lincomb`             | y = alpha x + beta y                    | masked | unmasked |
 !<| `selah_stage_state`         | u = q + sum_k dt coef(k) regs(k)        | masked [, inactive u = q] | unmasked |
 !<| `selah_step_update`         | q = q + dt sum_k coef(k) regs(k) [, dq] | masked, dq = 0 inactive | unmasked |
+!<| `selah_step_error`          | the scaled error of an embedded pair: max and sum of squares over the box | masked | — |
 !<| `selah_shu_osher_2r_stage`  | q = a q0 + b q + dt c r                 | masked | unmasked |
 !<| `selah_williamson_2n_stage` | dqr = a dqr + dt r; q = q + b dqr       | masked | unmasked |
 !<| `selah_stage_current`       | y = (h - sum_k coef(k) regs(k)) / coef(n) | unmasked | — |
@@ -20,6 +21,7 @@ use selah_kernels_flat
 implicit none
 private
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
+public :: selah_step_error
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 
 interface selah_copy !< y = x.
@@ -41,6 +43,10 @@ endinterface selah_stage_state
 interface selah_step_update !< Step update: q = q + dt sum_k coef(k) regs(k), and the step residual dq if present.
    module procedure step_update_box, step_update_flat
 endinterface selah_step_update
+
+interface selah_step_error !< The error estimate of an embedded pair, reduced over the box (box only).
+   module procedure step_error_box
+endinterface selah_step_error
 
 interface selah_shu_osher_2r_stage !< Two-register Shu–Osher stage: q = a q0 + b q + dt c r.
    module procedure shu_osher_2r_stage_box, shu_osher_2r_stage_flat

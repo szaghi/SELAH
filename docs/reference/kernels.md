@@ -59,6 +59,7 @@ the rank-5 view: pass a lower-rank field to the stepper, which takes it at its o
 | `selah_lincomb`             | y = α x + β y |
 | `selah_stage_state`         | u = q + Σₖ Δt coef(k) regs(k): the state of a stage of a Butcher form (n = 0: a copy); with `masked_q`, u = q in the inactive cells, in the same pass |
 | `selah_step_update`         | q = q + Δt Σₖ coef(k) regs(k), with the step residual dq = Σₖ coef(k) regs(k) when asked |
+| `selah_step_error`          | the scaled error of an embedded pair, Δt Σₖ coef_e(k) regs(k) over atol + rtol max(\|q\|, \|q + Δt Σₖ coef(k) regs(k)\|), reduced to its max and its sum of squares over the box (box only; nothing written) |
 | `selah_shu_osher_2r_stage`  | q = a q⁰ + b q + Δt c r: a stage of a two-register Shu–Osher form |
 | `selah_williamson_2n_stage` | ΔQ = A ΔQ + Δt r; q = q + B ΔQ: a stage of a Williamson 2N form |
 | `selah_stage_current`       | y = (h − Σₖ<ₙ coef(k) regs(k)) / coef(n): the stage current of a charge-conserving scheme (box only, no mask) |

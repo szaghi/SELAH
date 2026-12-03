@@ -1610,12 +1610,12 @@ EXAMPLES_SRC = 'docs/examples/src'  # the example programs (--examples)
 EXAMPLE_TYPES = {'selah_stepper.F90': 'stepper', 'selah_additive_splitting.F90': 'additive_splitting'}
 # what no example program needs to use, with the reason: an exported name, or `type%binding`
 EXAMPLES_EXEMPT: dict[str, str] = {
-    'I8P': "PENF's 64-bit integer kind, re-exported so that a caller declares its own data with SELAH's kind names; "
-           'no SELAH procedure takes it',
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
            '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
     'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "
                            '13 calls the method, and a direct call has no task the method does not cover',
+    'selah_step_error': 'the box kernel behind stepper%step_error, which passes it the weights b and b - b_hat; the '
+                        'adaptive-step recipe calls the method',
     'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
                          'FOODIE, shown on Porting from FOODIE (a reference page, as Porting from ADAM) and checked by '
                          'selah_test_foodie_names and scripts/check_foodie_parity.py',
@@ -1926,7 +1926,7 @@ def self_test(src: Path) -> int:
     planted: dict[str, tuple[Callable[[Path], None], bool]] = {
         'prose-programs-digits': (lambda r: _append(r / 'docs/index.md', f'\n{f["programs"] + 4} test programs.\n'),
                                   True),
-        'prose-programs-words': (lambda r: _append(r / 'README.md', '\nForty-one programs run.\n'), True),
+        'prose-programs-words': (lambda r: _append(r / 'README.md', '\nNinety-nine programs run.\n'), True),
         'prose-rk': (lambda r: _append(r / 'docs/guide/index.md', f'\n{f["rk"] + 1} Runge\u2013Kutta\nschemes.\n'),
                      True),
         'prose-splittings': (lambda r: _append(r / 'README.md', '\nthree splittings\n'), True),
@@ -2036,7 +2036,7 @@ def self_test(src: Path) -> int:
         'facts-wrong-job': (lambda r: _edit_json(r, lambda f: f['runs']['toolchains'][1]['cells']['gpu'][0].update(
             where='medooza job 1370966')), True),
         'facts-wrong-of': (lambda r: _edit_json(r, lambda f: f['runs']['toolchains'][0]['cells']['r4'][0].update(
-            passed=37, of=37)), True),
+            passed=99, of=99)), True),
         'facts-source-moved': (lambda r: _edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | -2.512745 | 1.732051 |',
                                                '| `ssp-33` | 3 | 3 | -2.512745 | 1.832051 |'), True),
         'facts-correct': (lambda r: (_edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | -2.512745 | 1.732051 |',
@@ -2083,7 +2083,7 @@ def self_test(src: Path) -> int:
             'program planted\nuse selah\ntype(additive_splitting) :: st\ncall st%planted_binding()\n'
             'endprogram planted\n')), True),
         'examples-stale-exemption': (lambda r: _edit(r / LIB / 'selah.F90', 'public :: I4P, I8P, R4P, R8P, R_P',
-                                                     'public :: I4P, R4P, R8P, R_P'), True),
+                                                     'public :: I4P, I8P, R8P, R_P'), True),
         'examples-kind-suffix': (lambda r: (_edit(r / LIB / 'selah.F90', 'public :: stepper\n',
                                                   'public :: stepper\npublic :: planted_kind\n'),
                                             (r / EXAMPLES_SRC / 'planted.F90').write_text(

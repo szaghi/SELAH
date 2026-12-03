@@ -1,0 +1,189 @@
+!< SELAH test: the error estimate of an embedded pair through the stepper, on the host or the device.
+
+#include "fundal.H"
+program selah_test_embedded
+!< SELAH test: the error estimate of an embedded pair through the stepper, on the host or the device.
+!<
+!< One step of the Riccati equation u' = t u² (a rank-1 field of M cells, one ghost cell each side) for each of the five
+!< embedded pairs, then stepper%step_error after the last end_stage:
+!<+ **The partials against a host reference.** The caller's stage residuals are kept, and the scaled error
+!<  w = dt sum_k (b_k - b_hat_k) R_k / (atol + rtol max(|q^n|, |q^n + dt sum_k b_k R_k|)) is formed on the host in the
+!<  kernel's order: emax = max |w| bitwise, ncells exact, esum = sum w² within 64 eps of the reference (the sum is
+!<  bitwise only in a serial host build: an OpenMP or OpenACC reduction adds in its own order).
+!<+ **Ghost sentinels.** The ghost cells of q and of every residual register hold NaN: the partials stay finite.
+!<+ **A rejected step leaves q.** After the stages and step_error, without finish_step, q is bitwise q^n; the step done
+!<  again with dt/2 and finished equals a fresh step of dt/2, bitwise.
+!<+ **Mask.** With the even cells masked, ncells is the number of active cells, emax and esum the reference's over them.
+!<+ **The step-size rule.** embedded_step_size keeps dt when err <= tol, and is 0.9 dt (tol/err)^(1/(p_hat+1)) above.
+use penf, only : I4P, I8P, R8P
+use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
+#if defined DEV_OAC || defined DEV_OMP
+use fundal, only : dev_init
+#endif
+use selah
+use selah_test_tools, only : check, failures
+implicit none
+integer(I4P), parameter :: M = 8                   !< Interior cells.
+real(R_P),    parameter :: ATOL = 1.e-6_R_P, RTOL = 1.e-3_R_P
+character(SCHEME_NAME_LEN), parameter :: PAIRS(5) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+                                                     SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
+                                                     SCHEME_FEAGIN_108]
+integer(I4P) :: s
+
+#if defined DEV_OAC || defined DEV_OMP
+call dev_init(require_device=.true.)
+#endif
+do s=1, size(PAIRS)
+   call partials(trim(PAIRS(s)), .false.)
+   call partials(trim(PAIRS(s)), .true.)
+   call rejected(trim(PAIRS(s)))
+enddo
+call step_size_rule
+
+if (failures > 0) error stop 'selah_test_embedded: failed'
+print '(A)', 'selah_test_embedded: ok'
+
+contains
+   subroutine one_step(st, bx, dt, u, rk, mk)
+   !< The stages of one step from t = 0 (no finish_step), the residuals kept in rk(:, k); mk, if present, the mask.
+   type(stepper),      intent(inout)        :: st
+   type(box),          intent(in)           :: bx
+   real(R_P),          intent(in)           :: dt
+   real(R_P), pointer, intent(inout)        :: u(:)
+   real(R_P),          intent(out)          :: rk(0:, 1:)
+   real(R_P), pointer, intent(in), optional :: mk(:)
+   real(R_P), pointer                       :: us(:), r(:)
+   real(R_P)                                :: hr(0:M+1)
+   integer(I4P)                             :: k
+
+   call st%begin_step(bx, u, mask=mk)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, u, mask=mk)
+      if (st%stage_state_is_q(k)) then
+         us => u
+      else
+         call st%stage_state_view(us)
+      endif
+      call st%rhs_register_view(r)
+      call riccati_residual(st%stage_time(k) * dt, us, r)
+      call dev_memcpy_from_device(dst=hr, src=r)
+      rk(:, k) = hr
+      call st%end_stage(k, bx, dt, u, mask=mk)
+   enddo
+   endsubroutine one_step
+
+   subroutine partials(name, masked)
+   !< step_error against the host reference, with the ghost sentinels; with the even cells masked if masked.
+   character(*), intent(in) :: name
+   logical,      intent(in) :: masked
+   type(stepper)            :: st
+   type(box)                :: bx
+   type(butcher_tableau)    :: bt
+   real(R_P), pointer       :: u(:)=>null(), mk(:)=>null()
+   real(R_P)                :: h(0:M+1), hm(0:M+1), rk(0:M+1, 17), dt, emax, esum, rmax, rsum, d, e, w, nan
+   integer(I8P)             :: ncells, rcells
+   integer(I4P)             :: j, k, ierr
+   character(:), allocatable :: tag
+
+   tag = name//merge(' masked  ', ' unmasked', masked)
+   bt = butcher(name)
+   nan = ieee_nan()
+   h = nan
+   h(1:M) = [(0.25_R_P + 0.0625_R_P * j, j=1, M)]
+   hm = 1._R_P
+   hm(1:M) = [(merge(1._R_P, -1._R_P, mod(j, 2_I4P) == 0 .and. masked), j=1, M)]
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h)
+   call dev_alloc(fptr_dev=mk, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=mk, src=hm)
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   call st%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   dt = 0.125_R_P
+   call one_step(st, bx, dt, u, rk, mk)
+   call st%step_error(bx, dt, u, ATOL, RTOL, emax, esum, ncells, mask=mk)
+   ! the host reference, in the kernel's order
+   rmax = 0._R_P ; rsum = 0._R_P ; rcells = 0_I8P
+   do j=1, M
+      if (hm(j) >= 0._R_P) cycle
+      d = 0._R_P ; e = 0._R_P
+      do k=1, bt%stages
+         d = d + bt%b(k) * rk(j, k)
+         e = e + (bt%b(k) - bt%b_hat(k)) * rk(j, k)
+      enddo
+      w = dt * e / (ATOL + RTOL * max(abs(h(j)), abs(h(j) + dt * d)))
+      rmax = max(rmax, abs(w)) ; rsum = rsum + w * w ; rcells = rcells + 1_I8P
+   enddo
+   print '(A,2ES12.4,I4)', '        '//tag//': emax, esum, ncells', emax, esum, ncells
+   call check(emax == rmax, tag//': emax bitwise the host reference')
+   call check(abs(esum - rsum) <= 64._R_P * epsilon(1._R_P) * rsum, tag//': esum the reference within 64 eps')
+   call check(ncells == rcells .and. ncells == merge(M/2, M, masked), tag//': ncells the cells visited')
+   ! finite (emax may be 0: feagin-108's b and b_hat agree to R4P's rounding at this step)
+   call check(emax == emax .and. esum == esum .and. emax <= huge(1._R_P), tag//': finite with NaN ghosts')
+   call st%destroy
+   call dev_free(u) ; call dev_free(mk)
+   endsubroutine partials
+
+   subroutine rejected(name)
+   !< step_error without finish_step leaves q; the step redone with dt/2 equals a fresh one, bitwise.
+   character(*), intent(in) :: name
+   type(stepper)            :: st, sf
+   type(box)                :: bx
+   real(R_P), pointer       :: u(:)=>null(), v(:)=>null()
+   real(R_P)                :: h0(0:M+1), h(0:M+1), hv(0:M+1), rk(0:M+1, 17), emax, esum
+   integer(I8P)             :: ncells
+   integer(I4P)             :: j, ierr
+
+   h0 = 0._R_P
+   h0(1:M) = [(0.25_R_P + 0.0625_R_P * j, j=1, M)]
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=v, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h0) ; call dev_memcpy_to_device(dst=v, src=h0)
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   call st%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   call sf%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   call one_step(st, bx, 0.5_R_P, u, rk)
+   call st%step_error(bx, 0.5_R_P, u, ATOL, RTOL, emax, esum, ncells)
+   call dev_memcpy_from_device(dst=h, src=u)
+   call check(all(h == h0), name//': a rejected step leaves q bitwise')
+   call one_step(st, bx, 0.25_R_P, u, rk) ; call st%finish_step(bx, 0.25_R_P, u)
+   call one_step(sf, bx, 0.25_R_P, v, rk) ; call sf%finish_step(bx, 0.25_R_P, v)
+   call dev_memcpy_from_device(dst=h, src=u) ; call dev_memcpy_from_device(dst=hv, src=v)
+   call check(all(h == hv), name//': the step redone with dt/2 is bitwise a fresh one')
+   call st%destroy ; call sf%destroy
+   call dev_free(u) ; call dev_free(v)
+   endsubroutine rejected
+
+   subroutine step_size_rule
+   !< embedded_step_size: dt kept at err <= tol; FOODIE's 0.9 dt (tol/err)^(1/(p_hat+1)) above.
+   call check(embedded_step_size(0.1_R_P, 0.5_R_P, 1._R_P, 4_I4P) == 0.1_R_P, 'step size: err < tol keeps dt')
+   call check(embedded_step_size(0.1_R_P, 1._R_P, 1._R_P, 4_I4P) == 0.1_R_P, 'step size: err = tol keeps dt')
+   call check(abs(embedded_step_size(0.1_R_P, 32._R_P, 1._R_P, 4_I4P) - 0.045_R_P) <= 4 * epsilon(1._R_P), &
+              'step size: err = 32 tol, p_hat = 4: 0.9 dt / 2')
+   endsubroutine step_size_rule
+
+   subroutine riccati_residual(tau, us, r)
+   !< r = tau us² in the interior; NaN in the ghost cells of the register (the sentinels the kernel must not read).
+   real(R_P), intent(in)    :: tau
+   real(R_P), intent(in)    :: us(0:)
+   real(R_P), intent(inout) :: r(0:)
+   real(R_P)                :: nan
+   integer(I4P)             :: j
+
+   nan = ieee_nan()
+   !$acc parallel loop independent DEVICEVAR(us, r)
+   !$omp OMPLOOP DEVICEPTR(us, r)
+   do j=1, M
+      r(j) = tau * us(j)**2
+   enddo
+   !$acc serial DEVICEVAR(r)
+   r(0) = nan ; r(M+1) = nan
+   !$acc end serial
+   endsubroutine riccati_residual
+
+   function ieee_nan() result(x)
+   !< A quiet NaN of the working kind.
+   use, intrinsic :: ieee_arithmetic, only : ieee_value, ieee_quiet_nan
+   real(R_P) :: x
+   x = ieee_value(1._R_P, ieee_quiet_nan)
+   endfunction ieee_nan
+endprogram selah_test_embedded

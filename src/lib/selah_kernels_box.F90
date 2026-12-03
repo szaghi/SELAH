@@ -35,7 +35,7 @@ module selah_kernels_box
 !< same line of an included file, so that on an AMD GPU a call ran the kernel of an arbitrary variant: the time
 !< integrator did not advance the state (ADAM issue #155). The same included line in different procedures is
 !< not affected. Do not include one kernel file more than once in a procedure.
-use penf, only : I4P
+use penf, only : I4P, I8P
 use selah_kind_parameters, only : R_P
 use selah_box, only : box, LAYOUT_V_FIRST, component_dim
 implicit none
@@ -45,6 +45,7 @@ public :: axpy_box
 public :: lincomb_box
 public :: stage_state_box
 public :: step_update_box
+public :: step_error_box
 public :: shu_osher_2r_stage_box
 public :: williamson_2n_stage_box
 public :: stage_current_box
@@ -228,6 +229,39 @@ contains
       endif
    endif
    endsubroutine step_update_box
+
+   subroutine step_error_box(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   !< The error estimate of an embedded pair over the box, at the end of the stages of a step of the Butcher form:
+   !< e = dt sum_k coef_e(k) regs(k) (coef_e = b - b_hat), scaled by atol + rtol max(|q|, |q + dt sum_k coef(k)
+   !< regs(k)|) (coef = b: the step's result, not written), reduced to its largest magnitude emax and its sum of
+   !< squares esum over the ncells cells visited. Nothing is written: q and the registers are only read.
+   type(box),    intent(in)           :: bx                    !< Box.
+   integer(I4P), intent(in)           :: n                     !< Registers summed.
+   real(R_P),    intent(in)           :: dt                    !< Time step.
+   real(R_P),    intent(in)           :: coef(1:)              !< Weights b [n or more].
+   real(R_P),    intent(in)           :: coef_e(1:)            !< Error weights b - b_hat [n or more].
+   real(R_P),    intent(in)           :: regs(SELAH_BOUNDS,1:) !< Residual registers [..., n or more].
+   real(R_P),    intent(in)           :: q(SELAH_BOUNDS)       !< Solution at the start of the step.
+   real(R_P),    intent(in)           :: atol                  !< Absolute tolerance.
+   real(R_P),    intent(in)           :: rtol                  !< Relative tolerance.
+   real(R_P),    intent(out)          :: emax                  !< max |e| / sc over the box.
+   real(R_P),    intent(out)          :: esum                  !< sum (e / sc)^2 over the box.
+   integer(I8P), intent(out)          :: ncells                !< Cells visited.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
+
+   if (present(mask)) then
+      if (bx%layout == LAYOUT_V_FIRST) then
+         call step_error_box_masked_first(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, &
+                                          mask_comp)
+      else
+         call step_error_box_masked_last(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, &
+                                         mask_comp)
+      endif
+   else
+      call step_error_box_plain(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells)
+   endif
+   endsubroutine step_error_box
 
    subroutine shu_osher_2r_stage_box(bx, dt, a, b, c, q0, r, q, mask, mask_comp)
    !< q = a q0 + b q + dt c r over the box: a stage of a two-register Shu–Osher form (q0 = u^n, r = F(q)).
@@ -419,6 +453,23 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC step_update_box_plain
 #include "selah_kernel_step_update_proc.INC"
+
+   ! step_error: masked per layout, unmasked
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_error_box_masked_first
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_error_box_masked_last
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_error_box_plain
+#include "selah_kernel_step_error_proc.INC"
 
    ! shu_osher_2r_stage: masked per layout, unmasked
 #undef SELAH_MASK_ARG

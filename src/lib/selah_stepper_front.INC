@@ -79,6 +79,25 @@
    call finish_step_x(self, bx, dt, ubq, q, dq, ubm, mask, mask_comp, decay)
    endsubroutine SELAH_FINISH_STEP
 
+   subroutine SELAH_STEP_ERROR(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   !< step_error for a field of rank k < 5.
+   class(stepper), intent(in)           :: self                    !< Stepper.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(in)           :: dt                      !< Time step.
+   real(R_P),      intent(in)           :: q(SELAH_FRONT_DIMS)     !< Solution (q^n).
+   real(R_P),      intent(in)           :: atol, rtol              !< Tolerances.
+   real(R_P),      intent(out)          :: emax, esum              !< Largest scaled error, sum of the squares.
+   integer(I8P),   intent(out)          :: ncells                  !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   ubm = ubq
+   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   call step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   endsubroutine SELAH_STEP_ERROR
+
    subroutine SELAH_STATE_VIEW(self, u)
    !< The stage state of a field of rank k < 5, with the field's bounds: null when stage_state() is.
    class(stepper), intent(in)      :: self                 !< Stepper.

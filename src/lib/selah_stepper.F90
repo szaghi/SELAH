@@ -120,7 +120,7 @@ module selah_stepper
 !< with the field's bounds, null when `stage_state()` and `rhs_register()` are (the functions keep their rank-5
 !< result).
 use fundal, only : dev_alloc, dev_free, dev_assign_to_device
-use penf, only : I4P
+use penf, only : I4P, I8P
 use selah_kind_parameters, only : R_P
 use selah_tableaux
 use selah_schemes
@@ -154,6 +154,8 @@ type :: stepper
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
+   real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
+   integer(I4P)                :: k_last = 0_I4P          !< The last stage closed in this step (0 after begin_step).
    logical                     :: owned = .false.         !< The registers are the stepper's.
    logical, allocatable        :: on_q(:)                 !< Stage k's state is q itself.
    real(R_P), allocatable      :: ef(:)                   !< Forward-Euler fraction of each stage (Shu–Osher form).
@@ -172,6 +174,7 @@ type :: stepper
       procedure, pass(self), private :: begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       procedure, pass(self), private :: end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       procedure, pass(self), private :: finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
+      procedure, pass(self), private :: step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
       procedure, pass(self), private :: stage_state_view_r1, stage_state_view_r2, stage_state_view_r3, &
                                         stage_state_view_r4, stage_state_view_r5
       procedure, pass(self), private :: rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
@@ -183,6 +186,7 @@ type :: stepper
       generic :: begin_stage => begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       generic :: finish_step => finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
+      generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
       generic :: stage_state_view => stage_state_view_r1, stage_state_view_r2, stage_state_view_r3, &
                                      stage_state_view_r4, stage_state_view_r5
       generic :: rhs_register_view => rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
@@ -233,6 +237,7 @@ contains
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
    real(R_P), allocatable                             :: at(:,:)     !< Transposed A, a contiguous array.
+   real(R_P), allocatable                             :: be(:)       !< b - b_hat, a contiguous array.
 
    call self%destroy
    self%scheme = trim(adjustl(scheme))
@@ -264,6 +269,10 @@ contains
       at = transpose(self%bt%a)
       call dev_assign_to_device(dst=self%at_d, src=at)
       call dev_assign_to_device(dst=self%b_d, src=self%bt%b)
+      if (allocated(self%bt%b_hat)) then ! a contiguous array, not the expression (see at above)
+         be = self%bt%b - self%bt%b_hat
+         call dev_assign_to_device(dst=self%be_d, src=be)
+      endif
    case(FORM_SHU_OSHER_2R)
       self%r2 = shu_osher_2r(self%scheme)
       self%nstages = self%r2%stages
@@ -378,7 +387,8 @@ contains
    if (self%owned .and. associated(self%regs)) call dev_free(self%regs)
    if (associated(self%at_d)) call dev_free(self%at_d)
    if (associated(self%b_d)) call dev_free(self%b_d)
-   nullify(self%regs, self%at_d, self%b_d)
+   if (associated(self%be_d)) call dev_free(self%be_d)
+   nullify(self%regs, self%at_d, self%b_d, self%be_d)
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    self%cssp = 0._R_P
@@ -404,6 +414,7 @@ contains
       if (.not. self%lf_ready) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    endselect
    self%k_active = 0_I4P
+   self%k_last = 0_I4P
    endsubroutine begin_step_r5
 
    subroutine begin_stage_r5(self, k, bx, dt, q, mask, mask_comp, decay)
@@ -472,6 +483,7 @@ contains
    endselect
    endassociate
    self%k_active = 0_I4P
+   self%k_last = k
    endsubroutine end_stage_r5
 
    subroutine finish_step_r5(self, bx, dt, q, dq, mask, mask_comp, decay)
@@ -499,6 +511,51 @@ contains
       self%lf_dt = dt
    endif
    endsubroutine finish_step_r5
+
+   subroutine step_error_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   !< The error estimate of an embedded pair, after the last end_stage and before finish_step: at each cell of the box
+   !< e = dt sum_k (b_k - b_hat_k) R_k, scaled by atol + rtol max(|q^n|, |q^{n+1}|) (q^{n+1} computed, not written),
+   !< reduced to its largest magnitude emax and its sum of squares esum over the ncells cells visited (the active ones
+   !< with a mask). Nothing is written. The caller reduces the three over its boxes and ranks (a max, two sums), forms
+   !< its norm (emax, or sqrt(esum / ncells)), and either calls finish_step (accepted) or starts the step again with a
+   !< smaller dt (rejected: q is still q^n); embedded_step_size gives FOODIE's rule. Butcher form, a scheme with b_hat.
+   class(stepper), intent(in)           :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: dt     !< Time step.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution (q^n).
+   real(R_P),      intent(in)           :: atol   !< Absolute tolerance.
+   real(R_P),      intent(in)           :: rtol   !< Relative tolerance.
+   real(R_P),      intent(out)          :: emax   !< Largest scaled error.
+   real(R_P),      intent(out)          :: esum   !< Sum of the squared scaled errors.
+   integer(I8P),   intent(out)          :: ncells !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   if (self%form /= FORM_BUTCHER) error stop 'selah stepper: step_error is the Butcher form''s'
+   if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
+   if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
+   call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
+                         esum, ncells, mask, mask_comp)
+   endsubroutine step_error_r5
+
+   subroutine step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   !< step_error through an explicit-shape rank-5 view.
+   class(stepper), intent(in)           :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: dt     !< Time step.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   real(R_P),      intent(in)           :: atol, rtol !< Tolerances.
+   real(R_P),      intent(out)          :: emax, esum !< Largest scaled error, sum of the squares.
+   integer(I8P),   intent(out)          :: ncells !< Cells visited.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%step_error_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   endsubroutine step_error_x
 
    function stage_state(self) result(u)
    !< The state of the active stage, with the field's bounds: the Butcher form's register; null when the stage's state
@@ -691,6 +748,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r1
 #define SELAH_END_STAGE end_stage_r1
 #define SELAH_FINISH_STEP finish_step_r1
+#define SELAH_STEP_ERROR step_error_r1
 #define SELAH_STATE_VIEW stage_state_view_r1
 #define SELAH_RHS_VIEW rhs_register_view_r1
 #define SELAH_LOOKAHEAD lookahead_r1
@@ -704,6 +762,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_STEP_ERROR
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -716,6 +775,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r2
 #define SELAH_END_STAGE end_stage_r2
 #define SELAH_FINISH_STEP finish_step_r2
+#define SELAH_STEP_ERROR step_error_r2
 #define SELAH_STATE_VIEW stage_state_view_r2
 #define SELAH_RHS_VIEW rhs_register_view_r2
 #define SELAH_LOOKAHEAD lookahead_r2
@@ -729,6 +789,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_STEP_ERROR
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -741,6 +802,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r3
 #define SELAH_END_STAGE end_stage_r3
 #define SELAH_FINISH_STEP finish_step_r3
+#define SELAH_STEP_ERROR step_error_r3
 #define SELAH_STATE_VIEW stage_state_view_r3
 #define SELAH_RHS_VIEW rhs_register_view_r3
 #define SELAH_LOOKAHEAD lookahead_r3
@@ -754,6 +816,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_STEP_ERROR
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -766,6 +829,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r4
 #define SELAH_END_STAGE end_stage_r4
 #define SELAH_FINISH_STEP finish_step_r4
+#define SELAH_STEP_ERROR step_error_r4
 #define SELAH_STATE_VIEW stage_state_view_r4
 #define SELAH_RHS_VIEW rhs_register_view_r4
 #define SELAH_LOOKAHEAD lookahead_r4
@@ -779,6 +843,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_STEP_ERROR
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD

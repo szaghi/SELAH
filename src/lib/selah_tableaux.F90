@@ -34,6 +34,7 @@ public :: euler_step_fractions
 public :: stability_polynomial
 public :: imag_axis_bound
 public :: real_axis_bound
+public :: embedded_step_size
 
 type :: butcher_tableau
    !< Butcher tableau of an s-stage Runge–Kutta scheme.
@@ -384,4 +385,19 @@ contains
       enddo
       endfunction r_of
    endfunction real_axis_bound
+
+   elemental function embedded_step_size(dt, err, tol, embedded_order) result(dt_new)
+   !< FOODIE's step-size rule for an embedded pair: dt_new = 0.9 dt (tol / err)^(1/(p_hat + 1)) when the error exceeds
+   !< the tolerance (the step is rejected, and redone with dt_new), dt itself otherwise. err is the caller's norm of
+   !< the error estimate (stepper%step_error gives its parts: the largest scaled error and the sum of their squares,
+   !< to reduce over the boxes and the ranks), p_hat the embedded order (butcher_tableau%embedded_order).
+   real(R_P),    intent(in) :: dt             !< The step just tried.
+   real(R_P),    intent(in) :: err            !< Its error, in the norm of the caller's choice.
+   real(R_P),    intent(in) :: tol            !< The tolerance on that norm.
+   integer(I4P), intent(in) :: embedded_order !< Order of the embedded weights.
+   real(R_P)                :: dt_new         !< The step to try next.
+
+   dt_new = dt
+   if (err > tol) dt_new = 0.9_R_P * dt * (tol / err)**(1._R_P / real(embedded_order + 1, R_P))
+   endfunction embedded_step_size
 endmodule selah_tableaux

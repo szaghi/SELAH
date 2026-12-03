@@ -27,6 +27,8 @@ when they exit with an error. The suite runs:
 | `selah_test_adam_parity` | ADAM's tableaux and two-register coefficients, bitwise | 11 | [C1](./contracts/adam-equivalence) |
 | `selah_test_splittings` | partition sums, palindromes, alternation, observed orders on two problems | 37 | [A4](./accuracy/splittings) |
 | `selah_test_storage` | `registers_needed` for every scheme and form; every listed name fits `SCHEME_NAME_LEN` and is found | 58 | — |
+| `selah_test_embedded` | `step_error` for the five pairs: emax bitwise a host reference in the kernel's order, esum within 64 ε, ncells; NaN ghost sentinels (the partials stay finite); masked cells; a rejected step leaves q bitwise; `embedded_step_size` | 53 | [An adaptive step](/cookbook/adaptive-step) |
+| `selah_vv_embedded` | the caller's adaptive loop on the Riccati equation: the global error follows the tolerance (slope 1 ± 0.2) for heun-euler-21, cash-karp-54, dopri-54, calvo-65 | 4 (R4P: the loop ends) | [An adaptive step](/cookbook/adaptive-step) |
 | `selah_test_foodie_names` | `selah_scheme_name`: every ported FOODIE name gives its SELAH scheme, which has a storage form; an unported or foreign name gives '' | 42 | [Porting from FOODIE](/cookbook/foodie) |
 | `selah_test_kernels` | every kernel, both layouts, masked and unmasked (and the stage state with `masked_q`), component ranges, active prefixes: values and untouched cells | 348 | [C3](./contracts/stage-contract) |
 | `selah_test_kernels_adam` | whole steps from SELAH's kernels against ADAM's FNL kernels (bitwise) and CPU loops (4 ε) | 27 | [C1](./contracts/adam-equivalence) |
@@ -53,6 +55,7 @@ when they exit with an error. The suite runs:
 | `selah_vv_forms` | every low-storage form on its Butcher form's solution | 6 | [C2](./contracts/forms) |
 | `selah_vv_leapfrog` | four filters through the stepper, start-up included: the observed amplitude-drift, phase and global orders on an oscillation, an advection and a damped oscillation; the amplification factors against the roots of Williams's eq. (11); the three-level mean kept with $\alpha = 1/2$; stability just below `imag_axis_bound`, growth just above | 23 (7 in R4P, the mean and the stability) | [A9](./accuracy/leapfrog), [P6](./properties/leapfrog) |
 | `selah_test_xfail_dq_form` | `dq` for a non-Butcher form stops the program | — | [C3](./contracts/stage-contract) |
+| `selah_test_xfail_step_error` | `step_error` for a scheme without embedded weights stops the program | — | [An adaptive step](/cookbook/adaptive-step) |
 | `selah_test_xfail_registers` | registers numbered from 0 stop the program | — | [C3](./contracts/stage-contract) |
 | `selah_test_xfail_additive_backward` | an additive splitting with backward substeps, not declared reversible, stops the program | — | [A6](./accuracy/additive-splitting) |
 | `selah_test_xfail_form` | a scheme in a form it does not have stops the program | — | [C3](./contracts/stage-contract) |

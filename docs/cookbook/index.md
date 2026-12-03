@@ -18,6 +18,7 @@ from the tests and the benchmarks.
 | [AMR](./amr) | refluxing with `stage_weight`; where the ghost cells of a stage must come from |
 | [Diagnostics](./diagnostics) | the step residual as a convergence monitor; contract checks; what happens on a request the stepper cannot honour |
 | [A stable step](./stable-step) | the axis stability bounds of every scheme and of a leapfrog filter of your own; the largest stable step of a spectrum off the axes |
+| [An adaptive step](./adaptive-step) | an embedded pair's error estimate, the caller's accept-or-reject loop, the reduction over boxes and ranks |
 | [A stage limited admissibly](./limiters) | the forward-Euler step of each stage; a positivity limiter at that step, in a low-storage form |
 | [Coefficient forms](./forms) | a scheme of your own written in its published form, converted and checked; the catalogue's forms converted back |
 | [A step of your own](./own-step) | a step written with the flat kernels: two-register, Williamson 2N, the leapfrog and its start-up |
