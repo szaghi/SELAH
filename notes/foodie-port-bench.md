@@ -21,3 +21,22 @@ The raw logs are in `notes/foodie-port-bench-data/`. Pass 1 (SELAH timed first),
 
 Every SELAH operation is within 0.6 % of the base: the gate holds. The new forms and the error-estimate kernel
 (`FORM_LINEAR_SSP_2R`, `selah_step_error`) are not in the benchmark yet.
+
+## #10's phase 2: the history forms (G2, 2026-12-03)
+
+Gate of step 2.2: the leapfrog step within 3 % of the base. The benchmark had no leapfrog operation, so the night's
+step 04 adds three (leapfrog, leapfrog-raw, `ab-3`), and the base is the commit `78d90fb` with the same benchmark
+file and the two leapfrog operations only (tree `e53294144cf6`, built by the night; the night's tree with the
+benchmark is `0fe547f9203b`). Both on gnode01 (A30), started 3 s apart:
+
+- job 1371417: the base;
+- job 1371418: the night's step 03 tree plus the benchmark.
+
+| operation | base (pass 1, 2, 3) | night | ratio |
+|---|---|---|---|
+| SELAH stepper leapfrog | 0.268, 0.268, 0.269 | 0.268, 0.268, 0.268 | 1.000, 1.000, 0.996 |
+| SELAH stepper leapfrog-raw | 0.269, 0.269, 0.269 | 0.269, 0.268, 0.269 | 1.000, 0.996, 1.000 |
+| SELAH stepper ab-3 multistep | — | 0.418, 0.421, 0.419 | — |
+
+Every other operation of the benchmark is within 0.4 % of the base (Ketcheson SSP(10,4): 1.004 in all three
+passes; the rest within 0.1 %). Raw logs: `notes/foodie-port-bench-data/selah_bench_stepper-137141{7,8}.log`.

@@ -53,6 +53,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1370970 (2026-11-30) | e57c664, single precision (`tests-nvf-oac-r4`, [C7](./precision)) | 27/27: 21 passed, 6 expected failures |
 | 1371406 (2026-12-03) | 919bff3, the FOODIE port's phase 1 (#10, G1) | 34/34: 27 passed, 7 expected failures |
 | 1371407 (2026-12-03) | 919bff3, single precision (`tests-nvf-oac-r4`) | 32/32: 25 passed, 7 expected failures |
+| 1371415 (2026-12-03) | tree 846144fb1db7, the multistep machinery (#10, G2: the history form, the start-up) | 36/36: 29 passed, 7 expected failures |
+| 1371416 (2026-12-03) | tree 846144fb1db7, single precision (`tests-nvf-oac-r4`) | 34/34: 27 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

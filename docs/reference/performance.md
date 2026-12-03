@@ -82,3 +82,23 @@ SSP limit (coefficient 6 against SSP(5,4)'s 1.508), against SSP(5,4):
 
 A solver's ratio lies between the first two rows, by the share of its step the residual takes. Where accuracy rather
 than the SSP limit sets the step, this comparison does not apply; it has not been measured.
+
+## The history forms
+
+The leapfrog and the multistep form keep their history across steps ([Stepper: the history](./stepper#the-history)).
+Jobs 1371417 (the base, `78d90fb`, with these two operations added to the benchmark) and 1371418 (the night of #10's
+phase 2), both on gnode01 and started 3 s apart; pass 2:
+
+| Step | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| SELAH stepper, leapfrog (h, r and q read; h and q written) | 5 | 0.268 | 782 |
+| SELAH stepper, leapfrog-raw (the filter in the same pass) | 5 | 0.268 | 782 |
+| SELAH stepper, `ab-3` (q and the 3 residual levels read, q written) | 5 | 0.421 | 498 |
+
+- **The leapfrog did not move** when its history went onto the shared bookkeeping: 1.000, 0.996 and 1.000 of the
+  base over the three passes, and every other operation of the benchmark within 0.4 % of it.
+- **A multistep step is one pass.** `ab-3` reads each level once and writes `q` once; nothing is copied and no residual
+  is evaluated again. Its sum runs through the ring's slot table (the order of the levels, whatever slot holds each),
+  as the Butcher kernels sum their registers, and at their speed (SSP(5,4) Butcher: 421 GB/s); the leapfrog's kernel,
+  with fixed arrays, streams at 0.96 of the triad (816 GB/s), `ab-3` at 0.61. The start-up steps (two `ssp-22` steps
+  for `ab-3`) are not timed.
