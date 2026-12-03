@@ -1,0 +1,15 @@
+baseline green in /tmp/selah-mutants-g4
+leapfrog-dt-check-shrink     killed by selah_test_xfail_leapfrog_dt
+am1-weight                   killed by selah_test_fixed_point, selah_test_golden, selah_test_lmm, selah_test_nonautonomous
+bdf2-beta                    killed by selah_test_golden, selah_test_lmm, selah_test_nonautonomous
+abm-predictor-steps          killed by selah_test_golden, selah_test_lmm
+bdf-default-iterations       killed by selah_test_golden, selah_test_lmm, selah_test_nonautonomous
+fixed-point-poly-power       killed by selah_test_fixed_point
+aberth-no-restart            killed by selah_test_golden, selah_test_lmm
+fp-lincomb-gamma             killed by selah_test_fixed_point, selah_test_golden, selah_test_nonautonomous
+fp-state-slot                killed by selah_test_fixed_point, selah_test_golden, selah_test_nonautonomous
+fp-update-residual           killed by selah_test_fixed_point, selah_test_golden, selah_test_nonautonomous
+fp-one-stage-e               killed by selah_test_golden, selah_test_nonautonomous
+fp-stage-gamma               killed by selah_test_fixed_point
+fp-predictor-un              killed by selah_test_golden, selah_test_nonautonomous
+13 of 13 mutants killed

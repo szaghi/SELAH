@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+### Added
+- **lmm,stepper**: FOODIE's whole catalogue (#10): the embedded pairs with `step_error` and `embedded_step_size`, the
+  optimised low-storage schemes, the linear-SSP family, the multistep form with its history rings and built-in
+  start-up, Adams–Bashforth 1–16, the SSP linear multistep schemes (fixed and variable step), the
+  multistep-multistage SSP schemes, and the implicit Adams–Moulton 0–15, Adams–Bashforth–Moulton 1–16 and BDF 1–6 by
+  fixed-point stages (`stage_gamma`, `explicit_part` for a caller's Newton solve); `selah_scheme_name` maps FOODIE's
+  86 names
+
+### Fixed
+- **lmm**: the root condition restarts Aberth's iterations from complex values when two real roots meet (`am-3`'s
+  real-axis bound read 1.0795 instead of 3; no explicit scheme's bound moved)
+
 ## [0.3.0] — 2026-11-30
 ### Added
 - **stepper,box**: The stepper on fields of rank 1 to 4, one rank-5 implementation

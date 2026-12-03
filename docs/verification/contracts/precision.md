@@ -36,7 +36,7 @@ fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   
 ## Results
 
 Every program of the R4P builds passes, the expected failures included. With gfortran (`tests-gnu-r4`) that is 42
-programs; on the GPU (`tests-nvf-oac-r4`) 36, run on the A30 in job 1371424 (2026-12-03, d865e0647b84: 29 passed, 7
+programs; on the GPU (`tests-nvf-oac-r4`) 37, run on the A30 in job 1371455 (2026-12-03, 3de0e6bf2100: 30 passed, 7
 expected failures) and on the RTX 4070 ([C5](./device)); before the FOODIE port, 27 in job 1370970. The golden values are bitwise on gfortran, and within
 $4.2\cdot10^{-7}$ with nvfortran ([C4](./golden)).
 

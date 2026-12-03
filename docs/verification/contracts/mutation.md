@@ -56,16 +56,28 @@ blind to.
 | additive-substep-time | the additive splitting's clock counts the other operator's substeps |
 | masked-q-fill | with `masked_q`, the masked cells of the stage state are not filled with $q^n$ |
 | euler-fraction-min | `stage_euler_fraction` the minimum ratio instead of the maximum |
+| *#10's phase 4: the implicit multistep schemes* | |
+| am1-weight, bdf2-beta | an Adams–Moulton weight, a BDF weight in the fourth digit |
+| abm-predictor-steps | `abm-<k>` predicted by `ab-<k-1>` instead of `ab-<k>` |
+| bdf-default-iterations | `bdf-<k>` iterated once by default instead of k times |
+| fixed-point-poly-power | the iterated step's characteristic polynomial with $g^{m+1}$ instead of $g^m$ (the stepper's bounds) |
+| aberth-no-restart | the root finder does not restart from complex values when the warm start fails |
+| fp-lincomb-gamma | the in-place fixed-point iteration with $1.001\,\gamma$ |
+| fp-state-slot | the two stage registers swapped (state and residual) |
+| fp-update-residual | the update with the last stage's state instead of its residual |
+| fp-one-stage-e | a one-stage step updates with $E$ not made |
+| fp-stage-gamma | `stage_gamma` returns $b_0/2$ |
+| fp-predictor-un | the predictor's step without $U^n$ |
 
 ## Program
 
 ```bash
-python3 scripts/mutation_test.py [--only NAME ...]     # about 1 h 45 min for the 60 mutants
+python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mutants (13 in 22 min)
 ```
 
 ## Results
 
-**60 of 60 mutants killed** (2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and nine
+**72 of 72 mutants killed** (2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and 21
 added by #10, each set killed in its own run with `--only`: `foodie-name-ssp33`, on the FOODIE name map, by
 `selah_test_foodie_names` (`notes/mutation-run-2026-12-03-foodie-names.txt`); `lsrk64-B` and `lsrk124-A`, on the 2N
 coefficients of HALE-RK 6 and Niegemann–Diehl–Busch 12, by six and eight programs
@@ -73,7 +85,11 @@ coefficients of HALE-RK 6 and Niegemann–Diehl–Busch 12, by six and eight pro
 on Cash–Karp's tableau (`notes/mutation-run-2026-12-03-embedded.txt`); `step-error-weight` and `step-size-exponent`, on
 the error-estimate kernel and the step-size rule, by `selah_test_embedded` and `selah_vv_embedded`
 (`notes/mutation-run-2026-12-03-step-error.txt`); `lssp-factorial` and `lssp-2r-combination`, on the linear-SSP
-weights and the two-register form (`notes/mutation-run-2026-12-03-lssp.txt`)). The 28 of the first
+weights and the two-register form (`notes/mutation-run-2026-12-03-lssp.txt`); the twelve of phase 4, on the
+Adams–Moulton and BDF weights, the ABM predictor, the default iterations, the iterated step's bounds, the root
+finder's restart and the fixed-point stages, with `leapfrog-dt-check-shrink` re-anchored, 13 of 13 by `--only`
+(`notes/mutation-run-2026-12-03-implicit.txt`): `selah_test_fixed_point`, `selah_test_golden`, `selah_test_lmm` and
+`selah_test_nonautonomous` kill them, `fixed-point-poly-power` and `fp-stage-gamma` by `selah_test_fixed_point` alone). The 28 of the first
 run (2026-11-17, `notes/mutation-run-2026-11-17.txt`) are on the code that predates v0.3.0. The other 23 cover each
 feature v0.3.0 added: the leapfrog, the pushers, `decay=`, the stage currents and the look-ahead, the companions, the
 additive splitting, `masked_q` and `stage_euler_fraction`. 22 of them are on that new code. The 23rd, `strang-half`,
@@ -84,6 +100,10 @@ issue #8, step 1.1. No test had to change: each of the 23 was killed on its firs
 
 ## Findings
 
+- **A stale mutant (#10, G4).** `leapfrog-dt-check-shrink` was anchored on `if (dt /= self%lf_dt)`, which #10's step
+  2.2 replaced by the history's `hs_dt` when the leapfrog moved onto the multistep bookkeeping: from then on the tool
+  printed it as NOT APPLIED, and the leapfrog's `dt` check had no mutant. Its anchor is now the check as it stands,
+  and G4's run kills it again. Every anchor of the list applies to the tree of G4 (checked before the run).
 - The first run killed 27. The survivor, `ssp104-alpha`, changed the coefficient of $u^n$ in ssp-104's last Shu–Osher
   stage. Nothing in the library reads it: the Butcher conversion skips the row of $u^n$, and the SSP coefficient skips
   $\beta = 0$. So a wrong value in the public `shu_osher()` result was invisible. `selah_test_schemes` now checks that

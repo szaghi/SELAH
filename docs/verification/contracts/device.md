@@ -57,6 +57,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371416 (2026-12-03) | tree 846144fb1db7, single precision (`tests-nvf-oac-r4`) | 34/34: 27 passed, 7 expected failures |
 | 1371423 (2026-12-03) | d865e0647b84, the explicit multistep schemes (#10, G3) | 38/38: 31 passed, 7 expected failures |
 | 1371424 (2026-12-03) | d865e0647b84, single precision (`tests-nvf-oac-r4`) | 36/36: 29 passed, 7 expected failures |
+| 1371454 (2026-12-03) | 3de0e6bf2100, the implicit multistep schemes (#10, G4) | 39/39: 32 passed, 7 expected failures |
+| 1371455 (2026-12-03) | 3de0e6bf2100, single precision (`tests-nvf-oac-r4`) | 37/37: 30 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -91,6 +93,11 @@ it on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-03: 38/38 and, in single
 38/38 and 36/36 the same day. The first runs of that tree (jobs 1371419 and 1371420) had stopped `selah_test_lmm_ssp`
 and `selah_test_msrk` with a segmentation fault: their one-cell state was a host array, which a device build's kernels
 cannot take; it is device memory now, as in the other device tests.
+
+The phase 4 (#10) added `selah_test_fixed_point`: the fixed-point stages (the explicit part, the in-place iterations,
+a caller's Newton step through `stage_gamma`) on the device, its state in device memory from the start. Jobs 1371454
+and 1371455 ran it on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-03: 39/39 and, in single precision, 37/37;
+the RTX 4070 passed 39/39 and 37/37 the same day.
 
 ## Findings
 

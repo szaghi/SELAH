@@ -48,3 +48,11 @@ job 1371421 (the base with the benchmark, tree `e53294144cf6`) and job 1371422 (
 same second. Every operation within 0.65 % of the base (the largest: Ketcheson SSP(10,4) 1.006 in pass 1, the stage-1
 state 1.006 in pass 3); leapfrog and leapfrog-raw 0.996 in all three passes; ab-3 0.419, 0.421, 0.419 ms. Raw logs:
 `notes/foodie-port-bench-data/selah_bench_stepper-137142{1,2}.log`.
+
+## #10's phase 4 (G4, 2026-12-03)
+
+The base `ee5d29a` (the end of phase 3) against the night's G4 tree with one more operation, `bdf-2` with three
+fixed-point iterations (tree `3c413a8afb87`): jobs 1371456 and 1371457, gnode01, started together. Every operation of
+the base within 0.82 % (the largest: Ketcheson SSP(10,4) 1.006, 1.008, 1.003; leapfrog 0.996, 1.000, 1.000; ab-3 1.000,
+1.000, 0.998). `bdf-2`, 3 iterations: 1.242, 1.245, 1.245 ms, 15 accesses, 506 GB/s. Raw logs:
+`notes/foodie-port-bench-data/selah_bench_stepper-13714{56,57}.log`.

@@ -56,6 +56,18 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-03, v6 (7360 values), optimised builds (#10's G4, the tree 3de0e6bf2100):
+
+| Build | Bitwise equal | Worst relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 7360 / 7360 | 0 |
+| ifx 2026.2 | 7021 / 7360 | $4.4\cdot10^{-16}$ |
+| nvfortran 26.9 | 5263 / 7360 | $5.6\cdot10^{-15}$ |
+| ifx 2026.2, R4P | 6992 / 7360 | $2.7\cdot10^{-7}$ |
+| nvfortran 26.9, R4P | 5331 / 7360 | $3.9\cdot10^{-6}$ |
+
+The 38 cases v6 adds bring no larger difference: each worst value is v5's.
+
 Measured on 2026-12-03, v5 (6144 values), optimised builds (#10's G3, the tree d865e0647b84):
 
 | Build | Bitwise equal | Worst relative difference |

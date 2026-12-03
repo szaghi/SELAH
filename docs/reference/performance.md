@@ -102,3 +102,9 @@ phase 2), both on gnode01 and started 3 s apart; pass 2:
   as the Butcher kernels sum their registers, and at their speed (SSP(5,4) Butcher: 421 GB/s); the leapfrog's kernel,
   with fixed arrays, streams at 0.96 of the triad (816 GB/s), `ab-3` at 0.61. The start-up steps (two `ssp-22` steps
   for `ab-3`) are not timed.
+- **The fixed-point stages** (#10's phase 4; jobs 1371456, the base `ee5d29a`, and 1371457, the night's tree with the
+  operation, gnode01, started together). `bdf-2` with 3 iterations: $E$ (q and $U^{n-1}$ read, $E$ written), the first
+  iterate ($q$, $E$, $R^n$ read, the stage register written), one iteration in place by `selah_lincomb` ($E$ and the
+  residual read, written), the update ($q$, $E$, the residual read, $U^n$ saved, $q$ written): 15 accesses, 1.245 ms,
+  505 GB/s, the speed of `ab-3`; an iteration past the first costs 3 accesses. Every other operation within 0.82 % of
+  the base over the three passes (the largest, Ketcheson SSP(10,4), 1.008 in pass 2).

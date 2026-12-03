@@ -17,7 +17,8 @@ import { withBase } from 'vitepress'
 # About SELAH
 
 SELAH (**S**tage-wise **E**volution **L**ibrary for **A**ccelerators and **H**PC) advances the fields of a
-block-structured solver in time: explicit Runge–Kutta schemes, their low-storage forms, splittings and the leapfrog.
+block-structured solver in time: explicit Runge–Kutta schemes, their low-storage forms, splittings, the leapfrog and
+linear multistep schemes, explicit and implicit.
 A scheme comes in three layers you can use alone or together: its coefficients (L0), the kernels that do the stage
 arithmetic over your arrays (L1), and a stepper (L2) that your solver drives one stage at a time, filling its ghost
 cells and evaluating its residual between the calls. The same kernel source runs on the host and, through OpenACC, on
@@ -64,6 +65,11 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
   ([Schemes: splittings](/reference/schemes#splitting-schemes)).
 - **Two leapfrog schemes**: the leapfrog, with and without the Robert–Asselin–Williams filter
   ([Schemes: leapfrog](/reference/schemes#leapfrog)).
+- **Linear multistep schemes**: Adams–Bashforth 1–16, the eight SSP linear multistep schemes (five of them for a
+  varying step), three multistep-multistage SSP schemes, and the implicit Adams–Moulton 0–15, Adams–Bashforth–Moulton
+  1–16 and BDF 1–6, run by fixed-point stages with your residual, or by your own Newton solve through
+  `stage_gamma` ([Schemes: linear multistep schemes](/reference/schemes#linear-multistep-schemes)). With them SELAH
+  has every one of FOODIE's 86 schemes ([Porting from FOODIE](/cookbook/foodie)).
 - **Eight storage forms**: Butcher, two-register, Williamson 2N, Ketcheson, splitting, leapfrog, linear-SSP and
   multistep; the low-storage ones in 2 registers instead of s + 1, the multistep one with its history kept in rings
   ([Stepper: forms](/reference/stepper#forms)).
@@ -125,10 +131,12 @@ SELAH is deliberately scoped to the time operator:
 
 Two things SELAH does not do today, and is meant to:
 
-- **Implicit stages.** Every scheme of the catalogue is explicit (`is_explicit` is true for each): no stage equation,
-  no Newton or Krylov solve. Implicit and IMEX schemes are planned. A diagonally implicit stage fits the stage
-  contract as it stands: SELAH builds the stage's explicit part, as it does now, and your code solves the stage
-  equation, as it already owns the residual.
+- **Implicit Runge–Kutta and IMEX stages.** The implicit schemes SELAH has are multistep ones (Adams–Moulton,
+  Adams–Bashforth–Moulton, BDF): their step is solved by fixed-point stages, each a stage with your residual, or by
+  your own Newton solve, from the explicit part and the coefficient `stage_gamma` the stepper gives
+  ([Stepper: fixed-point stages](/reference/stepper#fixed-point-stages)). Every Runge–Kutta scheme is explicit
+  (`is_explicit` is true for each). Diagonally implicit and IMEX Runge–Kutta schemes are planned: their stage fits the
+  same contract, SELAH building the explicit part and your code solving the stage equation.
 - **Adaptive steps.** The five embedded pairs give an error estimate per step (`step_error`) and FOODIE's step-size
   rule (`embedded_step_size`); the control loop is yours ([An adaptive step](/cookbook/adaptive-step)). With the other
   schemes you choose `dt`, and SELAH gives the bounds that help you choose it (the SSP coefficient, the stability
