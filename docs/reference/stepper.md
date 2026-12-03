@@ -61,8 +61,9 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `lookahead(k, bx, dt, q, u)` | in the window of stage `k`, after its residual: $u = q + \Delta t \sum_{r\le k} a_{k+1,r} R_r$ ($b_r$ at the last stage), the state of stage `k+1` (the step's result at the last stage) | Butcher form, any rank; see [Charge-conserving stage currents](/reference/particles#charge-conserving-stage-currents) |
 | `stage_current(k, bx, h, jr, jk)`, `stage_current_admissible()` | $J_k = (H - \sum_{r<k} a_{k+1,r} J_r)/a_{k+1,k}$ ($b$ at the last stage): the stage current whose weighted sum with the earlier ones (`jr`, the caller's registers) is `h`; whether every $a_{k+1,k}$ and $b_s$ is non-zero | Butcher form, rank 5; stops on an inadmissible scheme |
 | `initialize_companion(field, lb, ub [, partitions] [, registers] [, components])` | a stepper of the scheme, form and stages on q of the stepper `field`, for another state that advances with the field | see [Companion states](#companion-states) |
-| `history()`, `history_view(h)` | the [leapfrog](#leapfrog)'s history register, with the field's bounds (rank 5, rank k) | null outside the leapfrog form |
-| `history_is_ready()`, `restart_history()`, `resume_history(dt)` | whether the next step is a leapfrog step; forget the history (the next step is the start-up); declare the history written back valid for steps of `dt` | leapfrog form |
+| `history([level])`, `history_view(h [, level])` | a level of [the history](#the-history), with the field's bounds (rank 5, rank k); level 1 by default (the [leapfrog](#leapfrog)'s filtered $U^{n-1}$) | null outside the history forms and past `history_levels()` |
+| `history_levels()` | the levels of the history: $m_s$ solution levels, then $m_r$ residual levels | 0 outside the history forms |
+| `history_is_ready()`, `restart_history()`, `resume_history(dt)` | whether the next step is the scheme's own (not a start-up step); forget the history; declare the history written back valid for steps of `dt` | history forms (leapfrog, multistep) |
 | `destroy()` | frees what the stepper owns | no finalizer: call it |
 
 ## Fields of rank 1 to 4
@@ -310,6 +311,40 @@ other register.
   the other forms; a masked cell's history is left untouched. A companion (`initialize_companion`) takes the field's
   filter.
 
+## The history
+
+`FORM_MULTISTEP` runs the linear multistep schemes ([schemes](./schemes#linear-multistep-schemes)): `ab-<k>`. A step
+of a $k$-step scheme reads earlier levels: $m_s$ solution levels $U^{n-1}, \dots, U^{n-m_s}$ and $m_r$ residual levels
+$R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings of registers, which survive
+`finish_step` and are part of the solution's state, as the leapfrog's history is.
+
+- **One stage, one residual.** Stage 1 is evaluated on `q` ($U^n$, at `stage_time` 0); its residual, written into
+  `rhs_register()`, is $R^n$ at the head of the residual ring. `finish_step` forms
+  $U^{n+1} = \sum_j a_j U^{n+1-j} + \Delta t\sum_j b_j R^{n+1-j}$ in one pass over the box, writing $U^n$ into the
+  solution ring as it goes, and the rings turn by one index. Nothing is copied, and no residual is evaluated twice
+  (FOODIE's Adams–Bashforth evaluated all $k$ of them at every step).
+- **The order of the sums** is the order of the levels, newest first, whatever slot the ring puts each level in: the
+  slots of every phase of the rings are tabulated at `initialize` (on the device in a device build), and the kernel
+  `selah_history` reads them. So a run restarted from a checkpoint, whose rings start at another phase, is bitwise
+  the uninterrupted run.
+- **The levels.** `history_levels()` is $m_s + m_r$; level $j \le m_s$ is $U^{n-j}$, level $m_s + j$ is $R^{n-j}$,
+  with $U^n$ the state `q` holds (after `finish_step`, the history of the next step). `history_view(h, level)` gives
+  each at the field's rank and bounds. `ab-<k>`: $k - 1$ residual levels, no solution level.
+- **Start-up.** The first step after `initialize` or `restart_history()` has no history. The caller writes it: each
+  level through `history_view`, then `resume_history(dt)` ([Checkpoint](/cookbook/checkpoint) shows two `ssp-33`
+  steps doing it). Until then a step stops the program.
+- **A constant step.** A step with a `dt` other than the history's stops the program (D7 of #10: the coefficients are
+  those of a constant step). When `dt` changes, `restart_history()`, and a new history.
+- **Checkpoints.** Save `q` and every level after `finish_step`; to restart, write them back into a new stepper and call
+  `resume_history(dt)`. The run continues bitwise.
+- **Regrids.** Prolong `q` and every level, then `resume_history(dt)` ([AMR](/cookbook/amr)); or `restart_history()`.
+- **Queries.** `stage_weight` 0 (the step is not a weighted sum of this step's residuals: no flux telescoping);
+  `stage_euler_fraction` 0 and `ssp_coefficient` 0 for `ab-<k>`; `imag_axis_bound` and `real_axis_bound` from the
+  root condition (`lmm_imag_axis_bound`, `lmm_real_axis_bound`).
+- **Not in this form.** `decay=`, `dq`, `lookahead` and `stage_current` are the Butcher form's. A mask works as in the
+  other forms: a masked cell's levels are left untouched. The leapfrog's own form, `FORM_LEAPFROG`, keeps its history
+  with the same calls (one solution level, rings of length 1) and its own filtered step.
+
 ## Forms
 
 | Form | Registers | Schemes |
@@ -321,6 +356,7 @@ other register.
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
+| `FORM_MULTISTEP` | $m_r + 1 + m_s$ | `ab-<k>` ($k$ registers) |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 
@@ -337,5 +373,6 @@ What each register holds, and where each form does its work: [Concepts](/guide/c
 | `decay=`: exact for a frozen source and for static equilibria, stable at any $\lambda\Delta t$, second order | [P5](/verification/properties/decay) |
 | `lookahead` and `stage_current`: Gauss's law at every stage and step | [C9](/verification/contracts/stage-currents) |
 | `FORM_LEAPFROG` with its start-up, every filter: orders and stability bounds; the filter's damping and the data it leaves alone | [A9](/verification/accuracy/leapfrog), [P6](/verification/properties/leapfrog) |
+| `FORM_MULTISTEP`: checkpoint and restart bitwise for `ab-1` to `ab-6`, a regrid by injection, the ghost cells | `selah_test_history` |
 | the stepper on an A30 | [C5](/verification/contracts/device) |
 | the stepper's own cost: none (0.999 of the same kernels called directly) | [Performance](./performance) |

@@ -22,6 +22,16 @@ each stage window, and apply it once after `finish_step`.
 - Accumulate from the stage state, in the window between `begin_stage` and `end_stage`, after the ghost fill: the flux
   of stage `k` is the flux of the state of stage `k`.
 
+## Regrid a multistep run
+
+A multistep scheme (`leapfrog`, `ab-<k>`) keeps earlier levels between steps ([Stepper: the
+history](/reference/stepper#the-history)). A regrid prolongs (or restricts) each of them with `q`, through
+`history_view(h, level)` for `level = 1, ..., history_levels()`, with the operator that prolongs `q`; then
+`resume_history(dt)` declares the history valid, and the run goes on with no start-up. A residual level is a
+time derivative of the solution, so it takes the same interpolation. A regrid that changes `dt` calls
+`restart_history()` instead. `selah_test_history` regrids `ab-1` to `ab-6` by injection: each fine cell is then its
+coarse cell's run, bitwise.
+
 ## Fill the ghost cells from the stage state
 
 The ghost cells of a stage are a function of the neighbours' **stage state**. Filling them from the neighbours' $q^n$

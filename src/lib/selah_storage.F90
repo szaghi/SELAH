@@ -17,6 +17,7 @@ module selah_storage
 !<| `FORM_SPLITTING`     | 1     | every splitting scheme | the residual of the partition being advanced |
 !<| `FORM_LEAPFROG`      | 2     | leapfrog, leapfrog-raw | the history (filtered U^{n-1}, kept across steps) and the residual |
 !<| `FORM_LINEAR_SSP_2R` | 2     | `lssp-<s>`, `lssp-<s>-1` | the running combination sum alpha_k u(k) and the residual (the chain is the solution) |
+!<| `FORM_MULTISTEP`     | mr + 1 + ms | `ab-<k>` (k) | the residual ring (R^n and the mr residual levels) and the solution ring (the ms solution levels), kept across steps |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
@@ -25,10 +26,11 @@ use selah_tableaux, only : butcher_tableau
 use selah_schemes
 use selah_splittings
 use selah_leapfrog, only : LEAPFROG_SCHEMES
+use selah_lmm, only : multistep_registers
 implicit none
 private
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
-public :: FORM_LINEAR_SSP_2R
+public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP
 public :: registers_needed
 
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
@@ -38,6 +40,7 @@ character(*), parameter :: FORM_KETCHESON_2R  = 'ketcheson-2r'  !< Ketcheson's t
 character(*), parameter :: FORM_SPLITTING     = 'splitting'     !< One partition residual.
 character(*), parameter :: FORM_LEAPFROG      = 'leapfrog'      !< The history and the residual.
 character(*), parameter :: FORM_LINEAR_SSP_2R = 'linear-ssp-2r' !< The linear-SSP chain: the combination and the residual.
+character(*), parameter :: FORM_MULTISTEP     = 'multistep'     !< The rings of the history and the stage registers.
 
 contains
    pure function registers_needed(scheme, form) result(n)
@@ -67,6 +70,8 @@ contains
       if (any(name == LEAPFROG_SCHEMES)) n = 2_I4P
    case(FORM_LINEAR_SSP_2R)
       if (lssp_stages(name) > 0_I4P) n = 2_I4P
+   case(FORM_MULTISTEP)
+      n = multistep_registers(name)
    endselect
    endfunction registers_needed
 endmodule selah_storage

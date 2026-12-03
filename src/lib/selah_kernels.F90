@@ -14,6 +14,7 @@ module selah_kernels
 !<| `selah_williamson_2n_stage` | dqr = a dqr + dt r; q = q + b dqr       | masked | unmasked |
 !<| `selah_stage_current`       | y = (h - sum_k coef(k) regs(k)) / coef(n) | unmasked | — |
 !<| `selah_leapfrog_step`       | w = h + 2 dt r; d = nu/2 (h - 2q + w); h = q + alpha d; q = w + (alpha - 1) d | masked | unmasked |
+!<| `selah_history`             | y = c0 q + sum coef(m) regs(slot(m)) + dt sum coef(m) regs(slot(m)); y = q (old q saved) or a register | masked | — |
 !<
 !< The box form takes the box first; the flat form has no box and no mask.
 use selah_kernels_box
@@ -23,6 +24,7 @@ private
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
 public :: selah_step_error
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
+public :: selah_history
 
 interface selah_copy !< y = x.
    module procedure copy_box, copy_flat
@@ -63,4 +65,7 @@ endinterface selah_stage_current
 interface selah_leapfrog_step !< Leapfrog step with the RAW filter, in place (selah_leapfrog).
    module procedure leapfrog_box, leapfrog_flat
 endinterface selah_leapfrog_step
+interface selah_history !< A multistep combination through the slots of the history rings (box only).
+   module procedure history_box
+endinterface selah_history
 endmodule selah_kernels

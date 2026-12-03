@@ -1616,6 +1616,8 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                            '13 calls the method, and a direct call has no task the method does not cover',
     'selah_step_error': 'the box kernel behind stepper%step_error, which passes it the weights b and b - b_hat; the '
                         'adaptive-step recipe calls the method',
+    'selah_history': "the box kernel behind the multistep form's steps, which passes it the weights and the ring "
+                     'slots of each level; the checkpoint recipe runs the form',
     'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
                          'FOODIE, shown on Porting from FOODIE (a reference page, as Porting from ADAM) and checked by '
                          'selah_test_foodie_names and scripts/check_foodie_parity.py',

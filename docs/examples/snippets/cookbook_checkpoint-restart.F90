@@ -4,4 +4,4 @@ open(newunit=unit, file='leapfrog.chk', access='stream', form='unformatted', sta
 read(unit) t, dts, q, h                                          ! the history written back into the stepper
 close(unit)
 call st%resume_history(dts)                                      ! valid for steps of dts: no start-up
-call advance(q, t, NSTEPS/2)
+call advance(st, q, t, NSTEPS/2)

@@ -50,6 +50,7 @@ public :: shu_osher_2r_stage_box
 public :: williamson_2n_stage_box
 public :: stage_current_box
 public :: leapfrog_box
+public :: history_box
 
 contains
    ! ---- the kernels: each dispatches to the private procedure of its variant (the end of the module)
@@ -88,6 +89,58 @@ contains
       endif
    endif
    endsubroutine leapfrog_box
+
+   subroutine history_box(bx, n, na, c0, coef, slot, dt, regs, q, to_q, ws, sout, mask, mask_comp)
+   !< A multistep combination over the box (selah_stepper, FORM_MULTISTEP): y = c0 q + sum_{m<=na} coef(m) regs(slot(m))
+   !< + dt sum_{na<m<=n} coef(m) regs(slot(m)), each sum in the order of the list. to_q: y is q, in place, its old value
+   !< first stored in regs(ws) when ws > 0; else y is regs(sout). The slots read never include ws nor sout.
+   type(box),    intent(in)              :: bx                    !< Box.
+   integer(I4P), intent(in)              :: n                     !< Terms.
+   integer(I4P), intent(in)              :: na                    !< Terms of the first sum (not scaled by dt).
+   real(R_P),    intent(in)              :: c0                    !< Weight of q.
+   real(R_P),    intent(in)              :: coef(1:)              !< Weights [n or more].
+   integer(I4P), intent(in)              :: slot(1:)              !< Register slots [n or more].
+   real(R_P),    intent(in)              :: dt                    !< Time step.
+   real(R_P),    intent(inout)           :: regs(SELAH_BOUNDS,1:) !< Registers.
+   real(R_P),    intent(inout)           :: q(SELAH_BOUNDS)       !< Solution (read only unless to_q).
+   logical,      intent(in)              :: to_q                  !< The combination is the new q.
+   integer(I4P), intent(in)              :: ws                    !< to_q: slot that takes the old q, 0 for none.
+   integer(I4P), intent(in)              :: sout                  !< Not to_q: the slot written.
+   real(R_P),    intent(in),    optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in),    optional :: mask_comp             !< Mask component (default: the last).
+
+   if (to_q .and. ws > 0_I4P) then
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call history_box_save_masked_first(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout, mask, mask_comp)
+         else
+            call history_box_save_masked_last(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout, mask, mask_comp)
+         endif
+      else
+         call history_box_save_plain(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout)
+      endif
+   elseif (to_q) then
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call history_box_q_masked_first(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout, mask, mask_comp)
+         else
+            call history_box_q_masked_last(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout, mask, mask_comp)
+         endif
+      else
+         call history_box_q_plain(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout)
+      endif
+   else
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call history_box_reg_masked_first(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout, mask, mask_comp)
+         else
+            call history_box_reg_masked_last(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout, mask, mask_comp)
+         endif
+      else
+         call history_box_reg_plain(bx, n, na, c0, coef, slot, dt, regs, q, ws, sout)
+      endif
+   endif
+   endsubroutine history_box
 
    subroutine copy_box(bx, x, y, mask, mask_comp)
    !< y = x over the box.
@@ -549,4 +602,51 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC leapfrog_box_plain
 #include "selah_kernel_leapfrog_proc.INC"
+   ! history: into q saving the old q (masked per layout, unmasked), into q, into a register
+#define SELAH_TO_Q
+#define SELAH_SAVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC history_box_save_masked_first
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC history_box_save_masked_last
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC history_box_save_plain
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_SAVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC history_box_q_masked_first
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC history_box_q_masked_last
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC history_box_q_plain
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_TO_Q
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC history_box_reg_masked_first
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC history_box_reg_masked_last
+#include "selah_kernel_history_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC history_box_reg_plain
+#include "selah_kernel_history_proc.INC"
 endmodule selah_kernels_box

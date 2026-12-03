@@ -48,6 +48,8 @@ public :: lmm_order
 public :: lmm_roots
 public :: lmm_imag_axis_bound
 public :: lmm_real_axis_bound
+public :: lmm_history
+public :: multistep_registers
 
 integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
 
@@ -213,6 +215,37 @@ contains
       b = 0._R_P
    endselect
    endfunction ab_beta
+
+   pure subroutine lmm_history(c, ms, mr)
+   !< The history a step of the scheme reads besides U^n and R^n: the solution levels U^{n-1} .. U^{n-ms} (ms, the
+   !< last j with a(j+1) /= 0) and the residual levels R^{n-1} .. R^{n-mr} (mr, the last j with b(j+1) /= 0).
+   type(lmm_coefficients), intent(in)  :: c  !< Coefficients.
+   integer(I4P),           intent(out) :: ms !< Solution levels.
+   integer(I4P),           intent(out) :: mr !< Residual levels.
+   integer(I4P)                        :: j  !< Level.
+
+   ms = 0_I4P ; mr = 0_I4P
+   do j=1, c%k - 1
+      if (c%a(j+1) /= 0._R_P) ms = j
+      if (c%b(j+1) /= 0._R_P) mr = j
+   enddo
+   endsubroutine lmm_history
+
+   pure function multistep_registers(scheme) result(n)
+   !< The registers of a multistep scheme in the stepper's multistep form (selah_storage, FORM_MULTISTEP): the
+   !< residual ring (R^n and the mr residual levels) and the solution ring (the ms solution levels); -1 for a name
+   !< that is no multistep scheme of that form.
+   character(*), intent(in) :: scheme !< Scheme name.
+   integer(I4P)             :: n      !< Registers.
+   type(lmm_coefficients)   :: c      !< Coefficients.
+   integer(I4P)             :: ms, mr !< History levels.
+
+   n = -1_I4P
+   if (ab_steps(scheme) == 0_I4P) return
+   c = lmm(scheme)
+   call lmm_history(c, ms, mr)
+   n = mr + 1_I4P + ms
+   endfunction multistep_registers
 
    pure function lmm_order(c) result(p)
    !< The order of the scheme by polynomial exactness (see "Order" above); -1 if it is not even consistent with

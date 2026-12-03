@@ -110,6 +110,7 @@ buffer included:
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
+| `FORM_MULTISTEP`     | $m_r + 1 + m_s$ (the residual ring, $R^n$ and $m_r$ residual levels; the solution ring, $m_s$ levels; kept across steps) | `ab-<k>` ($k$: $m_r = k - 1$, $m_s = 0$) |
 
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
@@ -224,7 +225,9 @@ $$u^{n+1} = \sum_{j=1}^{k} a_j\,u^{n+1-j} + \Delta t \sum_{j=0}^{k} b_j\,R^{n+1-
 
 explicit when $b_0 = 0$. One residual per step, on the newest level; the earlier residuals are history. The
 coefficients are an `lmm_coefficients` (module `selah_lmm`): `k`, `a(1:k)` and `b(0:k)`; `lmm(name)` returns them
-(`k` = 0 for an unknown name).
+(`k` = 0 for an unknown name). `lmm_history(c, ms, mr)` gives the levels a step reads besides $U^n$ and $R^n$: $m_s$
+solution levels and $m_r$ residual levels; `multistep_registers(name)` the registers of the stepper's
+[multistep form](./stepper#the-history), which runs them.
 
 | Name | Steps | Order | Real-axis bound | Imaginary-axis bound | Source |
 |------|-------|-------|-----------------|----------------------|--------|
