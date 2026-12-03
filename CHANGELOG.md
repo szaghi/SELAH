@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.2] — 2026-12-03
+### Documentation
+- **facts**: The release facts of v0.4.1
+
+
 ## [0.4.1] — 2026-12-03
 ### Documentation
 - **facts**: The release facts of v0.4.0
