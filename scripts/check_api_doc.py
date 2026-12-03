@@ -5,8 +5,8 @@ Why: `use selah` is the whole API, and its generated page (docs/api/src/lib/sela
 `npm run docs:api` in docs/ first) must list each exported name under Re-exports; a formal that dropped one would leave
 it invisible to users. Exit status 1, with the missing names, if any.
 
-Also checks that README.md, docs/index.md and docs/ford.md (the API overview) list every exported SCHEME_* constant
-(the landing-page tables).
+Also checks that README.md, docs/reference/schemes.md (the catalogue) and docs/ford.md (the API overview) list every
+exported SCHEME_* constant. docs/index.md listed them until the docs refactor of #7 moved the catalogue to the reference.
 
 Usage: python3 scripts/check_api_doc.py
 """
@@ -33,9 +33,9 @@ missing = [n for n in names if not re.search(r'`' + re.escape(n) + r'`', reexpor
 print(f'{len(names)} names exported by selah.F90; missing from the Re-exports of {page.relative_to(root)}: '
       f'{missing or "none"}')
 status = 1 if missing else 0
-# The landing pages list the time integrators: every exported SCHEME_* constant must appear in both.
-schemes = [n for n in names if n.startswith('SCHEME_')]
-for page in ('README.md', 'docs/index.md', 'docs/ford.md'):
+# The catalogue pages list the time integrators: every exported SCHEME_* constant must appear in each.
+schemes = [n for n in names if n.startswith('SCHEME_') and n != 'SCHEME_NAME_LEN']  # a length, not a scheme
+for page in ('README.md', 'docs/reference/schemes.md', 'docs/ford.md'):
     text = (root / page).read_text()
     absent = [n for n in schemes if f'`{n}`' not in text]
     print(f'{len(schemes)} schemes exported; missing from {page}: {absent or "none"}')

@@ -35,9 +35,10 @@ use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P), parameter :: NP = 4                                   !< Particles.
 real(R_P),    parameter :: T_END = 1._R_P                           !< Final time.
-character(7), parameter :: OTHER(4) = [character(7) :: SCHEME_SSP_33, SCHEME_LSRK_54, SCHEME_SSP_104, SCHEME_SSP_54]
-character(14),parameter :: OTHER_FORMS(4) = [character(14) :: FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
-                                             FORM_KETCHESON_2R, FORM_BUTCHER]
+character(SCHEME_NAME_LEN), parameter :: OTHER(4) = [character(SCHEME_NAME_LEN) :: SCHEME_SSP_33, SCHEME_LSRK_54, &
+                                                     SCHEME_SSP_104, SCHEME_SSP_54]
+character(FORM_NAME_LEN),parameter :: OTHER_FORMS(4) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, &
+                                                        FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_BUTCHER]
 integer(I4P)            :: s
 integer                 :: u_rep !< Report file (SELAH_VV_DIR): companion-orders.dat.
 

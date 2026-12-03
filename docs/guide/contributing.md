@@ -121,6 +121,9 @@ tagged commit has therefore already been tested and its documentation deployed.
   `scripts/docs_examples.sh` (`docs/public/tutorial/`; run that script first). No figure is edited or drawn by hand.
 - **Documentation examples.** Run `bash scripts/docs_examples.sh` and commit the regenerated snippets and outputs; the
   Docs examples workflow fails when they drift.
+- **A new scheme** gets its `SCHEME_*` constant, an entry in its family's `*_SCHEMES` array, and its name in that
+  module's `NAME_LEN_CHECK`. Every list of names is declared with `character(SCHEME_NAME_LEN)` (`FORM_NAME_LEN` for
+  forms), never with a length of its own: a shorter list truncates a longer name without a diagnostic.
 - **A new feature** needs a verification case (a program that asserts against something independent), a line on
   [Test programs](/verification/unit-tests), and mutants in `scripts/mutation_test.py` that the suite kills
   ([C6](/verification/contracts/mutation)).

@@ -14,10 +14,11 @@ use gideon, only : gideon_fd_d1_c2
 use selah_vv_cases
 implicit none
 integer(I4P), parameter :: N=64, NSTEPS=40
-character(7)            :: schemes(6) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_LSRK_33, &
-                                                         SCHEME_LSRK_54, SCHEME_SSP_104]
-character(14)           :: forms(6) = [character(14) :: FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
-                                                        FORM_WILLIAMSON_2N, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
+character(SCHEME_NAME_LEN) :: schemes(6) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
+                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_SSP_104]
+character(FORM_NAME_LEN) :: forms(6) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
+                                        FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_WILLIAMSON_2N, &
+                                        FORM_KETCHESON_2R]
 real(R_P), allocatable  :: hb(:,:), hf(:,:)
 real(R_P)               :: worst
 integer                 :: s, step, u

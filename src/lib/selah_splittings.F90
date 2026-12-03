@@ -20,7 +20,7 @@ module selah_splittings
 !< The Blanes–Moan digits are those of the paper's Table 2, digit for digit, and of ADAM's `blanesmoan_object` (ADAM issue
 !< #128, D3, has the composition ADAM's loop got wrong); notes/integrators-adam-move.md §1.
 use penf, only : I4P
-use selah_kind_parameters, only : R_P
+use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 implicit none
 private
 public :: splitting_composition
@@ -33,8 +33,12 @@ character(*), parameter :: SCHEME_STRANG          = 'strang'          !< Strang,
 character(*), parameter :: SCHEME_YOSHIDA_4       = 'yoshida-4'       !< Yoshida triple jump, order 4.
 character(*), parameter :: SCHEME_BLANES_MOAN_S6  = 'blanes-moan-s6'  !< Blanes–Moan S6, order 4.
 character(*), parameter :: SCHEME_BLANES_MOAN_S10 = 'blanes-moan-s10' !< Blanes–Moan S10, order 6.
-character(15), parameter :: SPLITTING_SCHEMES(4) = [character(15) :: SCHEME_STRANG, SCHEME_YOSHIDA_4,          &
-                                                    SCHEME_BLANES_MOAN_S6, SCHEME_BLANES_MOAN_S10] !< All of them.
+character(SCHEME_NAME_LEN), parameter :: SPLITTING_SCHEMES(4) = [character(SCHEME_NAME_LEN) :: SCHEME_STRANG, &
+                                                                 SCHEME_YOSHIDA_4, SCHEME_BLANES_MOAN_S6, &
+                                                                 SCHEME_BLANES_MOAN_S10] !< All of them.
+integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_STRANG), len(SCHEME_YOSHIDA_4), &
+                                                             len(SCHEME_BLANES_MOAN_S6), len(SCHEME_BLANES_MOAN_S10)]) &
+                                                     < SCHEME_NAME_LEN) !< Stops the build if a name does not fit the lists.
 
 type :: splitting_composition
    !< A composition of the sub-flows of two partitions.

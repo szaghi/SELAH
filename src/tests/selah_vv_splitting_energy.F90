@@ -17,8 +17,8 @@ use selah_vv_cases
 implicit none
 real(R_P),    parameter :: PI=acos(-1._R_P), DT=0.1_R_P
 integer(I4P), parameter :: NSTEPS=nint(2000*PI/DT)
-character(15)           :: names(5) = [character(15) :: SCHEME_STRANG, SCHEME_YOSHIDA_4, SCHEME_BLANES_MOAN_S6, &
-                                       SCHEME_RK4, SCHEME_SSP_54]
+character(SCHEME_NAME_LEN) :: names(5) = [character(SCHEME_NAME_LEN) :: SCHEME_STRANG, SCHEME_YOSHIDA_4, &
+                                          SCHEME_BLANES_MOAN_S6, SCHEME_RK4, SCHEME_SSP_54]
 real(R_P)               :: first, last
 integer                 :: s
 

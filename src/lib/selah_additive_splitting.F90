@@ -43,7 +43,7 @@ module selah_additive_splitting
 !< form differs: its sub-flows are Euler steps of one partition, which cannot carry time; its `stage_time` takes the
 !< other partition's fractions.)
 use penf, only : I4P
-use selah_kind_parameters, only : R_P
+use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_splittings
 implicit none
 private
@@ -55,8 +55,9 @@ public :: ADDITIVE_SCHEMES
 integer(I4P), parameter :: OPERATOR_FIELD = 1_I4P !< The field step: the stepper.
 integer(I4P), parameter :: OPERATOR_FLOW  = 2_I4P !< The caller's flow.
 character(*), parameter :: SCHEME_LIE = 'lie'     !< Lie (Lie–Trotter) splitting, order 1.
-character(15), parameter :: ADDITIVE_SCHEMES(5) = [character(15) :: SCHEME_LIE, SCHEME_STRANG, SCHEME_YOSHIDA_4, &
-                                                   SCHEME_BLANES_MOAN_S6, SCHEME_BLANES_MOAN_S10] !< Every scheme.
+character(SCHEME_NAME_LEN), parameter :: ADDITIVE_SCHEMES(5) = [character(SCHEME_NAME_LEN) :: SCHEME_LIE, &
+                                                                SCHEME_STRANG, SCHEME_YOSHIDA_4, &
+                                                                SCHEME_BLANES_MOAN_S6, SCHEME_BLANES_MOAN_S10] !< Every scheme.
 
 type :: additive_splitting
    !< A composition of the field step and the caller's flow.

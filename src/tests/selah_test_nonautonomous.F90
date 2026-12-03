@@ -26,11 +26,12 @@ use fundal, only : dev_init
 use selah
 use selah_test_tools, only : check, failures, observed_orders
 implicit none
-character(7),  parameter :: OTHER_SCHEMES(6) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
-                                                SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_SSP_104]
-character(14), parameter :: OTHER_FORMS(6) = [character(14) :: FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
-                                              FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_WILLIAMSON_2N, &
-                                              FORM_KETCHESON_2R]
+character(SCHEME_NAME_LEN), parameter :: OTHER_SCHEMES(6) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, &
+                                                             SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_LSRK_33, &
+                                                             SCHEME_LSRK_54, SCHEME_SSP_104]
+character(FORM_NAME_LEN), parameter :: OTHER_FORMS(6) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, &
+                                                         FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
+                                                         FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
 real(R_P),     parameter :: TOL_EXACT = 1000._R_P * epsilon(1._R_P) !< Quadrature exactness, relative to u_q(1) = 1.
 integer(I4P) :: s
 

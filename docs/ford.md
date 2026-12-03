@@ -26,7 +26,8 @@ procedure's signature, arguments and preconditions; this page is the map. Worked
 
 `R_P` is the working real kind, chosen at build time: R8P by default, R4P with `-D_R_P_IS_R4P` (the `*-r4` modes),
 see [Precision](/reference/precision). `I4P`, `I8P`, `R4P` and `R8P` are re-exported from PENF; [[selah_kind_parameters]]
-ties SELAH's kind to PENF's.
+ties SELAH's kind to PENF's. `SCHEME_NAME_LEN` and `FORM_NAME_LEN` (16) are the length of every list of scheme and
+storage-form names ([Schemes](/reference/schemes#runge–kutta-schemes)).
 
 ## L0: coefficients
 

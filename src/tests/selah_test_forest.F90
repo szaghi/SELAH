@@ -35,11 +35,12 @@ implicit none
 integer(I4P), parameter :: N = 16, G = 2, NB = 2, NR = 2, NBT = NB*NR, M = N*NBT, NSTEPS = 10
 real(R_P),    parameter :: DX = 1._R_P / M, DT = 0.3_R_P * DX
 real(R_P),    parameter :: TOL = 1000._R_P * epsilon(1._R_P)
-character(7),  parameter :: OTHER_SCHEMES(6) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
-                                                SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_SSP_104]
-character(14), parameter :: OTHER_FORMS(6) = [character(14) :: FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
-                                              FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_WILLIAMSON_2N, &
-                                              FORM_KETCHESON_2R]
+character(SCHEME_NAME_LEN), parameter :: OTHER_SCHEMES(6) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, &
+                                                             SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_LSRK_33, &
+                                                             SCHEME_LSRK_54, SCHEME_SSP_104]
+character(FORM_NAME_LEN), parameter :: OTHER_FORMS(6) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, &
+                                                         FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
+                                                         FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
 integer(I4P), parameter :: REFLUX_NONE = 0, REFLUX_STEP = 1, REFLUX_STAGE = 2
 integer(I4P), parameter :: SCRATCH_NONE = 0, SCRATCH_DFLUX = 1, SCRATCH_NAN = 2
 

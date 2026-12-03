@@ -75,8 +75,8 @@ contains
 
    subroutine compute_all
    !< Every scheme in every form, every splitting, every kernel (v2's cases, in v2's order); then v3's.
-   character(14), parameter :: FORMS(4) = [character(14) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, &
-                                                             FORM_KETCHESON_2R]
+   character(FORM_NAME_LEN), parameter :: FORMS(4) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
+                                                      FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
    integer :: s, f
    do s=1, size(RK_SCHEMES)
       do f=1, size(FORMS)

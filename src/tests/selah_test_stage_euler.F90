@@ -27,8 +27,8 @@ use fundal, only : dev_init
 use selah
 use selah_test_tools, only : check, failures
 implicit none
-character(7),  parameter :: SSP_SCHEMES(5) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
-                                              SCHEME_SSP_54, SCHEME_SSP_104]
+character(SCHEME_NAME_LEN), parameter :: SSP_SCHEMES(5) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                           SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104]
 integer(I4P),  parameter :: N = 4                                       !< Cells.
 real(R_P),     parameter :: LAMBDA_DT(N) = [0.5_R_P, 2._R_P, 5._R_P, 20._R_P] !< lambda_i dt.
 real(R_P),     parameter :: TOL = 100._R_P * epsilon(1._R_P)            !< Round-off.

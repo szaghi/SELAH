@@ -19,6 +19,7 @@ module selah_storage
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
+use selah_kind_parameters, only : SCHEME_NAME_LEN
 use selah_tableaux, only : butcher_tableau
 use selah_schemes
 use selah_splittings
@@ -51,9 +52,9 @@ contains
       bt = butcher(name)
       if (bt%stages > 0) n = bt%stages + 1_I4P
    case(FORM_SHU_OSHER_2R)
-      if (any(name == [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33])) n = 2_I4P
+      if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33])) n = 2_I4P
    case(FORM_WILLIAMSON_2N)
-      if (any(name == [character(7) :: SCHEME_LSRK_33, SCHEME_LSRK_54])) n = 2_I4P
+      if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_33, SCHEME_LSRK_54])) n = 2_I4P
    case(FORM_KETCHESON_2R)
       if (name == SCHEME_SSP_104) n = 2_I4P
    case(FORM_SPLITTING)

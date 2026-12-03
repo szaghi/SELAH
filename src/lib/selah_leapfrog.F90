@@ -21,7 +21,7 @@ module selah_leapfrog
 !< Williams's eq. (11), A^2 - (nu + 2 (1 - nu (1 - alpha)/2) mu dt) A + (nu - 1 + alpha nu mu dt) = 0 (notes/
 !< integrators-adam-move.md §2): `leapfrog_roots`, and from them the axis bounds.
 use penf, only : I4P
-use selah_kind_parameters, only : R_P
+use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 implicit none
 private
 public :: SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW, LEAPFROG_SCHEMES
@@ -33,7 +33,10 @@ public :: leapfrog_real_axis_bound
 
 character(*), parameter :: SCHEME_LEAPFROG     = 'leapfrog'     !< Leapfrog, unfiltered.
 character(*), parameter :: SCHEME_LEAPFROG_RAW = 'leapfrog-raw' !< Leapfrog with the RAW filter.
-character(12), parameter :: LEAPFROG_SCHEMES(2) = [character(12) :: SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW] !< All.
+character(SCHEME_NAME_LEN), parameter :: LEAPFROG_SCHEMES(2) = [character(SCHEME_NAME_LEN) :: SCHEME_LEAPFROG, &
+                                                                SCHEME_LEAPFROG_RAW] !< All.
+integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, max(len(SCHEME_LEAPFROG), len(SCHEME_LEAPFROG_RAW)) < SCHEME_NAME_LEN)
+                                       !< Stops the build if a name does not fit the lists.
 
 type :: leapfrog_filter
    !< The filter's coefficients (nu = 0: no filter).

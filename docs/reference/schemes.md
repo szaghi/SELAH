@@ -37,6 +37,13 @@ The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `S
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
 stages.
 
+Every list of names, of every family and in the tests, has the length `SCHEME_NAME_LEN` (16; `FORM_NAME_LEN` for the
+lists of storage forms). An array constructor with a shorter type-spec truncates a longer name without a diagnostic,
+and a lookup of the truncated name then fails: `[character(7) :: 'lsrk-124']` holds `lsrk-12`, so
+`registers_needed` would return −1 and the golden test would skip the scheme. Each family module stops the build
+when one of its names is not shorter than `SCHEME_NAME_LEN`, and `selah_test_storage` checks that every listed name is
+found.
+
 ### The coefficient forms
 
 For an autonomous system $u' = F(u)$, with $Y_i$ the stages:

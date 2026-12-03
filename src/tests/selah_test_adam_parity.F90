@@ -6,16 +6,18 @@ program selah_test_adam_parity
 !< drop-in source of ADAM's tableaux, so that wiring it into ADAM (notes/PLAN.md, M7) changes no golden output. R8P
 !< builds only.
 use penf, only : I4P, R8P
-use selah_kind_parameters, only : R_P
+use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
 use selah_schemes
 use selah_adam_reference
 use selah_test_tools, only : check, failures
 implicit none
 character(18), parameter :: ADAM_SSP(4)  = [character(18) :: RK_SSP_11, RK_SSP_22, RK_SSP_33, RK_SSP_54]
-character(7),  parameter :: SELAH_SSP(4) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54]
+character(SCHEME_NAME_LEN), parameter :: SELAH_SSP(4) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                         SCHEME_SSP_33, SCHEME_SSP_54]
 character(13), parameter :: ADAM_LS(3)   = [character(13) :: RK_1, RK_2, RK_3]
-character(7),  parameter :: SELAH_LS(3)  = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33]
+character(SCHEME_NAME_LEN), parameter :: SELAH_LS(3) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                        SCHEME_SSP_33]
 type(butcher_tableau)    :: bt
 type(shu_osher_2r_form)  :: r
 real(R8P), allocatable   :: alph(:,:), beta(:), gamm(:), ark(:), brk(:), crk(:)

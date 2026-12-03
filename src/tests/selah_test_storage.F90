@@ -30,6 +30,22 @@ call check(registers_needed(SCHEME_RK4, FORM_WILLIAMSON_2N) == -1, 'rk4 has no 2
 call check(registers_needed(SCHEME_YOSHIDA_4, FORM_BUTCHER) == -1, 'a splitting has no Butcher form: -1')
 call check(registers_needed('no-such-scheme', FORM_BUTCHER) == -1, 'unknown scheme: -1')
 call check(registers_needed(SCHEME_SSP_54, 'no-such-form') == -1, 'unknown form: -1')
+! every listed name is shorter than the lists' length (a name of that length may be a truncated one), and its storage
+! lookup finds it: the lists of the library are not truncating any name (SCHEME_NAME_LEN)
+do s=1, size(RK_SCHEMES)
+   call check(len_trim(RK_SCHEMES(s)) < SCHEME_NAME_LEN .and. registers_needed(trim(RK_SCHEMES(s)), FORM_BUTCHER) > 0, &
+              trim(RK_SCHEMES(s))//': the name fits and is found')
+enddo
+do s=1, size(SPLITTING_SCHEMES)
+   call check(len_trim(SPLITTING_SCHEMES(s)) < SCHEME_NAME_LEN, trim(SPLITTING_SCHEMES(s))//': the name fits')
+enddo
+do s=1, size(LEAPFROG_SCHEMES)
+   call check(len_trim(LEAPFROG_SCHEMES(s)) < SCHEME_NAME_LEN .and. &
+              registers_needed(trim(LEAPFROG_SCHEMES(s)), FORM_LEAPFROG) > 0, &
+              trim(LEAPFROG_SCHEMES(s))//': the name fits and is found')
+enddo
+call check(registers_needed('lsrk-54-and-more', FORM_WILLIAMSON_2N) == -1, &
+           'a 16-character name that extends a known one is not found (no truncation in the lookup)')
 
 if (failures > 0) error stop 'selah_test_storage: failed'
 print '(A)', 'selah_test_storage: ok'

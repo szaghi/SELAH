@@ -29,8 +29,10 @@ use fundal, only : dev_init
 use selah
 use selah_test_tools, only : check, failures
 implicit none
-character(7),  parameter :: OTHER(3) = [character(7) :: SCHEME_SSP_33, SCHEME_LSRK_54, SCHEME_SSP_104]
-character(14), parameter :: OTHER_FORMS(3) = [character(14) :: FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
+character(SCHEME_NAME_LEN), parameter :: OTHER(3) = [character(SCHEME_NAME_LEN) :: SCHEME_SSP_33, SCHEME_LSRK_54, &
+                                                     SCHEME_SSP_104]
+character(FORM_NAME_LEN), parameter :: OTHER_FORMS(3) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, &
+                                                         FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
 integer(I4P)             :: s
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -59,8 +61,9 @@ print '(A)', 'selah_test_rk_particles: ok'
 contains
    subroutine bounds
    !< The stepper's axis bounds against the closed forms and the computed values.
-   character(7), parameter :: NAMES(8) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_LSRK_33, &
-                                          SCHEME_RK4, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_LSRK_54]
+   character(SCHEME_NAME_LEN), parameter :: NAMES(8) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                        SCHEME_SSP_33, SCHEME_LSRK_33, SCHEME_RK4, SCHEME_SSP_54, &
+                                                        SCHEME_SSP_104, SCHEME_LSRK_54]
    real(R_P) :: bi(8), br(8), tol, tol_r
    type(stepper) :: st
    type(butcher_tableau) :: bt

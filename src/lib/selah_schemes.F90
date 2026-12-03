@@ -19,7 +19,7 @@ module selah_schemes
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
 !< the two give the same tableaux bitwise. An unknown name returns a form of 0 stages.
 use penf, only : I4P
-use selah_kind_parameters, only : R_P
+use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
 implicit none
 private
@@ -39,9 +39,14 @@ character(*), parameter :: SCHEME_SSP_104 = 'ssp-104' !< SSP, 10 stages, order 4
 character(*), parameter :: SCHEME_RK4     = 'rk4'     !< Classic 4-stage, order 4.
 character(*), parameter :: SCHEME_LSRK_33 = 'lsrk-33' !< Williamson 2N, 3 stages, order 3.
 character(*), parameter :: SCHEME_LSRK_54 = 'lsrk-54' !< Carpenter–Kennedy 2N, 5 stages, order 4.
-character(7), parameter :: RK_SCHEMES(8) = [character(7) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
-                                            SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, SCHEME_LSRK_33, &
-                                            SCHEME_LSRK_54]                             !< Every RK scheme.
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(8) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+                                                          SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
+                                                          SCHEME_LSRK_33, SCHEME_LSRK_54] !< Every RK scheme.
+integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
+                                                             len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
+                                                             len(SCHEME_SSP_104), len(SCHEME_RK4), &
+                                                             len(SCHEME_LSRK_33), len(SCHEME_LSRK_54)]) < SCHEME_NAME_LEN)
+                                                             !< Stops the build if a name does not fit the lists.
 
 contains
    pure function butcher(scheme) result(bt)
