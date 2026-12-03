@@ -18,7 +18,7 @@ program selah_test_golden
 !<
 !< Usage: selah_test_golden            compare with the golden file of the build's precision
 !<        selah_test_golden write FILE write a new golden file (refuses to overwrite an existing one)
-!< The golden file is src/tests/golden/selah_golden_v3.txt (R8P) or selah_golden_r4_v3.txt (R4P), looked up from the
+!< The golden file is src/tests/golden/selah_golden_v4.txt (R8P) or selah_golden_r4_v4.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -29,8 +29,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v3.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v3.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v4.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v4.txt'
 integer,      parameter   :: MAXREC=200
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
@@ -74,13 +74,20 @@ contains
    endfunction dyadic
 
    subroutine compute_all
-   !< Every scheme in every form, every splitting, every kernel (v2's cases, in v2's order); then v3's.
+   !< Every scheme in every form, every splitting, every kernel (v2's cases, in v2's order); then v3's; then v4's.
    character(FORM_NAME_LEN), parameter :: FORMS(4) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
                                                       FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
-   ! the Runge-Kutta schemes the golden file pins: v3's eight (the schemes of #10 enter with the next golden file)
+   ! v2's and v3's Runge-Kutta schemes, in their order: their cases keep their place in the file
    character(SCHEME_NAME_LEN), parameter :: GOLDEN_RK(8) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                             SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                             SCHEME_LSRK_33, SCHEME_LSRK_54]
+   character(FORM_NAME_LEN), parameter :: FORMS_V4(5) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, &
+                                                         FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, &
+                                                         FORM_LINEAR_SSP_2R]
+   character(SCHEME_NAME_LEN), parameter :: V4_RK(12) = [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_64, SCHEME_LSRK_74, &
+                                                         SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144, &
+                                                         SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, &
+                                                         SCHEME_CALVO_65, SCHEME_FEAGIN_108, 'lssp-5', 'lssp-13-1']
    integer :: s, f
    do s=1, size(GOLDEN_RK)
       do f=1, size(FORMS)
@@ -107,7 +114,26 @@ contains
       call push_run(int(s, I4P), LAYOUT_V_LAST)
    enddo
    call kernels_v3
+   ! v4: the Runge-Kutta schemes ported from FOODIE (#10, phase 1), every form each has (the linear-SSP family by two
+   ! members), then the exact decay and the stage currents of the schemes whose J_k stay well inside the 1000 eps the
+   ! file is compared to: each J_k is divided by a(k+1,k), and between gfortran and nvfortran (#10, G1) the sums of the
+   ! J_k differed by 822, 266 and 72 eps for lsrk-144, -134, -124, beyond 1000 eps for feagin-108 in R4P and for
+   ! lssp-13-1 (theta = 1/2: 2^s), against at most 33 eps for the four kept
+   do s=1, size(V4_RK)
+      do f=1, size(FORMS_V4)
+         if (registers_needed(trim(V4_RK(s)), trim(FORMS_V4(f))) < 0) cycle
+         call record('rk '//trim(V4_RK(s))//' '//trim(FORMS_V4(f)), rk_run(trim(V4_RK(s)), trim(FORMS_V4(f))))
+      enddo
+   enddo
+   do s=1, size(V4_RK)
+      call record('decay '//trim(V4_RK(s)), decay_run(trim(V4_RK(s))))
+   enddo
+   do s=1, size(V4_RK)
+      if (any(trim(V4_RK(s)) == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_HEUN_EULER_21, &
+                                 SCHEME_CASH_KARP_54])) call current_run(trim(V4_RK(s)))
+   enddo
    endsubroutine compute_all
+
 
    subroutine linear_residual(u, r)
    !< r = 0.25 d2u/dx2 + 0.125 u on cells 1..N of u(1,:,1,1,1), the operator of rk_run (its periodic ghosts filled here).

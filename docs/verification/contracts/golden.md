@@ -13,18 +13,19 @@ icon: selah
 
 The verification cases assert orders, properties and bounds. A change of a few ulp, or an error that grows inside its
 bound, passes them. The golden test pins the values themselves: what every Runge–Kutta scheme in every form, every
-splitting and every kernel computes on fixed inputs, and since v3 the additions of v0.3.0 too: the leapfrog form, the
-exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each pusher and the kernels v0.3.0 added.
+splitting and every kernel computes on fixed inputs, since v3 the additions of v0.3.0 too: the leapfrog form, the
+exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each pusher and the kernels v0.3.0 added;
+and since v4 the Runge–Kutta schemes ported from FOODIE (#10).
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 117 (v2's 41, then 76 new). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Cases | 160 (v2's 41, v3's 76, then v4's 43). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v3.txt` (R8P) and `selah_golden_r4_v3.txt` (R4P), 3744 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v2's 41 lines are v3's first 41, byte for byte. v2's files (`selah_golden_v2.txt`, `selah_golden_r4_v2.txt`, 1312 values) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v4.txt` (R8P) and `selah_golden_r4_v4.txt` (R4P), 5120 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v3's 117 lines are v4's first 117, byte for byte, as v2's 41 are v3's first 41. The older files (`selah_golden_v3.txt`, `selah_golden_r4_v3.txt`, 3744 values; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
-| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v3) and a new default path in the test |
+| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v4) and a new default path in the test |
 
 The cases v3 adds, each a line of 32 values:
 
@@ -36,17 +37,28 @@ The cases v3 adds, each a line of 32 values:
 | `push <pusher> <layout>` | 24 | each pusher (`PUSHER_BORIS`, `PUSHER_BORIS_RELATIVISTIC`, `PUSHER_VAY`, `PUSHER_HIGUERA_CARY`) in both layouts: the $(x, u)$ of 16 particles, 3 lines each | 3 steps of $\Delta t = 1/8$, $c = 2$, fixed fields; dyadic $x$, $u$, $E$, $B$, $q$, $m$, other values per layout |
 | `box`, `flat` | 14 | the kernels v0.3.0 added: `selah_leapfrog_step` filtered ($\nu = 1/4$, $\alpha = 3/4$) and unfiltered, box V_FIRST, box V_LAST masked (the history of the masked cells kept) and flat; `selah_stage_current`; `stage_state_exp_box` ($c = 1/2$) and `step_update_exp_box`; `selah_stage_state` with `masked_q` | the inputs of the v2 kernel cases; $\lambda$ as for `decay` |
 
+The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes of #10's phase 1 (`lsrk-64` to
+`lsrk-144`, the five embedded pairs) and two members of the linear-SSP family (`lssp-5`, `lssp-13-1`):
+
+| Cases | Lines | What they pin | Inputs |
+|---|---|---|---|
+| `rk <scheme> <form>` | 19 | every form each scheme has: Butcher, Williamson 2N (`lsrk-*`), linear-SSP two-register (`lssp-*`) | v2's linear system, 3 steps |
+| `decay <scheme>` | 12 | the exact decay through each scheme's Butcher form | as v3's |
+| `current <scheme>` | 12 | the stage currents of `lsrk-64`, `lsrk-74`, `heun-euler-21` and `cash-karp-54`. Each $J_k$ is divided by $a_{k+1,k}$, so the stage currents amplify a rounding, and between gfortran and nvfortran (#10, G1) the sums of the $J_k$ differed by 822, 266 and 72 ε for `lsrk-144`, `lsrk-134` and `lsrk-124`, beyond $1000\,\varepsilon$ for `feagin-108` in R4P and for `lssp-13-1` ($a_{k+1,k} = 1/2$: $2^s$), against at most 33 ε for the four kept. `dopri-54` and `calvo-65` have none ($b_s = 0$) | as v3's |
+
 ## Program
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v3.txt   # only for a deliberate change, new file
-./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v3.txt   # its R4P twin, from a tests-*-r4 build
+./exe/selah_test_golden write src/tests/golden/selah_golden_v4.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v4.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
 
-Measured on 2026-12-01, v3 (3744 values; in brackets, v2's 1312 among them):
+Measured on 2026-12-03, v4 (5120 values), gfortran 16.2: 5120 of 5120 bitwise in R8P and R4P (the writer); the other
+compilers' v4 counts come with #10's G1 run. Measured on 2026-12-01, v3 (3744 values; in brackets, v2's 1312 among
+them):
 
 | Build | Bitwise equal | Worst relative difference |
 |---|---|---|
@@ -64,6 +76,11 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
 
 ## Findings
 
+- **v4 (2026-12-03).** New cases, not new results: the ten Runge–Kutta schemes and the linear-SSP family ported from
+  FOODIE (#10, phase 1). v3's 117 lines are v4's first 117 byte for byte, in both precisions: no value of v3 moved,
+  although step 1.1 moved the axis bounds into R8P (they are not among the pinned values) and widened every list of
+  scheme names. Until v4, the test kept its cases on v3's eight schemes, so that every step of #10's phase 1 was
+  compared with v3 bitwise.
 - **v3 (2026-12-01).** New cases, not new results: the additions of v0.3.0, which the audit of issue #7 found
   unpinned (its follow-up, issue #7, D4; done in issue #8, step 1.2). v2's 41 lines are v3's first 41 byte for byte,
   in both precisions (the same compiler and options wrote both): no value of v2 moved. The new cases check themselves
