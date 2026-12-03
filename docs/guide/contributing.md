@@ -113,7 +113,7 @@ tagged commit has therefore already been tested and its documentation deployed.
 ## Changing what SELAH computes
 
 - **Golden values.** A change that moves results moves the golden values ([C4](/verification/contracts/golden)). Never
-  edit a golden file: write a new one (`selah_test_golden write src/tests/golden/selah_golden_v4.txt`, the next version), make it the
+  edit a golden file: write a new one (`selah_test_golden write src/tests/golden/selah_golden_v5.txt`, the next version), make it the
   test's default, and say in the commit why the values moved.
 - **Verification data.** Run `bash scripts/run_vv.sh` and commit the regenerated figures and tables
   (`docs/public/verification/`, `docs/verification/_tables/`). It redraws every other figure too: the conventions

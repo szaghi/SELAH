@@ -23,7 +23,7 @@ and since v4 the Runge–Kutta schemes ported from FOODIE (#10).
 |---|---|
 | Cases | 160 (v2's 41, v3's 76, then v4's 43). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v4.txt` (R8P) and `selah_golden_r4_v4.txt` (R4P), 5120 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v3's 117 lines are v4's first 117, byte for byte, as v2's 41 are v3's first 41. The older files (`selah_golden_v3.txt`, `selah_golden_r4_v3.txt`, 3744 values; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v5.txt` (R8P) and `selah_golden_r4_v5.txt` (R4P), 6144 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v4's 160 lines are v5's first 160, byte for byte, as v3's 117 are v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v4.txt`, `selah_golden_r4_v4.txt`, 5120 values; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
 | Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v4) and a new default path in the test |
 
@@ -50,7 +50,7 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v4.txt   # only for a deliberate change, new file
+./exe/selah_test_golden write src/tests/golden/selah_golden_v5.txt   # only for a deliberate change, new file
 ./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v4.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
@@ -84,6 +84,11 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
 
 ## Findings
 
+- **v5 (2026-12-03).** New cases, not new results: the multistep schemes of #10's phases 2 and 3 (`ab-1` to `ab-16`,
+  the eight SSP linear multistep schemes, the three multistep-multistage ones), each through `FORM_MULTISTEP` with its
+  start-up and then three steps of its own, and the five variable-step ones again on a step alternating 1/16 and 3/32.
+  v4's 160 lines are v5's first 160 byte for byte, in both precisions: no value of v4 moved, though the leapfrog's
+  history went onto the multistep form's bookkeeping.
 - **v4 (2026-12-03).** New cases, not new results: the ten Runge–Kutta schemes and the linear-SSP family ported from
   FOODIE (#10, phase 1). v3's 117 lines are v4's first 117 byte for byte, in both precisions: no value of v3 moved,
   although step 1.1 moved the axis bounds into R8P (they are not among the pinned values) and widened every list of

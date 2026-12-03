@@ -132,7 +132,7 @@ Equivalences, the stage contract, pinned values, the device and the suite's own 
 
 [<strong>C3 Stage contract</strong><span>ghost cells, aliasing, stages on q, masks, caller registers, the error stops</span><em>contract</em>](./contracts/stage-contract)
 
-[<strong>C4 Golden regression</strong><span>5120 values pinned in a file written once, compared on every compiler</span><em>contract</em>](./contracts/golden)
+[<strong>C4 Golden regression</strong><span>6144 values pinned in a file written once, compared on every compiler</span><em>contract</em>](./contracts/golden)
 
 [<strong>C5 Device</strong><span>the kernels and the stepper on an NVIDIA A30, against the host and ADAM</span><em>contract</em>](./contracts/device)
 

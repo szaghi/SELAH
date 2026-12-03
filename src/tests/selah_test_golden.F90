@@ -18,7 +18,16 @@ program selah_test_golden
 !<
 !< Usage: selah_test_golden            compare with the golden file of the build's precision
 !<        selah_test_golden write FILE write a new golden file (refuses to overwrite an existing one)
-!< The golden file is src/tests/golden/selah_golden_v4.txt (R8P) or selah_golden_r4_v4.txt (R4P), looked up from the
+!< v5 (2026-12-03, #10 phases 2 and 3): v4's 160 lines unchanged and first, then the multistep schemes through
+!< FORM_MULTISTEP on the same linear system: ab-1 .. ab-16, the eight SSP linear multistep schemes and the three
+!< multistep-multistage ones, each with its built-in start-up (ab-12 .. ab-16, which have none, from a history written
+!< by the test: every residual level R(y0)), the start-up then 3 steps of the scheme; and the five variable-step SSP
+!< schemes again on a step alternating dt and 3/2 dt. dt is dyadic and inside the scheme's stability on the system's
+!< eigenvalues (0.125 .. -0.875): the largest power of 2 at most half the real-axis bound over 0.875, and at most 1/16
+!< (1/16 for a real-axis bound of 0). At 1/16 for all, ab-7 and up grew exponentially and nvfortran's ab-12 .. ab-16
+!< differed from gfortran's by up to 4e-7 relative: the pin of a growing run is the pin of its rounding.
+!<
+!< The golden file is src/tests/golden/selah_golden_v5.txt (R8P) or selah_golden_r4_v5.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -29,9 +38,9 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v4.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v4.txt'
-integer,      parameter   :: MAXREC=200
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v5.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v5.txt'
+integer,      parameter   :: MAXREC=256
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -132,7 +141,70 @@ contains
       if (any(trim(V4_RK(s)) == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_HEUN_EULER_21, &
                                  SCHEME_CASH_KARP_54])) call current_run(trim(V4_RK(s)))
    enddo
+   ! v5: the multistep schemes (#10, phases 2 and 3)
+   do s=1, AB_MAX_STEPS
+      call record('multistep '//ab_name(int(s, I4P)), multistep_run(ab_name(int(s, I4P)), .false.))
+   enddo
+   do s=1, size(LMM_SSP_SCHEMES)
+      call record('multistep '//trim(LMM_SSP_SCHEMES(s)), multistep_run(trim(LMM_SSP_SCHEMES(s)), .false.))
+   enddo
+   do s=1, size(LMM_SSP_SCHEMES)
+      if (index(LMM_SSP_SCHEMES(s), '-vss-') == 0) cycle
+      call record('multistep '//trim(LMM_SSP_SCHEMES(s))//' varying step', &
+                  multistep_run(trim(LMM_SSP_SCHEMES(s)), .true.))
+   enddo
+   do s=1, size(MSRK_SSP_SCHEMES)
+      call record('multistep '//trim(MSRK_SSP_SCHEMES(s)), multistep_run(trim(MSRK_SSP_SCHEMES(s)), .false.))
+   enddo
    endsubroutine compute_all
+
+   function multistep_run(name, varying) result(v)
+   !< y' = L y as rk_run, FORM_MULTISTEP: the start-up (or, without one, the history written: every residual level
+   !< R(y0)), then 3 steps of the scheme; dt = 1/16, or alternating 1/16 and 3/32 (varying).
+   character(*), intent(in)       :: name
+   logical,      intent(in)       :: varying
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:), h(:,:,:,:,:)
+   real(R_P)                      :: dt, dt0
+   type(stepper)                  :: st
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i, nsteps
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call st%initialize(name, FORM_MULTISTEP, lb=lbound(y), ub=ubound(y))
+   nsteps = st%history_levels() + 4_I4P ! at least the start-up's steps, then 3 or more of the scheme
+   dt0 = 0.0625_R_P                     ! a stable dyadic step (see the module's doc)
+   if (st%real_axis_bound() > 0._R_P) then
+      do while (dt0 * 0.875_R_P > 0.5_R_P * st%real_axis_bound())
+         dt0 = 0.5_R_P * dt0
+      enddo
+   endif
+   if (len(multistep_starter(name)) == 0) then
+      do k=1, st%history_levels()
+         h => st%history(k)
+         call linear_residual(y, h)
+      enddo
+      call st%resume_history(dt0)
+   endif
+   do step=1, nsteps
+      dt = dt0
+      if (varying .and. mod(step, 2_I4P) == 0_I4P) dt = 1.5_R_P * dt0
+      call st%begin_step(bx, y)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt, y)
+         if (st%stage_state_is_q(k)) then ; u => y ; else ; u => st%stage_state() ; endif
+         r => st%rhs_register()
+         call linear_residual(u, r)
+         call st%end_stage(k, bx, dt, y)
+      enddo
+      call st%finish_step(bx, dt, y)
+   enddo
+   v = y(1,1:N,1,1,1)
+   call st%destroy
+   endfunction multistep_run
 
 
    subroutine linear_residual(u, r)
