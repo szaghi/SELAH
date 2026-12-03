@@ -55,6 +55,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371407 (2026-12-03) | 919bff3, single precision (`tests-nvf-oac-r4`) | 32/32: 25 passed, 7 expected failures |
 | 1371415 (2026-12-03) | tree 846144fb1db7, the multistep machinery (#10, G2: the history form, the start-up) | 36/36: 29 passed, 7 expected failures |
 | 1371416 (2026-12-03) | tree 846144fb1db7, single precision (`tests-nvf-oac-r4`) | 34/34: 27 passed, 7 expected failures |
+| 1371423 (2026-12-03) | d865e0647b84, the explicit multistep schemes (#10, G3) | 38/38: 31 passed, 7 expected failures |
+| 1371424 (2026-12-03) | d865e0647b84, single precision (`tests-nvf-oac-r4`) | 36/36: 29 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -82,6 +84,13 @@ The same day the RTX 4070 (`--varset wsl`, driver 610.88) passed 34/34 and 32/32
 found what the host builds of gfortran had not: `selah_test_embedded` crashed every nvfortran build (an absent
 optional pointer passed on, which nvfortran's copy-in dereferences), and compared the error estimate with its host
 reference bitwise, which the GPU's rounding of a sum that cancels does not give; both are fixed in the test.
+
+The FOODIE port's phases 2 and 3 (#10) added `selah_test_lmm`, `selah_test_history`, `selah_test_lmm_ssp` and
+`selah_test_msrk`: the multistep form's rings, its start-up and its stages on the device. Jobs 1371423 and 1371424 ran
+it on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-03: 38/38 and, in single precision, 36/36; the RTX 4070 passed
+38/38 and 36/36 the same day. The first runs of that tree (jobs 1371419 and 1371420) had stopped `selah_test_lmm_ssp`
+and `selah_test_msrk` with a segmentation fault: their one-cell state was a host array, which a device build's kernels
+cannot take; it is device memory now, as in the other device tests.
 
 ## Findings
 

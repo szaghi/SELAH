@@ -40,3 +40,11 @@ benchmark is `0fe547f9203b`). Both on gnode01 (A30), started 3 s apart:
 
 Every other operation of the benchmark is within 0.4 % of the base (Ketcheson SSP(10,4): 1.004 in all three
 passes; the rest within 0.1 %). Raw logs: `notes/foodie-port-bench-data/selah_bench_stepper-137141{7,8}.log`.
+
+## #10's phase 3 (G3, 2026-12-03)
+
+The same pair on the tree of phase 3 (step 08, `67b668747f44`, the multistep schemes; step 09 changes tests only):
+job 1371421 (the base with the benchmark, tree `e53294144cf6`) and job 1371422 (the night), gnode01, started in the
+same second. Every operation within 0.65 % of the base (the largest: Ketcheson SSP(10,4) 1.006 in pass 1, the stage-1
+state 1.006 in pass 3); leapfrog and leapfrog-raw 0.996 in all three passes; ab-3 0.419, 0.421, 0.419 ms. Raw logs:
+`notes/foodie-port-bench-data/selah_bench_stepper-137142{1,2}.log`.
