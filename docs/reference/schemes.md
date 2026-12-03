@@ -336,8 +336,8 @@ digits by `notes/foodie-port-check.py`; `msrk_history(m, ms, mr)` the levels a s
 
 ### The implicit multistep schemes
 
-The Adams–Moulton schemes are implicit ($b_0 \ne 0$), and the Adams–Bashforth–Moulton predictor-correctors run
-them from an Adams–Bashforth prediction. `am-<k>` takes $R^{n+1}$ and the $k$ residuals
+The Adams–Moulton schemes and the backward differentiation formulas (BDF) are implicit ($b_0 \ne 0$), and the
+Adams–Bashforth–Moulton predictor-correctors run Adams–Moulton from an Adams–Bashforth prediction. `am-<k>` takes $R^{n+1}$ and the $k$ residuals
 $R^n, \dots, R^{n-k+1}$, with order $k + 1$ (`am-0`, backward Euler; `am-1`, the trapezoid rule). `am_name(k)` writes a
 name, `am_steps(name)` parses one (−1 for any other name; `AM_MAX_STEPS` = 15, FOODIE's largest). Their weights are
 exact rationals typed with 40 digits; `lmm(name)` returns them, $b(0)$ the implicit one. The stepper runs them by
@@ -367,6 +367,20 @@ from $U^n$).
   `abm-1` to `abm-6` reach order $k$ on $u' = \cos(t)\,u$ with two corrections (5.94 for `abm-6`; with one,
   5.84 at the finest grid before round-off, still closing in by half at each halving); with 60 iterations every
   `abm-<k>` gives the step of `am-<k-1>` within 1e-13 (the same corrector, converged).
+- **BDF.** `bdf-<k>` (k = 1..6, `BDF_MAX_STEPS`: past 6 the formula is not zero-stable; `bdf_name`, `bdf_steps`)
+  takes the solution levels: $u^{n+1} = \sum_j a_j u^{n+1-j} + \Delta t\,\beta R^{n+1}$, the weights exact rationals
+  (`lmm(name)`: `b(0)` $= \beta$, the other `b` zero), order $k$, $k$ iterations by default. Its history is $k - 1$
+  solution levels and no residual, so stage 1's residual (on $U^n$) serves only as the first iteration's; $k$
+  residuals per step (FOODIE's BDF had no F4 defect). Converged, `bdf-1` and `bdf-2` are A-stable, and every
+  `bdf-<k>` is stable on the whole negative real axis (100, the scan's end); on the imaginary axis `bdf-3` and
+  `bdf-4` leave the unit circle from the origin ($\lvert\zeta_1\rvert - 1 \approx y^4/4$ and $y^6/3$: bound 0),
+  `bdf-5` and `bdf-6` hold to 0.7108 and 0.8431 (80 digits in `notes/foodie-port-check.py`, SELAH's within 1e-4).
+  BDF is the family for stiff problems, but only through a solve of your own: at $\lambda\Delta t = -100$ the
+  fixed point grows by $100\beta$ per iteration, and a caller's Newton step through `stage_gamma` gives the
+  closed-form step within 1.5e-14 (`selah_test_fixed_point`;
+  [A step of your own](/cookbook/own-step#an-implicit-step-with-your-own-solver)). Verified: exact on $t^q$ for
+  $q \le k$ from an exact history, not $k + 1$; `bdf-1` to `bdf-6` reach order $k$ on $u' = \cos(t)\,u$ (5.89 for
+  `bdf-6` at 128 steps, past which its rounding, amplified by $\sum\lvert a_j\rvert = 10.3$, takes over).
 - **Two sets of bounds.** `lmm_real_axis_bound(lmm(name))` and `lmm_imag_axis_bound` are the converged scheme's: what
   a caller with its own Newton solve gets (`am-0` and `am-1` are A-stable: 100, the scan's end). The stepper's are those
   of the step its $m$ iterations make, `fixed_point_real_axis_bound(c, cp, m)` and `fixed_point_imag_axis_bound`: on

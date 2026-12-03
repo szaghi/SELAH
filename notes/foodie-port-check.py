@@ -458,6 +458,7 @@ def main() -> int:
     bad += report_lssp(args.lssp_max)
     bad += multistep.report_ab(HERE.parent, audit, lib, flags)
     bad += multistep.report_am(HERE.parent, audit, lib, flags)
+    bad += multistep.report_bdf(HERE.parent, audit, lib, flags)
     bad += multistep.report_msrk(audit, refine, lit, lib, flags, MOVE_MAX)
     bad += defects(args.foodie, lib, flags)
     print(f'foodie-port-check: {bad} failure(s)')

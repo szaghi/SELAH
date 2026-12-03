@@ -19,6 +19,10 @@ program selah_test_fixed_point
 !<  Heun's (2, 0), 3 the cubic 1 + z + z^2/2 + z^3/4 (2, 2), within 1e-6; the converged scheme's (lmm_*_axis_bound) is
 !<  A-stable (100, the scan's end).
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
+!<+ **BDF on a stiff mode** (#10, step 4.4). bdf-<k>, k = 1..6, one step of u' = lambda u, lambda dt = -100, from a
+!<  history written by the caller: a caller's Newton step in stage 2 (iterations=2) gives the closed-form implicit step
+!<  sum_j a_j U^{n+1-j} / (1 - beta lambda dt) within 1e-12 (R4P: 1e-4); the stepper's own fixed-point iterations
+!<  (the default, k) diverge there, |gamma lambda| = 100 beta > 1: the error grows past the solution itself.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -42,6 +46,7 @@ endif
 call converged
 call newton
 call bounds
+call bdf_stiff
 if (failures > 0) error stop 'selah_test_fixed_point: failed'
 print '(A)', 'selah_test_fixed_point: ok'
 
@@ -194,6 +199,89 @@ contains
    call check(lmm_real_axis_bound(lmm('am-1')) == 100._R_P .and. lmm_imag_axis_bound(lmm('am-1')) == 100._R_P, &
               'am-1 converged: A-stable (both bounds at the scan''s end, 100)')
    endsubroutine bounds
+
+   subroutine bdf_stiff
+   !< bdf-<k> on lambda dt = -100: the caller's Newton step against the stepper's fixed point.
+   real(R_P), parameter    :: LS = -1.e4_R_P   !< lambda: lambda dt = -100.
+   type(stepper)           :: st               !< Stepper.
+   type(box)               :: bx               !< Box.
+   type(lmm_coefficients)  :: c                !< Coefficients.
+   real(R_P)               :: u0(M), qh(1-NG:M+NG), lh(1-NG:M+NG), eh(1-NG:M+NG), ustar(M), err(2), tol, gam
+   real(R_P), pointer      :: q(:) => null(), r(:), us(:), e(:), lev(:) !< Solution (device), registers, a level.
+   integer(I4P)            :: k, kk, j, i, how, ierr !< Counters, status.
+
+   tol = merge(1.e-12_R_P, 1.e-4_R_P, R_P == R8P)
+   u0 = [(0.5_R_P + 0.0625_R_P * (i - 1), i=1, M)]
+   call dev_alloc(fptr_dev=q, ubounds=[M+NG], lbounds=[1_I4P-NG], ierr=ierr)
+   bx = box_interior(lb=[1_I4P-NG], ub=[M+NG], ngc=NG, components=.false.)
+   do k=1, BDF_MAX_STEPS
+      c = lmm(bdf_name(k))
+      ustar = c%a(1) * u0                                ! the closed-form step: U^{n-j} = (1 + j/10) U^n
+      do j=1, k - 1
+         ustar = ustar + c%a(j+1) * (1._R_P + 0.1_R_P * j) * u0
+      enddo
+      ustar = ustar / (1._R_P - c%b(0) * LS * DT)
+      do how=1, 2                                        ! 1: the caller's Newton; 2: the default iterations
+         if (how == 1) then
+            call st%initialize(bdf_name(k), FORM_MULTISTEP, lb=[1_I4P-NG], ub=[M+NG], components=.false., &
+                               iterations=2_I4P)
+         else
+            call st%initialize(bdf_name(k), FORM_MULTISTEP, lb=[1_I4P-NG], ub=[M+NG], components=.false.)
+         endif
+         do j=1, st%history_levels()                     ! the solution levels U^{n-j}
+            lh = SQ ; lh(1:M) = (1._R_P + 0.1_R_P * j) * u0
+            call st%history_view(lev, j)
+            call dev_memcpy_to_device(dst=lev, src=lh)
+         enddo
+         call st%resume_history(DT)
+         qh = SQ ; qh(1:M) = u0
+         call dev_memcpy_to_device(dst=q, src=qh)
+         call st%begin_step(bx, q)
+         do kk=1, st%stages()
+            call st%begin_stage(kk, bx, DT, q)
+            call st%rhs_register_view(r)
+            if (st%stage_state_is_q(kk)) then
+               us => q
+            else
+               call st%stage_state_view(us)
+               if (how == 1) then                       ! U = E + gamma lambda U: U = E / (1 - gamma lambda)
+                  call st%explicit_part_view(e)
+                  gam = DT * st%stage_gamma(kk)
+                  call dev_memcpy_from_device(dst=eh, src=e)
+                  eh(1:M) = eh(1:M) / (1._R_P - gam * LS)
+                  call dev_memcpy_to_device(dst=us, src=eh)
+               endif
+            endif
+            call stiff_residual(M, LS, us, r)
+            call st%end_stage(kk, bx, DT, q)
+         enddo
+         call st%finish_step(bx, DT, q)
+         call dev_memcpy_from_device(dst=qh, src=q)
+         err(how) = maxval(abs(qh(1:M) - ustar) / abs(ustar))
+         call st%destroy
+      enddo
+      print '(A,ES10.2,A,ES10.2)', '        '//bdf_name(k)//', lambda dt = -100: Newton, relative error', err(1), &
+            '; the default fixed point', err(2)
+      call check(err(1) <= tol, bdf_name(k)//': a caller''s Newton step gives the closed-form implicit step')
+      call check(err(2) > 1._R_P, bdf_name(k)//': the fixed-point iterations diverge at |gamma lambda| > 1')
+   enddo
+   call dev_free(q)
+   endsubroutine bdf_stiff
+
+   subroutine stiff_residual(n, ls, q, r)
+   !< R = ls q over the cells.
+   integer(I4P), intent(in)    :: n           !< Cells.
+   real(R_P),    intent(in)    :: ls          !< Rate.
+   real(R_P),    intent(in)    :: q(1-NG:)    !< State.
+   real(R_P),    intent(inout) :: r(1-NG:)    !< Residual.
+   integer(I4P)                :: j           !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(q, r)
+   !$omp OMPLOOP DEVICEPTR(q, r)
+   do j=1, n
+      r(j) = ls * q(j)
+   enddo
+   endsubroutine stiff_residual
 
    subroutine residual(n, q, r)
    !< R = lambda q over the cells.

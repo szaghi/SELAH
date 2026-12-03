@@ -366,7 +366,7 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 
 ## Fixed-point stages
 
-The implicit multistep schemes ([schemes](./schemes#the-implicit-multistep-schemes): `am-<k>`, `abm-<k>`) advance
+The implicit multistep schemes ([schemes](./schemes#the-implicit-multistep-schemes): `am-<k>`, `abm-<k>`, `bdf-<k>`) advance
 
 $$U^{n+1} = E + \gamma R(U^{n+1}),\qquad E = \sum_j a_j U^{n+1-j} + \Delta t \sum_{j\ge1} b_j R^{n+1-j},\qquad \gamma = \Delta t\,b_0,$$
 
@@ -382,7 +382,8 @@ does (D9 of #10): no callback, the stage contract unchanged.
   Every iterate is at $t^{n+1}$ (`stage_time` 1). A predictor-corrector (`abm-<k>`) has one more stage: stage 2's
   state is the predictor's step (`multistep_predictor`), the iterations start from it, `stages()` $= m + 1$.
 - **The iterations**, `initialize(..., iterations=m)`: by default `multistep_iterations(scheme)`, the fewest that keep
-  the scheme's order. From $U^n$ each iteration gains one order, so `am-<k>` (order $k + 1$) takes $k + 1$;
+  the scheme's order. From $U^n$ each iteration gains one order, so `am-<k>` (order $k + 1$) takes $k + 1$ and
+  `bdf-<k>` (order $k$) $k$;
   `abm-<k>` starts from a prediction of its order and takes 1. FOODIE's
   default is 1, a first-order step for every `am-<k>`; `iterations=1` reproduces it.
 - **Where they converge.** The iterations contract where $\lvert\gamma\lambda\rvert < 1$ for the eigenvalues
@@ -410,7 +411,7 @@ does (D9 of #10): no callback, the stage contract unchanged.
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
-| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>`, `abm-<k>` |
+| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>`, `abm-<k>`, `bdf-<k>` |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 
@@ -428,6 +429,6 @@ What each register holds, and where each form does its work: [Concepts](/guide/c
 | `lookahead` and `stage_current`: Gauss's law at every stage and step | [C9](/verification/contracts/stage-currents) |
 | `FORM_LEAPFROG` with its start-up, every filter: orders and stability bounds; the filter's damping and the data it leaves alone | [A9](/verification/accuracy/leapfrog), [P6](/verification/properties/leapfrog) |
 | `FORM_MULTISTEP`: checkpoint and restart bitwise for `ab-1` to `ab-6`, a regrid by injection, the ghost cells; the built-in start-up (its table of orders; within each scheme's own error of an exact history) | `selah_test_history` |
-| the fixed-point stages: `am-1` converged to the closed-form trapezoid step (1e-14), the contraction $\lvert\gamma\lambda\rvert$ per stage (1e-12), a caller's Newton step, the bounds of 1, 2, 3 iterations | `selah_test_fixed_point` |
+| the fixed-point stages: `am-1` converged to the closed-form trapezoid step (1e-14), the contraction $\lvert\gamma\lambda\rvert$ per stage (1e-12), a caller's Newton step, the bounds of 1, 2, 3 iterations; `bdf-1` to `bdf-6` at $\lambda\Delta t = -100$: a caller's Newton step = the closed form (1e-12), the fixed point diverging | `selah_test_fixed_point` |
 | the stepper on an A30 | [C5](/verification/contracts/device) |
 | the stepper's own cost: none (0.999 of the same kernels called directly) | [Performance](./performance) |

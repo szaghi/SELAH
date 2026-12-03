@@ -134,6 +134,14 @@ am-4: real-axis bound 1.836734694
 am-5: real-axis bound 1.184210526
 am-6: real-axis bound 0.768605124
 
+## BDF 1..6: exact rationals, FOODIE, SELAH; the imaginary axis (80 digits)
+
+bdf-1 .. bdf-6: SELAH literals against the rationals, largest relative difference 2.5e-40 (<= 1e-38: ok); FOODIE 0
+bdf-3: max |zeta| - 1 at z = 0.01i: 2.4998e-9 (unstable on the imaginary axis from the origin: bound 0)
+bdf-4: max |zeta| - 1 at z = 0.01i: 3.3331e-13 (unstable on the imaginary axis from the origin: bound 0)
+bdf-5: imaginary-axis bound 0.710807671
+bdf-6: imaginary-axis bound 0.8431381621
+
 ## Multistep-multistage SSP Runge-Kutta: order conditions with exact past values, D5, SSP, axis bounds
 
 msrk-ssp-223 <- ms_runge_kutta_ssp_steps_2_stages_2_order_3  ok   refined: largest change 3.67e-16 (accepted); 1 residue(s) < 1e-18 zeroed

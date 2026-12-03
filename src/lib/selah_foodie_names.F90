@@ -10,7 +10,8 @@ module selah_foodie_names
 !< in SELAH.
 !<
 !< FOODIE's `adams_bashforth_<k>` is `ab-<k>` (k = 1..16; `adams_bashforth_moulton_<k>` is another family);
-!< `adams_moulton_<k>` is `am-<k>` (k = 0..15), `adams_bashforth_moulton_<k>` is `abm-<k>` (k = 1..16).
+!< `adams_moulton_<k>` is `am-<k>` (k = 0..15), `adams_bashforth_moulton_<k>` is `abm-<k>` (k = 1..16), `back_df_<k>`
+!< is `bdf-<k>` (k = 1..6).
 !<
 !< FOODIE's three names of forward Euler (`euler_explicit` and the one-stage members of its SSP and low-storage
 !< families) are all `euler`.
@@ -168,6 +169,18 @@ contains
       name = 'abm-15'
    case('adams_bashforth_moulton_16')
       name = 'abm-16'
+   case('back_df_1')
+      name = 'bdf-1'
+   case('back_df_2')
+      name = 'bdf-2'
+   case('back_df_3')
+      name = 'bdf-3'
+   case('back_df_4')
+      name = 'bdf-4'
+   case('back_df_5')
+      name = 'bdf-5'
+   case('back_df_6')
+      name = 'bdf-6'
    case('ms_runge_kutta_ssp_steps_2_stages_2_order_3')
       name = SCHEME_MSRK_SSP_223
    case('ms_runge_kutta_ssp_steps_3_stages_2_order_3')

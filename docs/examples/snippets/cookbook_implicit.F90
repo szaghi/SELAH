@@ -42,6 +42,16 @@ contains
             registers_needed(trim(name), FORM_MULTISTEP), lmm_real_axis_bound(c), lmm_imag_axis_bound(c), &
             fixed_point_real_axis_bound(c, cp, m), fixed_point_imag_axis_bound(c, cp, m)
    enddo
+   do k=1, BDF_MAX_STEPS
+      name = bdf_name(k)
+      if (bdf_steps(name) /= k) error stop 'implicit: bdf_steps does not parse bdf_name'
+      c = lmm(trim(name))                                  ! a(1:k), b(0) = beta, b(1:k) = 0
+      cp = multistep_predictor(trim(name))                 ! none: from U^n
+      m = multistep_iterations(trim(name))                 ! k
+      print '(A6,I7,I12,I11,F18.4,F12.4,F17.4,F12.4)', name, lmm_order(c), m, &
+            registers_needed(trim(name), FORM_MULTISTEP), lmm_real_axis_bound(c), lmm_imag_axis_bound(c), &
+            fixed_point_real_axis_bound(c, cp, m), fixed_point_imag_axis_bound(c, cp, m)
+   enddo
    endsubroutine table
 
    subroutine newton

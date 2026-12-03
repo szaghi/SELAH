@@ -19,6 +19,11 @@ program selah_test_lmm
 !<  levels (order k, b_k = 0), multistep_predictor the k-step Adams–Bashforth scheme (bitwise lmm(ab-<k>)), one
 !<  iteration by default, order k for the stepper's form; abm_name and abm_steps round-trip (abm-0, abm-17, abm-01:
 !<  none).
+!<+ **BDF (#10, step 4.4).** Every bdf-<k>, k = 1..6: implicit, order k (exact on degree k, not k + 1), its roots at
+!<  z = 0 inside the unit circle but the principal one, k iterations by default, no predictor; bdf_name and bdf_steps
+!<  round-trip (bdf-0, bdf-7: none). Converged bounds (the mpmath values of notes/foodie-port-check.py, 80 digits):
+!<  real 100 for all (A(alpha)-stable: the scan's end); imaginary 100 for bdf-1 and bdf-2 (A-stable), 0 for bdf-3
+!<  and bdf-4 (|zeta_1| - 1 = y^4/4 and y^6/3 near the origin), 0.7108 and 0.8431 for bdf-5 and bdf-6, within 1e-4.
 use penf, only : I4P, R8P
 use selah
 use selah_test_tools, only : check, failures
@@ -102,6 +107,31 @@ do k=1, ABM_MAX_STEPS
 enddo
 call check(all([abm_steps('abm-0'), abm_steps('abm-17'), abm_steps('abm-01'), abm_steps('abm-')] == 0), &
            'abm-0, abm-17, abm-01, abm- are no scheme')
+do k=1, BDF_MAX_STEPS
+   write(tag, '(I0)') k
+   call check(bdf_steps(bdf_name(k)) == k, 'bdf-'//trim(tag)//': the name round-trips')
+   c = lmm(bdf_name(k))
+   cp = multistep_predictor(bdf_name(k))
+   call check(c%k == k .and. c%b(0) > 0._R_P .and. all(c%b(1:k) == 0._R_P) .and. lmm_order(c) == k .and. &
+              multistep_order(bdf_name(k)) == k, 'bdf-'//trim(tag)//': implicit, exact on degree k, not on the next')
+   allocate(r(k))
+   call lmm_roots(c, (0._R8P, 0._R8P), r)
+   call check(minval(abs(r - 1._R8P)) < merge(1.e-12_R8P, 1.e-5_R8P, R_P == R8P) .and. &
+              count(abs(r) < 1._R8P - 1.e-3_R8P) == k - 1, & ! R4P: the rounded a_j move the root 1 by ~eps
+              'bdf-'//trim(tag)//': roots at z = 0 inside the unit circle but the principal one')
+   deallocate(r)
+   call check(multistep_iterations(bdf_name(k)) == k .and. cp%k == 0, 'bdf-'//trim(tag)//': k iterations, from U^n')
+   print '(A,I3,2F12.6)', '        bdf-k: converged real-axis and imaginary-axis bounds', k, lmm_real_axis_bound(c), &
+         lmm_imag_axis_bound(c)
+enddo
+call check(all([bdf_steps('bdf-0'), bdf_steps('bdf-7'), bdf_steps('bdf-01'), bdf_steps('bdf-')] == 0), &
+           'bdf-0, bdf-7, bdf-01, bdf- are no scheme')
+call textbook('bdf-1', 100._R_P, 100._R_P)
+call textbook('bdf-2', 100._R_P, 100._R_P)
+call textbook('bdf-3', 100._R_P, 0._R_P)
+call textbook('bdf-4', 100._R_P, 0._R_P)
+call textbook('bdf-5', 100._R_P, 0.710807671_R_P)
+call textbook('bdf-6', 100._R_P, 0.8431381621_R_P)
 call textbook('am-2', 6._R_P, 0._R_P)
 call textbook('am-3', 3._R_P, 0._R_P)
 call check(abs(lmm_real_axis_bound(lmm('am-4')) - 1.836734694_R_P) <= 1.e-4_R_P .and. &

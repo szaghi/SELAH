@@ -38,6 +38,11 @@ program selah_test_nonautonomous
 !<  the second correction damps the predictor's error by one more power of dt (5.94).
 !<  Converged: abm-<k> and am-<k-1> with 60 iterations from the same exact history (16 steps of u' = cos(t) u) end
 !<  within 1e-13 (R4P: 1e-5), k = 1..16: the corrector's implicit step.
+!<+ **BDF (#10, step 4.4).** Quadrature: bdf-<k>, k = 1..6, the default iterations (k) from an exact history of
+!<  solution levels (t^q): exact for q <= k, not for q = k + 1; k residuals per step, counted. Observed order: bdf-1
+!<  .. bdf-6 on u' = cos(t) u with the built-in start-up and the default iterations, within 0.15 of k at 64 -> 128
+!<  steps (R8P; bdf-6 5.89, error 2.6e-12; at 256 steps its error stops at 2.8e-13, rounding amplified by its weights,
+!<  sum |a_j| = 10.3).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -77,6 +82,14 @@ print '(A)', 'quadrature, Adams–Bashforth–Moulton (exact history; u_q = t^q 
 do s=1, ABM_MAX_STEPS
    call quadrature_fp(abm_name(s), s)
 enddo
+print '(A)', 'quadrature, BDF (exact history; u_q = t^q exact for q <= k, not for k + 1):'
+do s=1, BDF_MAX_STEPS
+   call quadrature_fp(bdf_name(s), s)
+enddo
+print '(A)', 'Adams–Bashforth–Moulton converged (60 iterations) = Adams–Moulton (k - 1) converged, exact history:'
+do s=1, ABM_MAX_STEPS
+   call abm_converged(s)
+enddo
 print '(A)', 'quadrature, splittings (the time-dependent residual in partition 2, then in partition 1):'
 do s=1, size(SPLITTING_SCHEMES)
    call quadrature_splitting(trim(SPLITTING_SCHEMES(s)), 2_I4P)
@@ -104,9 +117,9 @@ print '(A)', 'observed order, Adams–Bashforth–Moulton (u'' = cos(t) u, the b
 do s=1, 6
    call order_abm(s)
 enddo
-print '(A)', 'Adams–Bashforth–Moulton converged (60 iterations) = Adams–Moulton (k - 1) converged, exact history:'
-do s=1, ABM_MAX_STEPS
-   call abm_converged(s)
+print '(A)', 'observed order, BDF (u'' = cos(t) u, the built-in start-up, the default iterations):'
+do s=1, BDF_MAX_STEPS
+   call order_bdf(s)
 enddo
 print '(A)', 'observed order, splittings (the forced oscillator, either partition time-dependent):'
 do s=1, size(SPLITTING_SCHEMES)
@@ -324,6 +337,21 @@ contains
          maxval(abs(fa - fb)), '; their errors', ea, eb
    call check(maxval(abs(fa - fb)) <= tol, abm_name(kk)//': converged, the step of '//am_name(kk - 1_I4P))
    endsubroutine abm_converged
+
+   subroutine order_bdf(kk)
+   !< bdf-<k> on u' = cos(t) u, the built-in start-up, the default iterations, four halvings of dt.
+   integer(I4P), intent(in) :: kk !< Steps.
+   real(R8P)                :: errors(4), orders(3)
+   integer(I4P)             :: i
+
+   do i=1, 4
+      errors(i) = riccati_error(bdf_name(kk), FORM_MULTISTEP, 16_I4P * 2_I4P**(i-1), linear=.true.) ! bdf-6 meets
+                                                                                                   ! round-off past 128
+   enddo
+   orders = observed_orders(errors)
+   print '(A,3F7.3,A,ES9.2)', '        '//bdf_name(kk)//' observed orders:', orders, '  finest error', errors(4)
+   call check(abs(orders(3) - real(kk, R8P)) <= 0.15_R8P, bdf_name(kk)//': the order k on u'' = cos(t) u, within 0.15')
+   endsubroutine order_bdf
 
    subroutine order_ab(kk)
    !< ab-<k> on the Riccati equation, the built-in start-up, four halvings of dt.

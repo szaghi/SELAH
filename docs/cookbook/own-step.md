@@ -61,4 +61,5 @@ equation is linear here (one Newton step), and runs the stepper's own two iterat
   iterations, $\lvert\gamma\lambda\rvert = 50$, diverge within a few steps, as FOODIE's do.
 - A nonlinear residual needs your Newton or Krylov iterations, with your Jacobian (P2: the solver is yours); SELAH
   gives $E$ and $\gamma$ and evaluates nothing itself.
-- Any `am-<k>` works the same way ([the implicit multistep schemes](/reference/schemes#the-implicit-multistep-schemes)).
+- Any implicit multistep scheme works the same way; `bdf-<k>` is the usual choice for stiff problems
+  ([the implicit multistep schemes](/reference/schemes#the-implicit-multistep-schemes)).

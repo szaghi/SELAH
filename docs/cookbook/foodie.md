@@ -10,8 +10,8 @@ computes the same schemes the other way round: the caller owns the solution, the
 the stages ([The stepper](/reference/stepper)). The schemes are FOODIE's, the design is not: no callback, kernels on
 plain arrays, on the host and on a GPU.
 
-SELAH is porting FOODIE's whole catalogue (szaghi/SELAH#10): 86 scheme names in 13 families. The table below maps
-each FOODIE name to its SELAH scheme, and `—` marks the schemes not ported yet, with the step of #10 that ports them. A
+SELAH ports FOODIE's whole catalogue (szaghi/SELAH#10): 86 scheme names in 13 families. The table below maps
+each FOODIE name to its SELAH scheme: since #10's step 4.4 every one of them has one (`—` would mark a scheme not ported). A
 program that names its scheme with FOODIE's string gets SELAH's from `selah_scheme_name`:
 
 ```fortran
@@ -112,9 +112,9 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `adams_bashforth_moulton_14` | `abm-14` | Adams–Bashforth–Moulton | in SELAH |
 | `adams_bashforth_moulton_15` | `abm-15` | Adams–Bashforth–Moulton | in SELAH |
 | `adams_bashforth_moulton_16` | `abm-16` | Adams–Bashforth–Moulton | in SELAH |
-| `back_df_1` | — | BDF | #10 step 4.4 |
-| `back_df_2` | — | BDF | #10 step 4.4 |
-| `back_df_3` | — | BDF | #10 step 4.4 |
-| `back_df_4` | — | BDF | #10 step 4.4 |
-| `back_df_5` | — | BDF | #10 step 4.4 |
-| `back_df_6` | — | BDF | #10 step 4.4 |
+| `back_df_1` | `bdf-1` | BDF | in SELAH |
+| `back_df_2` | `bdf-2` | BDF | in SELAH |
+| `back_df_3` | `bdf-3` | BDF | in SELAH |
+| `back_df_4` | `bdf-4` | BDF | in SELAH |
+| `back_df_5` | `bdf-5` | BDF | in SELAH |
+| `back_df_6` | `bdf-6` | BDF | in SELAH |

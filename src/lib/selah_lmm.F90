@@ -6,8 +6,10 @@ module selah_lmm
 !<
 !< u^{n+1} = sum_{j=1..k} a_j u^{n+1-j} + dt sum_{j=0..k} b_j R^{n+1-j},  R^m = R(t^m, u^m),
 !<
-!< explicit when b_0 = 0. `lmm_coefficients` holds k, a(1:k) and b(0:k); it is the L0 data of every multistep family
-!< (Adams–Bashforth here; LMM-SSP, Adams–Moulton and BDF in later steps of #10). Its characteristic polynomials are
+!< explicit when b_0 = 0. `lmm_coefficients` holds k, a(1:k) and b(0:k); it is the L0 data of every multistep family:
+!< Adams–Bashforth, LMM-SSP, Adams–Moulton, Adams–Bashforth–Moulton (the corrector's) and BDF; the implicit ones
+!< (b_0 /= 0) run by fixed-point stages (selah_stepper), whose step's bounds are fixed_point_*_axis_bound. Its
+!< characteristic polynomials are
 !< rho(zeta) = zeta^k - sum_j a_j zeta^{k-j} and sigma(zeta) = sum_j b_j zeta^{k-j}.
 !<
 !< **Order.** `lmm_order(c)` is the largest p for which the scheme is exact on the polynomials of degree <= p
@@ -32,6 +34,9 @@ module selah_lmm
 !<| `ab-2` | 2 | 2 | 1 | 0 |
 !<| `ab-3` | 3 | 3 | 6/11 | 0.7236 |
 !<| `ab-<k>`, k <= 16 | k | k | `lmm_real_axis_bound` | `lmm_imag_axis_bound` |
+!<| `am-<k>`, k <= 15 (implicit) | max(k, 1) | k + 1 | 100 (k <= 1), 6, 3, 1.8367, ... | 100 (k <= 1), ... |
+!<| `abm-<k>`, k <= 16 (`am-<k-1>` corrects `ab-<k>`) | k | k | the corrector's | the corrector's |
+!<| `bdf-<k>`, k <= 6 (implicit) | k | k | 100 | 100, 100, 0, 0, 0.7108, 0.8431 |
 !<
 !< The Adams–Bashforth coefficients b_j (a_1 = 1, the other a_j = 0, b_0 = 0) are exact rationals, solved from the
 !< polynomial-exactness conditions in rational arithmetic and typed with 40 digits (notes/foodie-port-check.py prints
@@ -48,6 +53,7 @@ public :: lmm_coefficients
 public :: AB_MAX_STEPS, ab_name, ab_steps
 public :: AM_MAX_STEPS, am_name, am_steps
 public :: ABM_MAX_STEPS, abm_name, abm_steps
+public :: BDF_MAX_STEPS, bdf_name, bdf_steps
 public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
 public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
 public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES
@@ -74,6 +80,7 @@ integer, parameter :: RB = R8P !< The kind of the order and stability analysis (
 integer(I4P), parameter :: AB_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth step count (FOODIE's).
 integer(I4P), parameter :: AM_MAX_STEPS = 15_I4P !< The largest Adams–Moulton step count (FOODIE's am-0 .. am-15).
 integer(I4P), parameter :: ABM_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth–Moulton step count (FOODIE's).
+integer(I4P), parameter :: BDF_MAX_STEPS = 6_I4P !< The largest BDF step count (FOODIE's; past 6 BDF is not zero-stable).
 
 character(*), parameter :: SCHEME_LMM_SSP_32     = 'lmm-ssp-32'     !< SSP LMM, 3 steps, order 2, C = 1/2.
 character(*), parameter :: SCHEME_LMM_SSP_43     = 'lmm-ssp-43'     !< SSP LMM, 4 steps, order 3, C = 1/3.
@@ -223,6 +230,30 @@ contains
    k = ab_steps('ab-'//name(5:)) ! the same digits as ab-<k>, 1..16 (ABM_MAX_STEPS = AB_MAX_STEPS)
    endfunction abm_steps
 
+   pure function bdf_name(k) result(name)
+   !< The name of the k-step backward differentiation formula, `bdf-<k>` (order k).
+   integer(I4P), intent(in)  :: k    !< Steps.
+   character(:), allocatable :: name !< Name.
+   character(8)              :: buf  !< Digits.
+
+   write(buf, '(I0)') k
+   name = 'bdf-'//trim(buf)
+   endfunction bdf_name
+
+   pure function bdf_steps(scheme) result(k)
+   !< The step count of a BDF name (`bdf-<k>`, 1 <= k <= BDF_MAX_STEPS), 0 for any other name.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   integer(I4P)              :: k      !< Steps, 0 if not a BDF name.
+   character(:), allocatable :: name   !< Trimmed name.
+   integer(I4P)              :: n      !< A candidate.
+
+   k = 0_I4P
+   name = trim(adjustl(scheme))
+   do n=1, BDF_MAX_STEPS
+      if (name == bdf_name(n)) k = n
+   enddo
+   endfunction bdf_steps
+
    pure subroutine lmm_ssp_family(scheme, k, p, vss)
    !< The steps, order and variable-step flag of an SSP linear multistep name (LMM_SSP_SCHEMES); k = 0 for any other.
    character(*), intent(in)  :: scheme !< Scheme name.
@@ -312,6 +343,12 @@ contains
       c%a = 0._R_P ; c%a(1) = 1._R_P
       c%b(0) = 0._R_P
       c%b(1:k) = ab_beta(k)
+   elseif (bdf_steps(scheme) > 0_I4P) then ! u^{n+1} = sum_j a_j u^{n+1-j} + dt beta R^{n+1}
+      k = bdf_steps(scheme)
+      c%k = k
+      allocate(c%a(k), c%b(0:k))
+      c%b = 0._R_P
+      call bdf_weights(k, c%a, c%b(0))
    elseif (abm_steps(scheme) > 0_I4P) then ! the corrector am-<k-1> over the predictor's k levels (b_k = 0)
       k = abm_steps(scheme)
       c%k = k
@@ -532,6 +569,42 @@ contains
    endselect
    endfunction am_beta
 
+   pure subroutine bdf_weights(k, a, beta)
+   !< The k-step BDF weights a_1..a_k and beta (exact rationals, 40 digits).
+   integer(I4P), intent(in)  :: k    !< Steps, 1..BDF_MAX_STEPS.
+   real(R_P),    intent(out) :: a(k) !< Solution weights.
+   real(R_P),    intent(out) :: beta !< The implicit weight.
+
+   select case(k)
+   case(1)
+      a(1:1) = [1._R_P]
+      beta = 1._R_P
+   case(2)
+      a(1:2) = [1.333333333333333333333333333333333333333_R_P, -0.3333333333333333333333333333333333333333_R_P]
+      beta = 0.6666666666666666666666666666666666666667_R_P
+   case(3)
+      a(1:3) = [1.636363636363636363636363636363636363636_R_P, -0.8181818181818181818181818181818181818182_R_P, &
+                  0.1818181818181818181818181818181818181818_R_P]
+      beta = 0.5454545454545454545454545454545454545455_R_P
+   case(4)
+      a(1:4) = [1.920000000000000000000000000000000000000_R_P, -1.440000000000000000000000000000000000000_R_P, &
+                  0.6400000000000000000000000000000000000000_R_P, -0.1200000000000000000000000000000000000000_R_P]
+      beta = 0.4800000000000000000000000000000000000000_R_P
+   case(5)
+      a(1:5) = [2.189781021897810218978102189781021897810_R_P, -2.189781021897810218978102189781021897810_R_P, &
+                  1.459854014598540145985401459854014598540_R_P, -0.5474452554744525547445255474452554744526_R_P, &
+                  0.08759124087591240875912408759124087591241_R_P]
+      beta = 0.4379562043795620437956204379562043795620_R_P
+   case(6)
+      a(1:6) = [2.448979591836734693877551020408163265306_R_P, -3.061224489795918367346938775510204081633_R_P, &
+                  2.721088435374149659863945578231292517007_R_P, -1.530612244897959183673469387755102040816_R_P, &
+                  0.4897959183673469387755102040816326530612_R_P, -0.06802721088435374149659863945578231292517_R_P]
+      beta = 0.4081632653061224489795918367346938775510_R_P
+   case default
+      a = 0._R_P ; beta = 0._R_P
+   endselect
+   endsubroutine bdf_weights
+
    pure subroutine lmm_history(c, ms, mr)
    !< The history a step of the scheme reads besides U^n and R^n: the solution levels U^{n-1} .. U^{n-ms} (ms, the
    !< last j with a(j+1) /= 0) and the residual levels R^{n-1} .. R^{n-mr} (mr, the last j with b(j+1) /= 0).
@@ -636,7 +709,8 @@ contains
    pure function multistep_iterations(scheme) result(m)
    !< The default fixed-point iterations of an implicit multistep scheme (0 for an explicit one): the fewest that keep
    !< its order. From U^n each iteration gains one order (the iterate's error is O(dt) times the previous one's):
-   !< `am-<k>` (order k + 1) needs k + 1; `abm-<k>` starts from its predictor, `ab-<k>`, which has the order: 1 (PEC).
+   !< `am-<k>` (order k + 1) needs k + 1, `bdf-<k>` (order k) k; `abm-<k>` starts from its predictor, `ab-<k>`, which
+   !< has the order: 1 (PEC).
    !< FOODIE's default is 1 for every family (`iterations=1` reproduces it).
    character(*), intent(in) :: scheme !< Scheme name.
    integer(I4P)             :: m      !< Iterations.
@@ -644,6 +718,7 @@ contains
    m = 0_I4P
    if (am_steps(scheme) >= 0_I4P) m = am_steps(scheme) + 1_I4P
    if (abm_steps(scheme) > 0_I4P) m = 1_I4P ! the predictor has the order: one correction (PEC) keeps it
+   if (bdf_steps(scheme) > 0_I4P) m = bdf_steps(scheme)
    endfunction multistep_iterations
 
    pure function multistep_order(scheme) result(p)
@@ -660,6 +735,8 @@ contains
    p = am_steps(scheme) + 1_I4P
    if (p > 0_I4P) return
    p = abm_steps(scheme)
+   if (p > 0_I4P) return
+   p = bdf_steps(scheme)
    if (p > 0_I4P) return
    call lmm_ssp_family(scheme, k, p, vss)
    if (p > 0_I4P) return
