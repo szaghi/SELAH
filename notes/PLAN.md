@@ -14,7 +14,11 @@
 3. carry a verified scheme catalogue: order conditions in quad precision, observed orders, SSP coefficients.
 
 **Non-goals for v0.x:**
-- implicit or IMEX stages, dual time stepping, Newton/Krylov;
+- implicit or IMEX stages, dual time stepping, Newton/Krylov; **amended 2026-12-03 by #10 (D9 B):** the implicit
+  multistep schemes of FOODIE (Adams–Moulton, Adams–Bashforth–Moulton, BDF) are in, run by fixed-point stages (each
+  iteration U <- E + gamma R(U) a stage with the caller's residual, no callback), with `stage_gamma(k)` and the
+  explicit part E exposed so that the caller can solve the stage equation itself; a Newton or Krylov solver stays the
+  caller's (P2), and implicit Runge–Kutta and IMEX stages stay out of v0.x;
 - adaptive time-step *control*: embedded pairs ship as coefficients only;
 - a polymorphic ODE abstraction (FOODIE's `integrand` with overloaded operators): it is the performance anti-pattern this library exists to avoid;
 - particle pushers (Boris and similar). The particle *stage arithmetic* is in scope, through the flat kernels; the push physics is not.

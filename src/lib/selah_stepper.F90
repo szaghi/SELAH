@@ -122,6 +122,25 @@ module selah_stepper
 !< (selah_history_stage); each residual is evaluated once, the past ones kept in the ring. The leapfrog form keeps its
 !< history with the same bookkeeping (one solution level, rings of length 1) and its own filtered step.
 !<
+!< **Fixed-point stages.** The implicit multistep schemes (`am-<k>`: selah_lmm) advance U^{n+1} = E + gamma R(U^{n+1}),
+!< gamma = dt b_0, E = sum_j a_j U^{n+1-j} + dt sum_{j>=1} b_j R^{n+1-j} the explicit part, by m fixed-point
+!< iterations U <- E + gamma R(U) (`iterations=` at `initialize`, default the fewest that keep the order:
+!< selah_lmm multistep_iterations), each one a stage with the caller's residual: no callback. Stage 1 is on q = U^n,
+!< its residual R^n the ring's head and the first iteration's residual (the iterations start from U^n); then
+!< `begin_stage(2)` makes E once (one pass over the levels, into its register) and the first iterate E + gamma R^n;
+!< each later stage's state is E + gamma R(the previous state), made in place over that residual (selah_lincomb: two
+!< registers, by turns state and residual); `finish_step` writes q = E + gamma R(the last state), U^n into the
+!< solution ring. So `stages()` = m and m residuals per step, none of the history evaluated twice (FOODIE's defect
+!< F4). Every iterate is at t^{n+1} (`stage_time` 1, stage 1 at 0). `stage_gamma(k)` is b_0 for the fixed-point
+!< stages (0 for stage 1 and for every explicit stage), `explicit_part()` (`explicit_part_view(e)`) is E, from
+!< `begin_stage(2)` to `finish_step`: a caller that solves U = E + gamma R(U) by its own Newton iteration writes its
+!< solution into `stage_state()` of a fixed-point stage before evaluating the residual there (P2: the solver is the
+!< caller's), and with that stage the last one (iterations=2) the update returns it, to the rounding of E + gamma R.
+!< The iterations contract only where |gamma lambda| < 1 for the eigenvalues lambda of the residual's Jacobian: a
+!< stiff problem diverges, as FOODIE's does; the stepper's axis bounds are those of the step the m iterations make
+!< (selah_lmm fixed_point_*_axis_bound), the scheme's own (`lmm_*_axis_bound(lmm(name))`) those of a converged
+!< solve. Start-up, history, checkpoints and the change of dt are the explicit multistep schemes'.
+!<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
 !< With `stages_on_q=.true.` the Butcher form does not copy q into its stage-state register for such a stage: the
 !< caller evaluates the residual on q, and `stage_state()` is null during that stage, so that a caller that does not
@@ -159,6 +178,7 @@ public :: stepper
 integer(I4P), parameter :: REF_STAGE = 1_I4P    !< A term reads R(Y_l) of this step (l = 1: the residual ring's head).
 integer(I4P), parameter :: REF_RESIDUAL = 2_I4P !< A term reads the residual level R^{n-j}, j >= 1.
 integer(I4P), parameter :: REF_SOLUTION = 3_I4P !< A term reads the solution level U^{n-j}, j >= 1.
+integer(I4P), parameter :: REF_FIXED = 4_I4P     !< A term reads a fixed register slot (the fixed-point stages').
 integer(I4P), parameter :: REF_BASE = 1000_I4P  !< A reference is kind * REF_BASE + index.
 
 type :: stepper
@@ -223,6 +243,13 @@ type :: stepper
    integer(I4P)                :: st_stages = 0_I4P       !< Its stages.
    real(R_P),    allocatable   :: st_c(:)                 !< Its abscissae.
    real(R_P),    allocatable   :: st_ef(:)                !< Its stages' forward-Euler fractions.
+   ! the fixed-point stages of an implicit multistep scheme (see "Fixed-point stages" above)
+   logical                     :: fp = .false.            !< An implicit scheme, run by fixed-point stages.
+   integer(I4P)                :: fp_m = 0_I4P            !< Iterations: fixed-point applications per step.
+   integer(I4P)                :: fp_np = 0_I4P           !< 1 with a predictor stage (`abm-<k>`), else 0.
+   real(R_P)                   :: fp_b0 = 0._R_P          !< b_0: gamma = dt b_0.
+   integer(I4P)                :: fp_e = 0_I4P            !< Slot of the explicit part E.
+   integer(I4P)                :: fp_s(2) = 0_I4P         !< The two stage registers, by turns state and residual.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -239,6 +266,8 @@ type :: stepper
       procedure, pass(self), private :: lookahead_r1, lookahead_r2, lookahead_r3, lookahead_r4, lookahead_r5
       procedure, pass(self), private :: history_view_r1, history_view_r2, history_view_r3, history_view_r4, &
                                         history_view_r5
+      procedure, pass(self), private :: explicit_part_view_r1, explicit_part_view_r2, explicit_part_view_r3, &
+                                        explicit_part_view_r4, explicit_part_view_r5
       generic :: begin_step => begin_step_r1, begin_step_r2, begin_step_r3, begin_step_r4, begin_step_r5
       generic :: begin_stage => begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
@@ -250,6 +279,8 @@ type :: stepper
                                       rhs_register_view_r4, rhs_register_view_r5
       generic :: lookahead => lookahead_r1, lookahead_r2, lookahead_r3, lookahead_r4, lookahead_r5
       generic :: history_view => history_view_r1, history_view_r2, history_view_r3, history_view_r4, history_view_r5
+      generic :: explicit_part_view => explicit_part_view_r1, explicit_part_view_r2, explicit_part_view_r3, &
+                                       explicit_part_view_r4, explicit_part_view_r5
       procedure, pass(self) :: history
       procedure, pass(self) :: history_levels
       procedure, pass(self) :: history_is_ready
@@ -266,6 +297,8 @@ type :: stepper
       procedure, pass(self) :: stage_weight
       procedure, pass(self) :: stage_partition
       procedure, pass(self) :: stage_euler_fraction
+      procedure, pass(self) :: stage_gamma
+      procedure, pass(self) :: explicit_part
       procedure, pass(self) :: ssp_coefficient => stepper_ssp_coefficient
       procedure, pass(self) :: imag_axis_bound => stepper_imag_axis_bound
       procedure, pass(self) :: real_axis_bound => stepper_real_axis_bound
@@ -275,7 +308,7 @@ endtype stepper
 
 contains
    subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
-                         alpha)
+                         alpha, iterations)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
    character(*),       intent(in)                     :: scheme        !< Scheme name (selah_schemes, selah_splittings).
@@ -293,6 +326,9 @@ contains
                                                                        !< (default: the scheme's).
    real(R_P),          intent(in), optional           :: alpha         !< The leapfrog filter's share on U^n,
                                                                        !< 0 <= alpha <= 1 (default: the scheme's).
+   integer(I4P),       intent(in), optional           :: iterations    !< An implicit multistep scheme's fixed-point
+                                                                       !< iterations, >= 1 (default: the scheme's,
+                                                                       !< selah_lmm multistep_iterations).
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
@@ -365,10 +401,12 @@ contains
       self%hs_ms = 1_I4P ; self%hs_mr = 0_I4P ; self%hs_need = 1_I4P ; self%hs_filled = 0_I4P
       self%hs_base_s = 1_I4P ; self%hs_base_r = 2_I4P ; self%hs_period = 1_I4P ; self%hs_phase = 0_I4P
    case(FORM_MULTISTEP)
-      call multistep_setup(self)
+      call multistep_setup(self, iterations)
    endselect
    if (self%form /= FORM_LEAPFROG .and. (present(nu) .or. present(alpha))) &
       error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
+   if (present(iterations) .and. .not. self%fp) &
+      error stop 'selah stepper: iterations= is the implicit multistep schemes'' (am-<k>, abm-<k>, bdf-<k>)'
    allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages)), &
             self%ef(max(self%nstages, self%r2%stages, self%st_stages)))
    call euler_steps(self)
@@ -423,18 +461,23 @@ contains
    if (field%form == FORM_LEAPFROG) then ! the field's filter, which may not be the scheme's default
       call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
                            nu=field%lf%nu, alpha=field%lf%alpha)
+   elseif (field%fp) then ! the field's iterations, which may not be the scheme's default
+      call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
+                           iterations=field%fp_m)
    else
       call self%initialize(field%scheme, field%form, lb, ub, partitions=partitions, registers=registers, &
                            stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER, components=components)
    endif
    endsubroutine initialize_companion
 
-   subroutine multistep_setup(self)
+   subroutine multistep_setup(self, iterations)
    !< FORM_MULTISTEP: the scheme's step as operations on the rings (see "The history" above): its history levels, the
    !< register layout, the terms of each operation in the order of the levels, their slots at every phase of the
    !< rings, and the axis bounds. A linear multistep scheme is the one-stage case of a multistep-multistage one
-   !< (msrk_coefficients): d(1,0) = 1, q(j) = a(j+1), b(1) = b(1), bh(j) = b(j+1).
-   class(stepper), intent(inout) :: self !< Stepper.
+   !< (msrk_coefficients): d(1,0) = 1, q(j) = a(j+1), b(1) = b(1), bh(j) = b(j+1). An implicit one (b_0 /= 0) runs by
+   !< fixed-point stages (fixed_point_setup).
+   class(stepper), intent(inout)        :: self       !< Stepper.
+   integer(I4P),   intent(in), optional :: iterations !< An implicit scheme's fixed-point iterations.
    type(lmm_coefficients)        :: c    !< Coefficients of a linear multistep scheme.
    type(msrk_coefficients)       :: ms   !< The scheme as a multistep-multistage one.
    integer(I4P)                  :: j, m, lr, ph, o, nt !< Level, term, ring length, phase, operation, terms.
@@ -445,6 +488,14 @@ contains
    ms = msrk(self%scheme)
    if (ms%steps == 0_I4P) then ! a linear multistep scheme, as one stage
       c = lmm(self%scheme)
+      if (c%b(0) /= 0._R_P) then
+         if (present(iterations)) then
+            call fixed_point_setup(self, c, iterations)
+         else
+            call fixed_point_setup(self, c, multistep_iterations(self%scheme))
+         endif
+         return
+      endif
       ms%steps = c%k ; ms%stages = 1_I4P ; ms%order = lmm_order(c)
       allocate(ms%d(1,0:c%k-1), ms%ah(1,1:c%k-1), ms%a(1,1), ms%q(0:c%k-1), ms%bh(1:c%k-1), ms%b(1), ms%c(1))
       ms%d = 0._R_P ; ms%d(1,0) = 1._R_P ; ms%ah = 0._R_P ; ms%a = 0._R_P ; ms%c = 0._R_P
@@ -490,26 +541,26 @@ contains
       if (kk <= self%nstages) then
          self%ms_c0(o) = ms%d(kk,0)
          do j=1, self%hs_ms
-            call term(o, m, REF_SOLUTION, j, ms%d(kk,j))
+            call add_term(self, o, m, REF_SOLUTION, j, ms%d(kk,j))
          enddo
          self%ms_na(o) = m
          do l=1, kk - 1_I4P
-            call term(o, m, REF_STAGE, l, ms%a(kk,l))
+            call add_term(self, o, m, REF_STAGE, l, ms%a(kk,l))
          enddo
          do j=1, self%hs_mr
-            call term(o, m, REF_RESIDUAL, j, ms%ah(kk,j))
+            call add_term(self, o, m, REF_RESIDUAL, j, ms%ah(kk,j))
          enddo
       else
          self%ms_c0(o) = ms%q(0)
          do j=1, self%hs_ms
-            call term(o, m, REF_SOLUTION, j, ms%q(j))
+            call add_term(self, o, m, REF_SOLUTION, j, ms%q(j))
          enddo
          self%ms_na(o) = m
          do l=1, self%nstages
-            call term(o, m, REF_STAGE, l, ms%b(l))
+            call add_term(self, o, m, REF_STAGE, l, ms%b(l))
          enddo
          do j=1, self%hs_mr
-            call term(o, m, REF_RESIDUAL, j, ms%bh(j))
+            call add_term(self, o, m, REF_RESIDUAL, j, ms%bh(j))
          enddo
       endif
       self%ms_n(o) = m
@@ -521,9 +572,9 @@ contains
       m = 0_I4P
       do l=1, min(kk - 1_I4P, self%st_stages)
          if (kk <= self%st_stages) then
-            call term(o, m, REF_STAGE, l, st%a(kk,l))
+            call add_term(self, o, m, REF_STAGE, l, st%a(kk,l))
          else
-            call term(o, m, REF_STAGE, l, st%b(l))
+            call add_term(self, o, m, REF_STAGE, l, st%b(l))
          endif
       enddo
       self%ms_n(o) = m
@@ -541,32 +592,180 @@ contains
    call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
    self%lf_imag = ms%imag_bound
    self%lf_real = ms%real_bound
-   contains
-      subroutine term(o, m, kind, idx, w)
-      !< Term m + 1 of operation o, when its weight is not zero.
-      integer(I4P), intent(in)    :: o, kind, idx !< Operation, reference kind and index.
-      integer(I4P), intent(inout) :: m            !< Terms so far.
-      real(R_P),    intent(in)    :: w            !< Weight.
-
-      if (w == 0._R_P) return
-      m = m + 1_I4P
-      self%ms_ref(m,o) = kind * REF_BASE + idx
-      self%ms_coef(m,o) = w
-      endsubroutine term
-
-      pure function lcm(a, b) result(l)
-      !< Least common multiple.
-      integer(I4P), intent(in) :: a, b !< Operands, > 0.
-      integer(I4P)             :: l    !< lcm.
-      integer(I4P)             :: x, y, t !< Euclid.
-
-      x = a ; y = b
-      do while (y /= 0_I4P)
-         t = mod(x, y) ; x = y ; y = t
-      enddo
-      l = a / x * b
-      endfunction lcm
    endsubroutine multistep_setup
+
+   subroutine fixed_point_setup(self, c, iterations)
+   !< FORM_MULTISTEP, an implicit scheme run by fixed-point stages (see "Fixed-point stages" above): stage 1 on q = U^n,
+   !< then a predictor stage (`abm-<k>`: the Adams–Bashforth step) or none, then the fixed-point stages, each state
+   !< E + gamma R(the previous stage's state), gamma = dt b_0; the update q = E + gamma R(the last stage's state).
+   !< Operations: 1 the explicit part E = sum_j a_j U^{n+1-j} + dt sum_{j>=1} b_j R^{n+1-j} into its register; 2 the
+   !< first iterate (the predictor's step, or E + gamma R^n) into the first stage register; 3 the update; then the
+   !< start-up's. The later fixed-point states are made in place by selah_lincomb (two registers, by turns state and
+   !< residual). The axis bounds are those of the step the iterations make (selah_lmm fixed_point_*_axis_bound).
+   class(stepper),         intent(inout) :: self       !< Stepper.
+   type(lmm_coefficients), intent(in)    :: c          !< The implicit scheme.
+   integer(I4P),           intent(in)    :: iterations !< Fixed-point iterations, >= 1.
+   type(lmm_coefficients)                :: cp         !< The predictor (k = 0: none).
+   integer(I4P)                          :: j, m, lr, ph, o, nt, kk, l, nfix !< Counters, sizes.
+   integer(I4P)                          :: ps, pr     !< The predictor's history levels.
+   integer(I4P), allocatable             :: slots(:,:,:) !< Slots of the terms at each phase.
+   type(butcher_tableau)                 :: st         !< The start-up scheme.
+
+   if (iterations < 1_I4P) error stop 'selah stepper: an implicit multistep scheme needs iterations >= 1'
+   cp = multistep_predictor(self%scheme)
+   self%fp = .true.
+   self%fp_m = iterations
+   self%fp_np = 0_I4P
+   if (cp%k > 0_I4P) self%fp_np = 1_I4P
+   self%fp_b0 = c%b(0)
+   self%nstages = self%fp_m + self%fp_np
+   call lmm_history(c, self%hs_ms, self%hs_mr)
+   if (cp%k > 0_I4P) then
+      call lmm_history(cp, ps, pr)
+      self%hs_ms = max(self%hs_ms, ps) ; self%hs_mr = max(self%hs_mr, pr)
+   endif
+   self%hs_need = max(c%k, cp%k) - 1_I4P
+   allocate(self%hs_dts(max(self%hs_need, 1_I4P)))
+   self%hs_dts = 0._R_P
+   self%hs_filled = 0_I4P ; self%hs_phase = 0_I4P
+   self%st_scheme = multistep_starter(self%scheme)
+   self%st_stages = 0_I4P
+   if (len(self%st_scheme) > 0) then
+      st = butcher(self%st_scheme)
+      self%st_stages = st%stages
+      self%st_c = st%c
+   endif
+   ! slots 1, 2: the stage registers; 3: E; the start-up's stage registers share 1 .. s
+   nfix = 3_I4P
+   if (self%st_stages > 1_I4P) nfix = max(nfix, self%st_stages)
+   self%fp_s = [1_I4P, 2_I4P] ; self%fp_e = 3_I4P
+   self%hs_base_r = nfix + 1_I4P
+   self%hs_base_s = self%hs_base_r + self%hs_mr + 1_I4P
+   lr = self%hs_mr + 1_I4P
+   self%hs_period = lr
+   if (self%hs_ms > 0_I4P) self%hs_period = lcm(lr, self%hs_ms)
+   self%ms_main = 3_I4P
+   self%ms_ops = self%ms_main + self%st_stages
+   nt = max(self%hs_ms + 1_I4P + self%hs_mr, self%st_stages, 2_I4P)
+   allocate(self%ms_n(self%ms_ops), self%ms_na(self%ms_ops), self%ms_c0(self%ms_ops), self%ms_ref(nt,self%ms_ops), &
+            self%ms_coef(nt,self%ms_ops))
+   allocate(self%ms_c(self%nstages))
+   self%ms_c = 1._R_P ; self%ms_c(1) = 0._R_P ! every iterate at t^{n+1}, stage 1 at t^n
+   self%ms_ref = 0_I4P ; self%ms_coef = 0._R_P
+   ! 1: E = a_1 q + sum_j a_{j+1} U^{n-j} + dt (b_1 R^n + sum_j b_{j+1} R^{n-j}), each sum newest first
+   o = 1_I4P ; m = 0_I4P
+   self%ms_c0(o) = c%a(1)
+   do j=1, min(self%hs_ms, c%k - 1_I4P)
+      call add_term(self, o, m, REF_SOLUTION, j, c%a(j+1))
+   enddo
+   self%ms_na(o) = m
+   call add_term(self, o, m, REF_STAGE, 1_I4P, c%b(1))
+   do j=1, min(self%hs_mr, c%k - 1_I4P)
+      call add_term(self, o, m, REF_RESIDUAL, j, c%b(j+1))
+   enddo
+   self%ms_n(o) = m
+   ! 2: the first iterate: the predictor's step, or E + gamma R^n
+   o = 2_I4P ; m = 0_I4P
+   if (cp%k > 0_I4P) then
+      self%ms_c0(o) = cp%a(1)
+      do j=1, min(self%hs_ms, cp%k - 1_I4P)
+         call add_term(self, o, m, REF_SOLUTION, j, cp%a(j+1))
+      enddo
+      self%ms_na(o) = m
+      call add_term(self, o, m, REF_STAGE, 1_I4P, cp%b(1))
+      do j=1, min(self%hs_mr, cp%k - 1_I4P)
+         call add_term(self, o, m, REF_RESIDUAL, j, cp%b(j+1))
+      enddo
+   else
+      self%ms_c0(o) = 0._R_P
+      call add_term(self, o, m, REF_FIXED, self%fp_e, 1._R_P)
+      self%ms_na(o) = m
+      call add_term(self, o, m, REF_STAGE, 1_I4P, c%b(0))
+   endif
+   self%ms_n(o) = m
+   ! 3: the update q = E + gamma R(the last stage's state): R^n when the step has one stage
+   o = 3_I4P ; m = 0_I4P
+   self%ms_c0(o) = 0._R_P
+   call add_term(self, o, m, REF_FIXED, self%fp_e, 1._R_P)
+   self%ms_na(o) = m
+   if (self%nstages == 1_I4P) then
+      call add_term(self, o, m, REF_STAGE, 1_I4P, c%b(0))
+   else
+      call add_term(self, o, m, REF_FIXED, fp_rhs_slot(self, self%nstages), c%b(0))
+   endif
+   self%ms_n(o) = m
+   ! the start-up (a Butcher step), as in multistep_setup
+   do kk=2, self%st_stages + 1_I4P
+      o = self%ms_main + kk - 1_I4P
+      self%ms_c0(o) = 1._R_P ; self%ms_na(o) = 0_I4P
+      m = 0_I4P
+      do l=1, min(kk - 1_I4P, self%st_stages)
+         if (kk <= self%st_stages) then
+            call add_term(self, o, m, REF_STAGE, l, st%a(kk,l))
+         else
+            call add_term(self, o, m, REF_STAGE, l, st%b(l))
+         endif
+      enddo
+      self%ms_n(o) = m
+   enddo
+   allocate(slots(nt, self%ms_ops, self%hs_period))
+   slots = 1_I4P
+   do ph=0, self%hs_period - 1_I4P
+      do o=1, self%ms_ops
+         do m=1, self%ms_n(o)
+            slots(m,o,ph+1) = ref_slot(self, self%ms_ref(m,o), ph)
+         enddo
+      enddo
+   enddo
+   call dev_assign_to_device(dst=self%ms_coef_d, src=self%ms_coef)
+   call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
+   self%lf_imag = fixed_point_imag_axis_bound(c, cp, self%fp_m)
+   self%lf_real = fixed_point_real_axis_bound(c, cp, self%fp_m)
+   endsubroutine fixed_point_setup
+
+   subroutine add_term(self, o, m, kind, idx, w)
+   !< Term m + 1 of operation o of the multistep form, when its weight is not zero.
+   class(stepper), intent(inout) :: self         !< Stepper.
+   integer(I4P),   intent(in)    :: o, kind, idx !< Operation, reference kind and index.
+   integer(I4P),   intent(inout) :: m            !< Terms so far.
+   real(R_P),      intent(in)    :: w            !< Weight.
+
+   if (w == 0._R_P) return
+   m = m + 1_I4P
+   self%ms_ref(m,o) = kind * REF_BASE + idx
+   self%ms_coef(m,o) = w
+   endsubroutine add_term
+
+   pure function lcm(a, b) result(l)
+   !< Least common multiple.
+   integer(I4P), intent(in) :: a, b    !< Operands, > 0.
+   integer(I4P)             :: l       !< lcm.
+   integer(I4P)             :: x, y, t !< Euclid.
+
+   x = a ; y = b
+   do while (y /= 0_I4P)
+      t = mod(x, y) ; x = y ; y = t
+   enddo
+   l = a / x * b
+   endfunction lcm
+
+   pure function fp_state_slot(self, k) result(slot)
+   !< The register of the state of fixed-point stage k >= 2 (the two stage registers by turns).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   integer(I4P)               :: slot !< Slot.
+
+   slot = self%fp_s(mod(k, 2_I4P) + 1_I4P)
+   endfunction fp_state_slot
+
+   pure function fp_rhs_slot(self, k) result(slot)
+   !< The register of the residual of fixed-point stage k >= 2: the other stage register.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   integer(I4P)               :: slot !< Slot.
+
+   slot = self%fp_s(mod(k + 1_I4P, 2_I4P) + 1_I4P)
+   endfunction fp_rhs_slot
 
    pure function ref_slot(self, ref, phase) result(slot)
    !< The register slot a term reads at a phase of the rings: R(Y_1) and R^{n-j} in the residual ring (logical j at
@@ -588,6 +787,8 @@ contains
       endif
    case(REF_RESIDUAL)
       slot = self%hs_base_r + modulo(idx - phase, self%hs_mr + 1_I4P)
+   case(REF_FIXED)
+      slot = idx
    case default
       slot = self%hs_base_s + modulo(idx - 1_I4P - phase, self%hs_ms)
    endselect
@@ -642,6 +843,8 @@ contains
    self%ms_ops = 0_I4P ; self%ms_main = 0_I4P ; self%st_stages = 0_I4P
    if (allocated(self%hs_dts)) deallocate(self%hs_dts)
    self%ms_ssp = .false. ; self%ms_vss = .false. ; self%ms_k = 0_I4P ; self%ms_p = 0_I4P
+   self%fp = .false. ; self%fp_m = 0_I4P ; self%fp_np = 0_I4P ; self%fp_b0 = 0._R_P ; self%fp_e = 0_I4P
+   self%fp_s = 0_I4P
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
@@ -700,7 +903,15 @@ contains
          if (k == 1_I4P .and. self%hs_need > 0_I4P .and. dt /= self%hs_dt .and. .not. self%ms_vss) & ! ab-1: no history
             error stop 'selah stepper: the multistep step changed (dt): call restart_history() before such a step'
          if (k == 1_I4P .and. self%ms_ssp) call multistep_ssp_step(self, dt)
-         if (k > 1_I4P) call multistep_stage(self, k - 1_I4P, bx, dt, q, mask, mask_comp)
+         if (self%fp .and. k == 2_I4P) then ! E, then the first iterate
+            call multistep_stage(self, 1_I4P, bx, dt, q, mask, mask_comp, sout=self%fp_e)
+            call multistep_stage(self, 2_I4P, bx, dt, q, mask, mask_comp, sout=fp_state_slot(self, k))
+         elseif (self%fp .and. k > 2_I4P) then ! E + gamma R(Y_{k-1}), in place over R(Y_{k-1})
+            call selah_lincomb(bx, 1._R_P, self%regs(:,:,:,:,:,self%fp_e), dt * self%fp_b0, &
+                               self%regs(:,:,:,:,:,fp_state_slot(self, k)), mask, mask_comp)
+         elseif (k > 1_I4P) then
+            call multistep_stage(self, k - 1_I4P, bx, dt, q, mask, mask_comp)
+         endif
       else ! a start-up step
          if (self%st_stages == 0_I4P) &
             error stop 'selah stepper: no built-in start-up for this scheme: write the history, then resume_history(dt)'
@@ -784,6 +995,8 @@ contains
    endif
    if (self%form == FORM_MULTISTEP) then ! U^{n+1}, U^n into the solution ring; the rings turn by one
       if (history_ready(self)) then
+         if (self%fp .and. self%nstages == 1_I4P) & ! one stage: E not made yet
+            call multistep_stage(self, 1_I4P, bx, dt, q, mask, mask_comp, sout=self%fp_e)
          call multistep_op(self, self%ms_main, bx, dt, q, mask, mask_comp)
       else
          call multistep_op(self, self%ms_ops, bx, dt, q, mask, mask_comp)
@@ -818,8 +1031,9 @@ contains
                       self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, ws, mask, mask_comp)
    endsubroutine multistep_op
 
-   subroutine multistep_stage(self, o, bx, dt, q, mask, mask_comp)
-   !< Operation o of the multistep form at the current phase, a stage state: into the stage-state register (slot 1).
+   subroutine multistep_stage(self, o, bx, dt, q, mask, mask_comp, sout)
+   !< Operation o of the multistep form at the current phase, into a register: the stage-state register (slot 1) by
+   !< default.
    class(stepper), intent(inout)        :: self      !< Stepper.
    integer(I4P),   intent(in)           :: o         !< Operation.
    type(box),      intent(in)           :: bx        !< Box.
@@ -827,9 +1041,13 @@ contains
    real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution.
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   integer(I4P),   intent(in), optional :: sout      !< The register written (default 1).
+   integer(I4P)                         :: so        !< The register written.
 
+   so = 1_I4P
+   if (present(sout)) so = sout
    call selah_history_stage(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
-                            self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, 1_I4P, mask, mask_comp)
+                            self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, so, mask, mask_comp)
    endsubroutine multistep_stage
 
    subroutine multistep_ssp(self, c)
@@ -977,6 +1195,7 @@ contains
    if (self%k_active == 0_I4P) return
    if (self%on_q(self%k_active)) return
    if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP) slot = 1_I4P
+   if (self%fp .and. history_ready(self)) slot = fp_state_slot(self, self%k_active) ! a fixed-point stage's
    endfunction state_slot
 
    pure function rhs_slot(self) result(slot)
@@ -993,6 +1212,7 @@ contains
       slot = 1_I4P
    case(FORM_MULTISTEP) ! R(Y_1) = R^n at the head of the residual ring; the others in their stage registers
       slot = ref_slot(self, REF_STAGE * REF_BASE + self%k_active, self%hs_phase)
+      if (self%fp .and. history_ready(self) .and. self%k_active > 1_I4P) slot = fp_rhs_slot(self, self%k_active)
    case default
       slot = 2_I4P
    endselect
@@ -1141,6 +1361,7 @@ contains
 #define SELAH_RHS_VIEW rhs_register_view_r1
 #define SELAH_LOOKAHEAD lookahead_r1
 #define SELAH_HISTORY_VIEW history_view_r1
+#define SELAH_EXPLICIT_VIEW explicit_part_view_r1
 #define SELAH_HISTORY_BOUNDS l(1):u(1)
 #define SELAH_VIEW_BOUNDS l(1):h(1)
 #include "selah_stepper_front.INC"
@@ -1155,6 +1376,7 @@ contains
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
+#undef SELAH_EXPLICIT_VIEW
 #undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 #define SELAH_FRONT_RANK 2_I4P
@@ -1168,6 +1390,7 @@ contains
 #define SELAH_RHS_VIEW rhs_register_view_r2
 #define SELAH_LOOKAHEAD lookahead_r2
 #define SELAH_HISTORY_VIEW history_view_r2
+#define SELAH_EXPLICIT_VIEW explicit_part_view_r2
 #define SELAH_HISTORY_BOUNDS l(1):u(1),l(2):u(2)
 #define SELAH_VIEW_BOUNDS l(1):h(1),l(2):h(2)
 #include "selah_stepper_front.INC"
@@ -1182,6 +1405,7 @@ contains
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
+#undef SELAH_EXPLICIT_VIEW
 #undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 #define SELAH_FRONT_RANK 3_I4P
@@ -1195,6 +1419,7 @@ contains
 #define SELAH_RHS_VIEW rhs_register_view_r3
 #define SELAH_LOOKAHEAD lookahead_r3
 #define SELAH_HISTORY_VIEW history_view_r3
+#define SELAH_EXPLICIT_VIEW explicit_part_view_r3
 #define SELAH_HISTORY_BOUNDS l(1):u(1),l(2):u(2),l(3):u(3)
 #define SELAH_VIEW_BOUNDS l(1):h(1),l(2):h(2),l(3):h(3)
 #include "selah_stepper_front.INC"
@@ -1209,6 +1434,7 @@ contains
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
+#undef SELAH_EXPLICIT_VIEW
 #undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 #define SELAH_FRONT_RANK 4_I4P
@@ -1222,6 +1448,7 @@ contains
 #define SELAH_RHS_VIEW rhs_register_view_r4
 #define SELAH_LOOKAHEAD lookahead_r4
 #define SELAH_HISTORY_VIEW history_view_r4
+#define SELAH_EXPLICIT_VIEW explicit_part_view_r4
 #define SELAH_HISTORY_BOUNDS l(1):u(1),l(2):u(2),l(3):u(3),l(4):u(4)
 #define SELAH_VIEW_BOUNDS l(1):h(1),l(2):h(2),l(3):h(3),l(4):h(4)
 #include "selah_stepper_front.INC"
@@ -1236,6 +1463,7 @@ contains
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
+#undef SELAH_EXPLICIT_VIEW
 #undef SELAH_HISTORY_BOUNDS
 #undef SELAH_VIEW_BOUNDS
 
@@ -1391,6 +1619,14 @@ contains
    h => self%history(level)
    endsubroutine history_view_r5
 
+   subroutine explicit_part_view_r5(self, e)
+   !< The explicit part of a rank-5 field (as explicit_part()).
+   class(stepper), intent(in)      :: self         !< Stepper.
+   real(R_P), pointer, intent(out) :: e(:,:,:,:,:) !< Explicit part, null for the explicit schemes.
+
+   e => self%explicit_part()
+   endsubroutine explicit_part_view_r5
+
    subroutine stage_current(self, k, bx, h, jr, jk)
    !< The stage current of stage k whose weighted sum with the earlier ones is h (see "Charge-conserving stage
    !< currents" above): jk = (h - sum_{r<k} a_{k+1,r} jr(r)) / a_{k+1,k} (b at the last stage). jr holds the stage
@@ -1500,6 +1736,32 @@ contains
    if (self%form == FORM_LEAPFROG .and. history_ready(self)) f = 0._R_P
    if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) f = self%st_ef(k)
    endfunction stage_euler_fraction
+
+   pure function stage_gamma(self, k) result(g)
+   !< The coefficient of the implicit term of stage k, as a fraction of the step: the state of a fixed-point stage
+   !< approximates the solution of U = E + gamma R(U), gamma = dt stage_gamma(k), E = explicit_part() (see
+   !< "Fixed-point stages" above); 0 for an explicit stage (every stage of the explicit schemes, stage 1, the predictor
+   !< stage of `abm-<k>`, and the stages of a start-up step).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   real(R_P)                  :: g    !< Implicit coefficient.
+
+   g = 0._R_P
+   if (.not. self%fp) return
+   if (.not. history_ready(self)) return
+   if (k >= 2_I4P + self%fp_np .and. k <= self%nstages) g = self%fp_b0
+   endfunction stage_gamma
+
+   function explicit_part(self) result(e)
+   !< The explicit part E of an implicit multistep step (see "Fixed-point stages" above), with the field's bounds: made
+   !< at begin_stage(2) of a step that is not a start-up step (at finish_step when the step has one stage), and valid
+   !< until finish_step; null for the explicit schemes.
+   class(stepper), intent(in) :: self         !< Stepper.
+   real(R_P),      pointer    :: e(:,:,:,:,:) !< Explicit part.
+
+   e => null()
+   if (self%fp) e(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%fp_e)
+   endfunction explicit_part
 
    pure function stepper_ssp_coefficient(self) result(c)
    !< The SSP coefficient C of the scheme (its Shu–Osher form): the scheme keeps every convex property of forward Euler

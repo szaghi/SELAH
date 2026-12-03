@@ -42,3 +42,23 @@ The leapfrog above is written by hand to show the kernels.
   (`leapfrog(SCHEME_LEAPFROG_RAW)`, or your own) for the Robert–Asselin–Williams filter. The filter's effect on the
   orders: [Schemes](/reference/schemes#leapfrog).
 - In a device build every array argument must be device resident.
+
+## An implicit step with your own solver
+
+The implicit multistep schemes run by [fixed-point stages](/reference/stepper#fixed-point-stages), which converge only
+where $\lvert\gamma\lambda\rvert < 1$. On a stiff problem, solve the implicit equation yourself: in a fixed-point
+stage, `explicit_part_view(e)` is $E$ and `dt * stage_gamma(k)` is $\gamma$; write the solution of
+$U = E + \gamma R(U)$ into the stage state, then evaluate the residual there as usual. With `iterations=2`, stage 2 is
+the last one, and the update $E + \gamma R(U)$ returns your $U$. The recipe solves Prothero–Robinson,
+$u' = -\lambda(u - \sin t) + \cos t$ with $\lambda\Delta t = 100$, by `am-1` (the trapezoid rule), whose implicit
+equation is linear here (one Newton step), and runs the stepper's own two iterations beside it:
+
+<<< @/examples/snippets/cookbook_implicit-newton.F90{fortran}
+
+<<< @/examples/output/own-step-newton.txt{text}
+
+- The Newton step keeps the trapezoid rule's A-stability: the error at $t = 1$ is that of the scheme. The fixed-point
+  iterations, $\lvert\gamma\lambda\rvert = 50$, diverge within a few steps, as FOODIE's do.
+- A nonlinear residual needs your Newton or Krylov iterations, with your Jacobian (P2: the solver is yours); SELAH
+  gives $E$ and $\gamma$ and evaluates nothing itself.
+- Any `am-<k>` works the same way ([the implicit multistep schemes](/reference/schemes#the-implicit-multistep-schemes)).

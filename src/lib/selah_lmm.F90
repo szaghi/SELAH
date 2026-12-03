@@ -46,6 +46,7 @@ implicit none
 private
 public :: lmm_coefficients
 public :: AB_MAX_STEPS, ab_name, ab_steps
+public :: AM_MAX_STEPS, am_name, am_steps
 public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
 public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
 public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES
@@ -62,10 +63,15 @@ public :: multistep_order
 public :: multistep_starter
 public :: msrk_history
 public :: starter_for_order
+public :: multistep_predictor
+public :: multistep_iterations
+public :: fixed_point_real_axis_bound
+public :: fixed_point_imag_axis_bound
 
 integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
 
 integer(I4P), parameter :: AB_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth step count (FOODIE's).
+integer(I4P), parameter :: AM_MAX_STEPS = 15_I4P !< The largest Adams–Moulton step count (FOODIE's am-0 .. am-15).
 
 character(*), parameter :: SCHEME_LMM_SSP_32     = 'lmm-ssp-32'     !< SSP LMM, 3 steps, order 2, C = 1/2.
 character(*), parameter :: SCHEME_LMM_SSP_43     = 'lmm-ssp-43'     !< SSP LMM, 4 steps, order 3, C = 1/3.
@@ -116,6 +122,17 @@ type :: lmm_coefficients
    real(R_P), allocatable :: b(:)      !< Residual weights [0:k]; b(0) the implicit one.
 endtype lmm_coefficients
 
+type :: char_poly
+   !< The characteristic polynomial of a step on u' = mu u, z = mu dt: sum_{i=0..k} sum_{l=0..nl} f(i,l) zeta^i z^l,
+   !< whose roots in zeta at a given z decide stability: rho(zeta) - z sigma(zeta) for a linear multistep scheme
+   !< (nl = 1), a polynomial of higher degree in z for the step a fixed number of fixed-point iterations makes of an
+   !< implicit one. p: its order (the terms of degree <= p of its Taylor series at zeta = e^z vanish).
+   integer(I4P)          :: k = 0_I4P  !< Degree in zeta.
+   integer(I4P)          :: nl = 1_I4P !< Degree in z.
+   integer(I4P)          :: p = -1_I4P !< Order.
+   real(RB), allocatable :: f(:,:)     !< Coefficients [0:k, 0:nl].
+endtype char_poly
+
 real(RB), parameter :: TOL_UNIT = 64._RB * epsilon(1._RB) !< |zeta| <= 1 + TOL_UNIT counts as stable (non-principal).
 integer(I4P), parameter :: SERIES_TERMS = 80_I4P !< Terms of the Taylor series of rho(e^z) - z sigma(e^z), |z| <= 1/4.
 
@@ -149,6 +166,36 @@ contains
    if (ab_name(n) /= name) return ! no leading zeros
    k = n
    endfunction ab_steps
+
+   pure function am_name(k) result(name)
+   !< The name of the k-step Adams–Moulton scheme, `am-<k>` (order k + 1; am-0 is backward Euler, am-1 the trapezoid).
+   integer(I4P), intent(in)  :: k    !< Steps.
+   character(:), allocatable :: name !< Name.
+   character(8)              :: buf  !< Digits.
+
+   write(buf, '(I0)') k
+   name = 'am-'//trim(buf)
+   endfunction am_name
+
+   pure function am_steps(scheme) result(k)
+   !< The step count of an Adams–Moulton name (`am-<k>`, 0 <= k <= AM_MAX_STEPS), -1 for any other name.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   integer(I4P)              :: k      !< Steps, -1 if not an Adams–Moulton name.
+   character(:), allocatable :: name   !< Trimmed name.
+   integer                   :: ios    !< I/O status.
+   integer(I4P)              :: n      !< The digits read.
+
+   k = -1_I4P
+   name = trim(adjustl(scheme))
+   if (len(name) < 4) return
+   if (name(1:3) /= 'am-') return
+   if (verify(name(4:), '0123456789') /= 0) return
+   read(name(4:), *, iostat=ios) n
+   if (ios /= 0) return
+   if (n < 0_I4P .or. n > AM_MAX_STEPS) return
+   if (am_name(n) /= name) return ! no leading zeros
+   k = n
+   endfunction am_steps
 
    pure subroutine lmm_ssp_family(scheme, k, p, vss)
    !< The steps, order and variable-step flag of an SSP linear multistep name (LMM_SSP_SCHEMES); k = 0 for any other.
@@ -239,6 +286,13 @@ contains
       c%a = 0._R_P ; c%a(1) = 1._R_P
       c%b(0) = 0._R_P
       c%b(1:k) = ab_beta(k)
+   elseif (am_steps(scheme) >= 0_I4P) then ! levels R^{n+1} .. R^{n+1-k}; am-0 keeps one level (b_1 = 0)
+      k = am_steps(scheme)
+      c%k = max(k, 1_I4P)
+      allocate(c%a(c%k), c%b(0:c%k))
+      c%a = 0._R_P ; c%a(1) = 1._R_P
+      c%b = 0._R_P
+      c%b(0:k) = am_beta(k)
    elseif (trim(adjustl(scheme)) == 'leapfrog') then
       c%k = 2_I4P
       c%a = [0._R_P, 1._R_P]
@@ -346,6 +400,105 @@ contains
    endselect
    endfunction ab_beta
 
+   pure function am_beta(k) result(b)
+   !< The k-step Adams–Moulton weights b_0..b_k, b_0 the implicit one (exact rationals, 40 digits).
+   integer(I4P), intent(in) :: k      !< Steps, 0..AM_MAX_STEPS.
+   real(R_P)                :: b(0:k) !< Weights.
+
+   select case(k)
+   case(0)
+      b(0:0) = [1._R_P]
+   case(1)
+      b(0:1) = [0.5000000000000000000000000000000000000000_R_P, 0.5000000000000000000000000000000000000000_R_P]
+   case(2)
+      b(0:2) = [0.4166666666666666666666666666666666666667_R_P, 0.6666666666666666666666666666666666666667_R_P, &
+                  -0.08333333333333333333333333333333333333333_R_P]
+   case(3)
+      b(0:3) = [0.3750000000000000000000000000000000000000_R_P, 0.7916666666666666666666666666666666666667_R_P, &
+                  -0.2083333333333333333333333333333333333333_R_P, 0.04166666666666666666666666666666666666667_R_P]
+   case(4)
+      b(0:4) = [0.3486111111111111111111111111111111111111_R_P, 0.8972222222222222222222222222222222222222_R_P, &
+                  -0.3666666666666666666666666666666666666667_R_P, 0.1472222222222222222222222222222222222222_R_P, &
+                  -0.02638888888888888888888888888888888888889_R_P]
+   case(5)
+      b(0:5) = [0.3298611111111111111111111111111111111111_R_P, 0.9909722222222222222222222222222222222222_R_P, &
+                  -0.5541666666666666666666666666666666666667_R_P, 0.3347222222222222222222222222222222222222_R_P, &
+                  -0.1201388888888888888888888888888888888889_R_P, 0.01875000000000000000000000000000000000000_R_P]
+   case(6)
+      b(0:6) = [0.3155919312169312169312169312169312169312_R_P, 1.076587301587301587301587301587301587302_R_P, &
+                  -0.7682043650793650793650793650793650793651_R_P, 0.6201058201058201058201058201058201058201_R_P, &
+                  -0.3341765873015873015873015873015873015873_R_P, 0.1043650793650793650793650793650793650794_R_P, &
+                  -0.01426917989417989417989417989417989417989_R_P]
+   case(7)
+      b(0:7) = [0.3042245370370370370370370370370370370370_R_P, 1.156159060846560846560846560846560846561_R_P, &
+                  -1.006919642857142857142857142857142857143_R_P, 1.017964616402116402116402116402116402116_R_P, &
+                  -0.7320353835978835978835978835978835978836_R_P, 0.3430803571428571428571428571428571428571_R_P, &
+                  -0.09384093915343915343915343915343915343915_R_P, 0.01136739417989417989417989417989417989418_R_P]
+   case(8)
+      b(0:8) = [0.2948680004409171075837742504409171075838_R_P, 1.231011353615520282186948853615520282187_R_P, &
+                  -1.268902667548500881834215167548500881834_R_P, 1.541930665784832451499118165784832451499_R_P, &
+                  -1.386992945326278659611992945326278659612_R_P, 0.8670464065255731922398589065255731922399_R_P, &
+                  -0.3558239638447971781305114638447971781305_R_P, 0.08621968694885361552028218694885361552028_R_P, &
+                  -0.009356536596119929453262786596119929453263_R_P]
+   case(9)
+      b(0:9) = [0.2869754464285714285714285714285714285714_R_P, 1.302044339726631393298059964726631393298_R_P, &
+                  -1.553034611992945326278659611992945326279_R_P, 2.204905202821869488536155202821869488536_R_P, &
+                  -2.381454750881834215167548500881834215168_R_P, 1.861508212081128747795414462081128747795_R_P, &
+                  -1.018798500881834215167548500881834215168_R_P, 0.3703516313932980599647266313932980599647_R_P, &
+                  -0.08038952270723104056437389770723104056437_R_P, 0.007892554012345679012345679012345679012346_R_P]
+   case(10)
+      b(0:10) = [0.2801895964439367217144994922772700550478_R_P, 1.369902839572978461867350756239645128534_R_P, &
+                  -1.858397861301507134840468173801507134840_R_P, 3.019207200978034311367644700978034311368_R_P, &
+                  -3.806483247655122655122655122655122655123_R_P, 3.571542408209074875741542408209074875742_R_P, &
+                  -2.443826997655122655122655122655122655123_R_P, 1.184653629549462882796216129549462882796_R_P, &
+                  -0.3857527720157928491261824595157928491262_R_P, 0.07575105385869274758163647052535941424830_R_P, &
+                  -0.006785849984634706856929079151301373523596_R_P]
+   case(11)
+      b(0:11) = [0.2742655400315990593768371546149323927102_R_P, 1.435067460108692747581636470525359414248_R_P, &
+                  -2.184220963980078563411896745230078563412_R_P, 3.996676509013748597081930415263748597082_R_P, &
+                  -5.761421863726551226551226551226551226551_R_P, 6.308456470709074875741542408209074875742_R_P, &
+                  -5.180741060155122655122655122655122655123_R_P, 3.139592245620891454224787558120891454225_R_P, &
+                  -1.363222080051507134840468173801507134840_R_P, 0.4015741565372641761530650419539308428197_R_P, &
+                  -0.07195047052034899257121479343701565923788_R_P, 0.005924056412337662337662337662337662337662_R_P]
+   case(12)
+      b(0:12) = [0.2690288467736487743101499715256329012943_R_P, 1.497907779204096168381882667596953311239_R_P, &
+                  -2.529842719004797377813250829123844996861_R_P, 5.148749025762811311753110694909636708579_R_P, &
+                  -8.353585026411942334561382180429799477419_R_P, 10.45591753100570064855779141493427207713_R_P, &
+                  -10.01944563050118605674161229716785272341_R_P, 7.287053305917517227041036564846088655612_R_P, &
+                  -3.955385242736898242850623803004755385708_R_P, 1.553646673286326890824245321599818954316_R_P, &
+                  -0.4175722255450678069725688773307820926869_R_P, 0.06876437550774108313790853473393155932838_R_P, &
+                  -0.005236693257950285066687183089299491415894_R_P]
+   case(13)
+      b(0:13) = [0.2643513483666065097943404821711700018578_R_P, 1.558715258495645607087406029204971003913_R_P, &
+                  -2.894687594754094010046390998771951152904_R_P, 6.486513570176898963274624650286025947402_R_P, &
+                  -11.69799638744716146336516706887077257448_R_P, 16.47585798086909508040460421412802365183_R_P, &
+                  -18.04603289698571196587069602942618815635_R_P, 15.31364057240204313617012029710442408855_R_P, &
+                  -9.975325692600292674697436602198506960412_R_P, 4.898058034321546019628030210040792051374_R_P, &
+                  -1.755336769959155458494082832707171331510_R_P, 0.4336092512570377153710487043820377153710_R_P, &
+                  -0.06604417254949972377221054469731718408967_R_P, 0.004677498407042264515809489354462899436444_R_P]
+   case(14)
+      b(0:14) = [0.2601363961276010369374566905431102961967_R_P, 1.617724589841722227083779111997806883168_R_P, &
+                  -3.278248248503592040022816036925384368065_R_P, 8.020756185174891083180324802899758808048_R_P, &
+                  -15.91716357869163979310584248855853794125_R_P, 24.91419236335805173988595505350355438539_R_P, &
+                  -30.70353447071914695509272228848948425668_R_P, 29.77935665666882598099529316460533391750_R_P, &
+                  -22.63282726633372766391946286126180306074_R_P, 13.33639241681050267910938104941632278493_R_P, &
+                  -5.974503961203633788234758252394936698288_R_P, 1.967851866255029835276748856995770576017_R_P, &
+                  -0.4496048262989977537486355828507503992513_R_P, 0.06368682975311888451218257214729877869208_R_P, &
+                  -0.004214952239005472856883791628059705661117_R_P]
+   case(15)
+      b(0:15) = [0.2563094965743891525141525141525141525142_R_P, 1.675128083139900493433341757856749038407_R_P, &
+                  -3.680072701590839904469754557937979454734_R_P, 9.761995481886298495783725060621004183614_R_P, &
+                  -21.14088146882586203091604326172227406795_R_P, 36.40637172165334066306839675446377386413_R_P, &
+                  -49.85716673454462849373012512342318338791_R_P, 54.40545528158730224495766823809151851480_R_P, &
+                  -47.25892589125220392788183793474798765804_R_P, 32.49002468063598421774678388435002191616_R_P, &
+                  -17.46668331949892271141719995335515617703_R_P, 7.191569756389252073086949630159506702717_R_P, &
+                  -2.190844123010405166352035840571995774818_R_P, 0.4655112828403667489591210931598938653612_R_P, &
+                  -0.06161844553718373920644643748700186089957_R_P, 0.003826899553211884423304176390596143682563_R_P]
+   case default
+      b = 0._R_P
+   endselect
+   endfunction am_beta
+
    pure subroutine lmm_history(c, ms, mr)
    !< The history a step of the scheme reads besides U^n and R^n: the solution levels U^{n-1} .. U^{n-ms} (ms, the
    !< last j with a(j+1) /= 0) and the residual levels R^{n-1} .. R^{n-mr} (mr, the last j with b(j+1) /= 0).
@@ -390,16 +543,20 @@ contains
 
    type(msrk_coefficients)  :: m      !< A multistep-multistage scheme.
    integer(I4P)             :: s      !< Its stages (1 for a linear multistep scheme).
+   integer(I4P)             :: nfix   !< The stage registers.
+   logical                  :: implicit !< An implicit scheme (fixed-point stages).
 
    n = -1_I4P
    if (multistep_order(scheme) == 0_I4P) return
    m = msrk(scheme)
+   implicit = .false.
    if (m%steps > 0_I4P) then
       call msrk_history(m, ms, mr)
       s = m%stages
    else
       c = lmm(scheme)
-      call lmm_history(c, ms, mr)
+      implicit = c%b(0) /= 0._R_P
+      call fixed_point_history(c, multistep_predictor(scheme), ms, mr)
       s = 1_I4P
    endif
    st = multistep_starter(scheme)
@@ -407,9 +564,54 @@ contains
       bt = butcher(st)
       s = max(s, bt%stages)
    endif
-   n = mr + 1_I4P + ms
-   if (s > 1_I4P) n = n + s ! the stage state and the residuals of stages 2..s
+   nfix = 0_I4P
+   if (s > 1_I4P) nfix = s ! the stage state and the residuals of stages 2..s
+   if (implicit) nfix = max(nfix, 3_I4P) ! the fixed-point stages: two stage registers (state, residual) and E
+   n = mr + 1_I4P + ms + nfix
    endfunction multistep_registers
+
+   pure subroutine fixed_point_history(c, cp, ms, mr)
+   !< The history of a scheme and its predictor (cp%k = 0: none): the levels either reads (lmm_history).
+   type(lmm_coefficients), intent(in)  :: c      !< Coefficients.
+   type(lmm_coefficients), intent(in)  :: cp     !< The predictor's.
+   integer(I4P),           intent(out) :: ms, mr !< Solution and residual levels.
+   integer(I4P)                        :: ps, pr !< The predictor's.
+
+   call lmm_history(c, ms, mr)
+   if (cp%k > 0_I4P) then
+      call lmm_history(cp, ps, pr)
+      ms = max(ms, ps) ; mr = max(mr, pr)
+   endif
+   endsubroutine fixed_point_history
+
+   pure function multistep_predictor(scheme) result(cp)
+   !< The predictor of an implicit multistep scheme run by fixed-point stages: the explicit scheme whose step is the
+   !< first iterate (k = 0: none, the iterations start from U^n).
+   character(*), intent(in) :: scheme !< Scheme name.
+   type(lmm_coefficients)   :: cp     !< The predictor's coefficients, k = 0 if none.
+
+   character(:), allocatable :: name  !< Trimmed name.
+   integer(I4P)             :: k      !< Steps.
+
+   cp%k = 0_I4P
+   k = 0_I4P
+   name = trim(adjustl(scheme))
+   if (len(name) > 4) then
+      if (name(1:4) == 'abm-') k = ab_steps('ab-'//name(5:))
+   endif
+   if (k > 0_I4P) cp = lmm(ab_name(k)) ! abm-<k>: the k-step Adams–Bashforth scheme
+   endfunction multistep_predictor
+
+   pure function multistep_iterations(scheme) result(m)
+   !< The default fixed-point iterations of an implicit multistep scheme (0 for an explicit one): the fewest that keep
+   !< its order. From U^n each iteration gains one order (the iterate's error is O(dt) times the previous one's):
+   !< `am-<k>` (order k + 1) needs k + 1. FOODIE's default is 1 for every family (`iterations=1` reproduces it).
+   character(*), intent(in) :: scheme !< Scheme name.
+   integer(I4P)             :: m      !< Iterations.
+
+   m = 0_I4P
+   if (am_steps(scheme) >= 0_I4P) m = am_steps(scheme) + 1_I4P
+   endfunction multistep_iterations
 
    pure function multistep_order(scheme) result(p)
    !< The order of a multistep scheme of the stepper's multistep form; 0 for any other name.
@@ -421,6 +623,8 @@ contains
    type(msrk_coefficients)  :: m      !< A multistep-multistage scheme.
 
    p = ab_steps(scheme)
+   if (p > 0_I4P) return
+   p = am_steps(scheme) + 1_I4P
    if (p > 0_I4P) return
    call lmm_ssp_family(scheme, k, p, vss)
    if (p > 0_I4P) return
@@ -639,72 +843,199 @@ contains
    complex(RB),            intent(in)           :: z            !< mu dt.
    complex(RB),            intent(out)          :: roots(c%k)   !< Roots.
    complex(RB),            intent(in), optional :: guess(c%k)   !< Starting values.
-   complex(RB)                                  :: p(0:c%k)     !< Monic polynomial, p(m) the coefficient of zeta^m.
-   complex(RB)                                  :: lead, f, df, w, s !< Leading coefficient, value, derivative, step.
-   real(RB)                                     :: radius, change !< Cauchy bound, largest step.
-   integer(I4P)                                 :: i, j, m, it !< Counters.
-   real(RB), parameter                          :: PI = acos(-1._RB) !< Pi.
-   logical                                      :: use_guess !< The guess starts the iterations.
 
-   lead = cmplx(1._RB, 0._RB, RB) - z * real(c%b(0), RB)
+   call poly_roots(lmm_poly(c), z, roots, guess)
+   endsubroutine lmm_roots
+
+   pure function lmm_poly(c) result(cp)
+   !< rho(zeta) - z sigma(zeta) as a characteristic polynomial: f(k-m,0) = -a_m (f(k,0) = 1), f(k-m,1) = -b_m.
+   type(lmm_coefficients), intent(in) :: c  !< Coefficients.
+   type(char_poly)                    :: cp !< Polynomial.
+   integer(I4P)                       :: m  !< Power.
+
+   cp%k = c%k ; cp%nl = 1_I4P
+   allocate(cp%f(0:c%k,0:1))
+   cp%f(c%k,0) = 1._RB
+   do m=1, c%k
+      cp%f(c%k - m,0) = -real(c%a(m), RB)
+   enddo
+   do m=0, c%k
+      cp%f(c%k - m,1) = -real(c%b(m), RB)
+   enddo
+   cp%p = -1_I4P
+   if (c%k > 0_I4P) cp%p = lmm_order(c)
+   endfunction lmm_poly
+
+   pure function fixed_point_poly(c, cp, m) result(fp)
+   !< The characteristic polynomial of the step that m fixed-point iterations make of the implicit scheme c, from the
+   !< predictor cp (k = 0: from U^n). On u' = mu u, g = z b_0 and E = sum_j e_j U^{n+1-j}, e_j = a_j + z b_j (j >= 1),
+   !< the iterates Y <- E + g Y from Y = P give U^{n+1} = S(g) E + g^m P, S(g) = 1 + g + .. + g^{m-1}, P = U^n or
+   !< P = sum_j (ap_j + z bp_j) U^{n+1-j}: zeta^K - sum_j c_j(z) zeta^{K-j}, c_j = S e_j + g^m P_j, of degree m + 1 in z.
+   !< Its order: min(p, pp + m), p the scheme's, pp the predictor's (0 for U^n): each iteration gains one.
+   type(lmm_coefficients), intent(in) :: c        !< The implicit scheme.
+   type(lmm_coefficients), intent(in) :: cp       !< The predictor (k = 0: none).
+   integer(I4P),           intent(in) :: m        !< Iterations, >= 1.
+   type(char_poly)                    :: fp       !< Polynomial.
+   real(RB)                           :: sg(0:m-1) !< S(g) by power of z: b_0^i.
+   real(RB)                           :: e(0:1), pj(0:1) !< e_j and P_j by power of z.
+   integer(I4P)                       :: kk, j, i, pp !< Degree in zeta, level, power, predictor's order.
+
+   kk = max(c%k, cp%k)
+   fp%k = kk ; fp%nl = m + 1_I4P
+   allocate(fp%f(0:kk,0:m+1))
+   fp%f = 0._RB
+   fp%f(kk,0) = 1._RB
+   sg(0) = 1._RB
+   do i=1, m - 1_I4P
+      sg(i) = sg(i-1) * real(c%b(0), RB)
+   enddo
+   do j=1, kk
+      e = 0._RB
+      if (j <= c%k) e = [real(c%a(j), RB), real(c%b(j), RB)]
+      pj = 0._RB
+      if (cp%k == 0_I4P) then
+         if (j == 1_I4P) pj(0) = 1._RB
+      elseif (j <= cp%k) then
+         pj = [real(cp%a(j), RB), real(cp%b(j), RB)]
+      endif
+      do i=0, m - 1_I4P
+         fp%f(kk-j,i) = fp%f(kk-j,i) - sg(i) * e(0)
+         fp%f(kk-j,i+1) = fp%f(kk-j,i+1) - sg(i) * e(1)
+      enddo
+      fp%f(kk-j,m) = fp%f(kk-j,m) - real(c%b(0), RB)**m * pj(0)
+      fp%f(kk-j,m+1) = fp%f(kk-j,m+1) - real(c%b(0), RB)**m * pj(1)
+   enddo
+   pp = 0_I4P
+   if (cp%k > 0_I4P) pp = lmm_order(cp)
+   fp%p = min(lmm_order(c), pp + m)
+   endfunction fixed_point_poly
+
+   pure function fixed_point_real_axis_bound(c, cp, m) result(beta)
+   !< The real-axis bound of the step m fixed-point iterations make of the implicit scheme c from the predictor cp
+   !< (cp%k = 0: from U^n): what a stepper running it has (fixed_point_poly); the converged scheme's is
+   !< lmm_real_axis_bound(c), reached only where the iterations contract, |z b_0| < 1.
+   type(lmm_coefficients), intent(in) :: c    !< The implicit scheme.
+   type(lmm_coefficients), intent(in) :: cp   !< The predictor (k = 0: none).
+   integer(I4P),           intent(in) :: m    !< Iterations, >= 1.
+   real(R_P)                          :: beta !< Bound.
+
+   beta = real(first_crossing(fixed_point_poly(c, cp, m), .false.), R_P)
+   endfunction fixed_point_real_axis_bound
+
+   pure function fixed_point_imag_axis_bound(c, cp, m) result(beta)
+   !< The imaginary-axis bound of the step m fixed-point iterations make of the implicit scheme c (as
+   !< fixed_point_real_axis_bound).
+   type(lmm_coefficients), intent(in) :: c    !< The implicit scheme.
+   type(lmm_coefficients), intent(in) :: cp   !< The predictor (k = 0: none).
+   integer(I4P),           intent(in) :: m    !< Iterations, >= 1.
+   real(R_P)                          :: beta !< Bound.
+
+   beta = real(first_crossing(fixed_point_poly(c, cp, m), .true.), R_P)
+   endfunction fixed_point_imag_axis_bound
+
+   pure function poly_at(cp, i, z) result(v)
+   !< The coefficient of zeta^i at z: sum_l f(i,l) z^l, summed by increasing l.
+   type(char_poly), intent(in) :: cp !< Polynomial.
+   integer(I4P),    intent(in) :: i  !< Power of zeta.
+   complex(RB),     intent(in) :: z  !< z.
+   complex(RB)                 :: v  !< Coefficient.
+   complex(RB)                 :: zl !< z^l.
+   integer(I4P)                :: l  !< Power of z.
+
+   v = cp%f(i,0) + z * cp%f(i,1)
+   zl = z
+   do l=2, cp%nl
+      zl = zl * z
+      v = v + zl * cp%f(i,l)
+   enddo
+   endfunction poly_at
+
+   pure subroutine poly_roots(cp, z, roots, guess)
+   !< The k roots in zeta of the characteristic polynomial at z (as lmm_roots). Started from the guess, the iterations
+   !< on a real polynomial stay real and never find a complex pair (two real roots that meet and leave the axis): when
+   !< they do not converge, they start again from the circle, whose points are complex.
+   type(char_poly), intent(in)           :: cp           !< Polynomial.
+   complex(RB),     intent(in)           :: z            !< mu dt.
+   complex(RB),     intent(out)          :: roots(cp%k)  !< Roots.
+   complex(RB),     intent(in), optional :: guess(cp%k)  !< Starting values.
+   complex(RB)                           :: p(0:cp%k)    !< Monic polynomial, p(m) the coefficient of zeta^m.
+   complex(RB)                           :: lead, f, df, w, s !< Leading coefficient, value, derivative, step.
+   real(RB)                              :: radius, change !< Cauchy bound, largest step.
+   integer(I4P)                          :: i, j, m, it !< Counters.
+   real(RB), parameter                   :: PI = acos(-1._RB) !< Pi.
+   logical                               :: use_guess !< The guess starts the iterations.
+   logical                               :: converged !< The iterations converged.
+   integer(I4P)                          :: attempt   !< 1: from the guess; 2: from the circle.
+
+   lead = poly_at(cp, cp%k, z)
    if (abs(lead) <= epsilon(1._RB)) then
       roots = cmplx(huge(1._RB), 0._RB, RB)
       return
    endif
-   p(c%k) = cmplx(1._RB, 0._RB, RB)
-   do j=1, c%k
-      p(c%k - j) = (-real(c%a(j), RB) - z * real(c%b(j), RB)) / lead
+   p(cp%k) = cmplx(1._RB, 0._RB, RB)
+   do j=1, cp%k
+      p(cp%k - j) = poly_at(cp, cp%k - j, z) / lead
    enddo
-   if (c%k == 1_I4P) then
+   if (cp%k == 1_I4P) then
       roots(1) = -p(0)
       return
    endif
    use_guess = present(guess)
    if (use_guess) then ! coincident starting values never separate (Aberth): then start afresh
-      do i=1, c%k
-         do j=i+1, c%k
+      do i=1, cp%k
+         do j=i+1, cp%k
             if (abs(guess(i) - guess(j)) <= 1.e-6_RB * max(1._RB, abs(guess(i)))) use_guess = .false.
          enddo
       enddo
    endif
-   if (use_guess) then
-      roots = guess
-   else
-      radius = 1._RB + maxval(abs(p(0:c%k-1)))
-      do i=1, c%k
-         roots(i) = 0.5_RB * radius * exp(cmplx(0._RB, 2._RB * PI * (real(i, RB) - 0.75_RB) / real(c%k, RB), RB))
-      enddo
-   endif
-   do it=1, 500
-      change = 0._RB
-      do i=1, c%k
-         f = p(c%k) ; df = cmplx(0._RB, 0._RB, RB)
-         do m=c%k-1, 0, -1
-            df = df * roots(i) + f
-            f = f * roots(i) + p(m)
+   do attempt=1, 2 ! the guess, then (if it did not converge) the circle
+      if (use_guess .and. attempt == 1) then
+         roots = guess
+      else
+         if (attempt == 2 .and. .not. use_guess) exit
+         radius = 1._RB + maxval(abs(p(0:cp%k-1)))
+         do i=1, cp%k
+            roots(i) = 0.5_RB * radius * exp(cmplx(0._RB, 2._RB * PI * (real(i, RB) - 0.75_RB) / real(cp%k, RB), RB))
          enddo
-         if (abs(f) == 0._RB) cycle
-         w = f / df
-         s = cmplx(0._RB, 0._RB, RB)
-         do j=1, c%k
-            if (j /= i) then
-               if (roots(i) /= roots(j)) s = s + 1._RB / (roots(i) - roots(j))
-            endif
+      endif
+      converged = .false.
+      do it=1, 500
+         change = 0._RB
+         do i=1, cp%k
+            f = p(cp%k) ; df = cmplx(0._RB, 0._RB, RB)
+            do m=cp%k-1, 0, -1
+               df = df * roots(i) + f
+               f = f * roots(i) + p(m)
+            enddo
+            if (abs(f) == 0._RB) cycle
+            w = f / df
+            s = cmplx(0._RB, 0._RB, RB)
+            do j=1, cp%k
+               if (j /= i) then
+                  if (roots(i) /= roots(j)) s = s + 1._RB / (roots(i) - roots(j))
+               endif
+            enddo
+            w = w / (1._RB - w * s)
+            roots(i) = roots(i) - w
+            change = max(change, abs(w) / max(1._RB, abs(roots(i))))
          enddo
-         w = w / (1._RB - w * s)
-         roots(i) = roots(i) - w
-         change = max(change, abs(w) / max(1._RB, abs(roots(i))))
+         if (change <= 4._RB * epsilon(1._RB)) then
+            converged = .true.
+            exit
+         endif
       enddo
-      if (change <= 4._RB * epsilon(1._RB)) exit
+      if (converged .or. attempt == 2) exit
    enddo
-   endsubroutine lmm_roots
+   endsubroutine poly_roots
 
    pure function lmm_imag_axis_bound(c) result(beta)
    !< The largest beta with every root |zeta| <= 1 for z = i y, 0 <= y <= beta (see "Stability" above).
    type(lmm_coefficients), intent(in) :: c    !< Coefficients.
    real(R_P)                          :: beta !< Bound.
 
-   beta = real(first_crossing(c, .true.), R_P)
+   beta = 0._R_P
+   if (c%k == 0_I4P) return
+   beta = real(first_crossing(lmm_poly(c), .true.), R_P)
    endfunction lmm_imag_axis_bound
 
    pure function lmm_real_axis_bound(c) result(beta)
@@ -712,23 +1043,25 @@ contains
    type(lmm_coefficients), intent(in) :: c    !< Coefficients.
    real(R_P)                          :: beta !< Bound.
 
-   beta = real(first_crossing(c, .false.), R_P)
+   beta = 0._R_P
+   if (c%k == 0_I4P) return
+   beta = real(first_crossing(lmm_poly(c), .false.), R_P)
    endfunction lmm_real_axis_bound
 
-   pure function first_crossing(c, imag) result(beta)
+   pure function first_crossing(cp, imag) result(beta)
    !< The first y (imag) or x (real) where the root condition fails (see "Stability" above), 100 if not before 100.
-   type(lmm_coefficients), intent(in) :: c    !< Coefficients.
-   logical,                intent(in) :: imag !< Imaginary axis, else the negative real axis.
-   real(RB)                           :: beta !< Bound.
-   real(RB)                           :: x, dx, lo, hi, mid !< Scan, bisection.
-   real(RB)                           :: d(0:SERIES_TERMS), derr(0:SERIES_TERMS) !< Taylor coefficients of
-                                                                              !< rho(e^z) - z sigma(e^z), their rounding.
-   complex(RB)                        :: r(c%k), r0(c%k) !< Roots at the scan point, at the last stable one.
+   type(char_poly), intent(in) :: cp   !< Polynomial.
+   logical,         intent(in) :: imag !< Imaginary axis, else the negative real axis.
+   real(RB)                    :: beta !< Bound.
+   real(RB)                    :: x, dx, lo, hi, mid !< Scan, bisection.
+   real(RB)                    :: d(0:SERIES_TERMS), derr(0:SERIES_TERMS) !< Taylor coefficients of the polynomial at
+                                                                         !< zeta = e^z, their rounding.
+   complex(RB)                 :: r(cp%k), r0(cp%k) !< Roots at the scan point, at the last stable one.
 
    beta = 0._RB
-   if (c%k == 0_I4P) return
-   call taylor_coefficients(c, d, derr)
-   call lmm_roots(c, point(0._RB), r0)
+   if (cp%k == 0_I4P) return
+   call taylor_coefficients(cp, d, derr)
+   call poly_roots(cp, point(0._RB), r0)
    x = 0._RB
    do
       if (x < 1.e-2_RB - 0.5e-4_RB) then
@@ -742,8 +1075,8 @@ contains
          beta = 100._RB
          return
       endif
-      call lmm_roots(c, point(x + dx), r, r0)
-      if (.not. stable_at(c, d, derr, point(x + dx), r)) exit
+      call poly_roots(cp, point(x + dx), r, r0)
+      if (.not. stable_at(cp, d, derr, point(x + dx), r)) exit
       x = x + dx
       r0 = r
    enddo
@@ -751,8 +1084,8 @@ contains
    do while (hi - lo > 4._RB * spacing(hi))
       mid = 0.5_RB * (lo + hi)
       if (mid <= lo .or. mid >= hi) exit
-      call lmm_roots(c, point(mid), r, r0)
-      if (stable_at(c, d, derr, point(mid), r)) then
+      call poly_roots(cp, point(mid), r, r0)
+      if (stable_at(cp, d, derr, point(mid), r)) then
          lo = mid
       else
          hi = mid
@@ -773,88 +1106,86 @@ contains
       endfunction point
    endfunction first_crossing
 
-   pure subroutine taylor_coefficients(c, d, derr)
-   !< rho(e^z) - z sigma(e^z) = sum_q d(q) z^q: d(q) = sum_m alpha_m m^q / q! - sum_m beta_m m^{q-1} / (q-1)!, with
-   !< rho(zeta) - z sigma(zeta) = sum_m (alpha_m - z beta_m) zeta^m; the terms of degree <= the order are zero exactly
-   !< (the order conditions) and are set to zero. derr(q): the rounding bound of d(q), eps times its terms' magnitudes.
-   type(lmm_coefficients), intent(in)  :: c                    !< Coefficients.
-   real(RB),               intent(out) :: d(0:SERIES_TERMS)    !< Taylor coefficients.
-   real(RB),               intent(out) :: derr(0:SERIES_TERMS) !< Their rounding bounds.
-   real(RB)                            :: al(0:c%k), be(0:c%k) !< rho and sigma by power of zeta.
-   real(RB)                            :: ta(0:c%k), tb(0:c%k) !< m^q / q! and m^{q-1} / (q-1)!.
-   integer(I4P)                        :: q, m, p !< Degree, power, order.
+   pure subroutine taylor_coefficients(cp, d, derr)
+   !< P(e^z, z) = sum_q d(q) z^q for P(zeta, z) = sum_i sum_l f(i,l) zeta^i z^l: d(q) = sum_l sum_i f(i,l) i^{q-l} /
+   !< (q-l)! (for rho(zeta) - z sigma(zeta): sum_m alpha_m m^q / q! - sum_m beta_m m^{q-1} / (q-1)!); the terms of
+   !< degree <= the order are zero exactly (the order conditions) and are set to zero. derr(q): the rounding bound of
+   !< d(q), eps times its terms' magnitudes.
+   type(char_poly), intent(in)  :: cp                       !< Polynomial.
+   real(RB),        intent(out) :: d(0:SERIES_TERMS)        !< Taylor coefficients.
+   real(RB),        intent(out) :: derr(0:SERIES_TERMS)     !< Their rounding bounds.
+   real(RB)                     :: t(0:cp%k,0:cp%nl)        !< t(i,l) = i^{q-l} / (q-l)! (0 for q < l).
+   integer(I4P)                 :: q, m, l                  !< Degree, power of zeta, power of z.
 
-   al(c%k) = 1._RB
-   do m=1, c%k
-      al(c%k - m) = -real(c%a(m), RB)
-   enddo
-   do m=0, c%k
-      be(c%k - m) = real(c%b(m), RB)
-   enddo
-   ta = 1._RB ! q = 0: m^0 / 0! (0^0 = 1)
-   tb = 0._RB
-   d(0) = sum(al)
-   derr(0) = epsilon(1._RB) * sum(abs(al))
+   t = 0._RB
+   t(:,0) = 1._RB ! q = 0: m^0 / 0! (0^0 = 1)
+   d(0) = sum(cp%f(:,0))
+   derr(0) = epsilon(1._RB) * sum(abs(cp%f(:,0)))
    do q=1, SERIES_TERMS
-      tb = ta                                     ! m^{q-1} / (q-1)!
-      ta = ta * [(real(m, RB), m=0, c%k)] / real(q, RB) ! m^q / q!
-      d(q) = sum(al * ta) - sum(be * tb)
-      derr(q) = epsilon(1._RB) * (sum(abs(al * ta)) + sum(abs(be * tb)))
+      do l=cp%nl, 1, -1
+         t(:,l) = t(:,l-1)                                ! m^{q-l} / (q-l)!
+      enddo
+      t(:,0) = t(:,0) * [(real(m, RB), m=0, cp%k)] / real(q, RB) ! m^q / q!
+      d(q) = sum(cp%f(:,0) * t(:,0))
+      derr(q) = sum(abs(cp%f(:,0) * t(:,0)))
+      do l=1, cp%nl
+         d(q) = d(q) + sum(cp%f(:,l) * t(:,l))
+         derr(q) = derr(q) + sum(abs(cp%f(:,l) * t(:,l)))
+      enddo
+      derr(q) = epsilon(1._RB) * derr(q)
    enddo
-   p = lmm_order(c)
-   if (p >= 0_I4P) then
-      d(0:min(p, SERIES_TERMS)) = 0._RB
-      derr(0:min(p, SERIES_TERMS)) = 0._RB
+   if (cp%p >= 0_I4P) then
+      d(0:min(cp%p, SERIES_TERMS)) = 0._RB
+      derr(0:min(cp%p, SERIES_TERMS)) = 0._RB
    endif
    endsubroutine taylor_coefficients
 
-   pure function stable_at(c, d, derr, z, r) result(yes)
+   pure function stable_at(cp, d, derr, z, r) result(yes)
    !< The root condition at z (see "Stability" above): the principal root computed apart, the others from r.
-   type(lmm_coefficients), intent(in) :: c                    !< Coefficients.
-   real(RB),               intent(in) :: d(0:SERIES_TERMS)    !< Taylor coefficients of rho(e^z) - z sigma(e^z).
-   real(RB),               intent(in) :: derr(0:SERIES_TERMS) !< Their rounding bounds.
-   complex(RB),            intent(in) :: z                 !< mu dt.
-   complex(RB),            intent(in) :: r(c%k)            !< Roots.
-   logical                            :: yes               !< Stable.
-   real(RB)                           :: lnmod, dmod, emod !< ln|zeta_1|, |delta|, its rounding bound.
-   logical                            :: ok                !< The principal root was found apart.
-   integer(I4P)                       :: i1, i             !< The root nearest e^z, a root.
+   type(char_poly), intent(in) :: cp                   !< Polynomial.
+   real(RB),        intent(in) :: d(0:SERIES_TERMS)    !< Taylor coefficients of the polynomial at zeta = e^z.
+   real(RB),        intent(in) :: derr(0:SERIES_TERMS) !< Their rounding bounds.
+   complex(RB),     intent(in) :: z                    !< mu dt.
+   complex(RB),     intent(in) :: r(cp%k)              !< Roots.
+   logical                     :: yes                  !< Stable.
+   real(RB)                    :: lnmod, dmod, emod    !< ln|zeta_1|, |delta|, its rounding bound.
+   logical                     :: ok                   !< The principal root was found apart.
+   integer(I4P)                :: i1, i                !< The root nearest e^z, a root.
 
    i1 = minloc(abs(r - exp(z)), dim=1)
-   call principal_root(c, d, derr, z, lnmod, dmod, emod, ok)
+   call principal_root(cp, d, derr, z, lnmod, dmod, emod, ok)
    if (ok) then
       yes = lnmod <= 64._RB * (epsilon(1._RB) * dmod + emod)
    else
       yes = abs(r(i1)) <= 1._RB + TOL_UNIT
    endif
-   if (c%k > 1_I4P) yes = yes .and. all(abs(r) <= 1._RB + TOL_UNIT .or. [(i == i1, i=1, c%k)])
+   if (cp%k > 1_I4P) yes = yes .and. all(abs(r) <= 1._RB + TOL_UNIT .or. [(i == i1, i=1, cp%k)])
    endfunction stable_at
 
-   pure subroutine principal_root(c, d, derr, z, lnmod, dmod, emod, ok)
+   pure subroutine principal_root(cp, d, derr, z, lnmod, dmod, emod, ok)
    !< The principal root zeta_1 = e^z (1 + delta) by Newton on delta from 0: ln|zeta_1|; |delta| times the condition
-   !< of its equation (sum_m |p_m e^{mz} m (1 + delta)^{m-1}| / |F'|), and the rounding bound of rho(e^z) - z sigma(e^z)
-   !< over |F'|, whose sum, times eps, bounds the rounding of delta; ok false when Newton does not converge to a small
-   !< delta (|delta| < 1/2).
-   type(lmm_coefficients), intent(in)  :: c                    !< Coefficients.
-   real(RB),               intent(in)  :: d(0:SERIES_TERMS)    !< Taylor coefficients of rho(e^z) - z sigma(e^z).
-   real(RB),               intent(in)  :: derr(0:SERIES_TERMS) !< Their rounding bounds.
-   complex(RB),            intent(in)  :: z                    !< mu dt.
-   real(RB),               intent(out) :: lnmod                !< ln|zeta_1|.
-   real(RB),               intent(out) :: dmod                 !< |delta| times the condition of its equation.
-   real(RB),               intent(out) :: emod                 !< Rounding bound of delta.
-   logical,                intent(out) :: ok                !< Converged.
-   complex(RB)                         :: pz(0:c%k), em(0:c%k) !< Coefficients at z, e^{m z}.
-   complex(RB)                         :: p0, f, df, delta, step, bm, dp !< P(e^z), F, F', delta, Newton step.
-   integer(I4P)                        :: m, i, it !< Counters.
-   real(RB)                            :: x    !< 2 Re delta + |delta|^2.
-   real(RB)                            :: perr !< Rounding bound of P(e^z).
-   real(RB)                            :: cnd  !< Condition of the Newton equation.
+   !< of its equation (sum_m |p_m e^{mz} m (1 + delta)^{m-1}| / |F'|), and the rounding bound of P(e^z, z) over |F'|,
+   !< whose sum, times eps, bounds the rounding of delta; ok false when Newton does not converge to a small delta
+   !< (|delta| < 1/2).
+   type(char_poly), intent(in)  :: cp                   !< Polynomial.
+   real(RB),        intent(in)  :: d(0:SERIES_TERMS)    !< Taylor coefficients of the polynomial at zeta = e^z.
+   real(RB),        intent(in)  :: derr(0:SERIES_TERMS) !< Their rounding bounds.
+   complex(RB),     intent(in)  :: z                    !< mu dt.
+   real(RB),        intent(out) :: lnmod                !< ln|zeta_1|.
+   real(RB),        intent(out) :: dmod                 !< |delta| times the condition of its equation.
+   real(RB),        intent(out) :: emod                 !< Rounding bound of delta.
+   logical,         intent(out) :: ok                   !< Converged.
+   complex(RB)                  :: pz(0:cp%k), em(0:cp%k) !< Coefficients at z, e^{m z}.
+   complex(RB)                  :: p0, f, df, delta, step, bm, dp !< P(e^z), F, F', delta, Newton step.
+   integer(I4P)                 :: m, i, it !< Counters.
+   real(RB)                     :: x    !< 2 Re delta + |delta|^2.
+   real(RB)                     :: perr !< Rounding bound of P(e^z).
+   real(RB)                     :: cnd  !< Condition of the Newton equation.
 
-   pz(c%k) = cmplx(1._RB, 0._RB, RB) - z * real(c%b(0), RB)
-   do m=1, c%k
-      pz(c%k - m) = -real(c%a(m), RB) - z * real(c%b(m), RB)
+   do m=0, cp%k
+      pz(m) = poly_at(cp, m, z)
    enddo
-   do m=0, c%k
+   do m=0, cp%k
       em(m) = exp(real(m, RB) * z)
    enddo
    if (abs(z) <= 0.25_RB) then ! the series, its order terms dropped: no cancellation
@@ -871,7 +1202,7 @@ contains
    ok = .false.
    do it=1, 60
       f = p0 ; df = cmplx(0._RB, 0._RB, RB) ; cnd = 0._RB
-      do m=1, c%k ! (1 + delta)^m - 1 by its binomial sum, and m (1 + delta)^{m-1}
+      do m=1, cp%k ! (1 + delta)^m - 1 by its binomial sum, and m (1 + delta)^{m-1}
          bm = cmplx(0._RB, 0._RB, RB) ; dp = cmplx(1._RB, 0._RB, RB)
          do i=1, m
             dp = dp * delta * real(m - i + 1, RB) / real(i, RB) ! binom(m, i) delta^i

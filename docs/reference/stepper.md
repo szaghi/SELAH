@@ -40,7 +40,7 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 
 | Procedure | What it does | Preconditions and notes |
 |---|---|---|
-| `initialize(scheme, form, lb, ub [, partitions] [, registers] [, stages_on_q] [, components] [, masked_q] [, nu, alpha])` | sets the scheme and form for a field of rank `size(lb)` (1 to 5); allocates `registers_needed(scheme, form)` registers with the bounds `lb:ub` through FUNDAL (device memory in a device build), or takes the caller's | stops if the scheme has no such form, or a splitting comes without `partitions`. `partitions(:,p)` = `(v1, v2)`, the components of partition `p`. `components` is required below rank 5 ([fields of rank 1 to 4](#fields-of-rank-1-to-4)). `registers` (see below), for rank 5 only. `masked_q`: the [mask policy](#masks). `nu`, `alpha`: the [leapfrog](#leapfrog)'s filter, that form only. Calls `destroy` first, so a stepper can be re-initialised |
+| `initialize(scheme, form, lb, ub [, partitions] [, registers] [, stages_on_q] [, components] [, masked_q] [, nu, alpha] [, iterations])` | sets the scheme and form for a field of rank `size(lb)` (1 to 5); allocates `registers_needed(scheme, form)` registers with the bounds `lb:ub` through FUNDAL (device memory in a device build), or takes the caller's | stops if the scheme has no such form, or a splitting comes without `partitions`. `partitions(:,p)` = `(v1, v2)`, the components of partition `p`. `components` is required below rank 5 ([fields of rank 1 to 4](#fields-of-rank-1-to-4)). `registers` (see below), for rank 5 only. `masked_q`: the [mask policy](#masks). `nu`, `alpha`: the [leapfrog](#leapfrog)'s filter, that form only. `iterations`: an implicit multistep scheme's [fixed-point stages](#fixed-point-stages), that family only. Calls `destroy` first, so a stepper can be re-initialised |
 | `begin_step(bx, q [, mask, mask_comp])` | opens a step: the two-register and Ketcheson forms keep a copy of $q^n$ | |
 | `begin_stage(k, bx, dt, q [, mask, mask_comp] [, decay])` | opens stage `k`: the Butcher form builds its state into its register (unless `stage_state_is_q(k)`) | `k` from 1 to `stages()`, in order; `decay`: [a decay integrated exactly](#a-decay-integrated-exactly) |
 | `stage_state()` | pointer to the stage state, with the field's bounds | Butcher form only; **null** on a stage evaluated on `q`, and always null in the other forms (their state is `q`). **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
@@ -65,6 +65,8 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `history_levels()` | the levels of the history: $m_s$ solution levels, then $m_r$ residual levels | 0 outside the history forms |
 | `history_is_ready()`, `restart_history()`, `resume_history(dt)`, `resume_history(dts)` | whether the next step is the scheme's own (not a start-up step); forget the history (the next steps are start-up steps); declare the history written back valid for steps of `dt` (or made with the steps `dts`, the newest first) | history forms (leapfrog, multistep) |
 | `history_step(j)` | $\Delta t_{n-j}$, the step that made level $j$ of a multistep scheme (a variable-step scheme's checkpoint saves them) | 0 outside the multistep form |
+| `stage_gamma(k)` | the coefficient of the implicit term of stage `k`, as a fraction of `dt`: a [fixed-point stage](#fixed-point-stages)'s state approximates the solution of $U = E + \gamma R(U)$, $\gamma = \Delta t$ `stage_gamma(k)` | 0 for every explicit stage (every stage of the explicit schemes, stage 1, a start-up step) |
+| `explicit_part()`, `explicit_part_view(e)` | the explicit part $E$ of an implicit multistep step, with the field's bounds (rank 5, rank k) | made at `begin_stage(2)` (at `finish_step` for a one-stage step), valid until `finish_step`; null for the explicit schemes |
 | `destroy()` | frees what the stepper owns | no finalizer: call it |
 
 ## Fields of rank 1 to 4
@@ -362,6 +364,39 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
   other forms: a masked cell's levels are left untouched. The leapfrog's own form, `FORM_LEAPFROG`, keeps its history
   with the same calls (one solution level, rings of length 1) and its own filtered step.
 
+## Fixed-point stages
+
+The implicit multistep schemes ([schemes](./schemes#the-implicit-multistep-schemes): `am-<k>`) advance
+
+$$U^{n+1} = E + \gamma R(U^{n+1}),\qquad E = \sum_j a_j U^{n+1-j} + \Delta t \sum_{j\ge1} b_j R^{n+1-j},\qquad \gamma = \Delta t\,b_0,$$
+
+by $m$ fixed-point iterations $U \leftarrow E + \gamma R(U)$, each one a stage with the caller's residual, as FOODIE
+does (D9 of #10): no callback, the stage contract unchanged.
+
+- **The stages.** Stage 1 is on `q` ($U^n$, at `stage_time` 0); its residual $R^n$ is the residual ring's head and also
+  the first iteration's residual, as the iterations start from $U^n$. `begin_stage(2)` makes $E$ once, one pass over
+  the levels into its register, and the first iterate $E + \gamma R^n$. Every later stage's state is
+  $E + \gamma R(Y_{k-1})$, made in place over that residual by `selah_lincomb` (two registers, by turns state and
+  residual: 3 streams per iteration). `finish_step` writes $q = E + \gamma R(Y_m)$, $U^n$ into the solution ring. So
+  `stages()` $= m$ and $m$ residuals per step; no residual of the history is evaluated again (FOODIE's defect F4).
+  Every iterate is at $t^{n+1}$ (`stage_time` 1).
+- **The iterations**, `initialize(..., iterations=m)`: by default `multistep_iterations(scheme)`, the fewest that keep
+  the scheme's order. From $U^n$ each iteration gains one order, so `am-<k>` (order $k + 1$) takes $k + 1$. FOODIE's
+  default is 1, a first-order step for every `am-<k>`; `iterations=1` reproduces it.
+- **Where they converge.** The iterations contract where $\lvert\gamma\lambda\rvert < 1$ for the eigenvalues
+  $\lambda$ of the residual's Jacobian; a stiff problem diverges, as FOODIE's does. `imag_axis_bound()` and
+  `real_axis_bound()` are those of the step the $m$ iterations make (`fixed_point_imag_axis_bound` and
+  `fixed_point_real_axis_bound` of [Schemes](./schemes#the-implicit-multistep-schemes)), not the converged scheme's:
+  `am-1` (the trapezoid rule, A-stable) iterated twice is Heun's method, real-axis bound 2, imaginary 0.
+- **A solver of your own** (D9 of #10). `stage_gamma(k)` is $b_0$ for the fixed-point stages ($\gamma = \Delta t$
+  `stage_gamma(k)`; 0 for stage 1 and every explicit stage), `explicit_part()` (`explicit_part_view(e)`) is $E$
+  from `begin_stage(2)` to `finish_step`. A caller who solves $U = E + \gamma R(U)$ by its own Newton iteration
+  writes the solution into `stage_state()` of a fixed-point stage before evaluating the residual there; with
+  `iterations=2`, stage 2 is the last one, and the update $E + \gamma R(U)$ returns $U$ to its rounding. The solver
+  stays the caller's (P2): [A step of your own](/cookbook/own-step#an-implicit-step-with-your-own-solver).
+- **Registers.** Two stage registers and $E$ on top of the rings: `am-1`, 4 (`registers_needed`). The start-up, the
+  history, checkpoints and a change of `dt` are those of [the history](#the-history).
+
 ## Forms
 
 | Form | Registers | Schemes |
@@ -373,7 +408,7 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
-| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*` |
+| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>` |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 
@@ -391,5 +426,6 @@ What each register holds, and where each form does its work: [Concepts](/guide/c
 | `lookahead` and `stage_current`: Gauss's law at every stage and step | [C9](/verification/contracts/stage-currents) |
 | `FORM_LEAPFROG` with its start-up, every filter: orders and stability bounds; the filter's damping and the data it leaves alone | [A9](/verification/accuracy/leapfrog), [P6](/verification/properties/leapfrog) |
 | `FORM_MULTISTEP`: checkpoint and restart bitwise for `ab-1` to `ab-6`, a regrid by injection, the ghost cells; the built-in start-up (its table of orders; within each scheme's own error of an exact history) | `selah_test_history` |
+| the fixed-point stages: `am-1` converged to the closed-form trapezoid step (1e-14), the contraction $\lvert\gamma\lambda\rvert$ per stage (1e-12), a caller's Newton step, the bounds of 1, 2, 3 iterations | `selah_test_fixed_point` |
 | the stepper on an A30 | [C5](/verification/contracts/device) |
 | the stepper's own cost: none (0.999 of the same kernels called directly) | [Performance](./performance) |

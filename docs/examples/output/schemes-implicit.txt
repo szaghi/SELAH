@@ -1,0 +1,9 @@
+$ cookbook_implicit table
+scheme  order  iterations  registers   converged: real   imaginary    iterated: real   imaginary
+am-0        1           1          4          100.0000    100.0000           2.0000      0.0000
+am-1        2           2          4          100.0000    100.0000           2.0000      0.0000
+am-2        3           3          5            6.0000      0.0000           1.9944      1.8200
+am-3        4           4          6            3.0000      0.0000           2.6667      0.0000
+am-5        6           6         11            1.1842      1.3764           1.1903      1.3668
+am-10      11          11         27            0.1147      0.0000           0.1147      0.0000
+am-15      16          16         18            0.0070      0.0000           0.0070      0.0000

@@ -1,0 +1,3 @@
+$ cookbook_implicit newton
+am-1, the caller's Newton in stage 2: |u - sin t| at t = 1:  4.35E-10
+am-1, two fixed-point iterations: |u| > 1e10 after   6 steps (|gamma lambda| = 50)

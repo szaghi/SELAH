@@ -128,6 +128,19 @@
    if (slot > 0_I4P) h(SELAH_HISTORY_BOUNDS) => self%regs(:,:,:,:,:,slot)
    endsubroutine SELAH_HISTORY_VIEW
 
+   subroutine SELAH_EXPLICIT_VIEW(self, e)
+   !< The explicit part of an implicit multistep step for a field of rank k < 5 (as explicit_part()), with the
+   !< field's bounds: null for the explicit schemes.
+   class(stepper), intent(in)      :: self                 !< Stepper.
+   real(R_P), pointer, intent(out) :: e(SELAH_FRONT_DIMS)  !< Explicit part.
+   integer(I4P)                    :: l(5), h(5)           !< Bounds of the field.
+
+   e => null()
+   l = self%lbk ; h = self%ubk
+   if (self%rank /= SELAH_FRONT_RANK) error stop 'selah stepper: the view does not have the rank of the field'
+   if (self%fp) e(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,self%fp_e)
+   endsubroutine SELAH_EXPLICIT_VIEW
+
    subroutine SELAH_RHS_VIEW(self, r)
    !< The residual register of a field of rank k < 5, with the field's bounds: null outside a stage window.
    class(stepper), intent(in)      :: self                 !< Stepper.

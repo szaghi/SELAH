@@ -1,0 +1,16 @@
+type(lmm_coefficients)     :: c, cp
+integer(I4P)               :: k, m
+character(SCHEME_NAME_LEN) :: name
+
+print '(A)', 'scheme  order  iterations  registers   converged: real   imaginary    iterated: real   imaginary'
+do k=0, AM_MAX_STEPS
+   if (k > 3 .and. mod(k, 5) /= 0) cycle                ! a sample: 0, 1, 2, 3, 5, 10, 15
+   name = am_name(k)
+   if (am_steps(name) /= k) error stop 'implicit: am_steps does not parse am_name'
+   c = lmm(trim(name))                                  ! b(0) /= 0: implicit
+   cp = multistep_predictor(trim(name))                 ! k = 0: none, the iterations start from U^n
+   m = multistep_iterations(trim(name))                 ! the default: the fewest that keep the order
+   print '(A6,I7,I12,I11,F18.4,F12.4,F17.4,F12.4)', name, lmm_order(c), m, &
+         registers_needed(trim(name), FORM_MULTISTEP), lmm_real_axis_bound(c), lmm_imag_axis_bound(c), &
+         fixed_point_real_axis_bound(c, cp, m), fixed_point_imag_axis_bound(c, cp, m)
+enddo

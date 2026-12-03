@@ -334,6 +334,37 @@ digits by `notes/foodie-port-check.py`; `msrk_history(m, ms, mr)` the levels a s
 - **The start-up**: `ssp-22` for the third-order schemes; `feagin-108` for `msrk-ssp-458`, whose 17 stage registers
   dominate its count (no SSP Runge–Kutta scheme exceeds order 4).
 
+### The implicit multistep schemes
+
+The Adams–Moulton schemes are implicit ($b_0 \ne 0$): `am-<k>` takes $R^{n+1}$ and the $k$ residuals
+$R^n, \dots, R^{n-k+1}$, with order $k + 1$ (`am-0`, backward Euler; `am-1`, the trapezoid rule). `am_name(k)` writes a
+name, `am_steps(name)` parses one (−1 for any other name; `AM_MAX_STEPS` = 15, FOODIE's largest). Their weights are
+exact rationals typed with 40 digits; `lmm(name)` returns them, $b(0)$ the implicit one. The stepper runs them by
+[fixed-point stages](./stepper#fixed-point-stages), $m$ iterations $U \leftarrow E + \gamma R(U)$ per step from
+$U^n$; `multistep_iterations(name)` is the default $m$, the fewest that keep the order ($k + 1$), and
+`multistep_predictor(name)` the explicit step that makes the first iterate (none here: `k` = 0, the iterations start
+from $U^n$).
+
+<<< @/examples/snippets/cookbook_implicit-implicit-table.F90{fortran}
+
+<<< @/examples/output/schemes-implicit.txt{text}
+
+- **Two sets of bounds.** `lmm_real_axis_bound(lmm(name))` and `lmm_imag_axis_bound` are the converged scheme's: what
+  a caller with its own Newton solve gets (`am-0` and `am-1` are A-stable: 100, the scan's end). The stepper's are those
+  of the step its $m$ iterations make, `fixed_point_real_axis_bound(c, cp, m)` and `fixed_point_imag_axis_bound`: on
+  $u' = \mu u$, $g = z b_0$, the iterates give $U^{n+1} = S(g)E + g^m P$ with $S(g) = 1 + g + \dots + g^{m-1}$ and
+  $P$ the first iterate, a characteristic polynomial of degree $m + 1$ in $z$, whose roots go through the same root
+  condition. The iterations contract only for $\lvert g\rvert < 1$: `am-1` iterated twice is Heun's method (2, 0), three
+  times the cubic $1 + z + z^2/2 + z^3/4$ (2, 2).
+- **Stable to round-off.** A root counts as stable when $\lvert\zeta\rvert \le 1$ to 64 ε (the principal root: to the
+  rounding of its own equation). The iterated steps of a scheme that is exactly on the unit circle (the trapezoid on
+  the imaginary axis) leave it by a power of $z$ far beyond the order: `am-1` iterated 50 times grows by
+  $(y/2)^{52}$ per step on the imaginary axis, which reads as stable up to $y \approx 1.09$.
+- **Two real roots that meet** and leave the real axis as a complex pair (`am-3` at $z \approx -1.07$) are found by
+  restarting the iterations from complex starting values: started from the previous real roots they stay real
+  (Aberth's iterations on a real polynomial) and never converge. Until #10's step 4.1 this would have read 1.0795
+  for `am-3`'s real-axis bound instead of 3 (Lambert's value); no explicit scheme of the catalogue met it.
+
 - **The leapfrog** through the same routine has the bounds of `leapfrog_imag_axis_bound` and
   `leapfrog_real_axis_bound` without the filter: the filter makes the leapfrog a map of two levels that is not a linear
   multistep scheme, so `selah_leapfrog` keeps its own analysis.
