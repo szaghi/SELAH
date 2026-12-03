@@ -1101,14 +1101,16 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
                         'real': real, 'registers': registers(name, None)})
     # the SSP linear multistep schemes (#10, phase 3): steps, order, the SSP coefficient and the axis bounds at a
     # constant step and the registers of the multistep form, from the lmm-ssp recipe's output
-    rec = root / 'docs/examples/output/schemes-lmm-ssp.txt'
-    rows = {p[0]: p for p in (ln.split() for ln in (rec.read_text().splitlines() if rec.is_file() else []))
-            if len(p) >= 9 and p[0].startswith('lmm-ssp') and p[1].isdigit()}
-    for e in array_elements(lib / 'selah_lmm.F90', 'LMM_SSP_SCHEMES'):
+    rows = {}
+    for rec in (root / 'docs/examples/output/schemes-lmm-ssp.txt', root / 'docs/examples/output/schemes-msrk.txt'):
+        rows.update({p[0]: p for p in (ln.split() for ln in (rec.read_text().splitlines() if rec.is_file() else []))
+                     if len(p) >= 9 and p[0].startswith(('lmm-ssp', 'msrk-ssp')) and p[1].isdigit()})
+    for e in array_elements(lib / 'selah_lmm.F90', 'LMM_SSP_SCHEMES') + \
+            array_elements(lib / 'selah_lmm.F90', 'MSRK_SSP_SCHEMES'):
         name = consts.get(e.upper(), e)
         r = rows.get(name)
         if r is None:
-            out.append(f'facts: {name} (LMM_SSP_SCHEMES): no row in {rec.relative_to(root)}')
+            out.append(f'facts: {name} (LMM_SSP_SCHEMES, MSRK_SSP_SCHEMES): no row in the lmm-ssp or msrk recipe output')
             continue
         schemes.append({'name': name, 'constant': e, 'family': 'multistep', 'steps': int(r[1]), 'order': int(r[2]),
                         'variableStep': r[3] == 'T', 'evaluations': 1, 'ssp': float(r[4]), 'real': float(r[5]),

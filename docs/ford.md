@@ -88,6 +88,9 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_LMM_SSP_VSS_33` | `'lmm-ssp-vss-33'` | 3 | 3 | multistep (7) | Hadjimichael et al. (2016), variable step |
 | `SCHEME_LMM_SSP_VSS_43` | `'lmm-ssp-vss-43'` | 4 | 3 | multistep (9) | Hadjimichael et al. (2016), variable step |
 | `SCHEME_LMM_SSP_VSS_53` | `'lmm-ssp-vss-53'` | 5 | 3 | multistep (11) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_MSRK_SSP_223` | `'msrk-ssp-223'` | 2 | 3 | multistep (5) | Bresten et al. (2017) |
+| `SCHEME_MSRK_SSP_323` | `'msrk-ssp-323'` | 3 | 3 | multistep (7) | Bresten et al. (2017) |
+| `SCHEME_MSRK_SSP_458` | `'msrk-ssp-458'` | 4 | 8 | multistep (24) | Bresten et al. (2017) |
 
 The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too.
 

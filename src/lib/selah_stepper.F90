@@ -101,23 +101,26 @@ module selah_stepper
 !< unfiltered, 0.4371 and 0.1988 for `leapfrog-raw`). `decay=`, `dq`, `stage_current` and `lookahead` are the Butcher
 !< form's; a mask works as in the other forms (the history of a masked cell is left untouched).
 !<
-!< **The history.** `FORM_MULTISTEP` (schemes `ab-<k>`: selah_lmm) keeps the levels a step reads besides U^n and R^n,
-!< ms solution levels U^{n-1} .. U^{n-ms} and mr residual levels R^{n-1} .. R^{n-mr} (`lmm_history`), in two rings of
-!< registers that survive `finish_step`: the residual ring (mr + 1 slots, its head R^n, the `rhs_register()` of stage
-!< 1, evaluated on q at `stage_time` 0) and the solution ring (ms slots). `finish_step` forms U^{n+1} = sum_j a_j
-!< U^{n+1-j} + dt sum_j b_j R^{n+1-j} in one pass (selah_history), storing U^n into the solution ring's oldest slot as
-!< it goes, and the rings turn by one index: no copy, no residual evaluated twice. The sums run in the order of the
-!< levels, newest first; the slots of every phase of the rings are tabulated at `initialize` (device resident), so a
-!< run restarted at another phase is bitwise the uninterrupted one. `history_levels()` = ms + mr; level j <= ms is
-!< U^{n-j}, level ms + j is R^{n-j} (`history(level)`, `history_view(h, level)`), U^n being the state q holds. The
-!< first step after `initialize` or `restart_history()` needs the history written by the caller, then
-!< `resume_history(dt)`; a step of another dt stops (the coefficients are those of a constant step). Checkpoints and
-!< regrids save, prolong and write back every level with q. `stage_weight` 0, `stage_euler_fraction` and
-!< `ssp_coefficient` 0 (the SSP schemes: b_1/a_1 and C), the axis bounds from the root condition (selah_lmm). The
-!< variable-step SSP schemes (lmm-ssp-vss-*) take a dt that changes: they keep the steps that made their levels
-!< (`history_step(j)`), recompute their coefficients from the step ratios at every step (selah_lmm lmm_ssp_vss; the
-!< device copy refreshed only when they change) and resume from a checkpoint with `resume_history(dts)`. The leapfrog form keeps its history with
-!< the same bookkeeping (one solution level, rings of length 1) and its own filtered step.
+!< **The history.** `FORM_MULTISTEP` (schemes `ab-<k>`, `lmm-ssp-*`, `msrk-ssp-*`: selah_lmm) keeps the levels a step
+!< reads besides U^n and R^n, ms solution levels U^{n-1} .. U^{n-ms} and mr residual levels R^{n-1} .. R^{n-mr}
+!< (`lmm_history`), in two rings of registers that survive `finish_step`: the residual ring (mr + 1 slots, its head
+!< R^n, the `rhs_register()` of stage 1, evaluated on q at `stage_time` 0) and the solution ring (ms slots).
+!< `finish_step` forms U^{n+1} = sum_j a_j U^{n+1-j} + dt sum_j b_j R^{n+1-j} in one pass (selah_history), storing U^n
+!< into the solution ring's oldest slot as it goes, and the rings turn by one index: no copy, no residual evaluated
+!< twice. The sums run in the order of the levels, newest first; the slots of every phase of the rings are tabulated
+!< at `initialize` (device resident), so a run restarted at another phase is bitwise the uninterrupted one.
+!< `history_levels()` = ms + mr; level j <= ms is U^{n-j}, level ms + j is R^{n-j} (`history(level)`, `history_view(h,
+!< level)`), U^n being the state q holds. The first step after `initialize` or `restart_history()` needs the history
+!< written by the caller, then `resume_history(dt)`; a step of another dt stops (the coefficients are those of a
+!< constant step). Checkpoints and regrids save, prolong and write back every level with q. `stage_weight` 0,
+!< `stage_euler_fraction` and `ssp_coefficient` 0 (the SSP schemes: b_1/a_1 and C), the axis bounds from the root
+!< condition (selah_lmm). The variable-step SSP schemes (lmm-ssp-vss-*) take a dt that changes: they keep the steps
+!< that made their levels (`history_step(j)`), recompute their coefficients from the step ratios at every step
+!< (selah_lmm lmm_ssp_vss; the device copy refreshed only when they change) and resume from a checkpoint with
+!< `resume_history(dts)`. The multistep-multistage SSP schemes (msrk-ssp-*: selah_lmm msrk) have stages: stage 1 on q,
+!< stages 2..s in the stage-state register, each a sum over the levels and this step's earlier stage residuals
+!< (selah_history_stage); each residual is evaluated once, the past ones kept in the ring. The leapfrog form keeps its
+!< history with the same bookkeeping (one solution level, rings of length 1) and its own filtered step.
 !<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
 !< With `stages_on_q=.true.` the Butcher form does not copy q into its stage-state register for such a stage: the
@@ -429,20 +432,30 @@ contains
    subroutine multistep_setup(self)
    !< FORM_MULTISTEP: the scheme's step as operations on the rings (see "The history" above): its history levels, the
    !< register layout, the terms of each operation in the order of the levels, their slots at every phase of the
-   !< rings, and the axis bounds.
+   !< rings, and the axis bounds. A linear multistep scheme is the one-stage case of a multistep-multistage one
+   !< (msrk_coefficients): d(1,0) = 1, q(j) = a(j+1), b(1) = b(1), bh(j) = b(j+1).
    class(stepper), intent(inout) :: self !< Stepper.
-   type(lmm_coefficients)        :: c    !< Coefficients.
+   type(lmm_coefficients)        :: c    !< Coefficients of a linear multistep scheme.
+   type(msrk_coefficients)       :: ms   !< The scheme as a multistep-multistage one.
    integer(I4P)                  :: j, m, lr, ph, o, nt !< Level, term, ring length, phase, operation, terms.
    integer(I4P)                  :: kk, l, nfix !< Stages, stage registers.
    integer(I4P), allocatable     :: slots(:,:,:) !< Slots of the terms at each phase.
    type(butcher_tableau)         :: st   !< The start-up scheme.
 
-   c = lmm(self%scheme)
-   call lmm_history(c, self%hs_ms, self%hs_mr)
+   ms = msrk(self%scheme)
+   if (ms%steps == 0_I4P) then ! a linear multistep scheme, as one stage
+      c = lmm(self%scheme)
+      ms%steps = c%k ; ms%stages = 1_I4P ; ms%order = lmm_order(c)
+      allocate(ms%d(1,0:c%k-1), ms%ah(1,1:c%k-1), ms%a(1,1), ms%q(0:c%k-1), ms%bh(1:c%k-1), ms%b(1), ms%c(1))
+      ms%d = 0._R_P ; ms%d(1,0) = 1._R_P ; ms%ah = 0._R_P ; ms%a = 0._R_P ; ms%c = 0._R_P
+      ms%q(0:c%k-1) = c%a(1:c%k) ; ms%b(1) = c%b(1) ; ms%bh(1:c%k-1) = c%b(2:c%k)
+      ms%imag_bound = lmm_imag_axis_bound(c) ; ms%real_bound = lmm_real_axis_bound(c)
+   endif
+   call msrk_history(ms, self%hs_ms, self%hs_mr)
    call lmm_ssp_family(self%scheme, self%ms_k, self%ms_p, self%ms_vss)
    self%ms_ssp = self%ms_k > 0_I4P
-   self%nstages = 1_I4P
-   self%hs_need = c%k - 1_I4P
+   self%nstages = ms%stages
+   self%hs_need = ms%steps - 1_I4P
    allocate(self%hs_dts(max(self%hs_need, 1_I4P)))
    self%hs_dts = 0._R_P
    self%hs_filled = 0_I4P ; self%hs_phase = 0_I4P
@@ -461,28 +474,46 @@ contains
    lr = self%hs_mr + 1_I4P
    self%hs_period = lr
    if (self%hs_ms > 0_I4P) self%hs_period = lcm(lr, self%hs_ms)
-   ! operations 1..ms_main: the scheme's own step (its update last); then the start-up's stage states and update
-   self%ms_main = 1_I4P
+   ! operations 1..ms_main: the scheme's stage states 2..s, then its update; then the start-up's stage states, update
+   self%ms_main = self%nstages
    self%ms_ops = self%ms_main + self%st_stages
-   nt = max(self%hs_ms + self%hs_mr + 1_I4P, self%st_stages)
+   nt = max(self%hs_ms + self%nstages + self%hs_mr, self%st_stages)
    allocate(self%ms_n(self%ms_ops), self%ms_na(self%ms_ops), self%ms_c0(self%ms_ops), self%ms_ref(nt,self%ms_ops), &
-            self%ms_coef(nt,self%ms_ops), self%ms_c(1))
-   self%ms_c = 0._R_P
+            self%ms_coef(nt,self%ms_ops))
+   self%ms_c = ms%c
    self%ms_ref = 0_I4P ; self%ms_coef = 0._R_P
-   ! the update: U^{n+1} = a_1 U^n + sum_{j>=1} a_{j+1} U^{n-j} + dt (b_1 R^n + sum_{j>=1} b_{j+1} R^{n-j})
-   self%ms_c0(1) = c%a(1)
-   m = 0_I4P
-   do j=1, self%hs_ms
-      if (c%a(j+1) == 0._R_P) cycle
-      m = m + 1_I4P ; self%ms_ref(m,1) = REF_SOLUTION * REF_BASE + j ; self%ms_coef(m,1) = c%a(j+1)
+   ! stage k (o = k - 1): sum_j d(k,j) U^{n-j} + dt (sum_{l<k} a(k,l) R(Y_l) + sum_{j>=1} ah(k,j) R^{n-j});
+   ! the update (o = s): sum_j q(j) U^{n-j} + dt (sum_l b(l) R(Y_l) + sum_{j>=1} bh(j) R^{n-j}); each sum newest first
+   do kk=2, self%nstages + 1_I4P
+      o = kk - 1_I4P
+      m = 0_I4P
+      if (kk <= self%nstages) then
+         self%ms_c0(o) = ms%d(kk,0)
+         do j=1, self%hs_ms
+            call term(o, m, REF_SOLUTION, j, ms%d(kk,j))
+         enddo
+         self%ms_na(o) = m
+         do l=1, kk - 1_I4P
+            call term(o, m, REF_STAGE, l, ms%a(kk,l))
+         enddo
+         do j=1, self%hs_mr
+            call term(o, m, REF_RESIDUAL, j, ms%ah(kk,j))
+         enddo
+      else
+         self%ms_c0(o) = ms%q(0)
+         do j=1, self%hs_ms
+            call term(o, m, REF_SOLUTION, j, ms%q(j))
+         enddo
+         self%ms_na(o) = m
+         do l=1, self%nstages
+            call term(o, m, REF_STAGE, l, ms%b(l))
+         enddo
+         do j=1, self%hs_mr
+            call term(o, m, REF_RESIDUAL, j, ms%bh(j))
+         enddo
+      endif
+      self%ms_n(o) = m
    enddo
-   self%ms_na(1) = m
-   m = m + 1_I4P ; self%ms_ref(m,1) = REF_STAGE * REF_BASE + 1_I4P ; self%ms_coef(m,1) = c%b(1)
-   do j=1, self%hs_mr
-      if (c%b(j+1) == 0._R_P) cycle
-      m = m + 1_I4P ; self%ms_ref(m,1) = REF_RESIDUAL * REF_BASE + j ; self%ms_coef(m,1) = c%b(j+1)
-   enddo
-   self%ms_n(1) = m
    ! the start-up (a Butcher step): stage k's state q + dt sum_{l<k} a_kl R(Y_l); the update q + dt sum_l b_l R(Y_l)
    do kk=2, self%st_stages + 1_I4P
       o = self%ms_main + kk - 1_I4P
@@ -490,13 +521,10 @@ contains
       m = 0_I4P
       do l=1, min(kk - 1_I4P, self%st_stages)
          if (kk <= self%st_stages) then
-            if (st%a(kk,l) == 0._R_P) cycle
-            m = m + 1_I4P ; self%ms_coef(m,o) = st%a(kk,l)
+            call term(o, m, REF_STAGE, l, st%a(kk,l))
          else
-            if (st%b(l) == 0._R_P) cycle
-            m = m + 1_I4P ; self%ms_coef(m,o) = st%b(l)
+            call term(o, m, REF_STAGE, l, st%b(l))
          endif
-         self%ms_ref(m,o) = REF_STAGE * REF_BASE + l
       enddo
       self%ms_n(o) = m
    enddo
@@ -511,9 +539,21 @@ contains
    enddo
    call dev_assign_to_device(dst=self%ms_coef_d, src=self%ms_coef)
    call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
-   self%lf_imag = lmm_imag_axis_bound(c)
-   self%lf_real = lmm_real_axis_bound(c)
+   self%lf_imag = ms%imag_bound
+   self%lf_real = ms%real_bound
    contains
+      subroutine term(o, m, kind, idx, w)
+      !< Term m + 1 of operation o, when its weight is not zero.
+      integer(I4P), intent(in)    :: o, kind, idx !< Operation, reference kind and index.
+      integer(I4P), intent(inout) :: m            !< Terms so far.
+      real(R_P),    intent(in)    :: w            !< Weight.
+
+      if (w == 0._R_P) return
+      m = m + 1_I4P
+      self%ms_ref(m,o) = kind * REF_BASE + idx
+      self%ms_coef(m,o) = w
+      endsubroutine term
+
       pure function lcm(a, b) result(l)
       !< Least common multiple.
       integer(I4P), intent(in) :: a, b !< Operands, > 0.
@@ -568,6 +608,7 @@ contains
       allocate(self%st_ef(max(self%st_stages, 1_I4P)))  ! start-up's stages are those of its scheme
       self%st_ef = 0._R_P
       if (self%ms_ssp) call multistep_ssp(self, lmm(self%scheme))
+      if (any(self%scheme == MSRK_SSP_SCHEMES)) call multistep_msrk_ssp(self)
       if (self%st_stages > 0_I4P) then
          so = shu_osher(self%st_scheme)
          if (so%stages == self%st_stages) self%st_ef(1:self%st_stages) = euler_step_fractions(so)
@@ -801,6 +842,17 @@ contains
    self%ef(1) = 0._R_P
    if (self%cssp > 0._R_P) self%ef(1) = c%b(1) / c%a(1)
    endsubroutine multistep_ssp
+
+   subroutine multistep_msrk_ssp(self)
+   !< The SSP coefficient of a multistep-multistage SSP scheme (msrk_coefficients%ssp: Spijker's criterion on the
+   !< scheme as a general linear method, notes/foodie-port-check.py); its stages' forward-Euler fractions are not
+   !< given (0).
+   class(stepper), intent(inout) :: self !< Stepper.
+   type(msrk_coefficients)       :: m    !< Coefficients.
+
+   m = msrk(self%scheme)
+   self%cssp = m%ssp
+   endsubroutine multistep_msrk_ssp
 
    subroutine multistep_ssp_step(self, dt)
    !< The coefficients of an SSP linear multistep step of dt (lmm_ssp_vss at omega = sum_j dt_{n-j} / dt, the ratios

@@ -320,7 +320,9 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 `finish_step` and are part of the solution's state, as the leapfrog's history is.
 
 - **One stage, one residual.** Stage 1 is evaluated on `q` ($U^n$, at `stage_time` 0); its residual, written into
-  `rhs_register()`, is $R^n$ at the head of the residual ring. `finish_step` forms
+  `rhs_register()`, is $R^n$ at the head of the residual ring. A multistep-multistage scheme (`msrk-ssp-*`) has more
+  stages: stage $k \ge 2$ is built at `begin_stage` in the stage-state register (`stage_state_is_q(k)` false) from the
+  levels and the stage residuals of this step, its residual written into its own register. `finish_step` forms
   $U^{n+1} = \sum_j a_j U^{n+1-j} + \Delta t\sum_j b_j R^{n+1-j}$ in one pass over the box, writing $U^n$ into the
   solution ring as it goes, and the rings turn by one index. Nothing is copied, and no residual is evaluated twice
   (FOODIE's Adams–Bashforth evaluated all $k$ of them at every step).
@@ -371,7 +373,7 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
-| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the start-up's stages) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*` |
+| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*` |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 

@@ -1,0 +1,8 @@
+$ cookbook_schemes msrk
+scheme           steps  order  variable step  C (constant dt)  real-axis  imaginary-axis  registers  start-up
+msrk-ssp-223         2      3         F           0.7321     2.1962          1.1800          5  ssp-22
+msrk-ssp-323         3      3         F           1.1129     2.4906          0.9934          7  ssp-22
+msrk-ssp-458         4      8         F           0.2391     1.6056          1.4538         24  feagin-108
+msrk-ssp-223: stages 2, levels U 1 and R 1, stage times  0.0000  0.5774
+msrk-ssp-323: stages 2, levels U 2 and R 2, stage times  0.0000  0.4857
+msrk-ssp-458: stages 5, levels U 3 and R 3, stage times  0.0000 -0.5153  0.3523  0.5644  0.8460

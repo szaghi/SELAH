@@ -16,6 +16,9 @@ from here, with its provenance, so that no digit is transcribed by hand and none
   order, and against the next order, which it must fail;
 - the linear-SSP Runge-Kutta family is computed from FOODIE's recurrences in exact rationals, with the factorial in
   the working real (FOODIE's defect F2), and its stability polynomial is checked against the Taylor polynomial of e^z;
+- the multistep schemes (notes/foodie-port-multistep.py): Adams-Bashforth's weights in exact rationals against SELAH's
+  40-digit literals; the multistep-multistage SSP schemes' order conditions with exact past values, their D5
+  refinement (FOODIE's entries below 1e-18 are zeros), SSP coefficients and axis bounds;
 - FOODIE's defects F1 (the variable-step LMM-SSP), F2 (the int32 factorial) and F4 (residuals evaluated again) are
   reproduced against FOODIE's own code: F1 and F2 through notes/foodie-audit-check.py, which runs FOODIE's update
   formulas, F4 by counting the residual calls of FOODIE's step loops.
@@ -43,6 +46,9 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('audit', HERE / 'foodie-audit-check.py')
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
+spec = importlib.util.spec_from_file_location('multistep', HERE / 'foodie-port-multistep.py')
+multistep = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(multistep)
 
 mp.mp.dps = 60
 MOVE_MAX = mp.mpf('2e-15')     # largest accepted change of a refined coefficient (D5)
@@ -450,6 +456,8 @@ def main() -> int:
     bad = report_low_storage(lib, flags)
     bad += report_embedded(lib, flags)
     bad += report_lssp(args.lssp_max)
+    bad += multistep.report_ab(HERE.parent, audit, lib, flags)
+    bad += multistep.report_msrk(audit, refine, lit, lib, flags, MOVE_MAX)
     bad += defects(args.foodie, lib, flags)
     print(f'foodie-port-check: {bad} failure(s)')
     return 1 if bad else 0

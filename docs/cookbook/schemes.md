@@ -108,6 +108,17 @@ step's:
 
 <<< @/examples/snippets/cookbook_schemes-lmm-ssp-vss.F90{fortran}
 
+## The multistep-multistage SSP schemes
+
+A few stages on top of a few steps: `msrk-ssp-458` reaches order 8 with 5 residuals per step and an SSP coefficient of
+0.24, where no explicit Runge–Kutta scheme is SSP past order 4 ([Schemes: the multistep-multistage SSP
+schemes](/reference/schemes#the-multistep-multistage-ssp-schemes)). The stages past the first take the stage-state
+register; each residual is evaluated once, the past ones kept in the history's ring.
+
+<<< @/examples/snippets/cookbook_schemes-msrk.F90{fortran}
+
+<<< @/examples/output/schemes-msrk.txt{text}
+
 ::: warning Not SSP is not unstable
 `rk4` and the `lsrk-*` schemes have no SSP coefficient: they are not guaranteed to preserve TVD-like properties at any
 step. They are still stable for smooth problems up to their linear stability limit ([A5](/verification/accuracy/stability)).

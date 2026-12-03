@@ -51,6 +51,8 @@ public :: multistep_order, multistep_starter, starter_for_order
 public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
 public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
 public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES, lmm_ssp_family, lmm_ssp_vss, lmm_ssp_coefficient
+public :: msrk_coefficients, SCHEME_MSRK_SSP_223, SCHEME_MSRK_SSP_323, SCHEME_MSRK_SSP_458, MSRK_SSP_SCHEMES, msrk
+public :: msrk_history
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, LSSP_MAX_STAGES, lssp_name

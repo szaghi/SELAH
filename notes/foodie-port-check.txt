@@ -121,6 +121,30 @@ lssp-<s>   (order s)    : ok   order exact and the next order missed for every s
 lssp-<s>-1 (order s - 1): on nonlinear problems (rooted trees, s = 2..13): order min(2, linear order)
 lssp-<s>-1 (order s - 1): ok   order exact and the next order missed for every s; alpha >= 0 for every s
 
+## Adams-Bashforth 1..16: exact rationals, FOODIE, SELAH
+
+ab-1 .. ab-16: SELAH literals against the rationals, largest relative difference 4.61e-40 (<= 1e-38: ok); FOODIE 0
+
+## Multistep-multistage SSP Runge-Kutta: order conditions with exact past values, D5, SSP, axis bounds
+
+msrk-ssp-223 <- ms_runge_kutta_ssp_steps_2_stages_2_order_3  ok   refined: largest change 3.67e-16 (accepted); 1 residue(s) < 1e-18 zeroed
+             scaled residual to order 3: 3.63e-62, order 4: 6.76e-1; SSP coefficient 0.73205080756887692351; axis bounds real -2.196152423, imaginary 1.17995968
+             D(2,1) = 0.333333333333333292476345381114817058_R_P, D(2,2) = 0.666666666666666707523654618885182942_R_P
+             A(2,1) = 0.910683602522959021602304672880787788_R_P
+             Q(1) = 0.607695154586736026722459489373692809_R_P, Q(2) = 0.392304845413263973277540510626307191_R_P
+             Bhat(1) = 0.267949192431122633239230994856035022_R_P
+             B(1) = 0.535898384862245167950089647026505628_R_P, B(2) = 0.803847577293368225533138847491152158_R_P
+msrk-ssp-323 <- ms_runge_kutta_ssp_steps_3_stages_2_order_3  ok   refined: largest change 3.0e-16 (accepted); 2 residue(s) < 1e-18 zeroed
+             scaled residual to order 3: 1.25e-62, order 4: 1.91e-1; SSP coefficient 1.1128607031274698797; axis bounds real -2.490628748, imaginary 0.9933823362
+             D(2,1) = 0.186433848116852130284388937562070709_R_P, D(2,3) = 0.813566151883147869715611062437929291_R_P
+             Ahat(2,1) = 0.127467809251819707439227077278367697_R_P
+             A(2,1) = 0.731058363135786031991995047597490885_R_P
+             Q(1) = 0.312198313277933050214215031066784727_R_P, Q(3) = 0.687801686722066949785784968933215273_R_P
+             Bhat(1) = 0.246670340394147700321783399942566028_R_P
+             B(1) = 0.618048297723782161276766698282716775_R_P, B(2) = 0.759677988437936238829879963908286651_R_P
+msrk-ssp-458 <- ms_runge_kutta_ssp_steps_4_stages_5_order_8  ok   FOODIE's digits kept: the refinement moves 9.52e-15 > 2e-15 (D5); 0 residue(s) < 1e-18 zeroed
+             scaled residual to order 8: 2.5e-16, order 9: 2.87e-3; SSP coefficient 0.23907532033030518849; axis bounds real -1.60559055, imaginary 1.453828139
+
 ## FOODIE's defects, reproduced against FOODIE's code
 
 F1 variable-step LMM-SSP (FOODIE vs the published formula, dt x 1, 1.5, 2/3):

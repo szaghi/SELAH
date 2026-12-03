@@ -303,6 +303,37 @@ $$p = 3:\quad U^{n+1} = \frac{(\Omega+1)^2(\Omega-2)}{\Omega^3}U^n + \frac{3\Ome
   and ratios off by one index: observed orders 0.3 to 1.6 on a step cycling ×1, ×1.5, ×2/3, where SELAH's give 2.02,
   2.98 and 2.99 (`selah_test_lmm_ssp`).
 
+### The multistep-multistage SSP schemes
+
+A few stages on a few steps (Bresten, Gottlieb, Grant, Higgs, Ketcheson & Németh 2017): stage 1 is $U^n$, stage
+$k$ combines the earlier levels, their residuals and this step's earlier stage residuals, and so does the update.
+`msrk(name)` returns an `msrk_coefficients`: `steps`, `stages`, `order`, the weights `d`, `ah`, `a`, `q`, `bh`, `b`
+(levels $j = 0$, $U^n$, to `steps - 1`), the abscissae `c`, and the SSP coefficient and axis bounds computed in 60
+digits by `notes/foodie-port-check.py`; `msrk_history(m, ms, mr)` the levels a step reads.
+
+| Name | Constant | Steps | Stages | Order | SSP coefficient | Real-axis bound | Imaginary-axis bound | Registers |
+|------|----------|-------|--------|-------|-----------------|-----------------|----------------------|-----------|
+| `msrk-ssp-223` | `SCHEME_MSRK_SSP_223` | 2 | 2 | 3 | $\sqrt3 - 1$ | 2.1962 | 1.1800 | 5 |
+| `msrk-ssp-323` | `SCHEME_MSRK_SSP_323` | 3 | 2 | 3 | 1.1129 | 2.4906 | 0.9934 | 7 |
+| `msrk-ssp-458` | `SCHEME_MSRK_SSP_458` | 4 | 5 | 8 | 0.2391 | 1.6056 | 1.4538 | 24 |
+
+`MSRK_SSP_SCHEMES` lists the three.
+
+- **The order is proven by the conditions**, not by a convergence run: with exact past values each level is a
+  B-series, and so are the stages and the update; the scheme has order $p$ when the update's coefficient is
+  $1/\gamma(t)$ for every rooted tree of at most $p$ nodes (205 conditions for `msrk-ssp-458`). `selah_test_msrk`
+  evaluates them in quadruple precision from the working coefficients, each scaled by the sum of its terms (the
+  past levels enter with powers up to $3^8$): at most 1e-14 to the order, more than 1e-8 beyond it.
+- **The coefficients** (D5 of #10): `msrk-ssp-223` and `-323` refined onto their conditions in 60 digits, by at most
+  3.7e-16, FOODIE's entries below 1e-18 taken as the zeros they are (its optimiser's residues, which would make the
+  schemes non-SSP); `msrk-ssp-458` as FOODIE types it, since the nearest exact set is 9.5e-15 away, beyond the published
+  digits, and its conditions hold to 2.5e-16 of their terms.
+- **Each residual once** (FOODIE's defect F4): the past residuals are the first stage's of earlier steps, kept in the
+  history's ring; FOODIE evaluated 14 residuals per step of `msrk-ssp-458`, SELAH 5. A stage's abscissa may be
+  negative (`msrk-ssp-458`'s stage 2: −0.515): it is built from past levels.
+- **The start-up**: `ssp-22` for the third-order schemes; `feagin-108` for `msrk-ssp-458`, whose 17 stage registers
+  dominate its count (no SSP Runge–Kutta scheme exceeds order 4).
+
 - **The leapfrog** through the same routine has the bounds of `leapfrog_imag_axis_bound` and
   `leapfrog_real_axis_bound` without the filter: the filter makes the leapfrog a map of two levels that is not a linear
   multistep scheme, so `selah_leapfrog` keeps its own analysis.
@@ -328,4 +359,6 @@ imaginary- and real-axis bounds of [A5](/verification/accuracy/stability), the S
 | the leapfrog's orders, amplification factors and stability bounds, every filter | [A9](/verification/accuracy/leapfrog) |
 | the filter's damping of the computational mode, the mean it conserves | [P6](/verification/properties/leapfrog) |
 | the linear multistep schemes: order by polynomial exactness, the axis bounds (the leapfrog's among them) | `selah_test_lmm` |
+| the SSP linear multistep schemes: fixed = variable step, orders with a varying step, SSP coefficients | `selah_test_lmm_ssp`, [P1](/verification/properties/ssp-tvd) |
+| the multistep-multistage SSP schemes: the order conditions, the observed order, one residual per stage | `selah_test_msrk` |
 | ADAM's coefficients, bitwise | [C1](/verification/contracts/adam-equivalence) |

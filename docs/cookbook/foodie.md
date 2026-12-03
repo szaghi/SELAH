@@ -77,9 +77,9 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `lmm_ssp_vss_steps_3_order_3` | `lmm-ssp-vss-33` | LMM-SSP, variable step | in SELAH |
 | `lmm_ssp_vss_steps_4_order_3` | `lmm-ssp-vss-43` | LMM-SSP, variable step | in SELAH |
 | `lmm_ssp_vss_steps_5_order_3` | `lmm-ssp-vss-53` | LMM-SSP, variable step | in SELAH |
-| `ms_runge_kutta_ssp_steps_2_stages_2_order_3` | — | MSRK-SSP | #10 step 3.3 |
-| `ms_runge_kutta_ssp_steps_3_stages_2_order_3` | — | MSRK-SSP | #10 step 3.3 |
-| `ms_runge_kutta_ssp_steps_4_stages_5_order_8` | — | MSRK-SSP | #10 step 3.3 |
+| `ms_runge_kutta_ssp_steps_2_stages_2_order_3` | `msrk-ssp-223` | MSRK-SSP | in SELAH |
+| `ms_runge_kutta_ssp_steps_3_stages_2_order_3` | `msrk-ssp-323` | MSRK-SSP | in SELAH |
+| `ms_runge_kutta_ssp_steps_4_stages_5_order_8` | `msrk-ssp-458` | MSRK-SSP | in SELAH |
 | `adams_moulton_0` | — | Adams–Moulton | #10 step 4.2 |
 | `adams_moulton_1` | — | Adams–Moulton | #10 step 4.2 |
 | `adams_moulton_2` | — | Adams–Moulton | #10 step 4.2 |

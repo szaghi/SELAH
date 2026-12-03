@@ -16,7 +16,8 @@ module selah_foodie_names
 use penf, only : I4P
 use selah_schemes
 use selah_leapfrog
-use selah_lmm, only : SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53, SCHEME_LMM_SSP_VSS_22, &
+use selah_lmm, only : SCHEME_MSRK_SSP_223, SCHEME_MSRK_SSP_323, SCHEME_MSRK_SSP_458, &
+                     SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53, SCHEME_LMM_SSP_VSS_22, &
                      SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43, SCHEME_LMM_SSP_VSS_53
 implicit none
 private
@@ -102,6 +103,12 @@ contains
       name = 'ab-15'
    case('adams_bashforth_16')
       name = 'ab-16'
+   case('ms_runge_kutta_ssp_steps_2_stages_2_order_3')
+      name = SCHEME_MSRK_SSP_223
+   case('ms_runge_kutta_ssp_steps_3_stages_2_order_3')
+      name = SCHEME_MSRK_SSP_323
+   case('ms_runge_kutta_ssp_steps_4_stages_5_order_8')
+      name = SCHEME_MSRK_SSP_458
    case('lmm_ssp_steps_3_order_2')
       name = SCHEME_LMM_SSP_32
    case('lmm_ssp_steps_4_order_3')

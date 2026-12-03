@@ -50,6 +50,7 @@ public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
 public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
 public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES
 public :: lmm_ssp_family, lmm_ssp_vss, lmm_ssp_coefficient
+public :: msrk_coefficients, SCHEME_MSRK_SSP_223, SCHEME_MSRK_SSP_323, SCHEME_MSRK_SSP_458, MSRK_SSP_SCHEMES, msrk
 public :: lmm
 public :: lmm_order
 public :: lmm_roots
@@ -59,6 +60,7 @@ public :: lmm_history
 public :: multistep_registers
 public :: multistep_order
 public :: multistep_starter
+public :: msrk_history
 public :: starter_for_order
 
 integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
@@ -78,8 +80,34 @@ character(SCHEME_NAME_LEN), parameter :: LMM_SSP_SCHEMES(8) = [character(SCHEME_
                                                                 SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, &
                                                                 SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43, &
                                                                 SCHEME_LMM_SSP_VSS_53] !< The SSP linear multistep schemes.
-integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_LMM_SSP_32), len(SCHEME_LMM_SSP_VSS_22)]) &
-                                               < SCHEME_NAME_LEN) !< Stops the build if a name does not fit the lists.
+character(*), parameter :: SCHEME_MSRK_SSP_223 = 'msrk-ssp-223' !< Multistep-multistage SSP RK: 2 steps, 2 stages, order 3.
+character(*), parameter :: SCHEME_MSRK_SSP_323 = 'msrk-ssp-323' !< 3 steps, 2 stages, order 3.
+character(*), parameter :: SCHEME_MSRK_SSP_458 = 'msrk-ssp-458' !< 4 steps, 5 stages, order 8.
+character(SCHEME_NAME_LEN), parameter :: MSRK_SSP_SCHEMES(3) = [character(SCHEME_NAME_LEN) :: SCHEME_MSRK_SSP_223, &
+                                                                 SCHEME_MSRK_SSP_323, SCHEME_MSRK_SSP_458] !< All.
+integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_LMM_SSP_32), len(SCHEME_LMM_SSP_VSS_22), &
+                                               len(SCHEME_MSRK_SSP_223)]) < SCHEME_NAME_LEN) !< Stops the build if a
+                                                                                              !< name does not fit.
+
+type :: msrk_coefficients
+   !< A multistep-multistage Runge–Kutta scheme (Bresten et al. 2017), its levels j = 0 (U^n) .. steps - 1:
+   !< Y_1 = U^n; Y_k = sum_j d(k,j) U^{n-j} + dt sum_{j>=1} ah(k,j) R^{n-j} + dt sum_{l<k} a(k,l) R(Y_l);
+   !< U^{n+1} = sum_j q(j) U^{n-j} + dt sum_{j>=1} bh(j) R^{n-j} + dt sum_l b(l) R(Y_l). R^{n-j} is the residual of
+   !< U^{n-j}: the first stage's residual of step n - j, kept (FOODIE evaluated it again, its defect F4).
+   integer(I4P)           :: steps = 0_I4P    !< Steps (levels), 0 for an unknown scheme.
+   integer(I4P)           :: stages = 0_I4P   !< Stages.
+   integer(I4P)           :: order = 0_I4P    !< Order.
+   real(R_P), allocatable :: d(:,:)           !< Solution weights of the stages [stages, 0:steps-1].
+   real(R_P), allocatable :: ah(:,:)          !< Past residual weights of the stages [stages, 1:steps-1].
+   real(R_P), allocatable :: a(:,:)           !< Stage residual weights [stages, stages].
+   real(R_P), allocatable :: q(:)             !< Solution weights of the update [0:steps-1].
+   real(R_P), allocatable :: bh(:)            !< Past residual weights of the update [1:steps-1].
+   real(R_P), allocatable :: b(:)             !< Stage residual weights of the update [stages].
+   real(R_P), allocatable :: c(:)             !< Abscissae: sum_j -j d(k,j) + sum_j ah(k,j) + sum_l a(k,l).
+   real(R_P)              :: ssp = 0._R_P     !< SSP coefficient (Spijker's criterion, notes/foodie-port-check.py).
+   real(R_P)              :: real_bound = 0._R_P !< Real-axis bound (60 digits, notes/foodie-port-check.py).
+   real(R_P)              :: imag_bound = 0._R_P !< Imaginary-axis bound (60 digits, notes/foodie-port-check.py).
+endtype msrk_coefficients
 
 type :: lmm_coefficients
    !< A k-step linear multistep scheme: u^{n+1} = sum_{j=1..k} a(j) u^{n+1-j} + dt sum_{j=0..k} b(j) R^{n+1-j}.
@@ -333,6 +361,21 @@ contains
    enddo
    endsubroutine lmm_history
 
+   pure subroutine msrk_history(m, ms, mr)
+   !< The history a step of a multistep-multistage scheme reads besides U^n and R^n: ms solution levels (the last j
+   !< with d(:,j) or q(j) /= 0) and mr residual levels (the last j with ah(:,j) or bh(j) /= 0).
+   type(msrk_coefficients), intent(in)  :: m  !< Coefficients.
+   integer(I4P),            intent(out) :: ms !< Solution levels.
+   integer(I4P),            intent(out) :: mr !< Residual levels.
+   integer(I4P)                         :: j  !< Level.
+
+   ms = 0_I4P ; mr = 0_I4P
+   do j=1, m%steps - 1
+      if (any(m%d(:,j) /= 0._R_P) .or. m%q(j) /= 0._R_P) ms = j
+      if (any(m%ah(:,j) /= 0._R_P) .or. m%bh(j) /= 0._R_P) mr = j
+   enddo
+   endsubroutine msrk_history
+
    pure function multistep_registers(scheme) result(n)
    !< The registers of a multistep scheme in the stepper's multistep form (selah_storage, FORM_MULTISTEP): the stage
    !< registers of its start-up scheme (a stage state and s - 1 stage residuals, none for a one-stage start-up), the
@@ -345,16 +388,27 @@ contains
    integer(I4P)             :: ms, mr !< History levels.
    character(:), allocatable :: st    !< The start-up scheme's name.
 
+   type(msrk_coefficients)  :: m      !< A multistep-multistage scheme.
+   integer(I4P)             :: s      !< Its stages (1 for a linear multistep scheme).
+
    n = -1_I4P
    if (multistep_order(scheme) == 0_I4P) return
-   c = lmm(scheme)
-   call lmm_history(c, ms, mr)
-   n = mr + 1_I4P + ms
+   m = msrk(scheme)
+   if (m%steps > 0_I4P) then
+      call msrk_history(m, ms, mr)
+      s = m%stages
+   else
+      c = lmm(scheme)
+      call lmm_history(c, ms, mr)
+      s = 1_I4P
+   endif
    st = multistep_starter(scheme)
    if (len(st) > 0) then
       bt = butcher(st)
-      if (bt%stages > 1_I4P) n = n + bt%stages
+      s = max(s, bt%stages)
    endif
+   n = mr + 1_I4P + ms
+   if (s > 1_I4P) n = n + s ! the stage state and the residuals of stages 2..s
    endfunction multistep_registers
 
    pure function multistep_order(scheme) result(p)
@@ -364,9 +418,14 @@ contains
    integer(I4P)             :: k      !< Steps.
    logical                  :: vss    !< Variable step.
 
+   type(msrk_coefficients)  :: m      !< A multistep-multistage scheme.
+
    p = ab_steps(scheme)
    if (p > 0_I4P) return
    call lmm_ssp_family(scheme, k, p, vss)
+   if (p > 0_I4P) return
+   m = msrk(scheme)
+   p = m%order
    endfunction multistep_order
 
    pure function multistep_starter(scheme) result(name)
@@ -377,7 +436,8 @@ contains
    character(:), allocatable :: name   !< The start-up scheme, '' if none.
 
    name = starter_for_order(max(multistep_order(scheme) - 1_I4P, 1_I4P), &
-                            any(trim(adjustl(scheme)) == LMM_SSP_SCHEMES))
+                            any(trim(adjustl(scheme)) == LMM_SSP_SCHEMES) .or. &
+                            any(trim(adjustl(scheme)) == MSRK_SSP_SCHEMES))
    endfunction multistep_starter
 
    pure function starter_for_order(r, ssp) result(name)
@@ -411,6 +471,119 @@ contains
       name = ''
    endselect
    endfunction starter_for_order
+
+   pure function msrk(scheme) result(m)
+   !< The coefficients of a multistep-multistage SSP Runge–Kutta scheme; steps = 0 for any other name. From FOODIE
+   !< (Bresten, Gottlieb, Grant, Higgs, Ketcheson & Nemeth 2017), through notes/foodie-port-check.py (decision D5 of
+   !< #10): msrk-ssp-223 and -323 refined onto their order conditions in 60 digits (changes <= 3.7e-16), FOODIE's
+   !< entries below 1e-18 taken as the zeros they are (its optimiser's residues: 223's ah(2,1) = -1.1e-19, 323's
+   !< d(2,1) and q(1), 1e-24); msrk-ssp-458 as FOODIE types it (the nearest exact set is 9.5e-15 away, beyond the
+   !< published digits; its conditions hold to 2.5e-16 relative to their terms).
+   character(*), intent(in) :: scheme !< Scheme name.
+   type(msrk_coefficients)  :: m      !< Coefficients.
+   integer(I4P)             :: k, j   !< Stage, level.
+
+   select case(trim(adjustl(scheme)))
+   case(SCHEME_MSRK_SSP_223) ! refined, largest change 3.67e-16
+      call allocate_msrk(m, 2_I4P, 2_I4P, 3_I4P)
+      m%d(2,1) = 0.333333333333333292476345381114817058_R_P
+      m%d(2,0) = 0.666666666666666707523654618885182942_R_P
+      m%a(2,1) = 0.910683602522959021602304672880787788_R_P
+      m%q(1) = 0.607695154586736026722459489373692809_R_P
+      m%q(0) = 0.392304845413263973277540510626307191_R_P
+      m%bh(1) = 0.267949192431122633239230994856035022_R_P
+      m%b(1) = 0.535898384862245167950089647026505628_R_P
+      m%b(2) = 0.803847577293368225533138847491152158_R_P
+      m%ssp = 0.732050807568876923505884660122197903_R_P
+      m%real_bound = 2.196152423_R_P ; m%imag_bound = 1.17995968_R_P
+   case(SCHEME_MSRK_SSP_323) ! refined, largest change 3.0e-16
+      call allocate_msrk(m, 3_I4P, 2_I4P, 3_I4P)
+      m%d(2,2) = 0.186433848116852130284388937562070709_R_P
+      m%d(2,0) = 0.813566151883147869715611062437929291_R_P
+      m%ah(2,2) = 0.127467809251819707439227077278367697_R_P
+      m%a(2,1) = 0.731058363135786031991995047597490885_R_P
+      m%q(2) = 0.312198313277933050214215031066784727_R_P
+      m%q(0) = 0.687801686722066949785784968933215273_R_P
+      m%bh(2) = 0.246670340394147700321783399942566028_R_P
+      m%b(1) = 0.618048297723782161276766698282716775_R_P
+      m%b(2) = 0.759677988437936238829879963908286651_R_P
+      m%ssp = 1.11286070312746987967043998568251743_R_P
+      m%real_bound = 2.490628748_R_P ; m%imag_bound = 0.9933823362_R_P
+   case(SCHEME_MSRK_SSP_458) ! FOODIE published values kept (refinement moves 9.52e-15 > 2e-15)
+      call allocate_msrk(m, 4_I4P, 5_I4P, 8_I4P)
+      m%d(2,3) = 0.0273928990974108_R_P
+      m%d(2,2) = 0.554039201229659_R_P
+      m%d(2,1) = 0.348927848402249_R_P
+      m%d(2,0) = 0.0696400512706807_R_P
+      m%ah(2,3) = 4.22703250336666e-4_R_P
+      m%ah(2,2) = 0.259546324808661_R_P
+      m%ah(2,1) = 0.752684925098657_R_P
+      m%a(2,1) = 0.011235568795208_R_P
+      m%d(3,3) = 0.283607987548794_R_P
+      m%d(3,2) = 0.0914454235177934_R_P
+      m%d(3,1) = 0.437897855084625_R_P
+      m%d(3,0) = 0.187048733848788_R_P
+      m%ah(3,3) = 0.0959783036454617_R_P
+      m%ah(3,2) = 0.382496291927802_R_P
+      m%ah(3,1) = 0.563081036068107_R_P
+      m%a(3,1) = 0.782384118905967_R_P
+      m%d(4,3) = 0.064224142193796_R_P
+      m%d(4,2) = 0.198601843371796_R_P
+      m%d(4,1) = 0.662266498804591_R_P
+      m%d(4,0) = 0.0749075156298171_R_P
+      m%ah(4,3) = 0.0140562464699573_R_P
+      m%ah(4,2) = 0.195323228972419_R_P
+      m%ah(4,1) = 0.209815168854422_R_P
+      m%a(4,1) = 0.0997788285846345_R_P
+      m%a(4,2) = 0.775239818309315_R_P
+      m%a(4,3) = 0.522304633131092_R_P
+      m%d(5,3) = 0.194681462814288_R_P
+      m%d(5,2) = 0.293086617882372_R_P
+      m%d(5,1) = 0.158740367819382_R_P
+      m%d(5,0) = 0.353491551483958_R_P
+      m%ah(5,3) = 0.0519851819388547_R_P
+      m%ah(5,2) = 0.435648262830826_R_P
+      m%ah(5,1) = 0.151720560507208_R_P
+      m%a(5,1) = 0.0173871875042219_R_P
+      m%a(5,2) = 0.781995253645396_R_P
+      m%a(5,3) = 0.0817254029032851_R_P
+      m%a(5,4) = 0.654483113500859_R_P
+      m%q(3) = 0.0273988434707855_R_P
+      m%q(2) = 0.286296288278021_R_P
+      m%q(1) = 0.484893800452111_R_P
+      m%q(0) = 0.201411067799082_R_P
+      m%bh(3) = 0.00614782373612238_R_P
+      m%bh(2) = 0.13822634191806_R_P
+      m%bh(1) = 0.541410372692778_R_P
+      m%b(1) = 0.711472565648602_R_P
+      m%b(2) = 0.0953138922500395_R_P
+      m%b(3) = 0.0808915576045876_R_P
+      m%b(4) = 0.214580109044146_R_P
+      m%b(5) = 0.351640244526174_R_P
+      m%ssp = 0.239075320330305188492180521093474861_R_P
+      m%real_bound = 1.60559055_R_P ; m%imag_bound = 1.453828139_R_P
+   case default
+      return
+   endselect
+   do k=1, m%stages
+      m%c(k) = sum([(-real(j, R_P) * m%d(k,j), j=0, m%steps-1)]) + sum(m%ah(k,:)) + sum(m%a(k,:))
+   enddo
+   m%c(1) = 0._R_P
+   contains
+      pure subroutine allocate_msrk(m, steps, stages, order)
+      !< Allocate, zeroed, with stage 1 = U^n.
+      type(msrk_coefficients), intent(inout) :: m      !< Coefficients.
+      integer(I4P),            intent(in)    :: steps  !< Steps.
+      integer(I4P),            intent(in)    :: stages !< Stages.
+      integer(I4P),            intent(in)    :: order  !< Order.
+
+      m%steps = steps ; m%stages = stages ; m%order = order
+      allocate(m%d(stages,0:steps-1), m%ah(stages,1:steps-1), m%a(stages,stages), m%q(0:steps-1), m%bh(1:steps-1), &
+               m%b(stages), m%c(stages))
+      m%d = 0._R_P ; m%ah = 0._R_P ; m%a = 0._R_P ; m%q = 0._R_P ; m%bh = 0._R_P ; m%b = 0._R_P ; m%c = 0._R_P
+      m%d(1,0) = 1._R_P
+      endsubroutine allocate_msrk
+   endfunction msrk
 
    pure function lmm_order(c) result(p)
    !< The order of the scheme by polynomial exactness (see "Order" above); -1 if it is not even consistent with
