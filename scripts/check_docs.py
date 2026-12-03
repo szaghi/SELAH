@@ -918,14 +918,17 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
     storage = fortran_statements(lib / 'selah_storage.F90')
     forms = [m.group(1).upper() for s in storage for m in [re.match(r'(?i)character\(\*\),\s*parameter\s*::\s*'
                                                                       r'(FORM_\w+)', s)] if m]
-    alias = next((m.group(1).upper() for s in fortran_statements(lib / 'selah_stepper.F90')
-                  for m in [re.match(r'(?i)yes\s*=\s*self%form\s*/=\s*(FORM_\w+)$', s)] if m), None)
+    alias = next(({x.upper() for x in re.findall(r'(?i)self%form\s*/=\s*(FORM_\w+)', s)}
+                  for s in fortran_statements(lib / 'selah_stepper.F90')
+                  if re.match(r'(?i)yes\s*=\s*self%form\s*/=\s*FORM_\w+(\s*\.and\.\s*self%form\s*/=\s*FORM_\w+)*$', s)),
+                 None)
     if alias is None:
-        out.append('facts: state_aliases_q() is not `yes = self%form /= FORM_X` (selah_stepper.F90): stateIsQ '
-                   'cannot be derived')
+        out.append('facts: state_aliases_q() is not `yes = self%form /= FORM_X [.and. self%form /= FORM_Y ...]` '
+                   '(selah_stepper.F90): stateIsQ cannot be derived')
+        alias = set()
     labels = {x['constant']: x for x in hand.get('forms', [])}
     d['forms'] = [{'constant': c, 'value': consts.get(c, ''), 'label': labels.get(c, {}).get('label', c),
-                   'short': labels.get(c, {}).get('short', c), 'stateIsQ': c != alias} for c in forms]
+                   'short': labels.get(c, {}).get('short', c), 'stateIsQ': c not in alias} for c in forms]
 
     # registers_needed: per form, the count and the schemes (case blocks of selah_storage.F90)
     def scheme_names(expr: str) -> list[str]:
@@ -1618,6 +1621,8 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                         'adaptive-step recipe calls the method',
     'selah_history': "the box kernel behind the multistep form's steps, which passes it the weights and the ring "
                      'slots of each level; the checkpoint recipe runs the form',
+    'selah_history_stage': "the box kernel behind the multistep form's stage states (the start-up's), which passes it "
+                           'the weights and the ring slots; the checkpoint recipe runs the form',
     'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
                          'FOODIE, shown on Porting from FOODIE (a reference page, as Porting from ADAM) and checked by '
                          'selah_test_foodie_names and scripts/check_foodie_parity.py',

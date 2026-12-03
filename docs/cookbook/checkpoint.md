@@ -35,8 +35,10 @@ stepper restarted from it, 20 more steps, against 40 steps uninterrupted.
 
 `ab-3` keeps two residual levels, $R^{n-1}$ and $R^{n-2}$ ([Stepper: the history](/reference/stepper#the-history)):
 the checkpoint saves `q` and each level, `history_levels()` of them, and the restart writes each back before
-`resume_history(dt)`. The history at the start is the caller's: two `ssp-33` steps from $U^0$, the residual of each
-state they start from written into the level it will be.
+`resume_history(dt)`. Here the history at the start is the caller's: two `ssp-33` steps from $U^0$, the residual of
+each state they start from written into the level it will be. Without it the stepper starts the run itself with its
+built-in start-up ([Stepper: the history](/reference/stepper#the-history)); writing it by hand is the way past
+`ab-11`, whose order no start-up scheme of the catalogue reaches.
 
 <<< @/examples/snippets/cookbook_checkpoint-start-up.F90{fortran}
 

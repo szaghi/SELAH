@@ -227,7 +227,8 @@ explicit when $b_0 = 0$. One residual per step, on the newest level; the earlier
 coefficients are an `lmm_coefficients` (module `selah_lmm`): `k`, `a(1:k)` and `b(0:k)`; `lmm(name)` returns them
 (`k` = 0 for an unknown name). `lmm_history(c, ms, mr)` gives the levels a step reads besides $U^n$ and $R^n$: $m_s$
 solution levels and $m_r$ residual levels; `multistep_registers(name)` the registers of the stepper's
-[multistep form](./stepper#the-history), which runs them.
+[multistep form](./stepper#the-history), which runs them, `multistep_order(name)` the order of a scheme of that form,
+and `multistep_starter(name)` its built-in start-up.
 
 | Name | Steps | Order | Real-axis bound | Imaginary-axis bound | Source |
 |------|-------|-------|-----------------|----------------------|--------|

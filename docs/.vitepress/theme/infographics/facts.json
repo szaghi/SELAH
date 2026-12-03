@@ -33,7 +33,7 @@
   {"constant": "FORM_SPLITTING", "value": "splitting", "label": "Splitting", "short": "splitting", "stateIsQ": true},
   {"constant": "FORM_LEAPFROG", "value": "leapfrog", "label": "Leapfrog", "short": "leapfrog", "stateIsQ": true},
   {"constant": "FORM_LINEAR_SSP_2R", "value": "linear-ssp-2r", "label": "Linear SSP 2R", "short": "linear SSP", "stateIsQ": true},
-  {"constant": "FORM_MULTISTEP", "value": "multistep", "label": "Multistep", "short": "multistep", "stateIsQ": true}
+  {"constant": "FORM_MULTISTEP", "value": "multistep", "label": "Multistep", "short": "multistep", "stateIsQ": false}
  ],
  "familyLabels": {"rk": "Runge–Kutta", "splitting": "Splitting", "leapfrog": "Leapfrog"},
  "schemes": [

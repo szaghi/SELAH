@@ -207,6 +207,11 @@ type :: stepper
    real(R_P),    pointer       :: ms_coef_d(:,:) => null() !< The weights, device resident.
    integer(I4P), pointer       :: ms_slot_d(:,:,:) => null() !< Slot of term m of operation o at each phase, device.
    real(R_P),    allocatable   :: ms_c(:)                 !< Stage abscissae.
+   integer(I4P)                :: ms_main = 0_I4P         !< Operations of the scheme's own step (its stages).
+   character(:), allocatable   :: st_scheme               !< The start-up scheme ('' if none: the caller's history).
+   integer(I4P)                :: st_stages = 0_I4P       !< Its stages.
+   real(R_P),    allocatable   :: st_c(:)                 !< Its abscissae.
+   real(R_P),    allocatable   :: st_ef(:)                !< Its stages' forward-Euler fractions.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -351,7 +356,8 @@ contains
    endselect
    if (self%form /= FORM_LEAPFROG .and. (present(nu) .or. present(alpha))) &
       error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
-   allocate(self%on_q(max(self%nstages, self%r2%stages)), self%ef(max(self%nstages, self%r2%stages)))
+   allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages)), &
+            self%ef(max(self%nstages, self%r2%stages, self%st_stages)))
    call euler_steps(self)
    if (self%form == FORM_MULTISTEP) then ! stage 1 on U^n, the others in the stage-state register
       self%on_q = .false.
@@ -417,24 +423,39 @@ contains
    class(stepper), intent(inout) :: self !< Stepper.
    type(lmm_coefficients)        :: c    !< Coefficients.
    integer(I4P)                  :: j, m, lr, ph, o, nt !< Level, term, ring length, phase, operation, terms.
+   integer(I4P)                  :: kk, l, nfix !< Stages, stage registers.
    integer(I4P), allocatable     :: slots(:,:,:) !< Slots of the terms at each phase.
+   type(butcher_tableau)         :: st   !< The start-up scheme.
 
    c = lmm(self%scheme)
    call lmm_history(c, self%hs_ms, self%hs_mr)
    self%nstages = 1_I4P
    self%hs_need = c%k - 1_I4P
    self%hs_filled = 0_I4P ; self%hs_phase = 0_I4P
-   self%hs_base_r = 1_I4P                              ! one stage: no stage registers before the rings
+   ! the start-up scheme (D8 of #10): its stages in the stage registers, slot 1 the stage state, 2..s the residuals
+   self%st_scheme = multistep_starter(self%scheme)
+   self%st_stages = 0_I4P
+   if (len(self%st_scheme) > 0) then
+      st = butcher(self%st_scheme)
+      self%st_stages = st%stages
+      self%st_c = st%c
+   endif
+   nfix = max(self%nstages, self%st_stages)
+   if (nfix == 1_I4P) nfix = 0_I4P
+   self%hs_base_r = nfix + 1_I4P
    self%hs_base_s = self%hs_base_r + self%hs_mr + 1_I4P
    lr = self%hs_mr + 1_I4P
    self%hs_period = lr
    if (self%hs_ms > 0_I4P) self%hs_period = lcm(lr, self%hs_ms)
-   ! the update: U^{n+1} = a_1 U^n + sum_{j>=1} a_{j+1} U^{n-j} + dt (b_1 R^n + sum_{j>=1} b_{j+1} R^{n-j})
-   self%ms_ops = 1_I4P
-   nt = self%hs_ms + self%hs_mr + 1_I4P
-   allocate(self%ms_n(1), self%ms_na(1), self%ms_c0(1), self%ms_ref(nt,1), self%ms_coef(nt,1), self%ms_c(1))
+   ! operations 1..ms_main: the scheme's own step (its update last); then the start-up's stage states and update
+   self%ms_main = 1_I4P
+   self%ms_ops = self%ms_main + self%st_stages
+   nt = max(self%hs_ms + self%hs_mr + 1_I4P, self%st_stages)
+   allocate(self%ms_n(self%ms_ops), self%ms_na(self%ms_ops), self%ms_c0(self%ms_ops), self%ms_ref(nt,self%ms_ops), &
+            self%ms_coef(nt,self%ms_ops), self%ms_c(1))
    self%ms_c = 0._R_P
    self%ms_ref = 0_I4P ; self%ms_coef = 0._R_P
+   ! the update: U^{n+1} = a_1 U^n + sum_{j>=1} a_{j+1} U^{n-j} + dt (b_1 R^n + sum_{j>=1} b_{j+1} R^{n-j})
    self%ms_c0(1) = c%a(1)
    m = 0_I4P
    do j=1, self%hs_ms
@@ -448,6 +469,23 @@ contains
       m = m + 1_I4P ; self%ms_ref(m,1) = REF_RESIDUAL * REF_BASE + j ; self%ms_coef(m,1) = c%b(j+1)
    enddo
    self%ms_n(1) = m
+   ! the start-up (a Butcher step): stage k's state q + dt sum_{l<k} a_kl R(Y_l); the update q + dt sum_l b_l R(Y_l)
+   do kk=2, self%st_stages + 1_I4P
+      o = self%ms_main + kk - 1_I4P
+      self%ms_c0(o) = 1._R_P ; self%ms_na(o) = 0_I4P
+      m = 0_I4P
+      do l=1, min(kk - 1_I4P, self%st_stages)
+         if (kk <= self%st_stages) then
+            if (st%a(kk,l) == 0._R_P) cycle
+            m = m + 1_I4P ; self%ms_coef(m,o) = st%a(kk,l)
+         else
+            if (st%b(l) == 0._R_P) cycle
+            m = m + 1_I4P ; self%ms_coef(m,o) = st%b(l)
+         endif
+         self%ms_ref(m,o) = REF_STAGE * REF_BASE + l
+      enddo
+      self%ms_n(o) = m
+   enddo
    allocate(slots(nt, self%ms_ops, self%hs_period))
    slots = 1_I4P
    do ph=0, self%hs_period - 1_I4P
@@ -512,8 +550,13 @@ contains
    self%cssp = 0._R_P
    if (self%form == FORM_SPLITTING) then
       self%ef = max(self%sc%coefficient, 0._R_P)
-   elseif (self%form == FORM_MULTISTEP) then ! a multistep step is not a sum of Euler steps of its residual
-      continue
+   elseif (self%form == FORM_MULTISTEP) then ! a multistep step is not a sum of Euler steps of its residual; the
+      allocate(self%st_ef(max(self%st_stages, 1_I4P)))  ! start-up's stages are those of its scheme
+      self%st_ef = 0._R_P
+      if (self%st_stages > 0_I4P) then
+         so = shu_osher(self%st_scheme)
+         if (so%stages == self%st_stages) self%st_ef(1:self%st_stages) = euler_step_fractions(so)
+      endif
    elseif (self%form == FORM_LEAPFROG) then ! the start-up's stages (a leapfrog stage is no Euler step: 0)
       so = shu_osher(SCHEME_SSP_22)
       self%ef = euler_step_fractions(so)
@@ -538,7 +581,9 @@ contains
    if (associated(self%ms_slot_d)) call dev_free(self%ms_slot_d)
    nullify(self%regs, self%at_d, self%b_d, self%be_d, self%ms_coef_d, self%ms_slot_d)
    if (allocated(self%ms_n)) deallocate(self%ms_n, self%ms_na, self%ms_c0, self%ms_ref, self%ms_coef, self%ms_c)
-   self%ms_ops = 0_I4P
+   if (allocated(self%st_c)) deallocate(self%st_c)
+   if (allocated(self%st_ef)) deallocate(self%st_ef)
+   self%ms_ops = 0_I4P ; self%ms_main = 0_I4P ; self%st_stages = 0_I4P
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
@@ -592,11 +637,18 @@ contains
    elseif (self%form == FORM_BUTCHER .and. .not. self%on_q(k)) then
       call selah_stage_state(bx, k-1_I4P, dt, self%at_d(:,k), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
                              mask, mask_comp, masked_q=self%masked_q)
-   elseif (self%form == FORM_MULTISTEP .and. k == 1_I4P) then
-      if (.not. history_ready(self)) &
-         error stop 'selah stepper: the multistep history is not ready: write it and call resume_history(dt)'
-      if (dt /= self%hs_dt) &
-         error stop 'selah stepper: the multistep step changed (dt): call restart_history() before such a step'
+   elseif (self%form == FORM_MULTISTEP) then
+      if (history_ready(self)) then
+         if (k == 1_I4P .and. dt /= self%hs_dt) &
+            error stop 'selah stepper: the multistep step changed (dt): call restart_history() before such a step'
+         if (k > 1_I4P) call multistep_stage(self, k - 1_I4P, bx, dt, q, mask, mask_comp)
+      else ! a start-up step
+         if (self%st_stages == 0_I4P) &
+            error stop 'selah stepper: no built-in start-up for this scheme: write the history, then resume_history(dt)'
+         if (k == 1_I4P .and. self%hs_filled > 0_I4P .and. dt /= self%hs_dt) &
+            error stop 'selah stepper: the multistep step changed (dt) during the start-up: call restart_history()'
+         if (k > 1_I4P) call multistep_stage(self, self%ms_main + k - 1_I4P, bx, dt, q, mask, mask_comp)
+      endif
    endif
    self%k_active = k
    endsubroutine begin_stage_r5
@@ -672,7 +724,11 @@ contains
       error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
    endif
    if (self%form == FORM_MULTISTEP) then ! U^{n+1}, U^n into the solution ring; the rings turn by one
-      call multistep_op(self, self%ms_ops, bx, dt, q, mask, mask_comp)
+      if (history_ready(self)) then
+         call multistep_op(self, self%ms_main, bx, dt, q, mask, mask_comp)
+      else
+         call multistep_op(self, self%ms_ops, bx, dt, q, mask, mask_comp)
+      endif
       self%hs_phase = mod(self%hs_phase + 1_I4P, self%hs_period)
    endif
    if (self%form == FORM_LEAPFROG .or. self%form == FORM_MULTISTEP) then ! one more step of history
@@ -682,8 +738,8 @@ contains
    endsubroutine finish_step_r5
 
    subroutine multistep_op(self, o, bx, dt, q, mask, mask_comp)
-   !< Operation o of the multistep form at the current phase: the update (o = ms_ops) into q, U^n saved into the
-   !< solution ring's oldest slot; a stage state into the stage-state register.
+   !< Operation o of the multistep form at the current phase, an update (o = ms_main, the scheme's; o = ms_ops, the
+   !< start-up's): into q, U^n saved into the solution ring's oldest slot.
    class(stepper), intent(inout)        :: self      !< Stepper.
    integer(I4P),   intent(in)           :: o         !< Operation.
    type(box),      intent(in)           :: bx        !< Box.
@@ -693,17 +749,25 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    integer(I4P)                         :: ws        !< The slot that takes U^n.
 
-   if (o == self%ms_ops) then
-      ws = 0_I4P
-      if (self%hs_ms > 0_I4P) ws = ref_slot(self, REF_SOLUTION * REF_BASE + self%hs_ms, self%hs_phase)
-      call selah_history(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
-                         self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, .true., ws, 0_I4P, mask, mask_comp)
-   else
-      call selah_history(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
-                         self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, .false., 0_I4P, 1_I4P, mask, &
-                         mask_comp)
-   endif
+   ws = 0_I4P
+   if (self%hs_ms > 0_I4P) ws = ref_slot(self, REF_SOLUTION * REF_BASE + self%hs_ms, self%hs_phase)
+   call selah_history(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
+                      self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, ws, mask, mask_comp)
    endsubroutine multistep_op
+
+   subroutine multistep_stage(self, o, bx, dt, q, mask, mask_comp)
+   !< Operation o of the multistep form at the current phase, a stage state: into the stage-state register (slot 1).
+   class(stepper), intent(inout)        :: self      !< Stepper.
+   integer(I4P),   intent(in)           :: o         !< Operation.
+   type(box),      intent(in)           :: bx        !< Box.
+   real(R_P),      intent(in)           :: dt        !< Time step.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call selah_history_stage(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
+                            self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, 1_I4P, mask, mask_comp)
+   endsubroutine multistep_stage
 
    pure function history_ready(self) result(yes)
    !< The history holds every level the scheme's own step needs.
@@ -1222,6 +1286,7 @@ contains
 
    n = self%nstages
    if (self%form == FORM_LEAPFROG .and. .not. history_ready(self)) n = self%r2%stages ! the start-up step
+   if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) n = max(self%st_stages, 1_I4P) ! a start-up step
    endfunction stages
 
    pure function stage_time(self, k) result(c)
@@ -1237,7 +1302,12 @@ contains
       c = 0._R_P
       if (.not. history_ready(self)) c = real(k - 1_I4P, R_P)
    elseif (self%form == FORM_MULTISTEP) then
-      c = self%ms_c(k)
+      c = 0._R_P
+      if (history_ready(self)) then
+         c = self%ms_c(k)
+      elseif (self%st_stages > 0_I4P) then
+         c = self%st_c(k)
+      endif
    else
       c = self%bt%c(k)
    endif
@@ -1277,6 +1347,7 @@ contains
 
    f = self%ef(k)
    if (self%form == FORM_LEAPFROG .and. history_ready(self)) f = 0._R_P
+   if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) f = self%st_ef(k)
    endfunction stage_euler_fraction
 
    pure function stepper_ssp_coefficient(self) result(c)
@@ -1317,11 +1388,12 @@ contains
    endfunction stepper_real_axis_bound
 
    pure function state_aliases_q(self) result(yes)
-   !< The stage state is q itself (every form but the Butcher one).
+   !< The stage state is q itself at every stage (every form but the Butcher one and the multistep one, whose start-up
+   !< stages past the first have their own register).
    class(stepper), intent(in) :: self !< Stepper.
    logical                    :: yes  !< Aliasing.
 
-   yes = self%form /= FORM_BUTCHER
+   yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP
    endfunction state_aliases_q
 
    pure function stage_state_is_q(self, k) result(yes)

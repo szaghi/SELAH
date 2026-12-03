@@ -22,6 +22,10 @@ steps:
 
 <<< @/examples/output/own-step.txt{text}
 
+A multistep scheme of the catalogue needs no hand-written start-up: the stepper's multistep form starts it with a
+Runge–Kutta scheme of order $p - 1$ and keeps the history ([Stepper: the history](/reference/stepper#the-history)).
+The leapfrog above is written by hand to show the kernels.
+
 | Kernel | Operation | Here |
 |---|---|---|
 | `selah_copy(x, y)` | $y = x$ | $u^n$ into the second register |

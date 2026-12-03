@@ -39,6 +39,9 @@ module selah_lmm
 !< `lmm('leapfrog')`, whose bounds are those of selah_leapfrog without its filter (1 and 0).
 use penf, only : I4P, R8P
 use selah_kind_parameters, only : R_P
+use selah_schemes, only : SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_RK4, SCHEME_CASH_KARP_54, &
+                          SCHEME_CALVO_65, SCHEME_FEAGIN_108, butcher
+use selah_tableaux, only : butcher_tableau
 implicit none
 private
 public :: lmm_coefficients
@@ -50,6 +53,9 @@ public :: lmm_imag_axis_bound
 public :: lmm_real_axis_bound
 public :: lmm_history
 public :: multistep_registers
+public :: multistep_order
+public :: multistep_starter
+public :: starter_for_order
 
 integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
 
@@ -232,20 +238,78 @@ contains
    endsubroutine lmm_history
 
    pure function multistep_registers(scheme) result(n)
-   !< The registers of a multistep scheme in the stepper's multistep form (selah_storage, FORM_MULTISTEP): the
+   !< The registers of a multistep scheme in the stepper's multistep form (selah_storage, FORM_MULTISTEP): the stage
+   !< registers of its start-up scheme (a stage state and s - 1 stage residuals, none for a one-stage start-up), the
    !< residual ring (R^n and the mr residual levels) and the solution ring (the ms solution levels); -1 for a name
    !< that is no multistep scheme of that form.
    character(*), intent(in) :: scheme !< Scheme name.
    integer(I4P)             :: n      !< Registers.
    type(lmm_coefficients)   :: c      !< Coefficients.
+   type(butcher_tableau)    :: bt     !< The start-up scheme.
    integer(I4P)             :: ms, mr !< History levels.
+   character(:), allocatable :: st    !< The start-up scheme's name.
 
    n = -1_I4P
    if (ab_steps(scheme) == 0_I4P) return
    c = lmm(scheme)
    call lmm_history(c, ms, mr)
    n = mr + 1_I4P + ms
+   st = multistep_starter(scheme)
+   if (len(st) > 0) then
+      bt = butcher(st)
+      if (bt%stages > 1_I4P) n = n + bt%stages
+   endif
    endfunction multistep_registers
+
+   pure function multistep_order(scheme) result(p)
+   !< The order of a multistep scheme of the stepper's multistep form; 0 for any other name.
+   character(*), intent(in) :: scheme !< Scheme name.
+   integer(I4P)             :: p      !< Order.
+
+   p = ab_steps(scheme)
+   endfunction multistep_order
+
+   pure function multistep_starter(scheme) result(name)
+   !< The built-in start-up of a multistep scheme of order p (D8 of #10): `starter_for_order(max(p - 1, 1), ssp)`,
+   !< ssp when the scheme is SSP; '' when the catalogue has no explicit Runge–Kutta scheme of that order (p > 11):
+   !< the caller writes the history.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   character(:), allocatable :: name   !< The start-up scheme, '' if none.
+
+   name = starter_for_order(max(multistep_order(scheme) - 1_I4P, 1_I4P), .false.)
+   endfunction multistep_starter
+
+   pure function starter_for_order(r, ssp) result(name)
+   !< The catalogue's explicit Runge–Kutta scheme of fewest stages with order >= r: euler, ssp-22, ssp-33, rk4
+   !< (ssp: ssp-54), cash-karp-54, calvo-65, feagin-108 (orders 7 to 10); '' for r > 10. No explicit Runge–Kutta scheme
+   !< is SSP past order 4: ssp asks for the SSP one up to order 4 and is ignored beyond.
+   integer(I4P), intent(in)  :: r    !< Order needed.
+   logical,      intent(in)  :: ssp  !< Strong stability preserving, if the order allows.
+   character(:), allocatable :: name !< Scheme, '' if none.
+
+   select case(r)
+   case(:1)
+      name = SCHEME_EULER
+   case(2)
+      name = SCHEME_SSP_22
+   case(3)
+      name = SCHEME_SSP_33
+   case(4)
+      if (ssp) then
+         name = SCHEME_SSP_54
+      else
+         name = SCHEME_RK4
+      endif
+   case(5)
+      name = SCHEME_CASH_KARP_54
+   case(6)
+      name = SCHEME_CALVO_65
+   case(7:10)
+      name = SCHEME_FEAGIN_108
+   case default
+      name = ''
+   endselect
+   endfunction starter_for_order
 
    pure function lmm_order(c) result(p)
    !< The order of the scheme by polynomial exactness (see "Order" above); -1 if it is not even consistent with

@@ -47,6 +47,7 @@ public :: leapfrog_imag_axis_bound, leapfrog_real_axis_bound
 ! linear multistep schemes
 public :: lmm_coefficients, AB_MAX_STEPS, ab_name, ab_steps, lmm, lmm_order, lmm_roots
 public :: lmm_imag_axis_bound, lmm_real_axis_bound, lmm_history, multistep_registers
+public :: multistep_order, multistep_starter, starter_for_order
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, LSSP_MAX_STAGES, lssp_name
@@ -56,7 +57,7 @@ public :: selah_scheme_name
 public :: box, LAYOUT_V_FIRST, LAYOUT_V_LAST, box_interior, box_range, box_components, box_dim, component_dim
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update, selah_step_error
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
-public :: selah_history
+public :: selah_history, selah_history_stage
 ! L2: stepper
 public :: stepper
 ! L2: additive splitting of the field step and the caller's flow

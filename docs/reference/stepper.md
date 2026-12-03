@@ -63,7 +63,7 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `initialize_companion(field, lb, ub [, partitions] [, registers] [, components])` | a stepper of the scheme, form and stages on q of the stepper `field`, for another state that advances with the field | see [Companion states](#companion-states) |
 | `history([level])`, `history_view(h [, level])` | a level of [the history](#the-history), with the field's bounds (rank 5, rank k); level 1 by default (the [leapfrog](#leapfrog)'s filtered $U^{n-1}$) | null outside the history forms and past `history_levels()` |
 | `history_levels()` | the levels of the history: $m_s$ solution levels, then $m_r$ residual levels | 0 outside the history forms |
-| `history_is_ready()`, `restart_history()`, `resume_history(dt)` | whether the next step is the scheme's own (not a start-up step); forget the history; declare the history written back valid for steps of `dt` | history forms (leapfrog, multistep) |
+| `history_is_ready()`, `restart_history()`, `resume_history(dt)` | whether the next step is the scheme's own (not a start-up step); forget the history (the next steps are start-up steps); declare the history written back valid for steps of `dt` | history forms (leapfrog, multistep) |
 | `destroy()` | frees what the stepper owns | no finalizer: call it |
 
 ## Fields of rank 1 to 4
@@ -330,9 +330,18 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 - **The levels.** `history_levels()` is $m_s + m_r$; level $j \le m_s$ is $U^{n-j}$, level $m_s + j$ is $R^{n-j}$,
   with $U^n$ the state `q` holds (after `finish_step`, the history of the next step). `history_view(h, level)` gives
   each at the field's rank and bounds. `ab-<k>`: $k - 1$ residual levels, no solution level.
-- **Start-up.** The first step after `initialize` or `restart_history()` has no history. The caller writes it: each
-  level through `history_view`, then `resume_history(dt)` ([Checkpoint](/cookbook/checkpoint) shows two `ssp-33`
-  steps doing it). Until then a step stops the program.
+- **Start-up.** The first steps after `initialize` or `restart_history()` have no history. Until the history holds
+  every level, each step is a step of the built-in start-up scheme, `multistep_starter(scheme)`: the catalogue's
+  explicit Runge–Kutta scheme of fewest stages with order $\ge p - 1$ (`starter_for_order`: `euler`, `ssp-22`,
+  `ssp-33`, `rk4` or `ssp-54` when SSP, `cash-karp-54`, `calvo-65`, `feagin-108` up to order 10), which keeps the
+  global order $p$. `stages()` is the starter's for those steps (ask it at every step), `stage_time` its abscissae,
+  `stage_euler_fraction` its fractions; its stages past the first have their state in the stage-state register
+  (`stage_state_is_q(k)` false, `state_aliases_q()` false for this form). The residual of each starting state, its
+  stage 1, enters the residual ring as it is evaluated: no residual is evaluated twice. `ab-<k>` takes $k - 1$ such
+  steps, with the starter's stage registers on top of the rings in `registers_needed` (`ab-5`: `rk4`, 5 + 4
+  registers). Past order 11 (`ab-12` to `ab-16`) no starter has the order: the caller writes the history, each level
+  through `history_view`, then `resume_history(dt)` ([Checkpoint](/cookbook/checkpoint) shows two `ssp-33` steps
+  doing it by hand), and a step before that stops the program. Either way the start-up steps keep one `dt`.
 - **A constant step.** A step with a `dt` other than the history's stops the program (D7 of #10: the coefficients are
   those of a constant step). When `dt` changes, `restart_history()`, and a new history.
 - **Checkpoints.** Save `q` and every level after `finish_step`; to restart, write them back into a new stepper and call
@@ -373,6 +382,6 @@ What each register holds, and where each form does its work: [Concepts](/guide/c
 | `decay=`: exact for a frozen source and for static equilibria, stable at any $\lambda\Delta t$, second order | [P5](/verification/properties/decay) |
 | `lookahead` and `stage_current`: Gauss's law at every stage and step | [C9](/verification/contracts/stage-currents) |
 | `FORM_LEAPFROG` with its start-up, every filter: orders and stability bounds; the filter's damping and the data it leaves alone | [A9](/verification/accuracy/leapfrog), [P6](/verification/properties/leapfrog) |
-| `FORM_MULTISTEP`: checkpoint and restart bitwise for `ab-1` to `ab-6`, a regrid by injection, the ghost cells | `selah_test_history` |
+| `FORM_MULTISTEP`: checkpoint and restart bitwise for `ab-1` to `ab-6`, a regrid by injection, the ghost cells; the built-in start-up (its table of orders; within each scheme's own error of an exact history) | `selah_test_history` |
 | the stepper on an A30 | [C5](/verification/contracts/device) |
 | the stepper's own cost: none (0.999 of the same kernels called directly) | [Performance](./performance) |
