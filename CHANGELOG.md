@@ -4,18 +4,118 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.4.0] — 2026-12-03
 ### Added
-- **lmm,stepper**: FOODIE's whole catalogue (#10): the embedded pairs with `step_error` and `embedded_step_size`, the
-  optimised low-storage schemes, the linear-SSP family, the multistep form with its history rings and built-in
-  start-up, Adams–Bashforth 1–16, the SSP linear multistep schemes (fixed and variable step), the
-  multistep-multistage SSP schemes, and the implicit Adams–Moulton 0–15, Adams–Bashforth–Moulton 1–16 and BDF 1–6 by
-  fixed-point stages (`stage_gamma`, `explicit_part` for a caller's Newton solve); `selah_scheme_name` maps FOODIE's
-  86 names
+- **scripts**: The FOODIE parity checker, and FOODIE's names in SELAH
+
+- **schemes**: The HALE-RK and Niegemann-Diehl-Busch 2N schemes
+
+- **schemes**: The embedded pairs, from Heun-Euler to Feagin
+
+- **stepper**: The error estimate of an embedded pair, and the step-size rule
+
+- **schemes**: The linear-SSP Runge-Kutta family, any stage count
+
+- **lmm**: Linear multistep coefficients, their order and their stability bounds
+
+- **stepper**: The start-up of a multistep scheme
+
+- **lmm**: The SSP linear multistep schemes, with variable step
+
+- **lmm**: The Adams-Bashforth schemes
+
+- **lmm**: The multistep-multistage SSP Runge-Kutta schemes
+
+- **stepper**: The fixed-point stage of an implicit multistep step
+
+- **lmm**: The Adams-Moulton schemes
+
+- **lmm**: The Adams-Bashforth-Moulton predictor-correctors
+
+- **lmm**: The BDF schemes
+
+
+### Changed
+- **schemes**: One name length for every scheme list
+
+- **stepper**: The k-level history form, the leapfrog on it
+
+
+### Documentation
+- **notes**: PLAN.md's status line after v0.3.0
+
+- The stale counts, catalogue, exports and wiring after v0.3.0
+
+- **verification**: The A30 record of v0.3.0, every GPU claim backed by a job
+
+- The build without warnings
+
+- One reading order (Start here, Tutorial, Cookbook, Reference, Verification, Project)
+
+- **tutorial**: Chapters 1-10 on one template (Goal, Running it, Try this, Pitfalls)
+
+- **theme**: About, uses, infographic and gallery styles in SELAH's tokens
+
+- The About page (what SELAH is and is not, where to start, how to cite)
+
+- The License page
+
+- **theme**: Code and inline code legible in both themes (WCAG AA on every page)
+
+- Installation (every build route, check the install, run the tests) and Quick start
+
+- The infographics, their facts checked against the source
+
+- **verification**: The host OpenMP record as it is; CI fetches the tags check_docs reads
+
+- The landing page after SETH
+
+- **tutorial**: 11, limiters and the per-stage Euler step
+
+- **verification**: The RTX 4070 run of the v0.3.0 code in double precision
+
+- **tutorial**: 12, additive splitting and the caller's flow
+
+- **tutorial**: 13, particles as companions, pushers, stage currents
+
+- **tutorial**: 14, an absorbing layer with the exact decay
+
+- **tutorial**: 15, the leapfrog and its filter
+
+- **cookbook**: The v0.3.0 recipes and the completed porting map
+
+- **verification**: Figures for A6-A8, C8, C9, P5; every figure from a script
+
+- The Gallery, generated from the pages and checked
+
+- **examples**: The recipes take their space operator from GIDEON
+
+- Implicit stages and adaptive steps are planned, not out of scope
+
+- ADAM integrates nothing itself since adam#134
+
+- **notes**: The coefficients of the FOODIE port, refined and checked
+
+- The CI documentation checks after the FOODIE name map
+
+- **verification**: The runs of #10's G1, and the A30 benchmark
+
+- **verification**: #10's G2, the history machinery on every toolchain and the A30
+
+- **verification**: The runs of #10's G3, and the A30 benchmark of phase 3
+
+- **verification**: The runs of #10's G4, the mutants of phase 4, the A30 benchmark
+
 
 ### Fixed
-- **lmm**: the root condition restarts Aberth's iterations from complex values when two real roots meet (`am-3`'s
-  real-axis bound read 1.0795 instead of 3; no explicit scheme's bound moved)
+- **tests**: The companion test's sums in a fixed order, bitwise under host OpenMP
+
+- **tests**: What G1's nvfortran runs found in steps 1.3 and 1.1
+
+- **tests**: The error estimate's reference on a GPU and with nvfortran; a name ifx rejects
+
+- **tests**: The multistep tests' state in device memory
+
 
 ## [0.3.0] — 2026-11-30
 ### Added
