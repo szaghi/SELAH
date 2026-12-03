@@ -96,22 +96,22 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `adams_moulton_13` | `am-13` | Adams–Moulton | in SELAH |
 | `adams_moulton_14` | `am-14` | Adams–Moulton | in SELAH |
 | `adams_moulton_15` | `am-15` | Adams–Moulton | in SELAH |
-| `adams_bashforth_moulton_1` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_2` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_3` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_4` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_5` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_6` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_7` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_8` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_9` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_10` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_11` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_12` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_13` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_14` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_15` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
-| `adams_bashforth_moulton_16` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_1` | `abm-1` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_2` | `abm-2` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_3` | `abm-3` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_4` | `abm-4` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_5` | `abm-5` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_6` | `abm-6` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_7` | `abm-7` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_8` | `abm-8` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_9` | `abm-9` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_10` | `abm-10` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_11` | `abm-11` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_12` | `abm-12` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_13` | `abm-13` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_14` | `abm-14` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_15` | `abm-15` | Adams–Bashforth–Moulton | in SELAH |
+| `adams_bashforth_moulton_16` | `abm-16` | Adams–Bashforth–Moulton | in SELAH |
 | `back_df_1` | — | BDF | #10 step 4.4 |
 | `back_df_2` | — | BDF | #10 step 4.4 |
 | `back_df_3` | — | BDF | #10 step 4.4 |

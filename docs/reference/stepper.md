@@ -366,7 +366,7 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 
 ## Fixed-point stages
 
-The implicit multistep schemes ([schemes](./schemes#the-implicit-multistep-schemes): `am-<k>`) advance
+The implicit multistep schemes ([schemes](./schemes#the-implicit-multistep-schemes): `am-<k>`, `abm-<k>`) advance
 
 $$U^{n+1} = E + \gamma R(U^{n+1}),\qquad E = \sum_j a_j U^{n+1-j} + \Delta t \sum_{j\ge1} b_j R^{n+1-j},\qquad \gamma = \Delta t\,b_0,$$
 
@@ -379,9 +379,11 @@ does (D9 of #10): no callback, the stage contract unchanged.
   $E + \gamma R(Y_{k-1})$, made in place over that residual by `selah_lincomb` (two registers, by turns state and
   residual: 3 streams per iteration). `finish_step` writes $q = E + \gamma R(Y_m)$, $U^n$ into the solution ring. So
   `stages()` $= m$ and $m$ residuals per step; no residual of the history is evaluated again (FOODIE's defect F4).
-  Every iterate is at $t^{n+1}$ (`stage_time` 1).
+  Every iterate is at $t^{n+1}$ (`stage_time` 1). A predictor-corrector (`abm-<k>`) has one more stage: stage 2's
+  state is the predictor's step (`multistep_predictor`), the iterations start from it, `stages()` $= m + 1$.
 - **The iterations**, `initialize(..., iterations=m)`: by default `multistep_iterations(scheme)`, the fewest that keep
-  the scheme's order. From $U^n$ each iteration gains one order, so `am-<k>` (order $k + 1$) takes $k + 1$. FOODIE's
+  the scheme's order. From $U^n$ each iteration gains one order, so `am-<k>` (order $k + 1$) takes $k + 1$;
+  `abm-<k>` starts from a prediction of its order and takes 1. FOODIE's
   default is 1, a first-order step for every `am-<k>`; `iterations=1` reproduces it.
 - **Where they converge.** The iterations contract where $\lvert\gamma\lambda\rvert < 1$ for the eigenvalues
   $\lambda$ of the residual's Jacobian; a stiff problem diverges, as FOODIE's does. `imag_axis_bound()` and
@@ -408,7 +410,7 @@ does (D9 of #10): no callback, the stage contract unchanged.
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
-| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>` |
+| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>`, `abm-<k>` |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 

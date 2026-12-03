@@ -336,7 +336,8 @@ digits by `notes/foodie-port-check.py`; `msrk_history(m, ms, mr)` the levels a s
 
 ### The implicit multistep schemes
 
-The Adams–Moulton schemes are implicit ($b_0 \ne 0$): `am-<k>` takes $R^{n+1}$ and the $k$ residuals
+The Adams–Moulton schemes are implicit ($b_0 \ne 0$), and the Adams–Bashforth–Moulton predictor-correctors run
+them from an Adams–Bashforth prediction. `am-<k>` takes $R^{n+1}$ and the $k$ residuals
 $R^n, \dots, R^{n-k+1}$, with order $k + 1$ (`am-0`, backward Euler; `am-1`, the trapezoid rule). `am_name(k)` writes a
 name, `am_steps(name)` parses one (−1 for any other name; `AM_MAX_STEPS` = 15, FOODIE's largest). Their weights are
 exact rationals typed with 40 digits; `lmm(name)` returns them, $b(0)$ the implicit one. The stepper runs them by
@@ -357,6 +358,15 @@ from $U^n$).
 - **Each residual once** (FOODIE's defect F4): a step evaluates $m$ residuals, one per iteration, the first on $U^n$
   being $R^n$, which the history keeps; FOODIE's `adams_moulton_<k>` evaluated the $k$ history residuals again at
   every step, $k + m$ in all.
+- **Adams–Bashforth–Moulton.** `abm-<k>` (k = 1..16, `ABM_MAX_STEPS`; `abm_name`, `abm_steps`) predicts with
+  `ab-<k>` and corrects with `am-<k-1>`: `multistep_predictor(name)` is the `ab-<k>` step, the first iterate, and
+  `lmm(name)` the corrector over the predictor's $k$ levels ($b_k = 0$), of order $k$. One correction by default
+  (`multistep_iterations` = 1, the classic PEC: the predictor has the order), so `stages()` = 2: $R^n$, then the
+  residual of the prediction. Verified: exact on $t^q$ for $q \le k$, not $k + 1$, two residuals per step
+  (FOODIE's `adams_bashforth_moulton_<k>` evaluated the history again in its predictor and in its corrector, F4);
+  `abm-1` to `abm-6` reach order $k$ on $u' = \cos(t)\,u$ with two corrections (5.94 for `abm-6`; with one,
+  5.84 at the finest grid before round-off, still closing in by half at each halving); with 60 iterations every
+  `abm-<k>` gives the step of `am-<k-1>` within 1e-13 (the same corrector, converged).
 - **Two sets of bounds.** `lmm_real_axis_bound(lmm(name))` and `lmm_imag_axis_bound` are the converged scheme's: what
   a caller with its own Newton solve gets (`am-0` and `am-1` are A-stable: 100, the scan's end). The stepper's are those
   of the step its $m$ iterations make, `fixed_point_real_axis_bound(c, cp, m)` and `fixed_point_imag_axis_bound`: on

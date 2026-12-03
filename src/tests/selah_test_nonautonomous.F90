@@ -30,6 +30,14 @@ program selah_test_nonautonomous
 !<  the default iterations, within 0.15 of k + 1 at 64 -> 128 steps (R8P), on u' = cos(t) u (exact u(0) exp(sin t)):
 !<  AM's error constants are some 30 times AB's smaller, and on the Riccati equation am-5 met round-off before its
 !<  asymptotic range (5.88 at 512 steps, error 2.4e-13); here 5.96 at 128 steps, error 2.5e-13.
+!<+ **Adams–Bashforth–Moulton (#10, step 4.3).** Quadrature: abm-<k>, k = 1..16, one correction (the default) from
+!<  an exact history: u_q = t^q exact for q <= k, not for q = k + 1; 1 + 1 residuals per step, counted. Observed
+!<  order: abm-1 .. abm-6 on u' = cos(t) u with the built-in start-up and two corrections, within 0.15 of k at
+!<  64 -> 128 steps (R8P). With one correction (PEC, the default) abm-6 reads 5.84 there, the error 2.4e-13: its
+!<  distance to 6 halves at each halving of dt (0.86, 0.34, 0.16, pre-asymptotic), and the next halving is round-off;
+!<  the second correction damps the predictor's error by one more power of dt (5.94).
+!<  Converged: abm-<k> and am-<k-1> with 60 iterations from the same exact history (16 steps of u' = cos(t) u) end
+!<  within 1e-13 (R4P: 1e-5), k = 1..16: the corrector's implicit step.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -63,7 +71,11 @@ do s=1, AB_MAX_STEPS
 enddo
 print '(A)', 'quadrature, Adams–Moulton (exact history; u_q = t^q exact for q <= k + 1, not for k + 2):'
 do s=0, AM_MAX_STEPS
-   call quadrature_am(s)
+   call quadrature_fp(am_name(s), s + 1_I4P)
+enddo
+print '(A)', 'quadrature, Adams–Bashforth–Moulton (exact history; u_q = t^q exact for q <= k, not for k + 1):'
+do s=1, ABM_MAX_STEPS
+   call quadrature_fp(abm_name(s), s)
 enddo
 print '(A)', 'quadrature, splittings (the time-dependent residual in partition 2, then in partition 1):'
 do s=1, size(SPLITTING_SCHEMES)
@@ -87,6 +99,14 @@ enddo
 print '(A)', 'observed order, Adams–Moulton (u'' = cos(t) u, the built-in start-up, the default iterations):'
 do s=0, 5
    call order_am(s, multistep_iterations(am_name(s)))
+enddo
+print '(A)', 'observed order, Adams–Bashforth–Moulton (u'' = cos(t) u, the built-in start-up, two corrections):'
+do s=1, 6
+   call order_abm(s)
+enddo
+print '(A)', 'Adams–Bashforth–Moulton converged (60 iterations) = Adams–Moulton (k - 1) converged, exact history:'
+do s=1, ABM_MAX_STEPS
+   call abm_converged(s)
 enddo
 print '(A)', 'observed order, splittings (the forced oscillator, either partition time-dependent):'
 do s=1, size(SPLITTING_SCHEMES)
@@ -193,22 +213,22 @@ contains
 #endif
    endsubroutine quadrature_ab
 
-   subroutine quadrature_am(kk)
-   !< u_q' = q t^(q-1), q = 1, ..., k + 2, am-<k> from the exact history at t = 1, three steps of 1/16, every stage's
-   !< residual counted.
-   integer(I4P), intent(in)  :: kk !< Steps.
-   character(:), allocatable :: name
+   subroutine quadrature_fp(name, p)
+   !< u_q' = q t^(q-1), q = 1, ..., p + 1, an implicit multistep scheme exact to degree p (am-<k>: k + 1, abm-<k>: k)
+   !< from the exact history at t = 1, three steps of 1/16, the default iterations, every stage's residual counted.
+   character(*), intent(in)  :: name !< Scheme.
+   integer(I4P), intent(in)  :: p    !< The degree it is exact to.
    type(stepper)             :: st
    type(box)                 :: bx
-   type(lmm_coefficients)    :: c
+   type(lmm_coefficients)    :: c, cp
    real(R_P), pointer        :: u(:)=>null(), r(:), lev(:)
    real(R_P), allocatable    :: h(:)
    real(R_P)                 :: dt, t, tol, e_in, e_out
-   integer(I4P)              :: m, q, j, k, step, ierr, evals
+   integer(I4P)              :: m, q, j, k, step, ierr, evals, ms, mr
 
-   name = am_name(kk)
    c = lmm(name)
-   m = kk + 2_I4P
+   cp = multistep_predictor(name)
+   m = p + 1_I4P
    allocate(h(m))
    dt = 1._R_P / 16._R_P ; t = 1._R_P
    call dev_alloc(fptr_dev=u, ubounds=[m], lbounds=[1_I4P], ierr=ierr)
@@ -216,9 +236,14 @@ contains
    call dev_memcpy_to_device(dst=u, src=h)
    bx = box_interior(lb=[1_I4P], ub=[m], ngc=0_I4P, components=.false.)
    call st%initialize(name, FORM_MULTISTEP, lb=[1_I4P], ub=[m], components=.false.)
-   do j=1, st%history_levels()                       ! am-<k>: the residual levels R^{n-j}, j = 1..k-1
+   call lmm_history(c, ms, mr)
+   do j=1, st%history_levels()                       ! level j <= ms: U^{n-j} = t^q; then R^{n-j}
       call st%history_view(lev, j)
-      h = [(real(q, R_P) * (t - j * dt)**(q - 1), q=1, m)]
+      if (j <= ms) then
+         h = [((t - j * dt)**q, q=1, m)]
+      else
+         h = [(real(q, R_P) * (t - (j - ms) * dt)**(q - 1), q=1, m)]
+      endif
       call dev_memcpy_to_device(dst=lev, src=h)
    enddo
    call st%resume_history(dt)
@@ -239,19 +264,19 @@ contains
    call st%destroy
    call dev_free(u)
    h = h / [(t**q, q=1, m)] - 1._R_P                 ! relative errors
-   tol = 1000._R_P * epsilon(1._R_P) * sum(abs(c%b))
-   e_in = maxval(abs(h(1:kk+1))) ; e_out = abs(h(m))
-   print '(A,ES10.2,A,ES10.2,A,ES10.2,A,I3)', '        '//name//': max relative error, q <= k + 1:', e_in, &
-         '; q = k + 2:', e_out, '; tolerance', tol, '; residuals per step', evals / 3
+   tol = 1000._R_P * epsilon(1._R_P) * (sum(abs(c%b)) + sum(abs(c%a)))
+   e_in = maxval(abs(h(1:p))) ; e_out = abs(h(m))
+   print '(A,ES10.2,A,ES10.2,A,ES10.2,A,I3)', '        '//name//': max relative error, q <= p:', e_in, &
+         '; q = p + 1:', e_out, '; tolerance', tol, '; residuals per step', evals / 3
 #if defined _R_P_IS_R4P
-   call check(e_in <= tol, name//': t^q exact for q <= k + 1 from an exact history (R4P: k + 2 not resolved)')
+   call check(e_in <= tol, name//': t^q exact for q <= its order from an exact history (R4P: the next not resolved)')
 #else
    call check(e_in <= tol .and. e_out > 10._R_P * tol, &
-              name//': t^q exact for q <= k + 1 from an exact history, not for k + 2')
+              name//': t^q exact for q <= its order from an exact history, not for the next')
 #endif
-   call check(evals == 3 * multistep_iterations(name), &
-              name//': one residual per fixed-point iteration, none of the history again')
-   endsubroutine quadrature_am
+   call check(evals == 3 * (multistep_iterations(name) + merge(1_I4P, 0_I4P, cp%k > 0_I4P)), &
+              name//': one residual per fixed-point iteration (and the predictor''s), none of the history again')
+   endsubroutine quadrature_fp
 
    subroutine order_am(kk, its)
    !< am-<k> on u' = cos(t) u, the built-in start-up, its iterations, four halvings of dt.
@@ -269,6 +294,36 @@ contains
    call check(abs(orders(3) - real(kk + 1, R8P)) <= 0.15_R8P, &
               am_name(kk)//': the order k + 1 on u'' = cos(t) u, within 0.15')
    endsubroutine order_am
+
+   subroutine order_abm(kk)
+   !< abm-<k> on u' = cos(t) u, the built-in start-up, two corrections, four halvings of dt.
+   integer(I4P), intent(in) :: kk !< Steps.
+   real(R8P)                :: errors(4), orders(3)
+   integer(I4P)             :: i
+
+   do i=1, 4
+      errors(i) = riccati_error(abm_name(kk), FORM_MULTISTEP, 16_I4P * 2_I4P**(i-1), 2_I4P, linear=.true.)
+   enddo
+   orders = observed_orders(errors)
+   print '(A,3F7.3,A,ES9.2)', '        '//abm_name(kk)//' observed orders:', orders, '  finest error', errors(4)
+   call check(abs(orders(3) - real(kk, R8P)) <= 0.15_R8P, abm_name(kk)//': the order k on u'' = cos(t) u, within 0.15')
+   endsubroutine order_abm
+
+   subroutine abm_converged(kk)
+   !< abm-<k> and am-<k-1> with 60 iterations from the same exact history, 16 steps of u' = cos(t) u: the same
+   !< implicit step (the corrector's), within 1e-13 (R4P: 1e-5).
+   integer(I4P), intent(in) :: kk !< Steps.
+   real(R_P)                :: fa(4), fb(4)    !< Final states.
+   real(R8P)                :: ea, eb          !< Errors.
+   real(R_P)                :: tol             !< Tolerance.
+
+   ea = riccati_error(abm_name(kk), FORM_MULTISTEP, 16_I4P, 60_I4P, exact_start=.true., linear=.true., final=fa)
+   eb = riccati_error(am_name(kk - 1_I4P), FORM_MULTISTEP, 16_I4P, 60_I4P, exact_start=.true., linear=.true., final=fb)
+   tol = merge(1.e-13_R_P, 1.e-5_R_P, R_P == R8P)
+   print '(A,ES10.2,A,2ES10.2)', '        '//abm_name(kk)//' converged against '//am_name(kk - 1_I4P)//':', &
+         maxval(abs(fa - fb)), '; their errors', ea, eb
+   call check(maxval(abs(fa - fb)) <= tol, abm_name(kk)//': converged, the step of '//am_name(kk - 1_I4P))
+   endsubroutine abm_converged
 
    subroutine order_ab(kk)
    !< ab-<k> on the Riccati equation, the built-in start-up, four halvings of dt.
@@ -386,7 +441,7 @@ contains
    endif
    endsubroutine order_rk
 
-   function riccati_error(name, form, n, iterations, exact_start, linear) result(err)
+   function riccati_error(name, form, n, iterations, exact_start, linear, final) result(err)
    !< max over the steps and cells of |u - exact| for n steps of u' = t u² to t = 1 (with linear: u' = cos(t) u, exact
    !< u = u(0) exp(sin t)); a multistep scheme from the exact history at t <= 0 with exact_start (its levels written by
    !< the caller, the solution extended to t < 0).
@@ -395,6 +450,7 @@ contains
    integer(I4P), intent(in), optional :: iterations !< An implicit scheme's fixed-point iterations.
    logical,      intent(in), optional :: exact_start !< The exact history, not the built-in start-up.
    logical,      intent(in), optional :: linear      !< u' = cos(t) u instead of the Riccati equation.
+   real(R_P),    intent(out), optional :: final(:)   !< The state at t = 1.
    logical                  :: lin                   !< u' = cos(t) u.
    real(R8P)                :: err !< Error.
    real(R_P), pointer       :: lev(:)                !< A history level.
@@ -462,6 +518,7 @@ contains
       call dev_memcpy_from_device(dst=h, src=u)
       err = max(err, real(maxval(abs(h - exact_solution(u0, t, lin))), R8P))
    enddo
+   if (present(final)) final = h
    call st%destroy
    call dev_free(u)
    endfunction riccati_error

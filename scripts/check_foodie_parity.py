@@ -62,7 +62,7 @@ def foodie_names(foodie: Path) -> list[str]:
 
 
 def selah_catalogue(root: Path) -> set[str]:
-    """SELAH's scheme names: the values of the SCHEME_* constants of src/lib/, and the members of ab-<k>, am-<k>."""
+    """SELAH's scheme names: the values of the SCHEME_* constants of src/lib/, and the members of ab-<k>, am-<k>, abm-<k>."""
     names: set[str] = set()
     for src in (root / 'src/lib').glob('*.F90'):
         for m in re.finditer(r"character\(\*\),\s*parameter\s*::\s*SCHEME_\w+\s*=\s*'([^']+)'", src.read_text()):
@@ -76,6 +76,10 @@ def selah_catalogue(root: Path) -> set[str]:
     m = re.search(r'AM_MAX_STEPS\s*=\s*(\d+)_I4P', lmm.read_text()) if lmm.is_file() else None
     if m:
         names.update(f'am-{k}' for k in range(0, int(m.group(1)) + 1))
+    # the Adams-Bashforth-Moulton family, abm-<k> for k = 1 .. ABM_MAX_STEPS (selah_lmm.F90: abm_name)
+    m = re.search(r'ABM_MAX_STEPS\s*=\s*(\d+)_I4P', lmm.read_text()) if lmm.is_file() else None
+    if m:
+        names.update(f'abm-{k}' for k in range(1, int(m.group(1)) + 1))
     return names
 
 

@@ -15,11 +15,15 @@ program selah_test_lmm
 !<  none). The converged real-axis bounds against the literature (Lambert 1991, Table 3.6; the mpmath values of
 !<  notes/foodie-port-check.py): am-2 6, am-3 3, am-4 1.8367, am-5 1.1842, am-6 0.7686, within 1e-4; am-0 and am-1
 !<  A-stable (100, the scan's end). The default iterations k + 1 (multistep_iterations), no predictor.
+!<+ **Adams–Bashforth–Moulton (#10, step 4.3).** Every abm-<k>, k = 1..16: lmm gives its corrector am-<k-1> over k
+!<  levels (order k, b_k = 0), multistep_predictor the k-step Adams–Bashforth scheme (bitwise lmm(ab-<k>)), one
+!<  iteration by default, order k for the stepper's form; abm_name and abm_steps round-trip (abm-0, abm-17, abm-01:
+!<  none).
 use penf, only : I4P, R8P
 use selah
 use selah_test_tools, only : check, failures
 implicit none
-type(lmm_coefficients) :: c, cp
+type(lmm_coefficients) :: c, cp, cam, cab
 integer(I4P)           :: k
 real(R_P)              :: tol_lf
 real(R_P)              :: bi, br
@@ -83,6 +87,21 @@ call check(all([am_steps('am-16'), am_steps('am-01'), am_steps('am-x'), am_steps
            'am-16, am-01, am-x, am- are no scheme')
 call check(lmm_real_axis_bound(lmm('am-0')) == 100._R_P .and. lmm_real_axis_bound(lmm('am-1')) == 100._R_P, &
            'am-0, am-1: A-stable (the scan''s end)')
+do k=1, ABM_MAX_STEPS
+   write(tag, '(I0)') k
+   call check(abm_steps(abm_name(k)) == k, 'abm-'//trim(tag)//': the name round-trips')
+   c = lmm(abm_name(k))
+   cam = lmm(am_name(k - 1))
+   cab = lmm(ab_name(k))
+   cp = multistep_predictor(abm_name(k))
+   call check(c%k == k .and. lmm_order(c) == k .and. c%b(k) == 0._R_P .and. all(c%b(0:k-1) == cam%b(0:k-1)) &
+              .and. multistep_order(abm_name(k)) == k, &
+              'abm-'//trim(tag)//': the corrector am-<k-1> over k levels, order k')
+   call check(cp%k == k .and. all(cp%b == cab%b) .and. all(cp%a == cab%a) .and. &
+              multistep_iterations(abm_name(k)) == 1, 'abm-'//trim(tag)//': predicted by ab-<k>, one correction')
+enddo
+call check(all([abm_steps('abm-0'), abm_steps('abm-17'), abm_steps('abm-01'), abm_steps('abm-')] == 0), &
+           'abm-0, abm-17, abm-01, abm- are no scheme')
 call textbook('am-2', 6._R_P, 0._R_P)
 call textbook('am-3', 3._R_P, 0._R_P)
 call check(abs(lmm_real_axis_bound(lmm('am-4')) - 1.836734694_R_P) <= 1.e-4_R_P .and. &

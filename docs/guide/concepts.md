@@ -84,7 +84,7 @@ A scheme can run in several storage forms, which keep different registers and do
 | `FORM_KETCHESON_2R` | 2 | ssp-104 | q | `begin_step`: a copy; `end_stage`: Ketcheson's recipe |
 | `FORM_SPLITTING` | 1 | every splitting | q | `end_stage`: the flow's partition, $q_p \mathrel{+}= c_k\,\Delta t\,R$ |
 | `FORM_LEAPFROG` | 2 | leapfrog, leapfrog-raw | q | `end_stage`: $q^{n+1} = h + 2\Delta t\,R$ and the filter, $h$ (the history, kept across steps) $\leftarrow$ the filtered $q^n$; the first step: `ssp-22` in the two-register form |
-| `FORM_MULTISTEP` | the history rings (+ the start-up's stage registers; + two stage registers and $E$ for the implicit schemes) | ab-&lt;k&gt;, am-&lt;k&gt; | q; the start-up's stages past the first, and the fixed-point stages: their register | `finish_step`: $q^{n+1} = \sum_j a_j U^{n+1-j} + \Delta t \sum_j b_j R^{n+1-j}$ from the rings (kept across steps), $q^n$ into the solution ring in the same pass; the rings turn by one index |
+| `FORM_MULTISTEP` | the history rings (+ the start-up's stage registers; + two stage registers and $E$ for the implicit schemes) | ab-&lt;k&gt;, am-&lt;k&gt;, abm-&lt;k&gt; | q; the start-up's stages past the first, and the fixed-point stages: their register | `finish_step`: $q^{n+1} = \sum_j a_j U^{n+1-j} + \Delta t \sum_j b_j R^{n+1-j}$ from the rings (kept across steps), $q^n$ into the solution ring in the same pass; the rings turn by one index |
 
 The low-storage forms give the same solution as the Butcher form, to round-off (the leapfrog is a two-step method,
 not a form of a Runge–Kutta scheme) ([C2](/verification/contracts/forms)).

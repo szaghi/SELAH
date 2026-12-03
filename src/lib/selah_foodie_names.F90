@@ -10,7 +10,7 @@ module selah_foodie_names
 !< in SELAH.
 !<
 !< FOODIE's `adams_bashforth_<k>` is `ab-<k>` (k = 1..16; `adams_bashforth_moulton_<k>` is another family);
-!< `adams_moulton_<k>` is `am-<k>` (k = 0..15).
+!< `adams_moulton_<k>` is `am-<k>` (k = 0..15), `adams_bashforth_moulton_<k>` is `abm-<k>` (k = 1..16).
 !<
 !< FOODIE's three names of forward Euler (`euler_explicit` and the one-stage members of its SSP and low-storage
 !< families) are all `euler`.
@@ -136,6 +136,38 @@ contains
       name = 'am-14'
    case('adams_moulton_15')
       name = 'am-15'
+   case('adams_bashforth_moulton_1')
+      name = 'abm-1'
+   case('adams_bashforth_moulton_2')
+      name = 'abm-2'
+   case('adams_bashforth_moulton_3')
+      name = 'abm-3'
+   case('adams_bashforth_moulton_4')
+      name = 'abm-4'
+   case('adams_bashforth_moulton_5')
+      name = 'abm-5'
+   case('adams_bashforth_moulton_6')
+      name = 'abm-6'
+   case('adams_bashforth_moulton_7')
+      name = 'abm-7'
+   case('adams_bashforth_moulton_8')
+      name = 'abm-8'
+   case('adams_bashforth_moulton_9')
+      name = 'abm-9'
+   case('adams_bashforth_moulton_10')
+      name = 'abm-10'
+   case('adams_bashforth_moulton_11')
+      name = 'abm-11'
+   case('adams_bashforth_moulton_12')
+      name = 'abm-12'
+   case('adams_bashforth_moulton_13')
+      name = 'abm-13'
+   case('adams_bashforth_moulton_14')
+      name = 'abm-14'
+   case('adams_bashforth_moulton_15')
+      name = 'abm-15'
+   case('adams_bashforth_moulton_16')
+      name = 'abm-16'
    case('ms_runge_kutta_ssp_steps_2_stages_2_order_3')
       name = SCHEME_MSRK_SSP_223
    case('ms_runge_kutta_ssp_steps_3_stages_2_order_3')

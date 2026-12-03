@@ -122,7 +122,7 @@ module selah_stepper
 !< (selah_history_stage); each residual is evaluated once, the past ones kept in the ring. The leapfrog form keeps its
 !< history with the same bookkeeping (one solution level, rings of length 1) and its own filtered step.
 !<
-!< **Fixed-point stages.** The implicit multistep schemes (`am-<k>`: selah_lmm) advance U^{n+1} = E + gamma R(U^{n+1}),
+!< **Fixed-point stages.** The implicit multistep schemes (`am-<k>`, `abm-<k>`: selah_lmm) advance U^{n+1} = E + gamma R(U^{n+1}),
 !< gamma = dt b_0, E = sum_j a_j U^{n+1-j} + dt sum_{j>=1} b_j R^{n+1-j} the explicit part, by m fixed-point
 !< iterations U <- E + gamma R(U) (`iterations=` at `initialize`, default the fewest that keep the order:
 !< selah_lmm multistep_iterations), each one a stage with the caller's residual: no callback. Stage 1 is on q = U^n,

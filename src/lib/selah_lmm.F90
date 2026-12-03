@@ -47,6 +47,7 @@ private
 public :: lmm_coefficients
 public :: AB_MAX_STEPS, ab_name, ab_steps
 public :: AM_MAX_STEPS, am_name, am_steps
+public :: ABM_MAX_STEPS, abm_name, abm_steps
 public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
 public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
 public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES
@@ -72,6 +73,7 @@ integer, parameter :: RB = R8P !< The kind of the order and stability analysis (
 
 integer(I4P), parameter :: AB_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth step count (FOODIE's).
 integer(I4P), parameter :: AM_MAX_STEPS = 15_I4P !< The largest Adams–Moulton step count (FOODIE's am-0 .. am-15).
+integer(I4P), parameter :: ABM_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth–Moulton step count (FOODIE's).
 
 character(*), parameter :: SCHEME_LMM_SSP_32     = 'lmm-ssp-32'     !< SSP LMM, 3 steps, order 2, C = 1/2.
 character(*), parameter :: SCHEME_LMM_SSP_43     = 'lmm-ssp-43'     !< SSP LMM, 4 steps, order 3, C = 1/3.
@@ -197,6 +199,30 @@ contains
    k = n
    endfunction am_steps
 
+   pure function abm_name(k) result(name)
+   !< The name of the k-step Adams–Bashforth–Moulton predictor-corrector, `abm-<k>` (`ab-<k>` predicts, `am-<k-1>`
+   !< corrects; order k).
+   integer(I4P), intent(in)  :: k    !< Steps.
+   character(:), allocatable :: name !< Name.
+   character(8)              :: buf  !< Digits.
+
+   write(buf, '(I0)') k
+   name = 'abm-'//trim(buf)
+   endfunction abm_name
+
+   pure function abm_steps(scheme) result(k)
+   !< The step count of an Adams–Bashforth–Moulton name (`abm-<k>`, 1 <= k <= ABM_MAX_STEPS), 0 for any other name.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   integer(I4P)              :: k      !< Steps, 0 if not an Adams–Bashforth–Moulton name.
+   character(:), allocatable :: name   !< Trimmed name.
+
+   k = 0_I4P
+   name = trim(adjustl(scheme))
+   if (len(name) < 5) return
+   if (name(1:4) /= 'abm-') return
+   k = ab_steps('ab-'//name(5:)) ! the same digits as ab-<k>, 1..16 (ABM_MAX_STEPS = AB_MAX_STEPS)
+   endfunction abm_steps
+
    pure subroutine lmm_ssp_family(scheme, k, p, vss)
    !< The steps, order and variable-step flag of an SSP linear multistep name (LMM_SSP_SCHEMES); k = 0 for any other.
    character(*), intent(in)  :: scheme !< Scheme name.
@@ -286,6 +312,13 @@ contains
       c%a = 0._R_P ; c%a(1) = 1._R_P
       c%b(0) = 0._R_P
       c%b(1:k) = ab_beta(k)
+   elseif (abm_steps(scheme) > 0_I4P) then ! the corrector am-<k-1> over the predictor's k levels (b_k = 0)
+      k = abm_steps(scheme)
+      c%k = k
+      allocate(c%a(k), c%b(0:k))
+      c%a = 0._R_P ; c%a(1) = 1._R_P
+      c%b = 0._R_P
+      c%b(0:k-1) = am_beta(k - 1_I4P)
    elseif (am_steps(scheme) >= 0_I4P) then ! levels R^{n+1} .. R^{n+1-k}; am-0 keeps one level (b_1 = 0)
       k = am_steps(scheme)
       c%k = max(k, 1_I4P)
@@ -596,21 +629,21 @@ contains
    cp%k = 0_I4P
    k = 0_I4P
    name = trim(adjustl(scheme))
-   if (len(name) > 4) then
-      if (name(1:4) == 'abm-') k = ab_steps('ab-'//name(5:))
-   endif
+   k = abm_steps(name)
    if (k > 0_I4P) cp = lmm(ab_name(k)) ! abm-<k>: the k-step Adams–Bashforth scheme
    endfunction multistep_predictor
 
    pure function multistep_iterations(scheme) result(m)
    !< The default fixed-point iterations of an implicit multistep scheme (0 for an explicit one): the fewest that keep
    !< its order. From U^n each iteration gains one order (the iterate's error is O(dt) times the previous one's):
-   !< `am-<k>` (order k + 1) needs k + 1. FOODIE's default is 1 for every family (`iterations=1` reproduces it).
+   !< `am-<k>` (order k + 1) needs k + 1; `abm-<k>` starts from its predictor, `ab-<k>`, which has the order: 1 (PEC).
+   !< FOODIE's default is 1 for every family (`iterations=1` reproduces it).
    character(*), intent(in) :: scheme !< Scheme name.
    integer(I4P)             :: m      !< Iterations.
 
    m = 0_I4P
    if (am_steps(scheme) >= 0_I4P) m = am_steps(scheme) + 1_I4P
+   if (abm_steps(scheme) > 0_I4P) m = 1_I4P ! the predictor has the order: one correction (PEC) keeps it
    endfunction multistep_iterations
 
    pure function multistep_order(scheme) result(p)
@@ -625,6 +658,8 @@ contains
    p = ab_steps(scheme)
    if (p > 0_I4P) return
    p = am_steps(scheme) + 1_I4P
+   if (p > 0_I4P) return
+   p = abm_steps(scheme)
    if (p > 0_I4P) return
    call lmm_ssp_family(scheme, k, p, vss)
    if (p > 0_I4P) return
