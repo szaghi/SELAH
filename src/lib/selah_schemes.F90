@@ -33,6 +33,14 @@ module selah_schemes
 !< coefficients come from notes/foodie-port-check.py, which refines the Niegemann–Diehl–Busch doubles to meet the order
 !< conditions to 60 digits (each moved by less than 1e-16) and checks every set against the next order.
 !<
+!< The linear-SSP family is FOODIE's (Gottlieb, Shu & Tadmor 2001): `lssp-<s>`, s Euler steps of dt chained, of order s,
+!< and `lssp-<s>-1`, s Euler steps of dt/2, of order s - 1, for 2 <= s <= LSSP_MAX_STAGES, the step a combination of the
+!< chain's states with FOODIE's weights alpha (computed in R_P: FOODIE's default-integer factorial overflowed at 13
+!< stages). Their order holds on linear autonomous problems only (the order conditions of the nonlinear trees fail
+!< beyond order 2), so `butcher_tableau%order` is the linear order. Butcher form, and the two-register
+!< FORM_LINEAR_SSP_2R (the chain in q, the combination in the other register). Their name is parsed (`lssp_stages`,
+!< `lssp_order_s`); `lssp_name(s, order_s)` writes it.
+!<
 !< The five embedded pairs are FOODIE's too: each advances with its higher-order weights b, and carries the embedded
 !< weights b_hat of order `embedded_order` for an error estimate. The rationals of Heun–Euler, Cash–Karp,
 !< Dormand–Prince and Calvo–Montijano–Rández are typed as published; Feagin's 10(8) to FOODIE's 21 digits.
@@ -45,6 +53,7 @@ public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54
 public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144
 public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
+public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
 public :: shu_osher
@@ -69,6 +78,7 @@ character(*), parameter :: SCHEME_CASH_KARP_54  = 'cash-karp-54'  !< Embedded pa
 character(*), parameter :: SCHEME_DOPRI_54      = 'dopri-54'      !< Embedded pair 5(4), 7 stages (first same as last).
 character(*), parameter :: SCHEME_CALVO_65      = 'calvo-65'      !< Embedded pair 6(5), 9 stages (first same as last).
 character(*), parameter :: SCHEME_FEAGIN_108    = 'feagin-108'    !< Embedded pair 10(8), 17 stages.
+integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
 character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(18) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
@@ -413,8 +423,120 @@ contains
       bt%c(15) = 0.539357840802981787532_R_P
       bt%c(16) = 0.1_R_P
       bt%c(17) = 1._R_P
+   case default
+      block
+         integer(I4P) :: s
+         s = lssp_stages(scheme)
+         if (s > 0_I4P) then
+            bt = lssp_tableau(s, lssp_order_s(scheme))
+            bt%ssp_coefficient = ssp_coefficient(shu_osher(scheme))
+         endif
+      endblock
    endselect
    endfunction butcher
+
+   pure function lssp_name(s, order_s) result(name)
+   !< The name of the linear-SSP scheme of s stages: `lssp-<s>` (order s) or `lssp-<s>-1` (order s - 1); '' when s is
+   !< out of 2..LSSP_MAX_STAGES.
+   integer(I4P), intent(in)  :: s       !< Stages.
+   logical,      intent(in)  :: order_s !< Order s (else s - 1).
+   character(:), allocatable :: name    !< Name.
+   character(8)              :: digits  !< s as text.
+
+   name = ''
+   if (s < 2_I4P .or. s > LSSP_MAX_STAGES) return
+   write(digits, '(I0)') s
+   name = 'lssp-'//trim(digits)
+   if (.not. order_s) name = name//'-1'
+   endfunction lssp_name
+
+   pure function lssp_stages(scheme) result(s)
+   !< The stage count of a linear-SSP name (`lssp-<s>` or `lssp-<s>-1`, 2 <= s <= LSSP_MAX_STAGES), 0 for any other
+   !< name.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   integer(I4P)              :: s      !< Stages, 0 if not a linear-SSP name.
+   character(:), allocatable :: name, rest !< Trimmed name, its part after the prefix.
+   integer                   :: ios, dash  !< I/O status, position of a second dash.
+   integer(I4P)              :: n          !< The digits read.
+
+   s = 0_I4P
+   name = trim(adjustl(scheme))
+   if (len(name) < 6) return
+   if (name(1:5) /= 'lssp-') return
+   rest = name(6:)
+   dash = index(rest, '-')
+   if (dash > 0) then
+      if (rest(dash:) /= '-1') return
+      rest = rest(:dash-1)
+   endif
+   if (len(rest) == 0 .or. verify(rest, '0123456789') /= 0) return
+   read(rest, *, iostat=ios) n
+   if (ios /= 0) return
+   if (n < 2_I4P .or. n > LSSP_MAX_STAGES) return
+   if (lssp_name(n, dash == 0) /= name) return ! no leading zeros
+   s = n
+   endfunction lssp_stages
+
+   pure function lssp_order_s(scheme) result(order_s)
+   !< True for `lssp-<s>` (order s), false for `lssp-<s>-1` (order s - 1); meaningful when lssp_stages(scheme) > 0.
+   character(*), intent(in) :: scheme  !< Scheme name.
+   logical                  :: order_s !< Order s.
+
+   order_s = index(trim(adjustl(scheme)), '-', back=.true.) <= 5
+   endfunction lssp_order_s
+
+   pure function lssp_alpha(s, order_s) result(alpha)
+   !< FOODIE's weights of the linear-SSP scheme of s stages (initialize_order_s, initialize_order_s_1), in R_P: the
+   !< factorial of order s computed in the working real, not in a default integer (FOODIE's overflowed at 13 stages).
+   integer(I4P), intent(in) :: s        !< Stages.
+   logical,      intent(in) :: order_s  !< Order s (else s - 1).
+   real(R_P)                :: alpha(s) !< Weights of the chain's states.
+   integer(I4P)             :: i, j     !< Counters.
+
+   alpha = 0._R_P
+   if (order_s) then
+      alpha(1) = 1._R_P
+      do i=2, s
+         alpha(i) = 1._R_P / product([(real(j, R_P), j=1, i)])
+         do j=i-1, 2, -1
+            alpha(j) = 1._R_P / real(j - 1, R_P) * alpha(j-1)
+         enddo
+         alpha(1) = 1._R_P - sum(alpha(2:i))
+      enddo
+   else
+      alpha(2) = 1._R_P
+      do i=3, s
+         alpha(i) = 2._R_P / real(i, R_P) * alpha(i-1)
+         do j=i-1, 2, -1
+            alpha(j) = 2._R_P / real(j - 1, R_P) * alpha(j-1)
+         enddo
+         alpha(1) = 1._R_P - sum(alpha(2:i))
+      enddo
+   endif
+   endfunction lssp_alpha
+
+   pure function lssp_tableau(s, order_s) result(bt)
+   !< The Butcher tableau of a linear-SSP scheme: stage k is k - 1 Euler steps of theta dt (theta = 1, or 1/2 for the
+   !< order s - 1 variant), so a(k,j) = theta for j < k and c_k = theta (k - 1); the step is sum_{k<s} alpha_k Y_k +
+   !< alpha_s (Y_s + theta dt R_s), so b_j = theta (sum_{j<k<s} alpha_k + alpha_s) for j < s and b_s = theta alpha_s.
+   integer(I4P), intent(in) :: s       !< Stages.
+   logical,      intent(in) :: order_s !< Order s (else s - 1).
+   type(butcher_tableau)    :: bt      !< Tableau.
+   real(R_P)                :: alpha(s), theta !< Weights; the Euler step's fraction.
+   integer(I4P)             :: j, k    !< Counters.
+
+   alpha = lssp_alpha(s, order_s)
+   theta = merge(1._R_P, 0.5_R_P, order_s)
+   bt = zero_tableau(s, merge(s, s - 1_I4P, order_s))
+   do k=2, s
+      bt%a(k,1:k-1) = theta
+      bt%c(k) = theta * real(k - 1, R_P)
+   enddo
+   do j=1, s - 1
+      bt%b(j) = theta * (sum(alpha(j+1:s-1)) + alpha(s))
+   enddo
+   bt%b(s) = theta * alpha(s)
+   endfunction lssp_tableau
 
    pure function shu_osher(scheme) result(so)
    !< Shu–Osher form of an SSP scheme (euler, ssp-22, ssp-33, ssp-54, ssp-104).
@@ -459,6 +581,21 @@ contains
       enddo
       so%alpha(11,1) = 1._R_P/25._R_P ; so%alpha(11,5) = 9._R_P/25._R_P ; so%alpha(11,10) = 3._R_P/5._R_P
       so%beta(11,5) = 3._R_P/50._R_P ; so%beta(11,10) = 1._R_P/10._R_P
+   case default
+      block
+         integer(I4P) :: s, k
+         real(R_P)    :: alpha(LSSP_MAX_STAGES), theta
+         s = lssp_stages(scheme)
+         if (s > 0_I4P) then ! u(k+1) = u(k) + theta dt F(u(k)), k < s; u(s+1) = sum alpha_k u(k) + alpha_s theta dt F(u(s))
+            alpha(1:s) = lssp_alpha(s, lssp_order_s(scheme))
+            theta = merge(1._R_P, 0.5_R_P, lssp_order_s(scheme))
+            so = zero_shu_osher(s)
+            do k=2, s
+               so%alpha(k,k-1) = 1._R_P ; so%beta(k,k-1) = theta
+            enddo
+            so%alpha(s+1,1:s) = alpha(1:s) ; so%beta(s+1,s) = theta * alpha(s)
+         endif
+      endblock
    endselect
    endfunction shu_osher
 

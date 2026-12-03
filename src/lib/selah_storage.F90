@@ -12,10 +12,11 @@ module selah_storage
 !<|------|---------|---------|----------------|
 !<| `FORM_BUTCHER`       | s + 1 | every RK scheme | the stage state and the s stage residuals |
 !<| `FORM_SHU_OSHER_2R`  | 2     | euler, ssp-22, ssp-33 | u^n and the residual (the current stage is the solution) |
-!<| `FORM_WILLIAMSON_2N` | 2     | lsrk-33, lsrk-54 | Delta Q and the residual |
+!<| `FORM_WILLIAMSON_2N` | 2     | lsrk-33, lsrk-54, lsrk-64, lsrk-74, lsrk-124, lsrk-134, lsrk-144 | Delta Q and the residual |
 !<| `FORM_KETCHESON_2R`  | 2     | ssp-104 | the second register q2 and the residual |
 !<| `FORM_SPLITTING`     | 1     | every splitting scheme | the residual of the partition being advanced |
 !<| `FORM_LEAPFROG`      | 2     | leapfrog, leapfrog-raw | the history (filtered U^{n-1}, kept across steps) and the residual |
+!<| `FORM_LINEAR_SSP_2R` | 2     | `lssp-<s>`, `lssp-<s>-1` | the running combination sum alpha_k u(k) and the residual (the chain is the solution) |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
@@ -27,6 +28,7 @@ use selah_leapfrog, only : LEAPFROG_SCHEMES
 implicit none
 private
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
+public :: FORM_LINEAR_SSP_2R
 public :: registers_needed
 
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
@@ -35,6 +37,7 @@ character(*), parameter :: FORM_WILLIAMSON_2N = 'williamson-2n' !< Williamson 2N
 character(*), parameter :: FORM_KETCHESON_2R  = 'ketcheson-2r'  !< Ketcheson's two-register SSPRK(10,4).
 character(*), parameter :: FORM_SPLITTING     = 'splitting'     !< One partition residual.
 character(*), parameter :: FORM_LEAPFROG      = 'leapfrog'      !< The history and the residual.
+character(*), parameter :: FORM_LINEAR_SSP_2R = 'linear-ssp-2r' !< The linear-SSP chain: the combination and the residual.
 
 contains
    pure function registers_needed(scheme, form) result(n)
@@ -62,6 +65,8 @@ contains
       if (any(name == SPLITTING_SCHEMES)) n = 1_I4P
    case(FORM_LEAPFROG)
       if (any(name == LEAPFROG_SCHEMES)) n = 2_I4P
+   case(FORM_LINEAR_SSP_2R)
+      if (lssp_stages(name) > 0_I4P) n = 2_I4P
    endselect
    endfunction registers_needed
 endmodule selah_storage

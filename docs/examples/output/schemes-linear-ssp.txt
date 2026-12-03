@@ -1,0 +1,10 @@
+$ cookbook_schemes linear-ssp
+scheme          stages  linear order  SSP coeff  registers: Butcher  linear-ssp-2r
+lssp-2               2             2     1.0000                  3              2
+lssp-5               5             5     1.0000                  6              2
+lssp-13             13            13     1.0000                 14              2
+lssp-20             20            20     1.0000                 21              2
+lssp-2-1             2             1     2.0000                  3              2
+lssp-5-1             5             4     2.0000                  6              2
+lssp-13-1           13            12     2.0000                 14              2
+lssp-20-1           20            19     2.0000                 21              2

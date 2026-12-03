@@ -370,7 +370,24 @@ def report_lssp(smax: int) -> int:
             if not (match and misses_next):
                 worst_ok = False
                 first_bad = first_bad or s
+        # the order on nonlinear problems: the rooted trees of the Butcher form (a(k, j) = theta, j < k)
+        nonlinear = set()
+        for s in range(2, min(smax, 13) + 1):
+            al = [mp.mpf(x.numerator) / x.denominator for x in lssp_alpha(s, half)]
+            th = mp.mpf(theta.numerator) / theta.denominator
+            a = [[th if j < k else mp.mpf(0) for j in range(s)] for k in range(s)]
+            b = [th * (mp.fsum(al[j + 1:s - 1]) + al[s - 1]) for j in range(s - 1)] + [th * al[s - 1]]
+            res = max_by_order(a, b, min(order_of(s), 4) + 1)
+            p_nl = 0
+            for n in sorted(res):
+                if res[n] > EXACT:
+                    break
+                p_nl = n
+            nonlinear.add(min(p_nl, 2) if p_nl >= 2 else p_nl)
+            if p_nl > 2 or p_nl < min(order_of(s), 2):
+                worst_ok = False
         bad += 0 if worst_ok else 1
+        print(f'{tag}: on nonlinear problems (rooted trees, s = 2..{min(smax, 13)}): order min(2, linear order)')
         print(f'{tag}: {"ok  " if worst_ok else "FAIL"} order exact and the next order missed for every s'
               + (f' (first failure at s = {first_bad})' if first_bad else '')
               + f'; alpha >= 0 for every s{"" if not neg else " except " + str(neg)}')

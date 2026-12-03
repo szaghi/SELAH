@@ -2,22 +2,22 @@
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
  "release": "v0.3.0",
  "previousRelease": "v0.2.0",
- "programs": {"total": 41, "regular": 34, "xfail": 7},
+ "programs": {"total": 42, "regular": 35, "xfail": 7},
  "modes": {
-  "tests-gnu": 41,
-  "tests-gnu-debug": 41,
-  "tests-gnu-coverage": 41,
-  "tests-gnu-omp": 41,
-  "tests-nvf": 41,
-  "tests-nvf-debug": 41,
-  "tests-nvf-oac": 33,
-  "tests-intel": 41,
-  "tests-intel-debug": 41,
-  "tests-gnu-r4": 37,
-  "tests-gnu-debug-r4": 37,
-  "tests-nvf-r4": 37,
-  "tests-nvf-oac-r4": 31,
-  "tests-intel-r4": 37
+  "tests-gnu": 42,
+  "tests-gnu-debug": 42,
+  "tests-gnu-coverage": 42,
+  "tests-gnu-omp": 42,
+  "tests-nvf": 42,
+  "tests-nvf-debug": 42,
+  "tests-nvf-oac": 34,
+  "tests-intel": 42,
+  "tests-intel-debug": 42,
+  "tests-gnu-r4": 38,
+  "tests-gnu-debug-r4": 38,
+  "tests-nvf-r4": 38,
+  "tests-nvf-oac-r4": 32,
+  "tests-intel-r4": 38
  },
  "stepCalls": [
   {"name": "begin_step", "args": ["bx", "q"]},
@@ -31,7 +31,8 @@
   {"constant": "FORM_WILLIAMSON_2N", "value": "williamson-2n", "label": "Williamson 2N", "short": "2N", "stateIsQ": true},
   {"constant": "FORM_KETCHESON_2R", "value": "ketcheson-2r", "label": "Ketcheson 2R", "short": "Ketcheson", "stateIsQ": true},
   {"constant": "FORM_SPLITTING", "value": "splitting", "label": "Splitting", "short": "splitting", "stateIsQ": true},
-  {"constant": "FORM_LEAPFROG", "value": "leapfrog", "label": "Leapfrog", "short": "leapfrog", "stateIsQ": true}
+  {"constant": "FORM_LEAPFROG", "value": "leapfrog", "label": "Leapfrog", "short": "leapfrog", "stateIsQ": true},
+  {"constant": "FORM_LINEAR_SSP_2R", "value": "linear-ssp-2r", "label": "Linear SSP 2R", "short": "linear SSP", "stateIsQ": true}
  ],
  "familyLabels": {"rk": "Runge–Kutta", "splitting": "Splitting", "leapfrog": "Leapfrog"},
  "schemes": [
@@ -309,7 +310,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": true},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": true}
  ],
- "mutants": {"count": 58, "killed": 58, "date": "2026-12-03", "onPreviousRelease": 29},
+ "mutants": {"count": 60, "killed": 60, "date": "2026-12-03", "onPreviousRelease": 29},
  "golden": {
   "file": "selah_golden_v3.txt",
   "version": 3,

@@ -116,7 +116,9 @@ feagin-108    <- runge_kutta_emd_stages_17_order_10   ok   order 10(8); FOODIE's
 
 ## Linear-SSP Runge-Kutta, s = 2..20: R(z) against the Taylor polynomial of e^z (exact rationals)
 
+lssp-<s>   (order s)    : on nonlinear problems (rooted trees, s = 2..13): order min(2, linear order)
 lssp-<s>   (order s)    : ok   order exact and the next order missed for every s; alpha >= 0 for every s
+lssp-<s>-1 (order s - 1): on nonlinear problems (rooted trees, s = 2..13): order min(2, linear order)
 lssp-<s>-1 (order s - 1): ok   order exact and the next order missed for every s; alpha >= 0 for every s
 
 ## FOODIE's defects, reproduced against FOODIE's code

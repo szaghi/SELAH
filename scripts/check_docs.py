@@ -1930,7 +1930,7 @@ def self_test(src: Path) -> int:
         'prose-rk': (lambda r: _append(r / 'docs/guide/index.md', f'\n{f["rk"] + 1} Runge\u2013Kutta\nschemes.\n'),
                      True),
         'prose-splittings': (lambda r: _append(r / 'README.md', '\nthree splittings\n'), True),
-        'prose-forms': (lambda r: _append(r / 'docs/guide/index.md', '\nin seven storage\n  forms\n'), True),
+        'prose-forms': (lambda r: _append(r / 'docs/guide/index.md', '\nin nine storage\n  forms\n'), True),
         'prose-mutants': (lambda r: _append(r / 'docs/verification/regression.md', '\n27 of 27 mutants killed\n'),
                           True),
         'new-storage-form': (lambda r: (_append(r / 'docs/index.md', f'\n{f["forms"]} storage forms\n'),

@@ -64,8 +64,8 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
   ([Schemes: splittings](/reference/schemes#splitting-schemes)).
 - **Two leapfrog schemes**: the leapfrog, with and without the Robert–Asselin–Williams filter
   ([Schemes: leapfrog](/reference/schemes#leapfrog)).
-- **Six storage forms**: Butcher, two-register, Williamson 2N, Ketcheson, splitting and leapfrog; the low-storage ones
-  in 2 registers instead of s + 1 ([Stepper: forms](/reference/stepper#forms)).
+- **Seven storage forms**: Butcher, two-register, Williamson 2N, Ketcheson, splitting, leapfrog and linear-SSP; the
+  low-storage ones in 2 registers instead of s + 1 ([Stepper: forms](/reference/stepper#forms)).
 - **Kernels over a box**: the stage operations on block-structured fields with ghost cells, in two layouts, masked or
   not, writing the cells of the box and nothing else ([Kernels: operations](/reference/kernels#operations)).
 - **A stepper you drive**: `begin_stage`, `end_stage`, `finish_step` around your ghost fill and residual, with the

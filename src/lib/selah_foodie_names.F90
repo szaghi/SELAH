@@ -11,6 +11,7 @@ module selah_foodie_names
 !<
 !< FOODIE's three names of forward Euler (`euler_explicit` and the one-stage members of its SSP and low-storage
 !< families) are all `euler`.
+use penf, only : I4P
 use selah_schemes
 use selah_leapfrog
 implicit none
@@ -18,10 +19,13 @@ private
 public :: selah_scheme_name
 
 contains
-   pure function selah_scheme_name(foodie_name) result(name)
-   !< The SELAH name of a FOODIE scheme, '' if it is not ported or not a FOODIE name.
-   character(*), intent(in)  :: foodie_name !< FOODIE's name of the scheme.
-   character(:), allocatable :: name        !< SELAH's name, '' if none.
+   pure function selah_scheme_name(foodie_name, stages) result(name)
+   !< The SELAH name of a FOODIE scheme, '' if it is not ported or not a FOODIE name. FOODIE's linear-SSP family takes
+   !< its stage count apart (`stages`), SELAH's has it in the name: without stages, or with stages out of
+   !< 2..LSSP_MAX_STAGES, its name gives ''.
+   character(*), intent(in)           :: foodie_name !< FOODIE's name of the scheme.
+   integer(I4P), intent(in), optional :: stages      !< Stages, for FOODIE's linear-SSP family.
+   character(:), allocatable          :: name        !< SELAH's name, '' if none.
 
    select case(trim(adjustl(foodie_name)))
    case('euler_explicit', 'runge_kutta_ssp_stages_1_order_1', 'runge_kutta_ls_stages_1_order_1')
@@ -54,6 +58,10 @@ contains
       name = SCHEME_CALVO_65
    case('runge_kutta_emd_stages_17_order_10')
       name = SCHEME_FEAGIN_108
+   case('runge_kutta_lssp_stages_s_order_s')
+      name = '' ; if (present(stages)) name = lssp_name(stages, order_s=.true.)
+   case('runge_kutta_lssp_stages_s_order_s_1')
+      name = '' ; if (present(stages)) name = lssp_name(stages, order_s=.false.)
    case('leapfrog')
       name = SCHEME_LEAPFROG
    case('leapfrog_raw')

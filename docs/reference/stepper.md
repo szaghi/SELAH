@@ -315,10 +315,11 @@ other register.
 |------|-----------|---------|
 | `FORM_BUTCHER` | s + 1 | every Runge–Kutta scheme |
 | `FORM_SHU_OSHER_2R` | 2 | `euler`, `ssp-22`, `ssp-33` |
-| `FORM_WILLIAMSON_2N` | 2 | `lsrk-33`, `lsrk-54` |
+| `FORM_WILLIAMSON_2N` | 2 | `lsrk-33` to `lsrk-144` |
 | `FORM_KETCHESON_2R` | 2 | `ssp-104` |
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
+| `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 

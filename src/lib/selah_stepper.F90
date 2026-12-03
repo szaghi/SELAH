@@ -155,6 +155,8 @@ type :: stepper
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
+   real(R_P), allocatable      :: lssp_a(:)               !< The linear-SSP weights alpha of the chain's states.
+   real(R_P)                   :: lssp_theta = 1._R_P     !< The linear-SSP Euler step's fraction of dt.
    integer(I4P)                :: k_last = 0_I4P          !< The last stage closed in this step (0 after begin_step).
    logical                     :: owned = .false.         !< The registers are the stepper's.
    logical, allocatable        :: on_q(:)                 !< Stage k's state is q itself.
@@ -281,6 +283,10 @@ contains
       self%nstages = self%w2n%stages
    case(FORM_KETCHESON_2R)
       self%nstages = self%bt%stages
+   case(FORM_LINEAR_SSP_2R)
+      self%nstages = lssp_stages(self%scheme)
+      self%lssp_a = lssp_alpha(self%nstages, lssp_order_s(self%scheme))
+      self%lssp_theta = merge(1._R_P, 0.5_R_P, lssp_order_s(self%scheme))
    case(FORM_SPLITTING)
       if (.not. present(partitions)) error stop 'selah stepper: a splitting needs the components of its partitions'
       self%sc = splitting(self%scheme)
@@ -391,6 +397,7 @@ contains
    nullify(self%regs, self%at_d, self%b_d, self%be_d)
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
+   if (allocated(self%lssp_a)) deallocate(self%lssp_a)
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
    self%rank = 5_I4P ; self%components = .true. ; self%masked_q = .false.
@@ -412,6 +419,9 @@ contains
       call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    case(FORM_LEAPFROG) ! the start-up's u^n, which is the history U^0 after it
       if (.not. self%lf_ready) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+   case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n (copied first: the register is scratch)
+      call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+      call selah_lincomb(bx, 0._R_P, q, self%lssp_a(1), self%regs(:,:,:,:,:,1), mask, mask_comp)
    endselect
    self%k_active = 0_I4P
    self%k_last = 0_I4P
@@ -467,6 +477,10 @@ contains
       if (k == 10_I4P) & ! u^{n+1} = q2 + 3/5 q1 + dt/10 F(q1)
          call selah_shu_osher_2r_stage(bx, dt, 1._R_P, 3._R_P/5._R_P, 1._R_P/10._R_P, r1, self%regs(:,:,:,:,:,2), q, &
                                        mask, mask_comp)
+   case(FORM_LINEAR_SSP_2R) ! q = q + theta dt R: u(k+1); the combination takes it (not u(s): its weight takes the
+      call selah_axpy(bx, self%lssp_theta * dt, self%regs(:,:,:,:,:,2), q, mask, mask_comp) ! last Euler step's result)
+      if (k < self%nstages - 1_I4P) call selah_axpy(bx, self%lssp_a(k+1), q, r1, mask, mask_comp)
+      if (k == self%nstages) call selah_lincomb(bx, 1._R_P, r1, self%lssp_a(k), q, mask, mask_comp) ! q = comb + alpha_s q
    case(FORM_SPLITTING) ! the components of the flow's partition advance by c_k dt R
       p = self%sc%partition(k)
       call selah_axpy(box_components(bx, self%part(1,p), self%part(2,p)), self%sc%coefficient(k) * dt, r1, q, &

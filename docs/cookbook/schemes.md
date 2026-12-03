@@ -67,6 +67,19 @@ form only (every stage residual is kept).
 `dopri-54` and `calvo-65` are "first same as last": their last stage is the next step's first. SELAH evaluates it again
 at the next step (one residual more per step than the minimum): the stage contract has no stage carried across steps.
 
+## The linear-SSP family
+
+For a linear autonomous operator (a constant-coefficient advection or wave equation, a linear relaxation), the
+linear-SSP schemes reach any order with a fixed memory: `lssp-<s>` has order s and SSP coefficient 1, `lssp-<s>-1`
+order $s - 1$ and coefficient 2, and both run in two registers whatever s ([Schemes: the linear-SSP
+family](/reference/schemes#the-linear-ssp-family)). On a nonlinear or time-dependent residual their order is at most 2
+(the conditions of the rooted trees, `notes/foodie-port-check.py`): use them only where the residual is linear in u
+and does not depend on t.
+
+<<< @/examples/snippets/cookbook_schemes-linear-ssp.F90{fortran}
+
+<<< @/examples/output/schemes-linear-ssp.txt{text}
+
 ::: warning Not SSP is not unstable
 `rk4` and the `lsrk-*` schemes have no SSP coefficient: they are not guaranteed to preserve TVD-like properties at any
 step. They are still stable for smooth problems up to their linear stability limit ([A5](/verification/accuracy/stability)).

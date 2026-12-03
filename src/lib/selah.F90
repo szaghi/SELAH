@@ -44,6 +44,7 @@ public :: SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW, LEAPFROG_SCHEMES, leapfrog_filte
 public :: leapfrog_imag_axis_bound, leapfrog_real_axis_bound
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
+public :: FORM_LINEAR_SSP_2R, LSSP_MAX_STAGES, lssp_name
 public :: registers_needed
 public :: selah_scheme_name
 ! L1: box and kernels

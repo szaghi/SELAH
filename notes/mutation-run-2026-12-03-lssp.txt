@@ -1,0 +1,4 @@
+baseline green in /tmp/selah-mutants-yg_vdfkf
+lssp-factorial               killed by selah_test_lssp
+lssp-2r-combination          killed by selah_test_lssp
+2 of 2 mutants killed

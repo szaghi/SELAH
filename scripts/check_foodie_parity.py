@@ -32,7 +32,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLE = 'docs/cookbook/foodie.md'
 MODULE = 'src/lib/selah_foodie_names.F90'
 # parametrised SELAH families: name pattern -> the source file and the text that defines the family
-FAMILIES: dict[str, tuple[str, str]] = {}
+FAMILIES: dict[str, tuple[str, str]] = {
+    'lssp-<s>': ('src/lib/selah_schemes.F90', 'pure function lssp_name(s, order_s)'),
+    'lssp-<s>-1': ('src/lib/selah_schemes.F90', 'pure function lssp_name(s, order_s)'),
+}
 UNMAPPED = '—'
 
 
@@ -86,9 +89,13 @@ def module_map(root: Path) -> dict[str, str]:
             consts[m.group(1)] = m.group(2)
     out: dict[str, str] = {}
     body = text[text.index('select case'):text.index('endselect')]
-    for m in re.finditer(r"case\s*\(((?:\s*'[^']+'\s*,?\s*&?\s*)+)\)\s*\n\s*name\s*=\s*(\w+|'[^']*')", body):
+    for m in re.finditer(r"case\s*\(((?:\s*'[^']+'\s*,?\s*&?\s*)+)\)\s*\n\s*name\s*=\s*(\w+|'[^']*')"
+                         r"(?:\s*;\s*if\s*\(present\(stages\)\)\s*name\s*=\s*lssp_name\(stages,\s*order_s=\.(true|false)\.\))?",
+                         body):
         target = m.group(2)
         value = target.strip("'") if target.startswith("'") else consts.get(target, f'?{target}')
+        if m.group(3):  # the linear-SSP family: the name is built from the stage count
+            value = 'lssp-<s>' if m.group(3) == 'true' else 'lssp-<s>-1'
         for f in re.findall(r"'([^']+)'", m.group(1)):
             out[f] = value
     return out

@@ -60,19 +60,20 @@ blind to.
 ## Program
 
 ```bash
-python3 scripts/mutation_test.py [--only NAME ...]     # about 1 h 45 min for the 58 mutants
+python3 scripts/mutation_test.py [--only NAME ...]     # about 1 h 45 min for the 60 mutants
 ```
 
 ## Results
 
-**58 of 58 mutants killed** (2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and seven
+**60 of 60 mutants killed** (2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and nine
 added by #10, each set killed in its own run with `--only`: `foodie-name-ssp33`, on the FOODIE name map, by
 `selah_test_foodie_names` (`notes/mutation-run-2026-12-03-foodie-names.txt`); `lsrk64-B` and `lsrk124-A`, on the 2N
 coefficients of HALE-RK 6 and Niegemann–Diehl–Busch 12, by six and eight programs
 (`notes/mutation-run-2026-12-03-lsrk.txt`); `dopri-b-hat` and `cash-karp-A`, on an embedded weight of Dormand–Prince and
 on Cash–Karp's tableau (`notes/mutation-run-2026-12-03-embedded.txt`); `step-error-weight` and `step-size-exponent`, on
 the error-estimate kernel and the step-size rule, by `selah_test_embedded` and `selah_vv_embedded`
-(`notes/mutation-run-2026-12-03-step-error.txt`)). The 28 of the first
+(`notes/mutation-run-2026-12-03-step-error.txt`); `lssp-factorial` and `lssp-2r-combination`, on the linear-SSP
+weights and the two-register form (`notes/mutation-run-2026-12-03-lssp.txt`)). The 28 of the first
 run (2026-11-17, `notes/mutation-run-2026-11-17.txt`) are on the code that predates v0.3.0. The other 23 cover each
 feature v0.3.0 added: the leapfrog, the pushers, `decay=`, the stage currents and the look-ahead, the companions, the
 additive splitting, `masked_q` and `stage_euler_fraction`. 22 of them are on that new code. The 23rd, `strang-half`,

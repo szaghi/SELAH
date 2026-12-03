@@ -105,13 +105,30 @@ buffer included:
 |------|---------|---------|
 | `FORM_BUTCHER`       | s + 1 (stage state + s residuals) | every RK scheme |
 | `FORM_SHU_OSHER_2R`  | 2 | `euler`, `ssp-22`, `ssp-33` |
-| `FORM_WILLIAMSON_2N` | 2 | `lsrk-33`, `lsrk-54` |
+| `FORM_WILLIAMSON_2N` | 2 | `lsrk-33` to `lsrk-144` |
 | `FORM_KETCHESON_2R`  | 2 | `ssp-104` |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
+| `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
 
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
+
+### The linear-SSP family
+
+FOODIE's linear strong-stability-preserving schemes (Gottlieb, Shu & Tadmor 2001), for every stage count
+$2 \le s \le$ `LSSP_MAX_STAGES` (20):
+- `lssp-<s>` chains s Euler steps of $\Delta t$ and combines the chain's states with FOODIE's weights $\alpha_k$: order
+  s, SSP coefficient 1;
+- `lssp-<s>-1` chains s Euler steps of $\Delta t/2$: order $s - 1$, SSP coefficient 2.
+
+Their order holds on **linear autonomous** problems only (the conditions of the nonlinear trees fail beyond order 2):
+`butcher_tableau%order` is that linear order. `lssp_name(s, order_s)` writes a name; `butcher` and `registers_needed`
+read it. They run in the Butcher form or in `FORM_LINEAR_SSP_2R`, two registers whatever s: the chain in q, the
+running combination $\sum \alpha_k u^{(k)}$ in the other register. Stage k is evaluated at $c_k = \theta (k - 1)$
+($\theta$ = 1, or 1/2), the stage's true time; FOODIE evaluated it at $t + (s - 2)\Delta t$. FOODIE computed the
+factorial in the weights as a default integer, which wraps at 13 stages and leaves the scheme inconsistent; SELAH
+computes it in `R_P` (`selah_test_lssp` checks $R(z)$ against $e^z$ for every s).
 
 ### Every tableau
 

@@ -49,8 +49,8 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `runge_kutta_emd_stages_7_order_4` | `dopri-54` | embedded RK | in SELAH |
 | `runge_kutta_emd_stages_9_order_6` | `calvo-65` | embedded RK | in SELAH |
 | `runge_kutta_emd_stages_17_order_10` | `feagin-108` | embedded RK | in SELAH |
-| `runge_kutta_lssp_stages_s_order_s_1` | — | linear-SSP RK | #10 step 1.4 |
-| `runge_kutta_lssp_stages_s_order_s` | — | linear-SSP RK | #10 step 1.4 |
+| `runge_kutta_lssp_stages_s_order_s_1` | `lssp-<s>-1` | linear-SSP RK | in SELAH: `selah_scheme_name(name, stages)` |
+| `runge_kutta_lssp_stages_s_order_s` | `lssp-<s>` | linear-SSP RK | in SELAH: `selah_scheme_name(name, stages)` |
 | `leapfrog` | `leapfrog` | leapfrog | in SELAH |
 | `leapfrog_raw` | `leapfrog-raw` | leapfrog | in SELAH |
 | `adams_bashforth_1` | — | Adams–Bashforth | #10 step 3.2 |
