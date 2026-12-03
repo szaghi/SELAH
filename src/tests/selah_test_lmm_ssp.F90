@@ -22,6 +22,10 @@ program selah_test_lmm_ssp
 !<+ **A restart with the steps.** lmm-ssp-vss-43 on the cycling step, checkpointed after 20 steps (q, every level,
 !<  history_step(1..3)) and restarted with resume_history(dts): bitwise the uninterrupted run.
 use penf, only : I4P, R8P
+use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
+#if defined DEV_OAC || defined DEV_OMP
+use fundal, only : dev_init
+#endif
 use selah
 use selah_test_tools, only : check, failures
 implicit none
@@ -36,6 +40,9 @@ integer(I4P)           :: i, k, p
 logical                :: vss
 real(R_P)              :: qa, qb, ta, tb
 
+#if defined DEV_OAC || defined DEV_OMP
+call dev_init(require_device=.true.)
+#endif
 ! the coefficients at a constant step
 do i=1, 3
    c = lmm(trim(FIXED(i)))
@@ -105,22 +112,27 @@ contains
    real(R_P),    intent(out) :: y       !< y at the end.
    real(R_P),    intent(out) :: t       !< Time at the end.
    type(stepper)             :: sm      !< Stepper.
-   real(R_P), target         :: q(1)    !< State.
-   integer(I4P)              :: s       !< Step.
+   real(R_P), pointer        :: q(:) => null() !< State (device memory in a device build).
+   real(R_P)                 :: hq(1)   !< Its host copy.
+   integer(I4P)              :: s, ierr !< Step, status.
 
    call sm%initialize(name, FORM_MULTISTEP, lb=[1_I4P], ub=[1_I4P], components=.false.)
-   q = 1._R_P ; t = 0._R_P
+   call dev_alloc(fptr_dev=q, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
+   hq = 1._R_P ; t = 0._R_P
+   call dev_memcpy_to_device(dst=q, src=hq)
    do s=1, n
       call advance(sm, q, t, step_of(pattern, 1._R_P / n, s, t))
    enddo
-   y = q(1)
+   call dev_memcpy_from_device(dst=hq, src=q)
+   y = hq(1)
+   call dev_free(q)
    call sm%destroy
    endsubroutine run
 
    subroutine advance(sm, q, t, dt)
    !< One step of y' = -y^2.
    type(stepper), intent(inout)     :: sm    !< Stepper.
-   real(R_P),     intent(inout), target :: q(1) !< State.
+   real(R_P),     pointer, intent(inout) :: q(:) !< State (device memory in a device build).
    real(R_P),     intent(inout)     :: t     !< Time.
    real(R_P),     intent(in)        :: dt    !< Step.
    type(box)                        :: bx    !< Box.
@@ -137,7 +149,7 @@ contains
          call sm%stage_state_view(u)
       endif
       call sm%rhs_register_view(r)
-      r(1) = -u(1)**2
+      call residual(u, r)
       call sm%end_stage(k, bx, dt, q)
    enddo
    call sm%finish_step(bx, dt, q)
@@ -167,35 +179,58 @@ contains
    subroutine restart
    !< lmm-ssp-vss-43 on the cycling step: a checkpoint (q, every level, the steps) and a restart, bitwise.
    type(stepper)          :: sa, sb       !< Uninterrupted, restarted.
-   real(R_P), target      :: qa(1), qb(1) !< States.
+   real(R_P), pointer     :: qa(:) => null(), qb(:) => null() !< States (device memory in a device build).
    real(R_P), pointer     :: h(:)         !< A level.
    real(R_P), allocatable :: lev(:), dts(:) !< The checkpoint's levels and steps.
-   real(R_P)              :: ta, tb       !< Times.
-   integer(I4P)           :: s, j, n      !< Step, level, levels.
+   real(R_P)              :: ta, tb, ha(1), hb(1) !< Times, host copies.
+   integer(I4P)           :: s, j, n, ierr !< Step, level, levels, status.
 
+   call dev_alloc(fptr_dev=qa, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=qb, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
    call sa%initialize(SCHEME_LMM_SSP_VSS_43, FORM_MULTISTEP, lb=[1_I4P], ub=[1_I4P], components=.false.)
-   qa = 1._R_P ; ta = 0._R_P
+   ha = 1._R_P ; ta = 0._R_P
+   call dev_memcpy_to_device(dst=qa, src=ha)
    do s=1, 20
       call advance(sa, qa, ta, step_of(1_I4P, 0.01_R_P, s, ta))
    enddo
    n = sa%history_levels()
    allocate(lev(n), dts(3))
    do j=1, n
-      call sa%history_view(h, j) ; lev(j) = h(1)
+      call sa%history_view(h, j)
+      call dev_memcpy_from_device(dst=lev(j:j), src=h)
    enddo
    dts = [(sa%history_step(j), j=1, 3)]
    call sb%initialize(SCHEME_LMM_SSP_VSS_43, FORM_MULTISTEP, lb=[1_I4P], ub=[1_I4P], components=.false.)
    do j=1, n
-      call sb%history_view(h, j) ; h(1) = lev(j)
+      call sb%history_view(h, j)
+      call dev_memcpy_to_device(dst=h, src=lev(j:j))
    enddo
    call sb%resume_history(dts)
-   qb = qa ; tb = ta
+   call dev_memcpy_from_device(dst=ha, src=qa)
+   call dev_memcpy_to_device(dst=qb, src=ha)
+   tb = ta
    do s=21, 40
       call advance(sa, qa, ta, step_of(1_I4P, 0.01_R_P, s, ta))
       call advance(sb, qb, tb, step_of(1_I4P, 0.01_R_P, s, tb))
    enddo
-   call check(n == 6 .and. all(qa == qb) .and. ta == tb, &
+   call dev_memcpy_from_device(dst=ha, src=qa)
+   call dev_memcpy_from_device(dst=hb, src=qb)
+   call check(n == 6 .and. all(ha == hb) .and. ta == tb, &
               'lmm-ssp-vss-43: restarted with its levels and steps (resume_history(dts)), bitwise')
+   call dev_free(qa) ; call dev_free(qb)
    call sa%destroy ; call sb%destroy
    endsubroutine restart
+
+   subroutine residual(u, r)
+   !< r = -u^2 on the one cell, on the host or the device.
+   real(R_P), intent(in)    :: u(1:) !< State.
+   real(R_P), intent(inout) :: r(1:) !< Residual.
+   integer(I4P)             :: j     !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(u, r)
+   !$omp OMPLOOP DEVICEPTR(u, r)
+   do j=1, 1
+      r(j) = -u(j)**2
+   enddo
+   endsubroutine residual
 endprogram selah_test_lmm_ssp

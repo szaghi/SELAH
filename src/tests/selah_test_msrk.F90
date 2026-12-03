@@ -19,6 +19,10 @@ program selah_test_msrk
 !<+ **The SSP coefficients** from the stepper, within 1e-12 of notes/foodie-port-check.py's (Spijker's criterion in
 !<  60 digits): sqrt(3) - 1 (to the refinement's 4e-16), 1.112860703127, 0.239075320330.
 use penf, only : I4P, R8P
+use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
+#if defined DEV_OAC || defined DEV_OMP
+use fundal, only : dev_init
+#endif
 use selah
 use selah_test_tools, only : check, failures, QP
 implicit none
@@ -31,6 +35,9 @@ type(stepper)           :: st
 real(R8P)               :: res(12), tol
 integer(I4P)            :: i, calls, ncalls(40), s
 
+#if defined DEV_OAC || defined DEV_OMP
+call dev_init(require_device=.true.)
+#endif
 tol = 1.e-14_R8P
 #if defined _R_P_IS_R4P
 tol = 64._R8P * real(epsilon(1._R_P), R8P)
@@ -55,14 +62,18 @@ call order(SCHEME_MSRK_SSP_323)
 call st%initialize(SCHEME_MSRK_SSP_458, FORM_MULTISTEP, lb=[1_I4P], ub=[1_I4P], components=.false.)
 ncalls = 0
 block
-   real(R_P), target :: y(1)
-   real(R_P)         :: t
-   y = 1._R_P ; t = 0._R_P
+   real(R_P), pointer :: y(:) => null()
+   real(R_P)          :: t, hy(1)
+   integer(I4P)       :: ierr
+   call dev_alloc(fptr_dev=y, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
+   hy = 1._R_P ; t = 0._R_P
+   call dev_memcpy_to_device(dst=y, src=hy)
    do s=1, 13
       calls = 0
       call advance(st, y, t, 0.01_R_P, calls)
       ncalls(s) = calls
    enddo
+   call dev_free(y)
 end block
 print '(A,13I4)', '        msrk-ssp-458: residual evaluations per step (3 start-up steps, then the scheme):', ncalls(1:13)
 call check(all(ncalls(1:3) == 17) .and. all(ncalls(4:13) == 5), &
@@ -169,7 +180,7 @@ contains
    subroutine advance(sm, y, t, dt, calls)
    !< One step of y' = -y^2, the residual evaluations counted.
    type(stepper), intent(inout)         :: sm    !< Stepper.
-   real(R_P),     intent(inout), target :: y(1)  !< State.
+   real(R_P),     pointer, intent(inout) :: y(:) !< State (device memory in a device build).
    real(R_P),     intent(inout)         :: t     !< Time.
    real(R_P),     intent(in)            :: dt    !< Step.
    integer(I4P),  intent(inout)         :: calls !< Residual evaluations.
@@ -187,7 +198,7 @@ contains
          call sm%stage_state_view(u)
       endif
       call sm%rhs_register_view(r)
-      r(1) = -u(1)**2
+      call residual(u, r)
       calls = calls + 1
       call sm%end_stage(k, bx, dt, y)
    enddo
@@ -199,23 +210,40 @@ contains
    !< The observed order on y' = -y^2 from y(0) = 1 to t = 1, 32 .. 256 steps.
    character(*), intent(in) :: name     !< Scheme.
    real(R8P)                :: e(4), o(3) !< Errors, orders.
-   real(R_P), target        :: y(1)     !< State.
-   real(R_P)                :: t        !< Time.
+   real(R_P), pointer       :: y(:) => null() !< State (device memory in a device build).
+   real(R_P)                :: t, hy(1) !< Time, the state's host copy.
    type(stepper)            :: sm       !< Stepper.
-   integer(I4P)             :: j, s, n, calls !< Resolution, step, steps, residual evaluations.
+   integer(I4P)             :: j, s, n, calls, ierr !< Resolution, step, steps, residual evaluations, status.
 
+   call dev_alloc(fptr_dev=y, ubounds=[1_I4P], lbounds=[1_I4P], ierr=ierr)
    do j=1, 4
       n = 32 * 2**(j - 1)
       call sm%initialize(name, FORM_MULTISTEP, lb=[1_I4P], ub=[1_I4P], components=.false.)
-      y = 1._R_P ; t = 0._R_P ; calls = 0
+      hy = 1._R_P ; t = 0._R_P ; calls = 0
+      call dev_memcpy_to_device(dst=y, src=hy)
       do s=1, n
          call advance(sm, y, t, 1._R_P / n, calls)
       enddo
-      e(j) = abs(real(y(1), R8P) - 1._R8P / (1._R8P + real(t, R8P)))
+      call dev_memcpy_from_device(dst=hy, src=y)
+      e(j) = abs(real(hy(1), R8P) - 1._R8P / (1._R8P + real(t, R8P)))
       call sm%destroy
    enddo
+   call dev_free(y)
    o = log(e(1:3) / e(2:4)) / log(2._R8P)
    print '(A,4ES11.3,A,3F7.3)', '        '//name//': errors', e, '  orders', o
    call check(abs(o(3) - 3._R8P) <= 0.15_R8P, name//': the observed order 3 within 0.15')
    endsubroutine order
+
+   subroutine residual(u, r)
+   !< r = -u^2 on the one cell, on the host or the device.
+   real(R_P), intent(in)    :: u(1:) !< State.
+   real(R_P), intent(inout) :: r(1:) !< Residual.
+   integer(I4P)             :: j     !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(u, r)
+   !$omp OMPLOOP DEVICEPTR(u, r)
+   do j=1, 1
+      r(j) = -u(j)**2
+   enddo
+   endsubroutine residual
 endprogram selah_test_msrk
