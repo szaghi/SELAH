@@ -23,6 +23,13 @@ program selah_test_nonautonomous
 !<  exact for q <= k, to 1000 eps times the sum of |b_j| (AB16's weights reach 3.3e3), and not for q = k + 1 (more
 !<  than 10 times that; R4P: q <= k only, its tolerance is above the q = k + 1 error). Observed order: ab-1 .. ab-6 on the Riccati equation, with the built-in start-up, within 0.15
 !<  of k at the finest pair (R8P).
+!<+ **Adams–Moulton (#10, step 4.2).** Quadrature: am-<k>, k = 0..15, by fixed-point stages with the default iterations
+!<  (k + 1), from an exact history at t = 1, three steps of 1/16: u_q = t^q exact for q <= k + 1 (the iterations
+!<  converge at once: the residual does not depend on u), not for q = k + 2 (R4P: q <= k + 1 only); the residual
+!<  evaluated stages() = iterations times per step, counted. Observed order: am-0 .. am-5 with the built-in start-up and
+!<  the default iterations, within 0.15 of k + 1 at 64 -> 128 steps (R8P), on u' = cos(t) u (exact u(0) exp(sin t)):
+!<  AM's error constants are some 30 times AB's smaller, and on the Riccati equation am-5 met round-off before its
+!<  asymptotic range (5.88 at 512 steps, error 2.4e-13); here 5.96 at 128 steps, error 2.5e-13.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -54,6 +61,10 @@ print '(A)', 'quadrature, Adams–Bashforth (exact history; u_q = t^q exact for 
 do s=1, AB_MAX_STEPS
    call quadrature_ab(s)
 enddo
+print '(A)', 'quadrature, Adams–Moulton (exact history; u_q = t^q exact for q <= k + 1, not for k + 2):'
+do s=0, AM_MAX_STEPS
+   call quadrature_am(s)
+enddo
 print '(A)', 'quadrature, splittings (the time-dependent residual in partition 2, then in partition 1):'
 do s=1, size(SPLITTING_SCHEMES)
    call quadrature_splitting(trim(SPLITTING_SCHEMES(s)), 2_I4P)
@@ -72,6 +83,10 @@ enddo
 print '(A)', 'observed order, Adams–Bashforth (Riccati, the built-in start-up):'
 do s=1, 6
    call order_ab(s)
+enddo
+print '(A)', 'observed order, Adams–Moulton (u'' = cos(t) u, the built-in start-up, the default iterations):'
+do s=0, 5
+   call order_am(s, multistep_iterations(am_name(s)))
 enddo
 print '(A)', 'observed order, splittings (the forced oscillator, either partition time-dependent):'
 do s=1, size(SPLITTING_SCHEMES)
@@ -177,6 +192,83 @@ contains
               name//': t^q exact for q <= k from an exact history, not for k + 1')
 #endif
    endsubroutine quadrature_ab
+
+   subroutine quadrature_am(kk)
+   !< u_q' = q t^(q-1), q = 1, ..., k + 2, am-<k> from the exact history at t = 1, three steps of 1/16, every stage's
+   !< residual counted.
+   integer(I4P), intent(in)  :: kk !< Steps.
+   character(:), allocatable :: name
+   type(stepper)             :: st
+   type(box)                 :: bx
+   type(lmm_coefficients)    :: c
+   real(R_P), pointer        :: u(:)=>null(), r(:), lev(:)
+   real(R_P), allocatable    :: h(:)
+   real(R_P)                 :: dt, t, tol, e_in, e_out
+   integer(I4P)              :: m, q, j, k, step, ierr, evals
+
+   name = am_name(kk)
+   c = lmm(name)
+   m = kk + 2_I4P
+   allocate(h(m))
+   dt = 1._R_P / 16._R_P ; t = 1._R_P
+   call dev_alloc(fptr_dev=u, ubounds=[m], lbounds=[1_I4P], ierr=ierr)
+   h = 1._R_P                                        ! u_q(1) = 1
+   call dev_memcpy_to_device(dst=u, src=h)
+   bx = box_interior(lb=[1_I4P], ub=[m], ngc=0_I4P, components=.false.)
+   call st%initialize(name, FORM_MULTISTEP, lb=[1_I4P], ub=[m], components=.false.)
+   do j=1, st%history_levels()                       ! am-<k>: the residual levels R^{n-j}, j = 1..k-1
+      call st%history_view(lev, j)
+      h = [(real(q, R_P) * (t - j * dt)**(q - 1), q=1, m)]
+      call dev_memcpy_to_device(dst=lev, src=h)
+   enddo
+   call st%resume_history(dt)
+   evals = 0
+   do step=1, 3
+      call st%begin_step(bx, u)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt, u)
+         call st%rhs_register_view(r)
+         call power_residual(m, t + st%stage_time(k) * dt, r)
+         evals = evals + 1
+         call st%end_stage(k, bx, dt, u)
+      enddo
+      call st%finish_step(bx, dt, u)
+      t = 1._R_P + step * dt
+   enddo
+   call dev_memcpy_from_device(dst=h, src=u)
+   call st%destroy
+   call dev_free(u)
+   h = h / [(t**q, q=1, m)] - 1._R_P                 ! relative errors
+   tol = 1000._R_P * epsilon(1._R_P) * sum(abs(c%b))
+   e_in = maxval(abs(h(1:kk+1))) ; e_out = abs(h(m))
+   print '(A,ES10.2,A,ES10.2,A,ES10.2,A,I3)', '        '//name//': max relative error, q <= k + 1:', e_in, &
+         '; q = k + 2:', e_out, '; tolerance', tol, '; residuals per step', evals / 3
+#if defined _R_P_IS_R4P
+   call check(e_in <= tol, name//': t^q exact for q <= k + 1 from an exact history (R4P: k + 2 not resolved)')
+#else
+   call check(e_in <= tol .and. e_out > 10._R_P * tol, &
+              name//': t^q exact for q <= k + 1 from an exact history, not for k + 2')
+#endif
+   call check(evals == 3 * multistep_iterations(name), &
+              name//': one residual per fixed-point iteration, none of the history again')
+   endsubroutine quadrature_am
+
+   subroutine order_am(kk, its)
+   !< am-<k> on u' = cos(t) u, the built-in start-up, its iterations, four halvings of dt.
+   integer(I4P), intent(in) :: kk  !< Steps.
+   integer(I4P), intent(in) :: its !< Iterations.
+   real(R8P)                :: errors(4), orders(3)
+   integer(I4P)             :: n0, i
+
+   n0 = 16_I4P                                       ! 16 .. 128 steps: past that am-5 reaches round-off
+   do i=1, 4
+      errors(i) = riccati_error(am_name(kk), FORM_MULTISTEP, n0 * 2_I4P**(i-1), its, linear=.true.)
+   enddo
+   orders = observed_orders(errors)
+   print '(A,3F7.3,A,ES9.2)', '        '//am_name(kk)//' observed orders:', orders, '  finest error', errors(4)
+   call check(abs(orders(3) - real(kk + 1, R8P)) <= 0.15_R8P, &
+              am_name(kk)//': the order k + 1 on u'' = cos(t) u, within 0.15')
+   endsubroutine order_am
 
    subroutine order_ab(kk)
    !< ab-<k> on the Riccati equation, the built-in start-up, four halvings of dt.
@@ -294,11 +386,20 @@ contains
    endif
    endsubroutine order_rk
 
-   function riccati_error(name, form, n) result(err)
-   !< max over the steps and cells of |u - exact| for n steps of u' = t u² to t = 1.
+   function riccati_error(name, form, n, iterations, exact_start, linear) result(err)
+   !< max over the steps and cells of |u - exact| for n steps of u' = t u² to t = 1 (with linear: u' = cos(t) u, exact
+   !< u = u(0) exp(sin t)); a multistep scheme from the exact history at t <= 0 with exact_start (its levels written by
+   !< the caller, the solution extended to t < 0).
    character(*), intent(in) :: name, form
    integer(I4P), intent(in) :: n   !< Steps.
+   integer(I4P), intent(in), optional :: iterations !< An implicit scheme's fixed-point iterations.
+   logical,      intent(in), optional :: exact_start !< The exact history, not the built-in start-up.
+   logical,      intent(in), optional :: linear      !< u' = cos(t) u instead of the Riccati equation.
+   logical                  :: lin                   !< u' = cos(t) u.
    real(R8P)                :: err !< Error.
+   real(R_P), pointer       :: lev(:)                !< A history level.
+   real(R_P)                :: tj                    !< Its time.
+   integer(I4P)             :: l, ms, mr             !< Level, the history's solution and residual levels.
    integer(I4P), parameter  :: M = 4
    type(stepper)            :: st
    type(box)                :: bx
@@ -311,8 +412,33 @@ contains
    call dev_alloc(fptr_dev=u, ubounds=[M], lbounds=[1_I4P], ierr=ierr)
    call dev_memcpy_to_device(dst=u, src=h)
    bx = box_interior(lb=[1_I4P], ub=[M], ngc=0_I4P, components=.false.)
-   call st%initialize(name, form, lb=[1_I4P], ub=[M], components=.false.)
+   if (present(iterations)) then
+      call st%initialize(name, form, lb=[1_I4P], ub=[M], components=.false., iterations=iterations)
+   else
+      call st%initialize(name, form, lb=[1_I4P], ub=[M], components=.false.)
+   endif
    dt = 1._R_P / real(n, R_P) ; t = 0._R_P ; err = 0._R8P
+   lin = .false.
+   if (present(linear)) lin = linear
+   if (present(exact_start)) then
+      if (exact_start) then ! level l <= ms: U(-l dt); level ms + j: R(-j dt)
+         call lmm_history(lmm(name), ms, mr)
+         do l=1, st%history_levels()
+            tj = -real(merge(l, l - ms, l <= ms), R_P) * dt
+            h = exact_solution(u0, tj, lin)
+            if (l > ms) then
+               if (lin) then
+                  h = cos(tj) * h
+               else
+                  h = tj * h**2
+               endif
+            endif
+            call st%history_view(lev, l)
+            call dev_memcpy_to_device(dst=lev, src=h)
+         enddo
+         call st%resume_history(dt)
+      endif
+   endif
    do step=1, n
       call st%begin_step(bx, u)
       do k=1, st%stages()
@@ -324,17 +450,52 @@ contains
          endif
          call st%rhs_register_view(r)
          tau = t + st%stage_time(k) * dt
-         call riccati_residual(M, tau, us, r)
+         if (lin) then
+            call cos_residual(M, tau, us, r)
+         else
+            call riccati_residual(M, tau, us, r)
+         endif
          call st%end_stage(k, bx, dt, u)
       enddo
       call st%finish_step(bx, dt, u)
       t = step * dt
       call dev_memcpy_from_device(dst=h, src=u)
-      err = max(err, real(maxval(abs(h - 1._R_P / (1._R_P / u0 - t**2 / 2._R_P))), R8P))
+      err = max(err, real(maxval(abs(h - exact_solution(u0, t, lin))), R8P))
    enddo
    call st%destroy
    call dev_free(u)
    endfunction riccati_error
+
+   pure function exact_solution(u0, tt, lin) result(ue)
+   !< The exact solution of riccati_error's problem at tt: 1/(1/u0 - tt²/2), or u0 exp(sin tt) (lin).
+   real(R_P), intent(in) :: u0(:)        !< Initial values.
+   real(R_P), intent(in) :: tt           !< Time.
+   logical,   intent(in) :: lin          !< u' = cos(t) u.
+   real(R_P)             :: ue(size(u0)) !< Solution.
+
+   if (lin) then
+      ue = u0 * exp(sin(tt))
+   else
+      ue = 1._R_P / (1._R_P / u0 - tt**2 / 2._R_P)
+   endif
+   endfunction exact_solution
+
+   subroutine cos_residual(m, tau, us, r)
+   !< r = cos(tau) us.
+   integer(I4P), intent(in)    :: m   !< Cells.
+   real(R_P),    intent(in)    :: tau !< Time of the stage.
+   real(R_P),    intent(in)    :: us(1:)
+   real(R_P),    intent(inout) :: r(1:)
+   integer(I4P)                :: j
+   real(R_P)                   :: c   !< cos(tau).
+
+   c = cos(tau)
+   !$acc parallel loop independent DEVICEVAR(us, r)
+   !$omp OMPLOOP DEVICEPTR(us, r)
+   do j=1, m
+      r(j) = c * us(j)
+   enddo
+   endsubroutine cos_residual
 
    subroutine riccati_residual(m, tau, us, r)
    !< r = tau us².

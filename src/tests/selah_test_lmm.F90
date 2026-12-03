@@ -10,11 +10,16 @@ program selah_test_lmm
 !<  leapfrog of order 2.
 !<+ **The roots.** At z = 0 the roots of AB-k are 1 (simple) and 0 (k - 1 times); the leapfrog's are 1 and -1.
 !<+ **Names.** ab_name and ab_steps round-trip for k = 1..16; ab-0, ab-17, ab-01 and ab-x are no scheme.
+!<+ **Adams–Moulton (#10, step 4.2).** Every am-<k>, k = 0..15, is implicit (b_0 > 0) and exact on polynomials of
+!<  degree k + 1, not k + 2; its roots at z = 0 are 1 and 0; am_name and am_steps round-trip (am-16, am-01, am-x:
+!<  none). The converged real-axis bounds against the literature (Lambert 1991, Table 3.6; the mpmath values of
+!<  notes/foodie-port-check.py): am-2 6, am-3 3, am-4 1.8367, am-5 1.1842, am-6 0.7686, within 1e-4; am-0 and am-1
+!<  A-stable (100, the scan's end). The default iterations k + 1 (multistep_iterations), no predictor.
 use penf, only : I4P, R8P
 use selah
 use selah_test_tools, only : check, failures
 implicit none
-type(lmm_coefficients) :: c
+type(lmm_coefficients) :: c, cp
 integer(I4P)           :: k
 real(R_P)              :: tol_lf
 real(R_P)              :: bi, br
@@ -56,6 +61,34 @@ call check(all([ab_steps('ab-0'), ab_steps('ab-17'), ab_steps('ab-01'), ab_steps
            'ab-0, ab-17, ab-01, ab-x, ab- are no scheme')
 c = lmm('rk4')
 call check(c%k == 0, 'an unknown name has k = 0')
+
+do k=0, AM_MAX_STEPS
+   write(tag, '(I0)') k
+   call check(am_steps(am_name(k)) == k, 'am-'//trim(tag)//': the name round-trips')
+   c = lmm(am_name(k))
+   call check(c%b(0) > 0._R_P .and. lmm_order(c) == k + 1, &
+              'am-'//trim(tag)//': implicit, exact on degree k + 1, not on the next')
+   allocate(r(c%k))
+   call lmm_roots(c, (0._R8P, 0._R8P), r)
+   call check(minval(abs(r - 1._R8P)) < 1.e-12_R8P .and. count(abs(r) < 0.2_R8P) == c%k - 1, &
+              'am-'//trim(tag)//': roots 1 and 0 at z = 0')
+   deallocate(r)
+   cp = multistep_predictor(am_name(k))
+   call check(multistep_iterations(am_name(k)) == k + 1 .and. cp%k == 0, &
+              'am-'//trim(tag)//': k + 1 iterations by default, from U^n')
+   if (k >= 2) print '(A,I3,2F10.6)', '        am-k: converged real-axis and imaginary-axis bounds', k, &
+         lmm_real_axis_bound(c), lmm_imag_axis_bound(c)
+enddo
+call check(all([am_steps('am-16'), am_steps('am-01'), am_steps('am-x'), am_steps('am-')] == -1), &
+           'am-16, am-01, am-x, am- are no scheme')
+call check(lmm_real_axis_bound(lmm('am-0')) == 100._R_P .and. lmm_real_axis_bound(lmm('am-1')) == 100._R_P, &
+           'am-0, am-1: A-stable (the scan''s end)')
+call textbook('am-2', 6._R_P, 0._R_P)
+call textbook('am-3', 3._R_P, 0._R_P)
+call check(abs(lmm_real_axis_bound(lmm('am-4')) - 1.836734694_R_P) <= 1.e-4_R_P .and. &
+           abs(lmm_real_axis_bound(lmm('am-5')) - 1.184210526_R_P) <= 1.e-4_R_P .and. &
+           abs(lmm_real_axis_bound(lmm('am-6')) - 0.768605124_R_P) <= 1.e-4_R_P, &
+           'am-4, am-5, am-6: real-axis bounds 1.8367, 1.1842, 0.7686 (Lambert; mpmath)')
 
 if (failures > 0) error stop 'selah_test_lmm: failed'
 print '(A)', 'selah_test_lmm: ok'

@@ -125,6 +125,15 @@ lssp-<s>-1 (order s - 1): ok   order exact and the next order missed for every s
 
 ab-1 .. ab-16: SELAH literals against the rationals, largest relative difference 4.61e-40 (<= 1e-38: ok); FOODIE 0
 
+## Adams-Moulton 0..15: exact rationals, FOODIE, SELAH; the converged real-axis bounds
+
+am-0 .. am-15: SELAH literals against the rationals, largest relative difference 4.43e-40 (<= 1e-38: ok); FOODIE 0
+am-2: real-axis bound 6.0
+am-3: real-axis bound 3.0
+am-4: real-axis bound 1.836734694
+am-5: real-axis bound 1.184210526
+am-6: real-axis bound 0.768605124
+
 ## Multistep-multistage SSP Runge-Kutta: order conditions with exact past values, D5, SSP, axis bounds
 
 msrk-ssp-223 <- ms_runge_kutta_ssp_steps_2_stages_2_order_3  ok   refined: largest change 3.67e-16 (accepted); 1 residue(s) < 1e-18 zeroed

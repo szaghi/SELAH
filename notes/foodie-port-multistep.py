@@ -2,6 +2,8 @@
 
 - Adams-Bashforth 1..16: the weights solved in exact rationals from the exactness conditions, against FOODIE's and
   against the 40-digit literals of src/lib/selah_lmm.F90 (ab_beta).
+- Adams-Moulton 0..15 (phase 4): the same, b_0..b_k (am_beta); the converged real-axis bounds of am-2..am-6 from the
+  roots of rho(zeta) - z sigma(zeta) in mpmath, against which selah_test_lmm checks SELAH's.
 - Multistep-multistage SSP Runge-Kutta (Bresten, Gottlieb, Grant, Higgs, Ketcheson & Nemeth 2017): the order
   conditions with exact past values (each past level U^{n-j} the B-series (-j)^|t|/gamma(t), so the stages and the
   update are B-series; order p when the update's coefficient is 1/gamma(t) for every rooted tree of at most p nodes),
@@ -278,5 +280,85 @@ def report_msrk(audit, refine, lit, lib: Path, flags: list, move_max) -> int:
                 vals = [(i, v) for i, v in enumerate(c[k]) if v != 0]
                 if vals:
                     print('             ' + ', '.join(f'{k}({i + 1}) = {lit(v)}' for i, v in vals))
+    print()
+    return bad
+
+
+# ------------------------------------------------------------------------------------------------- Adams-Moulton
+def am_rationals(k: int) -> list[Fraction]:
+    """b_0..b_k of the k-step Adams-Moulton scheme: 1 = q sum_j b_j (1 - j)^(q-1), q = 1..k+1 (b_0 the implicit)."""
+    n = k + 1
+    m = [[Fraction(q) * (Fraction(1 - j) ** (q - 1) if q > 1 else 1) for j in range(n)] + [Fraction(1)]
+         for q in range(1, n + 1)]
+    return solve_rational(m)
+
+
+def solve_rational(m: list[list[Fraction]]) -> list[Fraction]:
+    """Gauss-Jordan in exact rationals on the augmented matrix m."""
+    n = len(m)
+    for c in range(n):
+        p = next(i for i in range(c, n) if m[i][c] != 0)
+        m[c], m[p] = m[p], m[c]
+        for i in range(n):
+            if i != c and m[i][c] != 0:
+                f = m[i][c] / m[c][c]
+                m[i] = [a - f * b for a, b in zip(m[i], m[c], strict=True)]
+    return [m[i][n] / m[i][i] for i in range(n)]
+
+
+def selah_literals(root: Path, func: str, lo: str) -> dict[int, list[mp.mpf]]:
+    """The literals of the select case of `func` in src/lib/selah_lmm.F90, per case: `<lo>(i:j) = [...]`."""
+    text = (root / 'src/lib/selah_lmm.F90').read_text()
+    body = text[text.index(f'pure function {func}('):text.index(f'endfunction {func}')]
+    out = {}
+    for m in re.finditer(r'case\((\d+)\)\s*\n\s*' + lo + r'\(\d+:\d+\)\s*=\s*\[(.*?)\]', body, re.S):
+        vals = re.findall(r'([-\d.eE+]+)_R_P', m.group(2).replace('&', ' '))
+        out[int(m.group(1))] = [mp.mpf(v) for v in vals]
+    return out
+
+
+def lmm_bound(a: list, b: list, imag: bool, top=mp.mpf(10)) -> mp.mpf:
+    """The first crossing of max |zeta| = 1 along the axis, rho(zeta) - z sigma(zeta) (a: a_1..a_k, b: b_0..b_k): a
+    scan by 1e-2 from 1e-2, then bisection; `top` if none before it (the scan's end)."""
+    k = len(a)
+
+    def maxroot(t):
+        z = mp.mpc(0, t) if imag else mp.mpc(-t, 0)
+        c = [1 - z * b[0]] + [-a[j - 1] - z * b[j] for j in range(1, k + 1)]
+        return max(abs(r) for r in mp.polyroots(c, maxsteps=400, extraprec=120)) if k > 1 else abs(-c[1] / c[0])
+
+    t = mp.mpf('0.01')
+    while t <= top and maxroot(t) <= 1 + mp.mpf(10) ** -20:
+        t += mp.mpf('0.01')
+    if t > top:
+        return top
+    lo, hi = t - mp.mpf('0.01'), t
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if maxroot(mid) <= 1 + mp.mpf(10) ** -20 else (lo, mid)
+    return lo
+
+
+def report_am(root: Path, audit, lib: Path, flags: list) -> int:
+    print('## Adams-Moulton 0..15: exact rationals, FOODIE, SELAH; the converged real-axis bounds\n')
+    bad = 0
+    sel = selah_literals(root, 'am_beta', 'b')
+    path = lib / 'foodie_integrator_adams_moulton.F90'
+    worst_f, worst_s = mp.mpf(0), mp.mpf(0)
+    for scheme in audit.case_blocks(path):
+        k = int(scheme.rsplit('_', 1)[1])
+        exact = [mp.mpf(f.numerator) / f.denominator for f in am_rationals(k)]
+        foodie = audit.vector(audit.coefficients(path, scheme, flags).get('b', {}), k + 1, base=0)[::-1]
+        df = max(abs(x - y) / max(1, abs(x)) for x, y in zip(exact, foodie, strict=True))
+        ds = max(abs(x - y) / max(1, abs(x)) for x, y in zip(exact, sel.get(k, []), strict=True)) \
+            if len(sel.get(k, [])) == k + 1 else mp.inf
+        worst_f, worst_s = max(worst_f, df), max(worst_s, ds)
+        bad += 0 if ds <= mp.mpf(10) ** -38 else 1
+    print(f'am-0 .. am-15: SELAH literals against the rationals, largest relative difference {audit.fmt(worst_s)} '
+          f'(<= 1e-38: {"ok" if worst_s <= mp.mpf(10) ** -38 else "FAIL"}); FOODIE {audit.fmt(worst_f)}')
+    for k in range(2, 7):
+        b = [mp.mpf(f.numerator) / f.denominator for f in am_rationals(k)]
+        a = [mp.mpf(1)] + [mp.mpf(0)] * (k - 1)
+        print(f'am-{k}: real-axis bound {mp.nstr(lmm_bound(a, b, False), 10)}')
     print()
     return bad

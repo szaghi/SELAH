@@ -9,7 +9,8 @@ module selah_foodie_names
 !< the two agree, name by name. The translation is outside every `select case` of the dispatch: a scheme has one name
 !< in SELAH.
 !<
-!< FOODIE's `adams_bashforth_<k>` is `ab-<k>` (k = 1..16; `adams_bashforth_moulton_<k>` is another family).
+!< FOODIE's `adams_bashforth_<k>` is `ab-<k>` (k = 1..16; `adams_bashforth_moulton_<k>` is another family);
+!< `adams_moulton_<k>` is `am-<k>` (k = 0..15).
 !<
 !< FOODIE's three names of forward Euler (`euler_explicit` and the one-stage members of its SSP and low-storage
 !< families) are all `euler`.
@@ -103,6 +104,38 @@ contains
       name = 'ab-15'
    case('adams_bashforth_16')
       name = 'ab-16'
+   case('adams_moulton_0')
+      name = 'am-0'
+   case('adams_moulton_1')
+      name = 'am-1'
+   case('adams_moulton_2')
+      name = 'am-2'
+   case('adams_moulton_3')
+      name = 'am-3'
+   case('adams_moulton_4')
+      name = 'am-4'
+   case('adams_moulton_5')
+      name = 'am-5'
+   case('adams_moulton_6')
+      name = 'am-6'
+   case('adams_moulton_7')
+      name = 'am-7'
+   case('adams_moulton_8')
+      name = 'am-8'
+   case('adams_moulton_9')
+      name = 'am-9'
+   case('adams_moulton_10')
+      name = 'am-10'
+   case('adams_moulton_11')
+      name = 'am-11'
+   case('adams_moulton_12')
+      name = 'am-12'
+   case('adams_moulton_13')
+      name = 'am-13'
+   case('adams_moulton_14')
+      name = 'am-14'
+   case('adams_moulton_15')
+      name = 'am-15'
    case('ms_runge_kutta_ssp_steps_2_stages_2_order_3')
       name = SCHEME_MSRK_SSP_223
    case('ms_runge_kutta_ssp_steps_3_stages_2_order_3')

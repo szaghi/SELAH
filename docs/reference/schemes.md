@@ -349,6 +349,14 @@ from $U^n$).
 
 <<< @/examples/output/schemes-implicit.txt{text}
 
+- **Verified** (`selah_test_lmm`, `selah_test_nonautonomous`): every `am-<k>` is exact on $t^q$ for $q \le k + 1$ from
+  an exact history, and not for $k + 2$; `am-0` to `am-5` reach their order $k + 1$ with the built-in start-up and
+  the default iterations (5.96 for `am-5`, on $u' = \cos(t)\,u$); the converged real-axis bounds of `am-2` to `am-6`
+  are Lambert's (6, 3, 1.8367, 1.1842, 0.7686), their weights the rationals to 4e-40, FOODIE's exactly
+  (`notes/foodie-port-check.py`).
+- **Each residual once** (FOODIE's defect F4): a step evaluates $m$ residuals, one per iteration, the first on $U^n$
+  being $R^n$, which the history keeps; FOODIE's `adams_moulton_<k>` evaluated the $k$ history residuals again at
+  every step, $k + m$ in all.
 - **Two sets of bounds.** `lmm_real_axis_bound(lmm(name))` and `lmm_imag_axis_bound` are the converged scheme's: what
   a caller with its own Newton solve gets (`am-0` and `am-1` are A-stable: 100, the scan's end). The stepper's are those
   of the step its $m$ iterations make, `fixed_point_real_axis_bound(c, cp, m)` and `fixed_point_imag_axis_bound`: on
