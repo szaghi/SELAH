@@ -15,6 +15,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | choose a Runge–Kutta scheme by order, stages and SSP coefficient | [Schemes: Runge–Kutta schemes](./schemes#runge–kutta-schemes) | `SCHEME_EULER` … `SCHEME_LSRK_54`, `RK_SCHEMES`, `butcher(name)` |
 | read a scheme in another coefficient form, or convert a form to Butcher | [Schemes: the coefficient forms](./schemes#the-coefficient-forms) | `shu_osher`, `shu_osher_2r`, `williamson_2n`; `butcher_from_shu_osher`, `butcher_from_shu_osher_2r`, `butcher_from_williamson_2n`, `shu_osher_from_2r` |
 | query a tableau: explicitness, SSP coefficient, stability polynomial, axis bounds | [Schemes: the coefficient forms](./schemes#the-coefficient-forms) | `is_explicit`, `ssp_coefficient`, `euler_step_fractions`, `stability_polynomial`, `imag_axis_bound`, `real_axis_bound` |
+| run a scheme named the FOODIE way | [Porting from FOODIE](/cookbook/foodie) | `selah_scheme_name(foodie_name)` |
 | count the registers a scheme needs in a storage form | [Schemes: storage](./schemes#storage), [Stepper: forms](./stepper#forms) | `registers_needed(scheme, form)`, `FORM_*` |
 | split $u' = F_1(u) + F_2(u)$ by partitions of the components | [Schemes: splitting schemes](./schemes#splitting-schemes) | `SCHEME_STRANG`, `SCHEME_YOSHIDA_4`, `SCHEME_BLANES_MOAN_S6`, `SCHEME_BLANES_MOAN_S10`, `splitting`, `palindrome`; `FORM_SPLITTING` with `partitions=` |
 | step with the leapfrog and its Robert–Asselin–Williams filter | [Schemes: leapfrog](./schemes#leapfrog), [Stepper: leapfrog](./stepper#leapfrog) | `SCHEME_LEAPFROG`, `SCHEME_LEAPFROG_RAW`, `leapfrog`, `leapfrog_roots`; `FORM_LEAPFROG`, `history()`, `restart_history()`, `resume_history(dt)` |
@@ -50,6 +51,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L0 | [`selah_splittings`](/api/src/lib/selah_splittings) | `splitting_composition`, `splitting`, `palindrome`, the splitting schemes, `SPLITTING_SCHEMES` |
 | L0 | [`selah_leapfrog`](/api/src/lib/selah_leapfrog) | `leapfrog_filter`, `leapfrog`, `leapfrog_roots`, the axis bounds of a filter, `LEAPFROG_SCHEMES` |
 | L0 | [`selah_storage`](/api/src/lib/selah_storage) | `FORM_*`, `registers_needed` |
+| L0 | [`selah_foodie_names`](/api/src/lib/selah_foodie_names) | `selah_scheme_name`: FOODIE's scheme names in SELAH's |
 | L1 | [`selah_box`](/api/src/lib/selah_box) | `box`, its constructors and queries, the layouts |
 | L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the nine generic stage operations: a box form each, a flat form for all but `selah_stage_current` |
 | L2 | [`selah_stepper`](/api/src/lib/selah_stepper) | `stepper` |

@@ -1,0 +1,45 @@
+!< SELAH, L0: FOODIE's scheme names translated to SELAH's.
+module selah_foodie_names
+!< SELAH, L0: FOODIE's scheme names translated to SELAH's.
+!<
+!< SELAH ports the integrators of FOODIE (issue #10). A program written against FOODIE names its scheme with FOODIE's
+!< string (`'runge_kutta_ssp_stages_3_order_3'`); `selah_scheme_name` gives the SELAH name of the same scheme
+!< (`'ssp-33'`), or an empty string when the scheme is not ported yet or the name is not FOODIE's. The map lives here and
+!< in the table of docs/cookbook/foodie.md; `scripts/check_foodie_parity.py` reads FOODIE's own sources and checks that
+!< the two agree, name by name. The translation is outside every `select case` of the dispatch: a scheme has one name
+!< in SELAH.
+!<
+!< FOODIE's three names of forward Euler (`euler_explicit` and the one-stage members of its SSP and low-storage
+!< families) are all `euler`.
+use selah_schemes
+use selah_leapfrog
+implicit none
+private
+public :: selah_scheme_name
+
+contains
+   pure function selah_scheme_name(foodie_name) result(name)
+   !< The SELAH name of a FOODIE scheme, '' if it is not ported or not a FOODIE name.
+   character(*), intent(in)  :: foodie_name !< FOODIE's name of the scheme.
+   character(:), allocatable :: name        !< SELAH's name, '' if none.
+
+   select case(trim(adjustl(foodie_name)))
+   case('euler_explicit', 'runge_kutta_ssp_stages_1_order_1', 'runge_kutta_ls_stages_1_order_1')
+      name = SCHEME_EULER
+   case('runge_kutta_ssp_stages_2_order_2')
+      name = SCHEME_SSP_22
+   case('runge_kutta_ssp_stages_3_order_3')
+      name = SCHEME_SSP_33
+   case('runge_kutta_ssp_stages_5_order_4')
+      name = SCHEME_SSP_54
+   case('runge_kutta_ls_stages_5_order_4')
+      name = SCHEME_LSRK_54
+   case('leapfrog')
+      name = SCHEME_LEAPFROG
+   case('leapfrog_raw')
+      name = SCHEME_LEAPFROG_RAW
+   case default
+      name = ''
+   endselect
+   endfunction selah_scheme_name
+endmodule selah_foodie_names

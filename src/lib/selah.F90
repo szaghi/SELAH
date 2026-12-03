@@ -4,9 +4,9 @@ module selah
 !<
 !< `use selah` gives the working kinds (R_P, the operators' kind, chosen at build time: selah_kind_parameters) and L0,
 !< the coefficients: the coefficient forms and their conversions (selah_tableaux), the Runge–Kutta catalogue
-!< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog) and the
-!< buffers each storage form needs (selah_storage); and L1, the kernels: the box (selah_box) and the stage operations
-!< over a box or a flat array (selah_kernels); and L2, the stepper a caller drives stage by stage (selah_stepper).
+!< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog), the
+!< buffers each storage form needs (selah_storage) and FOODIE's scheme names in SELAH's (selah_foodie_names); and L1,
+!< the kernels: the box (selah_box) and the stage operations over a box or a flat array (selah_kernels); and L2, the stepper a caller drives stage by stage (selah_stepper).
 use penf, only : I4P, I8P, R4P, R8P
 use selah_kind_parameters
 use selah_tableaux
@@ -14,6 +14,7 @@ use selah_schemes
 use selah_splittings
 use selah_leapfrog
 use selah_storage
+use selah_foodie_names
 use selah_box
 use selah_kernels
 use selah_stepper
@@ -40,6 +41,7 @@ public :: leapfrog_imag_axis_bound, leapfrog_real_axis_bound
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: registers_needed
+public :: selah_scheme_name
 ! L1: box and kernels
 public :: box, LAYOUT_V_FIRST, LAYOUT_V_LAST, box_interior, box_range, box_components, box_dim, component_dim
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update

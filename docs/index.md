@@ -66,7 +66,7 @@ features:
       width: 44
       height: 44
     title: Evidence, not adjectives
-    details: 37 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 3744 values; a mutation run killed 51 of 51 mutants on the code of v0.3.0, its new features included. Every figure regenerated from the programs.
+    details: 38 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 3744 values; the mutation runs killed 52 of 52 mutants, on the code of v0.3.0 (its new features included) and on the FOODIE port. Every figure regenerated from the programs.
     link: /verification/
     linkText: Verification
   - icon:

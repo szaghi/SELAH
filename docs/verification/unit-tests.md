@@ -26,7 +26,8 @@ when they exit with an error. The suite runs:
 | `selah_test_schemes` | order conditions, exact order, $c = A\mathbf 1$, explicitness, SSP coefficients, Shu–Osher consistency, form equivalence, published values, observed orders | 78 | [A1](./accuracy/order-conditions), [A2](./accuracy/scalar-orders), [P2](./properties/ssp-coefficients) |
 | `selah_test_adam_parity` | ADAM's tableaux and two-register coefficients, bitwise | 11 | [C1](./contracts/adam-equivalence) |
 | `selah_test_splittings` | partition sums, palindromes, alternation, observed orders on two problems | 37 | [A4](./accuracy/splittings) |
-| `selah_test_storage` | `registers_needed` for every scheme and form | 23 | — |
+| `selah_test_storage` | `registers_needed` for every scheme and form; every listed name fits `SCHEME_NAME_LEN` and is found | 38 | — |
+| `selah_test_foodie_names` | `selah_scheme_name`: every ported FOODIE name gives its SELAH scheme, which has a storage form; an unported or foreign name gives '' | 22 | [Porting from FOODIE](/cookbook/foodie) |
 | `selah_test_kernels` | every kernel, both layouts, masked and unmasked (and the stage state with `masked_q`), component ranges, active prefixes: values and untouched cells | 348 | [C3](./contracts/stage-contract) |
 | `selah_test_kernels_adam` | whole steps from SELAH's kernels against ADAM's FNL kernels (bitwise) and CPU loops (4 ε) | 27 | [C1](./contracts/adam-equivalence) |
 | `selah_test_device_kernels` | every kernel on FUNDAL device memory | 57 | [C5](./contracts/device) |

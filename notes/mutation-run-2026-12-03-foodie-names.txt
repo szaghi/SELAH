@@ -1,0 +1,3 @@
+baseline green in /tmp/selah-mutants-o47p4459
+foodie-name-ssp33            killed by selah_test_foodie_names
+1 of 1 mutants killed

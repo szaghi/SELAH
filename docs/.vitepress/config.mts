@@ -120,6 +120,7 @@ export default withMermaid({
           { text: 'An absorbing layer', link: '/cookbook/absorbing-layer' },
           { text: 'Leapfrog checkpoint', link: '/cookbook/checkpoint' },
           { text: 'Porting from ADAM', link: '/cookbook/porting' },
+          { text: 'Porting from FOODIE', link: '/cookbook/foodie' },
           { text: 'Performance',       link: '/cookbook/performance' },
         ] },
         { text: 'Reference', collapsed: false, items: [

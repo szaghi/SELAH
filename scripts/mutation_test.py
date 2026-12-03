@@ -33,6 +33,8 @@ L = 'src/lib/'
 # comment is an equivalent mutant.
 MUTANTS = [
     # L0: coefficients
+    ('foodie-name-ssp33', L + 'selah_foodie_names.F90', "case('runge_kutta_ssp_stages_3_order_3')", 'name = SCHEME_SSP_33',
+     'name = SCHEME_SSP_22'),
     ('ssp22-weight', L + 'selah_schemes.F90', 'bt%b(1) = 0.5_R_P', '0.5_R_P', '0.5001_R_P'),
     ('ssp33-weight', L + 'selah_schemes.F90', 'bt%b(3) = 2._R_P/3._R_P', '2._R_P/3._R_P', '0.6667_R_P'),
     ('rk4-weight', L + 'selah_schemes.F90', 'bt%b = [1._R_P/6._R_P, 1._R_P/3._R_P', '1._R_P/3._R_P, 1._R_P/3._R_P',

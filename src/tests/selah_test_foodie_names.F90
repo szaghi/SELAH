@@ -1,0 +1,37 @@
+!< SELAH test: FOODIE's scheme names translated to SELAH's, through `use selah` only.
+program selah_test_foodie_names
+!< SELAH test: FOODIE's scheme names translated to SELAH's, through `use selah` only.
+!<
+!< Every ported FOODIE name gives its SELAH scheme, and that scheme is one the stepper knows (a storage form has it);
+!< a FOODIE name not ported yet, and a name that is not FOODIE's, give ''. The whole map is checked against FOODIE's
+!< sources and docs/cookbook/foodie.md by scripts/check_foodie_parity.py; this program checks the function itself.
+use selah
+use selah_test_tools, only : check, failures
+implicit none
+character(40), parameter :: FOODIE(9) = [character(40) :: 'euler_explicit', 'runge_kutta_ssp_stages_1_order_1', &
+                                         'runge_kutta_ls_stages_1_order_1', 'runge_kutta_ssp_stages_2_order_2', &
+                                         'runge_kutta_ssp_stages_3_order_3', 'runge_kutta_ssp_stages_5_order_4', &
+                                         'runge_kutta_ls_stages_5_order_4', 'leapfrog', 'leapfrog_raw']
+character(SCHEME_NAME_LEN), parameter :: SELAH(9) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_EULER, &
+                                                     SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, &
+                                                     SCHEME_LSRK_54, SCHEME_LEAPFROG, SCHEME_LEAPFROG_RAW]
+character(FORM_NAME_LEN), parameter :: FORMS(3) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_WILLIAMSON_2N, &
+                                                   FORM_LEAPFROG]
+integer(I4P) :: s, f, n
+
+do s=1, size(FOODIE)
+   call check(selah_scheme_name(trim(FOODIE(s))) == trim(SELAH(s)), trim(FOODIE(s))//' -> '//trim(SELAH(s)))
+   n = -1
+   do f=1, size(FORMS)
+      n = max(n, registers_needed(selah_scheme_name(trim(FOODIE(s))), trim(FORMS(f))))
+   enddo
+   call check(n > 0, trim(FOODIE(s))//': the SELAH scheme has a storage form')
+enddo
+call check(selah_scheme_name('  runge_kutta_ssp_stages_3_order_3  ') == SCHEME_SSP_33, 'blanks around the name are ignored')
+call check(selah_scheme_name('adams_bashforth_2') == '', 'a FOODIE scheme not ported yet: empty')
+call check(selah_scheme_name('ssp-33') == '', 'a SELAH name is not a FOODIE name: empty')
+call check(selah_scheme_name('') == '', 'the empty name: empty')
+
+if (failures > 0) error stop 'selah_test_foodie_names: failed'
+print '(A)', 'selah_test_foodie_names: ok'
+endprogram selah_test_foodie_names

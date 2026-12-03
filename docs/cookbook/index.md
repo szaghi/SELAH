@@ -7,7 +7,7 @@ title: Cookbook
 Short recipes for specific tasks. Each recipe page is one program in `docs/examples/src/`, `cookbook_<page>.F90` (a
 hyphen of the page's name an underscore), with the recipe chosen on the command line where the page has several. The
 code and output on each page are that program and what it printed when the documentation was built. The *Any rank*
-page shows the tutorial's program (`ranks.F90`); the porting and performance pages are references, with code taken
+page shows the tutorial's program (`ranks.F90`); the porting pages and the performance page are references, with code taken
 from the tests and the benchmarks.
 
 | Page | Recipes |
@@ -26,4 +26,5 @@ from the tests and the benchmarks.
 | [An absorbing layer](./absorbing-layer) | a stiff auxiliary field as a companion with its decay integrated exactly |
 | [A leapfrog checkpoint](./checkpoint) | a checkpoint file of a leapfrog run and a restart that continues it bitwise |
 | [Porting from ADAM](./porting) | ADAM's RK calls and their SELAH equivalents, call by call; what FLUME and PRISM moved onto SELAH v0.3.0 |
+| [Porting from FOODIE](./foodie) | every FOODIE scheme name and its SELAH scheme; `selah_scheme_name` for a program written against FOODIE |
 | [Performance](./performance) | benchmark discipline on a GPU; the paths that save memory traffic |

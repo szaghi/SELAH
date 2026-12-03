@@ -1,0 +1,120 @@
+---
+title: Porting from FOODIE
+---
+
+# Porting from FOODIE
+
+[FOODIE](https://github.com/Fortran-FOSS-Programmers/FOODIE) integrates an ODE written as a polymorphic `integrand`
+with overloaded operators: one integrator object per scheme, which calls the integrand back for every residual. SELAH
+computes the same schemes the other way round: the caller owns the solution, the time loop and the residual, and drives
+the stages ([The stepper](/reference/stepper)). The schemes are FOODIE's, the design is not: no callback, kernels on
+plain arrays, on the host and on a GPU.
+
+SELAH is porting FOODIE's whole catalogue (szaghi/SELAH#10): 86 scheme names in 13 families. The table below maps
+each FOODIE name to its SELAH scheme, and `—` marks the schemes not ported yet, with the step of #10 that ports them. A
+program that names its scheme with FOODIE's string gets SELAH's from `selah_scheme_name`:
+
+```fortran
+use selah
+character(:), allocatable :: name
+
+name = selah_scheme_name('runge_kutta_ssp_stages_3_order_3')   ! 'ssp-33'; '' if not ported or not a FOODIE name
+call st%initialize(scheme=name, ...)
+```
+
+`scripts/check_foodie_parity.py` reads FOODIE's sources (the `supported_schemes_` of each integrator), and checks that
+every FOODIE name has a row here, that each SELAH name is a scheme of the catalogue, and that the table and
+`selah_scheme_name` agree. FOODIE's defects are not ported: where FOODIE's code computes something other than its
+scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/SELAH/blob/main/notes/foodie-audit.md),
+§2).
+
+## The map
+
+| FOODIE name | SELAH scheme | Family | Status |
+|---|---|---|---|
+| `euler_explicit` | `euler` | explicit Euler | in SELAH |
+| `runge_kutta_ssp_stages_1_order_1` | `euler` | RK-SSP | in SELAH |
+| `runge_kutta_ssp_stages_2_order_2` | `ssp-22` | RK-SSP | in SELAH |
+| `runge_kutta_ssp_stages_3_order_3` | `ssp-33` | RK-SSP | in SELAH |
+| `runge_kutta_ssp_stages_5_order_4` | `ssp-54` | RK-SSP | in SELAH |
+| `runge_kutta_ls_stages_1_order_1` | `euler` | low-storage 2N | in SELAH |
+| `runge_kutta_ls_stages_5_order_4` | `lsrk-54` | low-storage 2N | in SELAH |
+| `runge_kutta_ls_stages_6_order_4` | — | low-storage 2N | #10 step 1.1 |
+| `runge_kutta_ls_stages_7_order_4` | — | low-storage 2N | #10 step 1.1 |
+| `runge_kutta_ls_stages_12_order_4` | — | low-storage 2N | #10 step 1.1 |
+| `runge_kutta_ls_stages_13_order_4` | — | low-storage 2N | #10 step 1.1 |
+| `runge_kutta_ls_stages_14_order_4` | — | low-storage 2N | #10 step 1.1 |
+| `runge_kutta_emd_stages_2_order_2` | — | embedded RK | #10 step 1.2 |
+| `runge_kutta_emd_stages_6_order_5` | — | embedded RK | #10 step 1.2 |
+| `runge_kutta_emd_stages_7_order_4` | — | embedded RK | #10 step 1.2 |
+| `runge_kutta_emd_stages_9_order_6` | — | embedded RK | #10 step 1.2 |
+| `runge_kutta_emd_stages_17_order_10` | — | embedded RK | #10 step 1.2 |
+| `runge_kutta_lssp_stages_s_order_s_1` | — | linear-SSP RK | #10 step 1.4 |
+| `runge_kutta_lssp_stages_s_order_s` | — | linear-SSP RK | #10 step 1.4 |
+| `leapfrog` | `leapfrog` | leapfrog | in SELAH |
+| `leapfrog_raw` | `leapfrog-raw` | leapfrog | in SELAH |
+| `adams_bashforth_1` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_2` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_3` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_4` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_5` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_6` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_7` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_8` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_9` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_10` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_11` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_12` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_13` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_14` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_15` | — | Adams–Bashforth | #10 step 3.2 |
+| `adams_bashforth_16` | — | Adams–Bashforth | #10 step 3.2 |
+| `lmm_ssp_steps_3_order_2` | — | LMM-SSP | #10 step 3.1 |
+| `lmm_ssp_steps_4_order_3` | — | LMM-SSP | #10 step 3.1 |
+| `lmm_ssp_steps_5_order_3` | — | LMM-SSP | #10 step 3.1 |
+| `lmm_ssp_vss_steps_2_order_2` | — | LMM-SSP, variable step | #10 step 3.1 |
+| `lmm_ssp_vss_steps_3_order_2` | — | LMM-SSP, variable step | #10 step 3.1 |
+| `lmm_ssp_vss_steps_3_order_3` | — | LMM-SSP, variable step | #10 step 3.1 |
+| `lmm_ssp_vss_steps_4_order_3` | — | LMM-SSP, variable step | #10 step 3.1 |
+| `lmm_ssp_vss_steps_5_order_3` | — | LMM-SSP, variable step | #10 step 3.1 |
+| `ms_runge_kutta_ssp_steps_2_stages_2_order_3` | — | MSRK-SSP | #10 step 3.3 |
+| `ms_runge_kutta_ssp_steps_3_stages_2_order_3` | — | MSRK-SSP | #10 step 3.3 |
+| `ms_runge_kutta_ssp_steps_4_stages_5_order_8` | — | MSRK-SSP | #10 step 3.3 |
+| `adams_moulton_0` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_1` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_2` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_3` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_4` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_5` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_6` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_7` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_8` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_9` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_10` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_11` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_12` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_13` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_14` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_moulton_15` | — | Adams–Moulton | #10 step 4.2 |
+| `adams_bashforth_moulton_1` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_2` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_3` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_4` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_5` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_6` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_7` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_8` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_9` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_10` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_11` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_12` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_13` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_14` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_15` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `adams_bashforth_moulton_16` | — | Adams–Bashforth–Moulton | #10 step 4.3 |
+| `back_df_1` | — | BDF | #10 step 4.4 |
+| `back_df_2` | — | BDF | #10 step 4.4 |
+| `back_df_3` | — | BDF | #10 step 4.4 |
+| `back_df_4` | — | BDF | #10 step 4.4 |
+| `back_df_5` | — | BDF | #10 step 4.4 |
+| `back_df_6` | — | BDF | #10 step 4.4 |
