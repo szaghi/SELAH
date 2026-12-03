@@ -27,7 +27,11 @@ program selah_test_golden
 !< (1/16 for a real-axis bound of 0). At 1/16 for all, ab-7 and up grew exponentially and nvfortran's ab-12 .. ab-16
 !< differed from gfortran's by up to 4e-7 relative: the pin of a growing run is the pin of its rounding.
 !<
-!< The golden file is src/tests/golden/selah_golden_v5.txt (R8P) or selah_golden_r4_v5.txt (R4P), looked up from the
+!< v6 (2026-12-03, #10 phase 4): v5's 192 lines unchanged and first, then the implicit multistep schemes by fixed-point
+!< stages with their default iterations: am-0 .. am-15, abm-1 .. abm-16, bdf-1 .. bdf-6, as v5's (the start-up, or the
+!< history written: am-12 .. am-15 and abm-12 .. abm-16 have no starter; dt inside the bounds of the iterated step).
+!<
+!< The golden file is src/tests/golden/selah_golden_v6.txt (R8P) or selah_golden_r4_v6.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -38,8 +42,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v5.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v5.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v6.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v6.txt'
 integer,      parameter   :: MAXREC=256
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
@@ -155,6 +159,16 @@ contains
    enddo
    do s=1, size(MSRK_SSP_SCHEMES)
       call record('multistep '//trim(MSRK_SSP_SCHEMES(s)), multistep_run(trim(MSRK_SSP_SCHEMES(s)), .false.))
+   enddo
+   ! v6: the implicit multistep schemes (#10, phase 4), by fixed-point stages with their default iterations
+   do s=0, AM_MAX_STEPS
+      call record('multistep '//am_name(int(s, I4P)), multistep_run(am_name(int(s, I4P)), .false.))
+   enddo
+   do s=1, ABM_MAX_STEPS
+      call record('multistep '//abm_name(int(s, I4P)), multistep_run(abm_name(int(s, I4P)), .false.))
+   enddo
+   do s=1, BDF_MAX_STEPS
+      call record('multistep '//bdf_name(int(s, I4P)), multistep_run(bdf_name(int(s, I4P)), .false.))
    enddo
    endsubroutine compute_all
 
