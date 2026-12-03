@@ -91,6 +91,23 @@ short: past $k = 4$ the real-axis bound of Adams–Bashforth halves with each st
 
 <<< @/examples/output/schemes-multistep.txt{text}
 
+## The SSP linear multistep schemes
+
+One residual per step, and an SSP coefficient: `lmm-ssp-53` keeps a forward-Euler TVD operator TVD up to half its
+step, with one residual evaluation per step where `ssp-33` needs three for a coefficient of 1 ([Schemes: the SSP
+linear multistep schemes](/reference/schemes#the-ssp-linear-multistep-schemes)). The `-vss-` schemes take a step that
+changes, recomputing their coefficients from the step ratios; their SSP coefficient follows (a shrinking step raises it).
+
+<<< @/examples/snippets/cookbook_schemes-lmm-ssp.F90{fortran}
+
+<<< @/examples/output/schemes-lmm-ssp.txt{text}
+
+A run with a step that shrinks by 10 % per step: the steps that made the levels are what a checkpoint saves with `q`
+and the levels (`history_step(j)`, then `resume_history(dts)` at the restart), and the SSP coefficient is the current
+step's:
+
+<<< @/examples/snippets/cookbook_schemes-lmm-ssp-vss.F90{fortran}
+
 ::: warning Not SSP is not unstable
 `rk4` and the `lsrk-*` schemes have no SSP coefficient: they are not guaranteed to preserve TVD-like properties at any
 step. They are still stable for smooth problems up to their linear stability limit ([A5](/verification/accuracy/stability)).

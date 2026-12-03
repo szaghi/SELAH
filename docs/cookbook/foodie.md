@@ -69,14 +69,14 @@ scheme, SELAH computes the scheme ([the FOODIE audit](https://github.com/szaghi/
 | `adams_bashforth_14` | — | Adams–Bashforth | #10 step 3.2 |
 | `adams_bashforth_15` | — | Adams–Bashforth | #10 step 3.2 |
 | `adams_bashforth_16` | — | Adams–Bashforth | #10 step 3.2 |
-| `lmm_ssp_steps_3_order_2` | — | LMM-SSP | #10 step 3.1 |
-| `lmm_ssp_steps_4_order_3` | — | LMM-SSP | #10 step 3.1 |
-| `lmm_ssp_steps_5_order_3` | — | LMM-SSP | #10 step 3.1 |
-| `lmm_ssp_vss_steps_2_order_2` | — | LMM-SSP, variable step | #10 step 3.1 |
-| `lmm_ssp_vss_steps_3_order_2` | — | LMM-SSP, variable step | #10 step 3.1 |
-| `lmm_ssp_vss_steps_3_order_3` | — | LMM-SSP, variable step | #10 step 3.1 |
-| `lmm_ssp_vss_steps_4_order_3` | — | LMM-SSP, variable step | #10 step 3.1 |
-| `lmm_ssp_vss_steps_5_order_3` | — | LMM-SSP, variable step | #10 step 3.1 |
+| `lmm_ssp_steps_3_order_2` | `lmm-ssp-32` | LMM-SSP | in SELAH |
+| `lmm_ssp_steps_4_order_3` | `lmm-ssp-43` | LMM-SSP | in SELAH |
+| `lmm_ssp_steps_5_order_3` | `lmm-ssp-53` | LMM-SSP | in SELAH |
+| `lmm_ssp_vss_steps_2_order_2` | `lmm-ssp-vss-22` | LMM-SSP, variable step | in SELAH |
+| `lmm_ssp_vss_steps_3_order_2` | `lmm-ssp-vss-32` | LMM-SSP, variable step | in SELAH |
+| `lmm_ssp_vss_steps_3_order_3` | `lmm-ssp-vss-33` | LMM-SSP, variable step | in SELAH |
+| `lmm_ssp_vss_steps_4_order_3` | `lmm-ssp-vss-43` | LMM-SSP, variable step | in SELAH |
+| `lmm_ssp_vss_steps_5_order_3` | `lmm-ssp-vss-53` | LMM-SSP, variable step | in SELAH |
 | `ms_runge_kutta_ssp_steps_2_stages_2_order_3` | — | MSRK-SSP | #10 step 3.3 |
 | `ms_runge_kutta_ssp_steps_3_stages_2_order_3` | — | MSRK-SSP | #10 step 3.3 |
 | `ms_runge_kutta_ssp_steps_4_stages_5_order_8` | — | MSRK-SSP | #10 step 3.3 |

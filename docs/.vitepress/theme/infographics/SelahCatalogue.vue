@@ -21,6 +21,7 @@ const groups = families.map((f) => ({
 function stages(s: Scheme): [string, string] {
   if (s.family === 'splitting') return [String(s.flows), 'flows']
   if (s.family === 'leapfrog') return [String(s.evaluations), 'two-step']
+  if (s.family === 'multistep') return [String(s.evaluations), `${s.steps}-step`]
   return [String(s.stages), '']
 }
 function order(s: Scheme): [string, string] {

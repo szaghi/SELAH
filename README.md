@@ -34,7 +34,7 @@
 <td><b>💾 Low storage, same answer</b><br><sub>Two-register, Williamson 2N and Ketcheson forms in 2 registers instead of s + 1, equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit. <a href="https://szaghi.github.io/SELAH/verification/contracts/forms">Storage forms</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verification you can read</b><br><sub>Forty-four programs (37 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 5120 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 60 of 60 mutants on the code of v0.3.0 and after it (its new features and the FOODIE port included). Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
+<td><b>🔬 Verification you can read</b><br><sub>Forty-five programs (38 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 5120 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 60 of 60 mutants on the code of v0.3.0 and after it (its new features and the FOODIE port included). Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
 <td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision; built with FoBiS or fpm. One kernel source for the host, OpenMP and OpenACC through FUNDAL: the OpenACC build passes on an NVIDIA A30 and an RTX 4070. <a href="https://szaghi.github.io/SELAH/guide/installation#where-it-runs">Where it runs</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/device">Device</a></sub></td>
 </tr>
 </table>
@@ -84,6 +84,16 @@ Every scheme the public API exports: pass the constant to `stepper%initialize` w
 |---|---|---|---|---|---|
 | `SCHEME_LEAPFROG`     | `leapfrog`     | 2 | 2 | leapfrog (2) | — |
 | `SCHEME_LEAPFROG_RAW` | `leapfrog-raw` | 2 | 2 (phase; amplitude 1) | leapfrog (2) | Williams (2009), the RAW filter |
+| `SCHEME_LMM_SSP_32` | `lmm-ssp-32` | 3 | 2 | multistep (3) | Gottlieb, Shu & Tadmor (2001) |
+| `SCHEME_LMM_SSP_43` | `lmm-ssp-43` | 4 | 3 | multistep (9) | Gottlieb, Shu & Tadmor (2001) |
+| `SCHEME_LMM_SSP_53` | `lmm-ssp-53` | 5 | 3 | multistep (11) | Gottlieb, Shu & Tadmor (2001) |
+| `SCHEME_LMM_SSP_VSS_22` | `lmm-ssp-vss-22` | 2 | 2 | multistep (2) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_32` | `lmm-ssp-vss-32` | 3 | 2 | multistep (3) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_33` | `lmm-ssp-vss-33` | 3 | 3 | multistep (7) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_43` | `lmm-ssp-vss-43` | 4 | 3 | multistep (9) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_53` | `lmm-ssp-vss-53` | 5 | 3 | multistep (11) | Hadjimichael et al. (2016), variable step |
+
+The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too.
 
 ## Quick start
 

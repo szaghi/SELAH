@@ -262,6 +262,44 @@ polynomial exactness itself.
   round-off for a high order. It is computed apart, from the Taylor series of $\rho(e^z) - z\sigma(e^z)$ with its
   order-condition terms dropped, so that AB6's $\lvert\zeta_1\rvert - 1 \sim y^8$ reads as the instability it is. In
   R8P in every build, as the Runge–Kutta bounds.
+### The SSP linear multistep schemes
+
+A $k$-step SSP scheme combines $U^n$ and $U^{n-k+1}$ and their residuals, each term an Euler step, so it keeps every
+convex property of forward Euler for $\Delta t \le C\,\Delta t_{FE}$ with one residual per step. The published
+variable-step formula (Hadjimichael, Ketcheson, Lóczi & Németh 2016) takes the step ratios
+$\omega_j = \Delta t_{n-j}/\Delta t_n$ and their sum $\Omega = \sum_{j=1}^{k-1}\omega_j$ (`lmm_ssp_vss(k, p, omega)`):
+
+$$p = 2:\quad U^{n+1} = \frac{\Omega^2 - 1}{\Omega^2}U^n + \frac{1}{\Omega^2}U^{n-k+1} + \Delta t_n\frac{\Omega+1}{\Omega}R^n$$
+
+$$p = 3:\quad U^{n+1} = \frac{(\Omega+1)^2(\Omega-2)}{\Omega^3}U^n + \frac{3\Omega+2}{\Omega^3}U^{n-k+1}
++ \Delta t_n\frac{(\Omega+1)^2}{\Omega^2}R^n + \Delta t_n\frac{\Omega+1}{\Omega^2}R^{n-k+1}$$
+
+| Name | Constant | Steps | Order | SSP coefficient | Registers (`FORM_MULTISTEP`) |
+|------|----------|-------|-------|-----------------|------------------------------|
+| `lmm-ssp-32` | `SCHEME_LMM_SSP_32` | 3 | 2 | 1/2 | 3 |
+| `lmm-ssp-43` | `SCHEME_LMM_SSP_43` | 4 | 3 | 1/3 | 9 |
+| `lmm-ssp-53` | `SCHEME_LMM_SSP_53` | 5 | 3 | 1/2 | 11 |
+| `lmm-ssp-vss-22` | `SCHEME_LMM_SSP_VSS_22` | 2 | 2 | needs $\Omega > 1$ | 2 |
+| `lmm-ssp-vss-32` | `SCHEME_LMM_SSP_VSS_32` | 3 | 2 | per step | 3 |
+| `lmm-ssp-vss-33` | `SCHEME_LMM_SSP_VSS_33` | 3 | 3 | needs $\Omega > 2$ | 7 |
+| `lmm-ssp-vss-43` | `SCHEME_LMM_SSP_VSS_43` | 4 | 3 | per step | 9 |
+| `lmm-ssp-vss-53` | `SCHEME_LMM_SSP_VSS_53` | 5 | 3 | per step | 11 |
+
+`LMM_SSP_SCHEMES` lists the eight; `lmm_ssp_family(name, k, p, vss)` parses a name.
+
+- **One implementation.** At a constant step $\Omega = k - 1$ exactly, and the variable-step formula gives the
+  fixed-step scheme's coefficients to one rounding each (3/4, 1/4, 3/2; 16/27, 11/27, 16/9, 4/9; 25/32, 7/32, 25/16,
+  5/16): `lmm-ssp-32` is `lmm-ssp-vss-32` at a constant step, bitwise. The fixed-step names stop on a change of `dt`
+  ([D7 of #10](./stepper#the-history)); the `-vss-` ones recompute their coefficients at every step.
+- **The SSP coefficient**, `lmm_ssp_coefficient(c)`: $\min_j a_j/b_j$ when every weight is non-negative, else 0. At a
+  varying step it follows $\Omega$: the stepper's `ssp_coefficient()` is the current step's, and
+  `stage_euler_fraction(1)` is $b_1/a_1 = 1/C$, the Euler step $R^n$ enters. The 2-step scheme at a constant step is
+  the leapfrog ($\Omega = 1$: $a_1 = 0$), the 3-step third-order one has $a_1 = 0$ at $\Omega = 2$: neither is SSP
+  there, and both need a decreasing step to be.
+- **FOODIE's defect F1 is not ported.** FOODIE advanced the variable-step schemes with the previous step's increment
+  and ratios off by one index: observed orders 0.3 to 1.6 on a step cycling ×1, ×1.5, ×2/3, where SELAH's give 2.02,
+  2.98 and 2.99 (`selah_test_lmm_ssp`).
+
 - **The leapfrog** through the same routine has the bounds of `leapfrog_imag_axis_bound` and
   `leapfrog_real_axis_bound` without the filter: the filter makes the leapfrog a map of two levels that is not a linear
   multistep scheme, so `selah_leapfrog` keeps its own analysis.

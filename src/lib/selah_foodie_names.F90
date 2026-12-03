@@ -14,6 +14,8 @@ module selah_foodie_names
 use penf, only : I4P
 use selah_schemes
 use selah_leapfrog
+use selah_lmm, only : SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53, SCHEME_LMM_SSP_VSS_22, &
+                     SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43, SCHEME_LMM_SSP_VSS_53
 implicit none
 private
 public :: selah_scheme_name
@@ -66,6 +68,22 @@ contains
       name = SCHEME_LEAPFROG
    case('leapfrog_raw')
       name = SCHEME_LEAPFROG_RAW
+   case('lmm_ssp_steps_3_order_2')
+      name = SCHEME_LMM_SSP_32
+   case('lmm_ssp_steps_4_order_3')
+      name = SCHEME_LMM_SSP_43
+   case('lmm_ssp_steps_5_order_3')
+      name = SCHEME_LMM_SSP_53
+   case('lmm_ssp_vss_steps_2_order_2')
+      name = SCHEME_LMM_SSP_VSS_22
+   case('lmm_ssp_vss_steps_3_order_2')
+      name = SCHEME_LMM_SSP_VSS_32
+   case('lmm_ssp_vss_steps_3_order_3')
+      name = SCHEME_LMM_SSP_VSS_33
+   case('lmm_ssp_vss_steps_4_order_3')
+      name = SCHEME_LMM_SSP_VSS_43
+   case('lmm_ssp_vss_steps_5_order_3')
+      name = SCHEME_LMM_SSP_VSS_53
    case default
       name = ''
    endselect

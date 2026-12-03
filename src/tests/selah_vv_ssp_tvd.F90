@@ -10,6 +10,11 @@ program selah_vv_ssp_tvd
 !< nu <= C. Measured and reported, not asserted: the CFL above which it does grow (the scheme's threshold on this
 !< linear problem, which may exceed C: C is a sufficient bound for every TVD operator), for the SSP schemes and the
 !< others (rk4 and the 2N schemes, which have no such bound).
+!< The fixed-step SSP linear multistep schemes (lmm-ssp-32, -43, -53, FORM_MULTISTEP, their built-in SSP start-up:
+!< euler or ssp-22, C = 1) are swept the same way, as multiples of their C (1/2, 1/3, 1/2), and asserted with the
+!< property a k-step SSP scheme has (Hadjimichael et al. 2016): TV(u^{n+1}) <= max(TV(u^n), ..., TV(u^{n-k+1})), the
+!< growth measured against that maximum. A step is a convex combination of Euler steps from k levels, so TV may exceed
+!< TV(u^n) when an older level had more (lmm-ssp-32 at nu = C does).
 !< Report mode (SELAH_VV_DIR): ssp-tvd-sweep.dat (scheme, nu/C or nu, max relative TV growth), ssp-tvd-summary.dat,
 !< and the frames of ssp-54 at nu = C and at 1.15 times its observed threshold (ssp-tvd-frames-*.dat).
 use selah
@@ -56,6 +61,21 @@ do s=1, size(RK_SCHEMES)
       growth = tv_growth(name, 1.15_R_P * threshold, 'ssp-tvd-frames-above.dat')
    endif
 enddo
+do s=1, 3
+   name = trim(LMM_SSP_SCHEMES(s))                               ! lmm-ssp-32, -43, -53
+   cref = lmm_ssp_coefficient(lmm(name))
+   tvd_ok = .true. ; threshold = -1._R_P
+   do k=1, NSWEEP
+      nu = cref * 0.05_R_P * k
+      growth = tv_growth(name, nu, form=FORM_MULTISTEP)
+      if (nu <= cref * (1._R_P + 1.e-12_R_P) .and. growth > TOL) tvd_ok = .false.
+      if (threshold < 0._R_P .and. growth > TOL) threshold = nu
+      if (vv_report()) write(us, '(A,2ES17.8E3)') name, nu / cref, growth
+   enddo
+   call check(tvd_ok, name//': TVD for every nu <= C (the SSP bound)')
+   print '(A,F7.4,A,F7.3)', '        '//name//': C = ', cref, ', TV first grows at nu = ', threshold
+   if (vv_report()) write(um, '(A,2ES17.8E3)') name, cref, threshold
+enddo
 if (vv_report()) then
    close(us) ; close(um)
 endif
@@ -63,11 +83,13 @@ if (failures > 0) error stop 'selah_vv_ssp_tvd: failed'
 print '(A)', 'selah_vv_ssp_tvd: ok'
 
 contains
-   function tv_growth(name, nu, frames) result(growth)
-   !< NSTEPS steps at CFL nu; the largest growth of TV over one step, relative to the initial TV.
+   function tv_growth(name, nu, frames, form) result(growth)
+   !< NSTEPS steps at CFL nu; the largest growth of TV over one step, relative to the initial TV. form: default
+   !< FORM_BUTCHER (with stages on q).
    character(*), intent(in)           :: name
    real(R_P),    intent(in)           :: nu
    character(*), intent(in), optional :: frames
+   character(*), intent(in), optional :: form
    real(R_P)                          :: growth
    real(R_P), allocatable, target     :: q(:,:,:,:,:)
    real(R_P), pointer                 :: u(:,:,:,:,:), r(:,:,:,:,:)
@@ -75,7 +97,9 @@ contains
    type(stepper)                      :: st
    type(box)                          :: bx
    real(R_P)                          :: tv0, tv_old, tv_new, dx, dt
-   integer(I4P)                       :: step, k, i, uf
+   real(R_P)                          :: tvs(8) ! the TV of the last levels, the newest first
+   integer(I4P)                       :: step, k, i, uf, nlev, kp
+   logical                            :: vss
 
    dx = 1._R_P / N ; dt = nu * dx
    allocate(q(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; q = 0._R_P
@@ -83,8 +107,15 @@ contains
       q(1,i,1,1,1) = merge(1._R_P, 0._R_P, i > N/4 .and. i <= N/2)
    enddo
    bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
-   call st%initialize(name, FORM_BUTCHER, lb=lbound(q), ub=ubound(q), stages_on_q=.true.)
+   if (present(form)) then
+      call st%initialize(name, form, lb=lbound(q), ub=ubound(q))
+   else
+      call st%initialize(name, FORM_BUTCHER, lb=lbound(q), ub=ubound(q), stages_on_q=.true.)
+   endif
    tv0 = tv(q) ; tv_old = tv0 ; growth = 0._R_P
+   nlev = 1 ! a one-step scheme: against TV(u^n); a k-step one: against the max over its k levels
+   if (present(form)) call lmm_ssp_family(name, nlev, kp, vss) ! the k levels of the scheme
+   tvs = tv0
    if (present(frames)) then
       call vv_open(frames, uf, 'line 1: x; then t, u(1..N), exact(1..N); nu = '//trim(adjustl(str(nu))))
       write(uf, '(*(ES14.6))') [((i - 0.5_R_P) * dx, i=1, N)]
@@ -105,8 +136,9 @@ contains
       enddo
       call st%finish_step(bx, dt, q)
       tv_new = tv(q)
+      tv_old = maxval(tvs(1:nlev))
       growth = max(growth, (tv_new - tv_old) / tv0)
-      tv_old = tv_new
+      tvs(2:) = tvs(:7) ; tvs(1) = tv_new
       if (present(frames)) call write_frame(uf, step * dt, q, dx)
       if (tv_new > BLOWUP * tv0) exit
    enddo

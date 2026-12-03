@@ -1099,6 +1099,20 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
         schemes.append({'name': name, 'constant': e, 'family': 'leapfrog', 'evaluations': evaluations, 'order': phase,
                         'amplitudeOrder': amp, 'nu': nu, 'alpha': alpha if nu > 0 else None, 'imag': imag,
                         'real': real, 'registers': registers(name, None)})
+    # the SSP linear multistep schemes (#10, phase 3): steps, order, the SSP coefficient and the axis bounds at a
+    # constant step and the registers of the multistep form, from the lmm-ssp recipe's output
+    rec = root / 'docs/examples/output/schemes-lmm-ssp.txt'
+    rows = {p[0]: p for p in (ln.split() for ln in (rec.read_text().splitlines() if rec.is_file() else []))
+            if len(p) >= 9 and p[0].startswith('lmm-ssp') and p[1].isdigit()}
+    for e in array_elements(lib / 'selah_lmm.F90', 'LMM_SSP_SCHEMES'):
+        name = consts.get(e.upper(), e)
+        r = rows.get(name)
+        if r is None:
+            out.append(f'facts: {name} (LMM_SSP_SCHEMES): no row in {rec.relative_to(root)}')
+            continue
+        schemes.append({'name': name, 'constant': e, 'family': 'multistep', 'steps': int(r[1]), 'order': int(r[2]),
+                        'variableStep': r[3] == 'T', 'evaluations': 1, 'ssp': float(r[4]), 'real': float(r[5]),
+                        'imag': float(r[6]), 'registers': {'multistep': int(r[7])}})
     d['schemes'] = schemes
 
     # the verification cases: the sidebar (id, title, link), each page's header table (ID, Group) and heading; new
@@ -1364,7 +1378,8 @@ def _scheme_rows(root: Path, page: str, text: str, fx: dict) -> tuple[list[str],
             elif h in ('Stages', 'Flows'):
                 ok = _num(val) == s.get(h.lower())
             elif h == 'Steps':
-                ok = s['family'] == 'leapfrog' and _num(val) == steps
+                ok = (s['family'] == 'leapfrog' and _num(val) == steps) or \
+                    (s['family'] == 'multistep' and _num(val) == s.get('steps'))
             elif h == 'Order':
                 om, am = re.match(r'(\d+)', val), re.search(r'amplitude\s+(\w+)', val)
                 ok = bool(om) and int(om.group(1)) == s['order'] and (not am or am.group(1) == s.get('amplitudeOrder'))

@@ -1,0 +1,15 @@
+$ cookbook_schemes lmm-ssp
+scheme           steps  order  variable step  C (constant dt)  real-axis  imaginary-axis  registers  start-up
+lmm-ssp-32           3      2         F           0.5000     1.3333          0.0000          3  euler
+lmm-ssp-43           4      3         F           0.3333     0.8889          0.4247          9  ssp-22
+lmm-ssp-53           5      3         F           0.5000     1.0667          0.4918         11  ssp-22
+lmm-ssp-vss-22       2      2         T           0.0000     0.0000          1.0000          2  euler
+lmm-ssp-vss-32       3      2         T           0.5000     1.3333          0.0000          3  euler
+lmm-ssp-vss-33       3      3         T           0.0000     0.0000          0.0000          7  ssp-22
+lmm-ssp-vss-43       4      3         T           0.3333     0.8889          0.4247          9  ssp-22
+lmm-ssp-vss-53       5      3         T           0.5000     1.0667          0.4918         11  ssp-22
+lmm-ssp-vss-43 at Omega = 3.5: a_1, a_4, b_1, b_4 =  0.70845  0.29155  1.65306  0.36735, C = 0.4286
+step 3: y = 0.78739   steps that made the levels: 0.08100 0.09000 0.10000   C = 0.3333
+step 4: y = 0.74415   steps that made the levels: 0.07290 0.08100 0.09000   C = 0.4620
+step 5: y = 0.70945   steps that made the levels: 0.06561 0.07290 0.08100   C = 0.4620
+step 6: y = 0.68099   steps that made the levels: 0.05905 0.06561 0.07290   C = 0.4620

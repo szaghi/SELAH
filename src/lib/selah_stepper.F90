@@ -113,7 +113,10 @@ module selah_stepper
 !< first step after `initialize` or `restart_history()` needs the history written by the caller, then
 !< `resume_history(dt)`; a step of another dt stops (the coefficients are those of a constant step). Checkpoints and
 !< regrids save, prolong and write back every level with q. `stage_weight` 0, `stage_euler_fraction` and
-!< `ssp_coefficient` 0, the axis bounds from the root condition (selah_lmm). The leapfrog form keeps its history with
+!< `ssp_coefficient` 0 (the SSP schemes: b_1/a_1 and C), the axis bounds from the root condition (selah_lmm). The
+!< variable-step SSP schemes (lmm-ssp-vss-*) take a dt that changes: they keep the steps that made their levels
+!< (`history_step(j)`), recompute their coefficients from the step ratios at every step (selah_lmm lmm_ssp_vss; the
+!< device copy refreshed only when they change) and resume from a checkpoint with `resume_history(dts)`. The leapfrog form keeps its history with
 !< the same bookkeeping (one solution level, rings of length 1) and its own filtered step.
 !<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
@@ -134,7 +137,7 @@ module selah_stepper
 !< and the residual register of a rank-k field are `stage_state_view(u)` and `rhs_register_view(r)`: rank-k pointers
 !< with the field's bounds, null when `stage_state()` and `rhs_register()` are (the functions keep their rank-5
 !< result).
-use fundal, only : dev_alloc, dev_free, dev_assign_to_device
+use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
 use penf, only : I4P, I8P
 use selah_kind_parameters, only : R_P
 use selah_tableaux
@@ -196,7 +199,12 @@ type :: stepper
    integer(I4P)                :: hs_period = 1_I4P       !< The period of the rings: lcm of their lengths.
    integer(I4P)                :: hs_base_r = 0_I4P       !< First slot of the residual ring (mr + 1 slots).
    integer(I4P)                :: hs_base_s = 0_I4P       !< First slot of the solution ring (ms slots).
-   real(R_P)                   :: hs_dt = 0._R_P          !< The step the history was made with.
+   real(R_P)                   :: hs_dt = 0._R_P          !< The step the history was made with (the last one).
+   real(R_P),    allocatable   :: hs_dts(:)               !< The steps that made the levels: dt_{n-1}, dt_{n-2}, ...
+   logical                     :: ms_ssp = .false.        !< An SSP linear multistep scheme (coefficients per step).
+   logical                     :: ms_vss = .false.        !< Its variable-step variant (dt may change).
+   integer(I4P)                :: ms_k = 0_I4P            !< Its steps.
+   integer(I4P)                :: ms_p = 0_I4P            !< Its order.
    ! the multistep form's operations (stage states k >= 2, then the update): lists of terms in the levels' order
    integer(I4P)                :: ms_ops = 0_I4P          !< Operations.
    integer(I4P), allocatable   :: ms_n(:)                 !< Terms of each operation.
@@ -243,7 +251,9 @@ type :: stepper
       procedure, pass(self) :: history_levels
       procedure, pass(self) :: history_is_ready
       procedure, pass(self) :: restart_history
-      procedure, pass(self) :: resume_history
+      procedure, pass(self), private :: resume_history_dt, resume_history_dts
+      generic :: resume_history => resume_history_dt, resume_history_dts
+      procedure, pass(self) :: history_step
       procedure, pass(self) :: stage_current
       procedure, pass(self) :: stage_current_admissible
       procedure, pass(self) :: stage_state
@@ -429,8 +439,12 @@ contains
 
    c = lmm(self%scheme)
    call lmm_history(c, self%hs_ms, self%hs_mr)
+   call lmm_ssp_family(self%scheme, self%ms_k, self%ms_p, self%ms_vss)
+   self%ms_ssp = self%ms_k > 0_I4P
    self%nstages = 1_I4P
    self%hs_need = c%k - 1_I4P
+   allocate(self%hs_dts(max(self%hs_need, 1_I4P)))
+   self%hs_dts = 0._R_P
    self%hs_filled = 0_I4P ; self%hs_phase = 0_I4P
    ! the start-up scheme (D8 of #10): its stages in the stage registers, slot 1 the stage state, 2..s the residuals
    self%st_scheme = multistep_starter(self%scheme)
@@ -553,6 +567,7 @@ contains
    elseif (self%form == FORM_MULTISTEP) then ! a multistep step is not a sum of Euler steps of its residual; the
       allocate(self%st_ef(max(self%st_stages, 1_I4P)))  ! start-up's stages are those of its scheme
       self%st_ef = 0._R_P
+      if (self%ms_ssp) call multistep_ssp(self, lmm(self%scheme))
       if (self%st_stages > 0_I4P) then
          so = shu_osher(self%st_scheme)
          if (so%stages == self%st_stages) self%st_ef(1:self%st_stages) = euler_step_fractions(so)
@@ -584,6 +599,8 @@ contains
    if (allocated(self%st_c)) deallocate(self%st_c)
    if (allocated(self%st_ef)) deallocate(self%st_ef)
    self%ms_ops = 0_I4P ; self%ms_main = 0_I4P ; self%st_stages = 0_I4P
+   if (allocated(self%hs_dts)) deallocate(self%hs_dts)
+   self%ms_ssp = .false. ; self%ms_vss = .false. ; self%ms_k = 0_I4P ; self%ms_p = 0_I4P
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
@@ -639,13 +656,14 @@ contains
                              mask, mask_comp, masked_q=self%masked_q)
    elseif (self%form == FORM_MULTISTEP) then
       if (history_ready(self)) then
-         if (k == 1_I4P .and. dt /= self%hs_dt) &
+         if (k == 1_I4P .and. dt /= self%hs_dt .and. .not. self%ms_vss) &
             error stop 'selah stepper: the multistep step changed (dt): call restart_history() before such a step'
+         if (k == 1_I4P .and. self%ms_ssp) call multistep_ssp_step(self, dt)
          if (k > 1_I4P) call multistep_stage(self, k - 1_I4P, bx, dt, q, mask, mask_comp)
       else ! a start-up step
          if (self%st_stages == 0_I4P) &
             error stop 'selah stepper: no built-in start-up for this scheme: write the history, then resume_history(dt)'
-         if (k == 1_I4P .and. self%hs_filled > 0_I4P .and. dt /= self%hs_dt) &
+         if (k == 1_I4P .and. self%hs_filled > 0_I4P .and. dt /= self%hs_dt .and. .not. self%ms_vss) &
             error stop 'selah stepper: the multistep step changed (dt) during the start-up: call restart_history()'
          if (k > 1_I4P) call multistep_stage(self, self%ms_main + k - 1_I4P, bx, dt, q, mask, mask_comp)
       endif
@@ -734,6 +752,10 @@ contains
    if (self%form == FORM_LEAPFROG .or. self%form == FORM_MULTISTEP) then ! one more step of history
       if (.not. history_ready(self)) self%hs_filled = self%hs_filled + 1_I4P
       self%hs_dt = dt
+      if (allocated(self%hs_dts)) then
+         self%hs_dts(2:) = self%hs_dts(:size(self%hs_dts)-1)
+         self%hs_dts(1) = dt
+      endif
    endif
    endsubroutine finish_step_r5
 
@@ -768,6 +790,53 @@ contains
    call selah_history_stage(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
                             self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, 1_I4P, mask, mask_comp)
    endsubroutine multistep_stage
+
+   subroutine multistep_ssp(self, c)
+   !< The SSP coefficient and the stage's forward-Euler fraction of an SSP linear multistep scheme with coefficients c:
+   !< C = min a_j / b_j (lmm_ssp_coefficient), and b_1 / a_1, the step R^n enters (0 when C = 0).
+   class(stepper),         intent(inout) :: self !< Stepper.
+   type(lmm_coefficients), intent(in)    :: c    !< Coefficients.
+
+   self%cssp = lmm_ssp_coefficient(c)
+   self%ef(1) = 0._R_P
+   if (self%cssp > 0._R_P) self%ef(1) = c%b(1) / c%a(1)
+   endsubroutine multistep_ssp
+
+   subroutine multistep_ssp_step(self, dt)
+   !< The coefficients of an SSP linear multistep step of dt (lmm_ssp_vss at omega = sum_j dt_{n-j} / dt, the ratios
+   !< summed newest first), into the update's weights; the device copy refreshed only when they changed (a varying
+   !< step). A fixed-step scheme has omega = k - 1 exactly: its weights never change.
+   class(stepper), intent(inout) :: self  !< Stepper.
+   real(R_P),      intent(in)    :: dt    !< Time step.
+   type(lmm_coefficients)        :: c     !< Coefficients.
+   real(R_P)                     :: omega !< Sum of the step ratios.
+   real(R_P)                     :: w     !< A weight.
+   integer(I4P)                  :: j, m, kind, idx !< Level, term, decoded reference.
+   logical                       :: changed !< A weight changed.
+
+   omega = 0._R_P
+   do j=1, self%ms_k - 1_I4P
+      omega = omega + self%hs_dts(j) / dt
+   enddo
+   c = lmm_ssp_vss(self%ms_k, self%ms_p, omega)
+   changed = self%ms_c0(self%ms_main) /= c%a(1)
+   self%ms_c0(self%ms_main) = c%a(1)
+   do m=1, self%ms_n(self%ms_main)
+      kind = self%ms_ref(m,self%ms_main) / REF_BASE ; idx = mod(self%ms_ref(m,self%ms_main), REF_BASE)
+      select case(kind)
+      case(REF_SOLUTION)
+         w = c%a(idx+1)
+      case(REF_RESIDUAL)
+         w = c%b(idx+1)
+      case default
+         w = c%b(1)
+      endselect
+      changed = changed .or. self%ms_coef(m,self%ms_main) /= w
+      self%ms_coef(m,self%ms_main) = w
+   enddo
+   if (changed) call dev_memcpy_to_device(dst=self%ms_coef_d, src=self%ms_coef)
+   call multistep_ssp(self, c)
+   endsubroutine multistep_ssp_step
 
    pure function history_ready(self) result(yes)
    !< The history holds every level the scheme's own step needs.
@@ -1219,9 +1288,9 @@ contains
    self%hs_filled = 0_I4P
    endsubroutine restart_history
 
-   subroutine resume_history(self, dt)
+   subroutine resume_history_dt(self, dt)
    !< Declare the history valid for steps of dt: after the caller wrote every level back (a restart from a checkpoint of
-   !< q and the history levels, a regrid that prolonged them).
+   !< q and the history levels, a regrid that prolonged them). Every level made with the same step.
    class(stepper), intent(inout) :: self !< Stepper.
    real(R_P),      intent(in)    :: dt   !< The step the history was made with.
 
@@ -1229,7 +1298,37 @@ contains
       error stop 'selah stepper: resume_history is the history forms'' (leapfrog, multistep)'
    self%hs_filled = self%hs_need
    self%hs_dt = dt
-   endsubroutine resume_history
+   if (allocated(self%hs_dts)) self%hs_dts = dt
+   endsubroutine resume_history_dt
+
+   subroutine resume_history_dts(self, dts)
+   !< Declare the history valid, made with the steps dts = (dt_{n-1}, dt_{n-2}, ...) (history_step(1), (2), ... of the
+   !< run checkpointed): a variable-step scheme's coefficients depend on them.
+   class(stepper), intent(inout) :: self   !< Stepper.
+   real(R_P),      intent(in)    :: dts(:) !< The steps that made the levels, the newest first.
+
+   if (self%form /= FORM_LEAPFROG .and. self%form /= FORM_MULTISTEP) &
+      error stop 'selah stepper: resume_history is the history forms'' (leapfrog, multistep)'
+   if (size(dts) < 1) error stop 'selah stepper: resume_history needs at least one step'
+   self%hs_filled = self%hs_need
+   self%hs_dt = dts(1)
+   if (allocated(self%hs_dts)) then
+      if (size(dts) < size(self%hs_dts)) error stop 'selah stepper: resume_history needs one step per history level'
+      self%hs_dts = dts(1:size(self%hs_dts))
+   endif
+   endsubroutine resume_history_dts
+
+   pure function history_step(self, j) result(dt)
+   !< The step dt_{n-j} that made the history level of U^{n-j+1} from U^{n-j}, j = 1 .. (steps of the scheme - 1): what
+   !< a checkpoint of a variable-step scheme saves for resume_history(dts); 0 outside the multistep form.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: j    !< Level.
+   real(R_P)                  :: dt   !< Step.
+
+   dt = 0._R_P
+   if (.not. allocated(self%hs_dts)) return
+   if (j >= 1_I4P .and. j <= size(self%hs_dts)) dt = self%hs_dts(j)
+   endfunction history_step
 
    subroutine history_view_r5(self, h, level)
    !< A history level of a rank-5 field (as history(level)).

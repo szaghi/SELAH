@@ -6,7 +6,7 @@ import factsData from './facts.json'
 export interface Scheme {
   name: string
   constant: string
-  family: 'rk' | 'splitting' | 'leapfrog'
+  family: 'rk' | 'splitting' | 'leapfrog' | 'multistep'
   stages?: number
   flows?: number
   evaluations?: number

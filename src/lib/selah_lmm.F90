@@ -38,7 +38,7 @@ module selah_lmm
 !< and checks them). The leapfrog, u^{n+1} = u^{n-1} + 2 dt R^n, is the 2-step scheme a = (0, 1), b = (0, 2, 0):
 !< `lmm('leapfrog')`, whose bounds are those of selah_leapfrog without its filter (1 and 0).
 use penf, only : I4P, R8P
-use selah_kind_parameters, only : R_P
+use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_schemes, only : SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_RK4, SCHEME_CASH_KARP_54, &
                           SCHEME_CALVO_65, SCHEME_FEAGIN_108, butcher
 use selah_tableaux, only : butcher_tableau
@@ -46,6 +46,10 @@ implicit none
 private
 public :: lmm_coefficients
 public :: AB_MAX_STEPS, ab_name, ab_steps
+public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
+public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
+public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES
+public :: lmm_ssp_family, lmm_ssp_vss, lmm_ssp_coefficient
 public :: lmm
 public :: lmm_order
 public :: lmm_roots
@@ -60,6 +64,22 @@ public :: starter_for_order
 integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
 
 integer(I4P), parameter :: AB_MAX_STEPS = 16_I4P !< The largest Adams–Bashforth step count (FOODIE's).
+
+character(*), parameter :: SCHEME_LMM_SSP_32     = 'lmm-ssp-32'     !< SSP LMM, 3 steps, order 2, C = 1/2.
+character(*), parameter :: SCHEME_LMM_SSP_43     = 'lmm-ssp-43'     !< SSP LMM, 4 steps, order 3, C = 1/3.
+character(*), parameter :: SCHEME_LMM_SSP_53     = 'lmm-ssp-53'     !< SSP LMM, 5 steps, order 3, C = 1/2.
+character(*), parameter :: SCHEME_LMM_SSP_VSS_22 = 'lmm-ssp-vss-22' !< Variable-step SSP LMM, 2 steps, order 2.
+character(*), parameter :: SCHEME_LMM_SSP_VSS_32 = 'lmm-ssp-vss-32' !< Variable-step SSP LMM, 3 steps, order 2.
+character(*), parameter :: SCHEME_LMM_SSP_VSS_33 = 'lmm-ssp-vss-33' !< Variable-step SSP LMM, 3 steps, order 3.
+character(*), parameter :: SCHEME_LMM_SSP_VSS_43 = 'lmm-ssp-vss-43' !< Variable-step SSP LMM, 4 steps, order 3.
+character(*), parameter :: SCHEME_LMM_SSP_VSS_53 = 'lmm-ssp-vss-53' !< Variable-step SSP LMM, 5 steps, order 3.
+character(SCHEME_NAME_LEN), parameter :: LMM_SSP_SCHEMES(8) = [character(SCHEME_NAME_LEN) :: SCHEME_LMM_SSP_32, &
+                                                                SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53, &
+                                                                SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, &
+                                                                SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43, &
+                                                                SCHEME_LMM_SSP_VSS_53] !< The SSP linear multistep schemes.
+integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_LMM_SSP_32), len(SCHEME_LMM_SSP_VSS_22)]) &
+                                               < SCHEME_NAME_LEN) !< Stops the build if a name does not fit the lists.
 
 type :: lmm_coefficients
    !< A k-step linear multistep scheme: u^{n+1} = sum_{j=1..k} a(j) u^{n+1-j} + dt sum_{j=0..k} b(j) R^{n+1-j}.
@@ -102,12 +122,88 @@ contains
    k = n
    endfunction ab_steps
 
+   pure subroutine lmm_ssp_family(scheme, k, p, vss)
+   !< The steps, order and variable-step flag of an SSP linear multistep name (LMM_SSP_SCHEMES); k = 0 for any other.
+   character(*), intent(in)  :: scheme !< Scheme name.
+   integer(I4P), intent(out) :: k      !< Steps, 0 if not an SSP LMM.
+   integer(I4P), intent(out) :: p      !< Order.
+   logical,      intent(out) :: vss    !< Variable step.
+   character(:), allocatable :: name   !< Trimmed name.
+
+   k = 0_I4P ; p = 0_I4P ; vss = .false.
+   name = trim(adjustl(scheme))
+   if (.not. any(name == LMM_SSP_SCHEMES)) return
+   vss = index(name, '-vss-') > 0
+   k = index('0123456789', name(len(name)-1:len(name)-1)) - 1_I4P
+   p = index('0123456789', name(len(name):len(name))) - 1_I4P
+   endsubroutine lmm_ssp_family
+
+   pure function lmm_ssp_vss(k, p, omega) result(c)
+   !< The SSP linear multistep scheme of k steps and order p (2 or 3) at the step ratio sum omega = sum_{j=1..k-1}
+   !< dt_{n-j} / dt_n (Hadjimichael, Ketcheson, Loczi & Nemeth 2016, SIAM J. Numer. Anal. 54, 2799), with the increment
+   !< dt_n of the step being taken:
+   !<
+   !< p = 2: u^{n+1} = (omega^2 - 1)/omega^2 u^n + 1/omega^2 u^{n-k+1} + dt_n (omega + 1)/omega R^n;
+   !< p = 3: u^{n+1} = (omega + 1)^2 (omega - 2)/omega^3 u^n + (3 omega + 2)/omega^3 u^{n-k+1}
+   !<                 + dt_n (omega + 1)^2/omega^2 R^n + dt_n (omega + 1)/omega^2 R^{n-k+1}.
+   !<
+   !< At a constant step omega = k - 1, and these are the fixed-step schemes, each coefficient computed with one rounding
+   !< of the literal (3/4, 1/4, 3/2; 16/27, 11/27, 16/9, 4/9; 25/32, 7/32, 25/16, 5/16).
+   integer(I4P), intent(in) :: k     !< Steps.
+   integer(I4P), intent(in) :: p     !< Order, 2 or 3.
+   real(R_P),    intent(in) :: omega !< Sum of the step ratios.
+   type(lmm_coefficients)   :: c     !< Coefficients.
+
+   c%k = k
+   allocate(c%a(k), c%b(0:k))
+   c%a = 0._R_P ; c%b = 0._R_P
+   if (p == 2_I4P) then
+      c%a(1) = (omega**2 - 1._R_P) / omega**2
+      c%a(k) = c%a(k) + 1._R_P / omega**2
+      c%b(1) = (omega + 1._R_P) / omega
+   else
+      c%a(1) = (omega + 1._R_P)**2 * (omega - 2._R_P) / omega**3
+      c%a(k) = c%a(k) + (3._R_P * omega + 2._R_P) / omega**3
+      c%b(1) = (omega + 1._R_P)**2 / omega**2
+      c%b(k) = c%b(k) + (omega + 1._R_P) / omega**2
+   endif
+   endfunction lmm_ssp_vss
+
+   pure function lmm_ssp_coefficient(c) result(cssp)
+   !< The SSP coefficient of an explicit linear multistep scheme: min_j a_j / b_j over b_j > 0, every a_j and b_j
+   !< non-negative and a_j > 0 where b_j > 0; 0 otherwise (not SSP).
+   type(lmm_coefficients), intent(in) :: c    !< Coefficients.
+   real(R_P)                          :: cssp !< SSP coefficient.
+   integer(I4P)                       :: j    !< Level.
+
+   cssp = 0._R_P
+   if (c%k == 0_I4P) return
+   if (any(c%a < 0._R_P) .or. any(c%b < 0._R_P) .or. c%b(0) /= 0._R_P) return
+   cssp = huge(1._R_P)
+   do j=1, c%k
+      if (c%b(j) > 0._R_P) then
+         if (c%a(j) <= 0._R_P) then
+            cssp = 0._R_P
+            return
+         endif
+         cssp = min(cssp, c%a(j) / c%b(j))
+      endif
+   enddo
+   if (cssp == huge(1._R_P)) cssp = 0._R_P
+   endfunction lmm_ssp_coefficient
+
    pure function lmm(scheme) result(c)
-   !< The coefficients of a linear multistep scheme; k = 0 if the name is unknown.
+   !< The coefficients of a linear multistep scheme (the SSP ones at a constant step); k = 0 if the name is unknown.
    character(*), intent(in) :: scheme !< Scheme name.
    type(lmm_coefficients)   :: c      !< Coefficients.
-   integer(I4P)             :: k      !< Steps.
+   integer(I4P)             :: k, p   !< Steps, order.
+   logical                  :: vss    !< Variable step.
 
+   call lmm_ssp_family(scheme, k, p, vss)
+   if (k > 0_I4P) then
+      c = lmm_ssp_vss(k, p, real(k - 1_I4P, R_P))
+      return
+   endif
    k = ab_steps(scheme)
    if (k > 0_I4P) then
       c%k = k
@@ -250,7 +346,7 @@ contains
    character(:), allocatable :: st    !< The start-up scheme's name.
 
    n = -1_I4P
-   if (ab_steps(scheme) == 0_I4P) return
+   if (multistep_order(scheme) == 0_I4P) return
    c = lmm(scheme)
    call lmm_history(c, ms, mr)
    n = mr + 1_I4P + ms
@@ -265,18 +361,23 @@ contains
    !< The order of a multistep scheme of the stepper's multistep form; 0 for any other name.
    character(*), intent(in) :: scheme !< Scheme name.
    integer(I4P)             :: p      !< Order.
+   integer(I4P)             :: k      !< Steps.
+   logical                  :: vss    !< Variable step.
 
    p = ab_steps(scheme)
+   if (p > 0_I4P) return
+   call lmm_ssp_family(scheme, k, p, vss)
    endfunction multistep_order
 
    pure function multistep_starter(scheme) result(name)
    !< The built-in start-up of a multistep scheme of order p (D8 of #10): `starter_for_order(max(p - 1, 1), ssp)`,
-   !< ssp when the scheme is SSP; '' when the catalogue has no explicit Runge–Kutta scheme of that order (p > 11):
-   !< the caller writes the history.
+   !< ssp when the scheme is SSP (the LMM_SSP_SCHEMES); '' when the catalogue has no explicit Runge–Kutta scheme of
+   !< that order (p > 11): the caller writes the history.
    character(*), intent(in)  :: scheme !< Scheme name.
    character(:), allocatable :: name   !< The start-up scheme, '' if none.
 
-   name = starter_for_order(max(multistep_order(scheme) - 1_I4P, 1_I4P), .false.)
+   name = starter_for_order(max(multistep_order(scheme) - 1_I4P, 1_I4P), &
+                            any(trim(adjustl(scheme)) == LMM_SSP_SCHEMES))
    endfunction multistep_starter
 
    pure function starter_for_order(r, ssp) result(name)

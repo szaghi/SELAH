@@ -48,6 +48,9 @@ public :: leapfrog_imag_axis_bound, leapfrog_real_axis_bound
 public :: lmm_coefficients, AB_MAX_STEPS, ab_name, ab_steps, lmm, lmm_order, lmm_roots
 public :: lmm_imag_axis_bound, lmm_real_axis_bound, lmm_history, multistep_registers
 public :: multistep_order, multistep_starter, starter_for_order
+public :: SCHEME_LMM_SSP_32, SCHEME_LMM_SSP_43, SCHEME_LMM_SSP_53
+public :: SCHEME_LMM_SSP_VSS_22, SCHEME_LMM_SSP_VSS_32, SCHEME_LMM_SSP_VSS_33, SCHEME_LMM_SSP_VSS_43
+public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES, lmm_ssp_family, lmm_ssp_vss, lmm_ssp_coefficient
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, LSSP_MAX_STAGES, lssp_name

@@ -63,7 +63,8 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `initialize_companion(field, lb, ub [, partitions] [, registers] [, components])` | a stepper of the scheme, form and stages on q of the stepper `field`, for another state that advances with the field | see [Companion states](#companion-states) |
 | `history([level])`, `history_view(h [, level])` | a level of [the history](#the-history), with the field's bounds (rank 5, rank k); level 1 by default (the [leapfrog](#leapfrog)'s filtered $U^{n-1}$) | null outside the history forms and past `history_levels()` |
 | `history_levels()` | the levels of the history: $m_s$ solution levels, then $m_r$ residual levels | 0 outside the history forms |
-| `history_is_ready()`, `restart_history()`, `resume_history(dt)` | whether the next step is the scheme's own (not a start-up step); forget the history (the next steps are start-up steps); declare the history written back valid for steps of `dt` | history forms (leapfrog, multistep) |
+| `history_is_ready()`, `restart_history()`, `resume_history(dt)`, `resume_history(dts)` | whether the next step is the scheme's own (not a start-up step); forget the history (the next steps are start-up steps); declare the history written back valid for steps of `dt` (or made with the steps `dts`, the newest first) | history forms (leapfrog, multistep) |
+| `history_step(j)` | $\Delta t_{n-j}$, the step that made level $j$ of a multistep scheme (a variable-step scheme's checkpoint saves them) | 0 outside the multistep form |
 | `destroy()` | frees what the stepper owns | no finalizer: call it |
 
 ## Fields of rank 1 to 4
@@ -343,12 +344,17 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
   through `history_view`, then `resume_history(dt)` ([Checkpoint](/cookbook/checkpoint) shows two `ssp-33` steps
   doing it by hand), and a step before that stops the program. Either way the start-up steps keep one `dt`.
 - **A constant step.** A step with a `dt` other than the history's stops the program (D7 of #10: the coefficients are
-  those of a constant step). When `dt` changes, `restart_history()`, and a new history.
+  those of a constant step). When `dt` changes, `restart_history()`, and a new history. The variable-step SSP
+  schemes (`lmm-ssp-vss-*`) are the exception: they keep the steps that made their levels and recompute their
+  coefficients from the step ratios at every step (one small device copy when they change, none at a constant step);
+  `ssp_coefficient()` and `stage_euler_fraction(1)` follow.
 - **Checkpoints.** Save `q` and every level after `finish_step`; to restart, write them back into a new stepper and call
-  `resume_history(dt)`. The run continues bitwise.
+  `resume_history(dt)`. The run continues bitwise. A variable-step scheme also saves its steps,
+  `history_step(j)` for $j = 1, \dots, k - 1$ ($\Delta t_{n-j}$, the newest first), and resumes with
+  `resume_history(dts)`.
 - **Regrids.** Prolong `q` and every level, then `resume_history(dt)` ([AMR](/cookbook/amr)); or `restart_history()`.
 - **Queries.** `stage_weight` 0 (the step is not a weighted sum of this step's residuals: no flux telescoping);
-  `stage_euler_fraction` 0 and `ssp_coefficient` 0 for `ab-<k>`; `imag_axis_bound` and `real_axis_bound` from the
+  `stage_euler_fraction` 0 and `ssp_coefficient` 0 for `ab-<k>`, $b_1/a_1$ and $C$ for the SSP schemes; `imag_axis_bound` and `real_axis_bound` from the
   root condition (`lmm_imag_axis_bound`, `lmm_real_axis_bound`).
 - **Not in this form.** `decay=`, `dq`, `lookahead` and `stage_current` are the Butcher form's. A mask works as in the
   other forms: a masked cell's levels are left untouched. The leapfrog's own form, `FORM_LEAPFROG`, keeps its history
@@ -365,7 +371,7 @@ $R^{n-1}, \dots, R^{n-m_r}$ (`lmm_history`). The stepper keeps them in two rings
 | `FORM_SPLITTING` | 1 | every splitting |
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
-| `FORM_MULTISTEP` | $m_r + 1 + m_s$ | `ab-<k>` ($k$ registers) |
+| `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the start-up's stages) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*` |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 

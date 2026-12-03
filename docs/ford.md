@@ -80,6 +80,16 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 |---|---|---|---|---|---|
 | `SCHEME_LEAPFROG`     | `'leapfrog'`     | 2 | 2 | leapfrog (2) | — |
 | `SCHEME_LEAPFROG_RAW` | `'leapfrog-raw'` | 2 | 2 (phase; amplitude 1) | leapfrog (2) | Williams (2009), the RAW filter |
+| `SCHEME_LMM_SSP_32` | `'lmm-ssp-32'` | 3 | 2 | multistep (3) | Gottlieb, Shu & Tadmor (2001) |
+| `SCHEME_LMM_SSP_43` | `'lmm-ssp-43'` | 4 | 3 | multistep (9) | Gottlieb, Shu & Tadmor (2001) |
+| `SCHEME_LMM_SSP_53` | `'lmm-ssp-53'` | 5 | 3 | multistep (11) | Gottlieb, Shu & Tadmor (2001) |
+| `SCHEME_LMM_SSP_VSS_22` | `'lmm-ssp-vss-22'` | 2 | 2 | multistep (2) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_32` | `'lmm-ssp-vss-32'` | 3 | 2 | multistep (3) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_33` | `'lmm-ssp-vss-33'` | 3 | 3 | multistep (7) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_43` | `'lmm-ssp-vss-43'` | 4 | 3 | multistep (9) | Hadjimichael et al. (2016), variable step |
+| `SCHEME_LMM_SSP_VSS_53` | `'lmm-ssp-vss-53'` | 5 | 3 | multistep (11) | Hadjimichael et al. (2016), variable step |
+
+The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too.
 
 ### Names of forms and lists
 
