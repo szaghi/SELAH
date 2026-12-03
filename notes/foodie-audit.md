@@ -164,3 +164,25 @@ For a block-structured CFD and plasma solver on GPUs (ADAM), one line of reasoni
 ```bash
 python3 notes/foodie-audit-check.py --foodie ~/fortran/FOODIE > notes/foodie-audit-check.txt   # mpmath, ~1 min
 ```
+
+## Addendum, 2026-12-03: the SELAH side, and what the port's coefficient check found (#10, step 0.3)
+
+FOODIE is still at `6f4140b7`: everything above about FOODIE stands. On the SELAH side, two items of §4 are done: the
+non-autonomous tests (item 1, 2026-11-19) and the leapfrog with RAW (item 4, SELAH #3, v0.3.0). The ranking of §4 is
+superseded: SELAH ports FOODIE's whole catalogue (szaghi/SELAH#10, decided by the owner on 2026-12-02), each family at
+SELAH's design, FOODIE's defects fixed. `notes/foodie-port-check.py` (output `notes/foodie-port-check.txt`) produces
+the coefficients the port types in, and found:
+
+- **NDB 12/13/14 refined.** The minimum-norm Newton projection onto the order-4 conditions moves no coefficient by
+  more than 6.4e-17 and meets the conditions to 1e-57: the published doubles are kept to their digits.
+- **Calvo's 6(5) pair is kept as published.** The nearest set that meets its conditions exactly is 2.9e-11 away, along
+  a nearly singular direction of the 54 conditions: farther than the published digits, so D5's fallback applies. Its
+  rationals meet the conditions to 1.1e-15 (b) and 1.6e-16 (b̂), under SELAH's 1e-14.
+- **Feagin's 10(8) pair stays at FOODIE's 21 digits** (Feagin's 60-digit file at sce.uhcl.edu did not answer):
+  conditions met to 2e-21.
+- **Linear SSP:** FOODIE's recurrences, in exact rationals, give the declared order for every s from 2 to 20, both
+  variants, with all weights non-negative. Only FOODIE's int32 factorial broke them (F2 above, D2 of §2).
+- **F4 is wider than §2 D4 says.** Counting the residual calls of FOODIE's step loops: Adams–Bashforth k evaluates all
+  k history residuals at every step (k instead of 1), Adams–Moulton k evaluates k + m (m iterations) instead of m, the
+  LMM-SSP schemes evaluate one per nonzero b (2 instead of 1 for (4,3) and (5,3)), and MSRK-SSP (4,5,8) evaluates 14
+  instead of 5. BDF evaluates none of its history: it has no such defect (#10 §2 lists it wrongly).

@@ -26,6 +26,39 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 - J. H. Williamson, *Low-storage Runge–Kutta schemes*, J. Comput. Phys. 35 (1980) 48–56. The 2N form, `lsrk-33`.
 - M. H. Carpenter, C. A. Kennedy, *Fourth-order 2N-storage Runge–Kutta schemes*, NASA TM-109112, 1994. `lsrk-54`.
 
+### The schemes ported from FOODIE (issue #10)
+
+Each coefficient set comes from `notes/foodie-port-check.py`, which reads FOODIE's sources and checks or refines them
+in 60 digits ([Porting from FOODIE](/cookbook/foodie)).
+
+- V. Allampalli, R. Hixon, M. Nallasamy, S. D. Sawyer, *High-accuracy large-step explicit Runge–Kutta (HALE-RK) schemes
+  for computational aeroacoustics*, J. Comput. Phys. 228 (2009) 3837–3850,
+  [doi:10.1016/j.jcp.2009.02.015](https://doi.org/10.1016/j.jcp.2009.02.015). The 2N schemes of 6 and 7 stages, the
+  published 12 digits refined by FOODIE to meet the order conditions exactly.
+- J. Niegemann, R. Diehl, K. Busch, *Efficient low-storage Runge–Kutta schemes with optimized stability regions*,
+  J. Comput. Phys. 231 (2012) 364–372, [doi:10.1016/j.jcp.2011.09.003](https://doi.org/10.1016/j.jcp.2011.09.003). The
+  2N schemes of 12, 13 and 14 stages; their double-precision digits refined to meet the order conditions to 60 digits,
+  each coefficient moved by less than 1e-16.
+- J. R. Cash, A. H. Karp, *A variable order Runge–Kutta method for initial value problems with rapidly varying
+  right-hand sides*, ACM Trans. Math. Softw. 16 (1990) 201–222,
+  [doi:10.1145/79505.79507](https://doi.org/10.1145/79505.79507). The embedded pair 5(4).
+- J. R. Dormand, P. J. Prince, *A family of embedded Runge–Kutta formulae*, J. Comput. Appl. Math. 6 (1980) 19–26,
+  [doi:10.1016/0771-050X(80)90013-3](https://doi.org/10.1016/0771-050X(80)90013-3). The embedded pair 5(4), advancing
+  with the fifth-order row (FOODIE names it order 4).
+- M. Calvo, J. I. Montijano, L. Rández, *A new embedded pair of Runge–Kutta formulas of orders 5 and 6*, Comput. Math.
+  Appl. 20 (1990) 15–24, [doi:10.1016/0898-1221(90)90064-Q](https://doi.org/10.1016/0898-1221(90)90064-Q). The
+  embedded pair 6(5), its published rationals (their order conditions hold to 1.1e-15).
+- T. Feagin, *A tenth-order Runge–Kutta method with error estimate*, Proc. IAENG Conf. on Scientific Computing, 2007.
+  The embedded pair 10(8), to FOODIE's 21 digits.
+- The linear-SSP family follows Gottlieb, Shu and Tadmor (2001), above: FOODIE's recurrences for the weights, computed
+  in the working real.
+- Y. Hadjimichael, D. I. Ketcheson, L. Lóczi, A. Németh, *Strong stability preserving explicit linear multistep
+  methods with variable step size*, SIAM J. Numer. Anal. 54 (2016) 2799–2832,
+  [doi:10.1137/15M101717X](https://doi.org/10.1137/15M101717X). The variable-step LMM-SSP schemes (#10, phase 3).
+- C. Bresten, S. Gottlieb, Z. Grant, D. Higgs, D. I. Ketcheson, A. Németh, *Explicit strong stability preserving
+  multistep Runge–Kutta methods*, Math. Comp. 86 (2017) 747–769, [doi:10.1090/mcom/3115](https://doi.org/10.1090/mcom/3115).
+  The multistep–multistage SSP schemes (#10, phase 3).
+
 ## Leapfrog and its filter
 
 - A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.

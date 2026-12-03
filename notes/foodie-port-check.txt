@@ -1,0 +1,142 @@
+FOODIE sources: /home/stefano/fortran/FOODIE/src/lib  (mpmath 1.2.1, 60 digits); exact: <= 1e-30, next order: > 1e-10, refined change: <= 2e-15
+
+## Low-storage 2N, order 4 (Williamson: dQ = A_k dQ + dt F; q = q + B_k dQ)
+
+lsrk-64   <- runge_kutta_ls_stages_6_order_4  ok   FOODIE's 36 digits as they are
+          residuals 1:1.65e-38 2:7.44e-38 3:4.26e-38 4:8.73e-38 5:4.01e-3
+lsrk-74   <- runge_kutta_ls_stages_7_order_4  ok   FOODIE's 36 digits as they are
+          residuals 1:3.93e-37 2:4.36e-37 3:6.07e-37 4:7.06e-37 5:2.4e-3
+lsrk-124  <- runge_kutta_ls_stages_12_order_4 ok   refined: largest change 4.11e-17 (accepted)
+          residuals 1:8.51e-58 2:3.4e-58 3:6.92e-59 4:1.53e-58 5:2.82e-3
+          a = [0._R_P, &
+               -0.0923311242368072326627481331251896518_R_P, &
+               -0.944105658115881869081672456844531188_R_P, &
+               -4.32712732475763940169245623645532343_R_P, &
+               -2.15577713290260719766361785831412985_R_P, &
+               -0.977072719018906200307502674280964255_R_P, &
+               -0.758183534257113871225462559032152232_R_P, &
+               -1.79775254708254990784620255726969277_R_P, &
+               -2.69156679727007699891810621423092589_R_P, &
+               -4.64667989602681430015140448502012436_R_P, &
+               -0.15396137838251887286053422649561623_R_P, &
+               -0.594329390183061587779600925905478794_R_P]
+          b = [0.0650008435125904230721062096489119417_R_P, &
+               0.0161459902249841813886959708064919684_R_P, &
+               0.575862717835815895596829626619628217_R_P, &
+               0.164975884836167091194258644369638466_R_P, &
+               0.393461949424818202591390370586349621_R_P, &
+               0.044350964160271941072535185563853385_R_P, &
+               0.207450426840877788769065965056943521_R_P, &
+               0.691424743301510186715318366465268437_R_P, &
+               0.376664688345044881940067208608062147_R_P, &
+               0.0757190350155483364325920209681764338_R_P, &
+               0.202786203105408828536830734570779038_R_P, &
+               0.216702936563184181632195505060429043_R_P]
+lsrk-134  <- runge_kutta_ls_stages_13_order_4 ok   refined: largest change 4.38e-17 (accepted)
+          residuals 1:1.56e-60 2:1.56e-60 3:5.45e-61 4:3.89e-61 5:3.9e-3
+          a = [0._R_P, &
+               -0.616017865017056493590889979607424548_R_P, &
+               -0.444948706077411804090758444435800171_R_P, &
+               -1.09520333452761778989791178645668932_R_P, &
+               -1.22560307859591869933772272522749766_R_P, &
+               -0.274018222233280498199820217377972012_R_P, &
+               -0.0411952089052646904439118415947236349_R_P, &
+               -0.179708489915356043790282576072655505_R_P, &
+               -1.17715306520642876673381753641374297_R_P, &
+               -0.407883146312087793784131031964385365_R_P, &
+               -0.829563642619177743489403983090275909_R_P, &
+               -4.78959705842522879621396235953858633_R_P, &
+               -0.660667143296450399320587769111076738_R_P]
+          b = [0.0271990297818803373812148490428794879_R_P, &
+               0.177248881990510806450948894117630866_R_P, &
+               0.037852841894969442205730911486060045_R_P, &
+               0.608643183014299104586640548012144105_R_P, &
+               0.21543139743160999397325961548352576_R_P, &
+               0.206615256388584297435075834304708572_R_P, &
+               0.0415864076069796976020679375955263258_R_P, &
+               0.0219891884310924732122612617224296368_R_P, &
+               0.989308122265099302175072781512634032_R_P, &
+               0.00631990198598261519394374175258302103_R_P, &
+               0.374964072110531819131606796545490767_R_P, &
+               1.60802351510031950340964044336784702_R_P, &
+               0.096120912381818933135491706904441624_R_P]
+lsrk-144  <- runge_kutta_ls_stages_14_order_4 ok   refined: largest change 6.37e-17 (accepted)
+          residuals 1:1.16e-58 2:5.91e-59 3:2.69e-58 4:6.02e-58 5:1.42e-3
+          a = [0._R_P, &
+               -0.718801210867240990806961443584980298_R_P, &
+               -0.778533117342156999752428347288951968_R_P, &
+               -0.0053282796654044002700616630883654833_R_P, &
+               -0.855297993402928163740330766626261246_R_P, &
+               -3.95641382457745649754233434433963653_R_P, &
+               -1.57805753805873850436949573945579132_R_P, &
+               -2.08370945525740539860032430423789601_R_P, &
+               -0.748333418276161000339910895957938281_R_P, &
+               -0.703286110656335900154813668546225659_R_P, &
+               0.00139170961176807722354234347954939049_R_P, &
+               -0.0932075369637459852120229310623858571_R_P, &
+               -0.951420047087594815693279566262634851_R_P, &
+               -7.11515716939225479985167445296341431_R_P]
+          b = [0.0367762454319672520327170456138921919_R_P, &
+               0.313629660755395898425998041907778935_R_P, &
+               0.153184869186902702174308690077299731_R_P, &
+               0.0030097086818181498596939448223672154_R_P, &
+               0.332629379064611000988331340439099711_R_P, &
+               0.244025140535086397138565383586403736_R_P, &
+               0.371887923959227702990174162374558337_R_P, &
+               0.620412622158244400151288742361678159_R_P, &
+               0.152404317302874098667705793325072908_R_P, &
+               0.0760894927419266048236347643464793945_R_P, &
+               0.00776042140409784639617668048435139929_R_P, &
+               0.00246472847553823677998581205502636295_R_P, &
+               0.0780348340049385873626409088671944696_R_P, &
+               5.5059777270269627999323841695057052_R_P]
+
+## Embedded pairs (advancing row b, embedded row b_hat)
+
+heun-euler-21 <- runge_kutta_emd_stages_2_order_2     ok   order 2(1); as FOODIE types it
+              b     1:0 2:0 3:1.67e-1
+              b_hat 1:0 2:5.0e-1
+cash-karp-54  <- runge_kutta_emd_stages_6_order_5     ok   order 5(4); as FOODIE types it
+              b     1:0 2:0 3:3.89e-62 4:3.89e-62 5:2.92e-62 6:1.67e-3
+              b_hat 1:0 2:0 3:3.89e-62 4:3.89e-62 5:6.76e-4
+dopri-54      <- runge_kutta_emd_stages_7_order_4     ok   order 5(4); as FOODIE types it
+              b     1:0 2:7.78e-62 3:1.17e-61 4:1.56e-61 5:1.56e-61 6:2.78e-4
+              b_hat 1:0 2:0 3:1.17e-61 4:1.17e-61 5:8.08e-4
+calvo-65      <- runge_kutta_emd_stages_9_order_6     ok   order 6(5); refinement REJECTED (largest change 2.88e-11 > 2e-15): the published rationals are kept, checked to 1e-14
+              b     1:4.44e-17 2:1.94e-16 3:3.9e-16 4:6.19e-16 5:8.68e-16 6:1.13e-15 7:3.83e-5
+              b_hat 1:3.31e-17 2:2.41e-17 3:5.74e-17 4:7.52e-17 5:1.59e-16 6:1.01e-3
+feagin-108    <- runge_kutta_emd_stages_17_order_10   ok   order 10(8); FOODIE's 21 digits (Feagin's 60-digit source unreachable): checked to 1e-20
+              b     1:2.0e-21 2:1.68e-21 3:1.76e-21 4:1.78e-21 5:1.79e-21 6:1.78e-21 7:1.74e-21 8:1.68e-21 9:1.6e-21 10:1.5e-21 11:2.73e-5
+              b_hat 1:2.0e-21 2:1.68e-21 3:1.76e-21 4:1.78e-21 5:1.79e-21 6:1.78e-21 7:1.74e-21 8:1.68e-21 9:6.32e-6
+
+## Linear-SSP Runge-Kutta, s = 2..20: R(z) against the Taylor polynomial of e^z (exact rationals)
+
+lssp-<s>   (order s)    : ok   order exact and the next order missed for every s; alpha >= 0 for every s
+lssp-<s>-1 (order s - 1): ok   order exact and the next order missed for every s; alpha >= 0 for every s
+
+## FOODIE's defects, reproduced against FOODIE's code
+
+F1 variable-step LMM-SSP (FOODIE vs the published formula, dt x 1, 1.5, 2/3):
+   lmm_ssp_vss_steps_2_order_2  dt x 1, 1.5, 2/3  FOODIE: 3.35e-1 1.61 3.79e-1   published: 2.98 1.31 2.22
+   lmm_ssp_vss_steps_3_order_2  dt x 1, 1.5, 2/3  FOODIE: -1.15 2.3 -4.48e-1   published: 1.87 1.94 1.97
+   lmm_ssp_vss_steps_3_order_3  dt x 1, 1.5, 2/3  FOODIE: -2.95e+12 -4.88e+30 -2.06e+67   published: -6.37e+4 -2.72e+21 -1.28e+57
+   lmm_ssp_vss_steps_4_order_3  dt x 1, 1.5, 2/3  FOODIE: 3.83 -2.02 4.29   published: 2.88 2.94 2.97
+   lmm_ssp_vss_steps_5_order_3  dt x 1, 1.5, 2/3  FOODIE: 3.15e-1 1.59 3.35e-1   published: 2.89 2.93 2.97
+F2 linear-SSP order_s, 13 stages (the int32 factorial):
+   runge_kutta_lssp_order_s   stages 13: order 4.33e-3   R(-1)-exp(-1) -3.68e-10   13! as int32: 1932053504
+F4 residual evaluations per step (FOODIE's loops; needed in parentheses):
+   ms_runge_kutta_ssp_steps_2_stages_2_order_3    3 (2)   ms_runge_kutta_ssp.F90:136-154: stage(kk)%t in the stage loop
+   ms_runge_kutta_ssp_steps_3_stages_2_order_3    3 (2)   ms_runge_kutta_ssp.F90:136-154: stage(kk)%t in the stage loop
+   ms_runge_kutta_ssp_steps_4_stages_5_order_8   14 (5)   ms_runge_kutta_ssp.F90:136-154: stage(kk)%t in the stage loop
+   adams_bashforth_2                             2 (1)   previous(s)%t for s = 1..steps, every step
+   adams_bashforth_4                             4 (1)   previous(s)%t for s = 1..steps, every step
+   adams_bashforth_8                             8 (1)   previous(s)%t for s = 1..steps, every step
+   adams_bashforth_16                           16 (1)   previous(s)%t for s = 1..steps, every step
+   adams_moulton_2 (m iterations)               2 + m (m)   previous(s+1)%t for s = 0..steps-1
+   adams_moulton_4 (m iterations)               4 + m (m)   previous(s+1)%t for s = 0..steps-1
+   lmm_ssp_steps_3_order_2                        1 (1)   previous(s)%t for each b(s) /= 0
+   lmm_ssp_steps_4_order_3                        2 (1)   previous(s)%t for each b(s) /= 0
+   lmm_ssp_steps_5_order_3                        2 (1)   previous(s)%t for each b(s) /= 0
+   back_df_k (m iterations): m (m), no history residual: BDF has no F4 defect
+
+foodie-port-check: 0 failure(s)
