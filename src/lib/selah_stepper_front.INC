@@ -176,6 +176,20 @@
    call step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    endsubroutine SELAH_STEP_ERROR_TOL
 
+   subroutine SELAH_STEP_CONSTRAINT(self, bx, dt, q, constraints, ratio)
+   !< step_constraint for a field of rank k < 5.
+   class(stepper), intent(inout) :: self                 !< Stepper.
+   type(box),      intent(in)    :: bx                   !< Box of the field's rank.
+   real(R_P),      intent(in)    :: dt                   !< Time step.
+   real(R_P),      intent(in)    :: q(SELAH_FRONT_DIMS)  !< Solution (q^n).
+   integer(I4P),   intent(in)    :: constraints(:)       !< Constraint per component.
+   real(R_P),      intent(out)   :: ratio                !< Smallest admissible ratio.
+   integer(I4P)                  :: ubq(5)               !< Upper bounds of q, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call step_constraint_x(self, bx, dt, ubq, q, constraints, ratio)
+   endsubroutine SELAH_STEP_CONSTRAINT
+
    subroutine SELAH_INIT_NORMS(self, bx, q, atol, rtol, parts, ncells, mask, mask_comp)
    !< initial_step_norms for a field of rank k < 5.
    class(stepper), intent(inout)        :: self                    !< Stepper.

@@ -61,6 +61,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L0 | [`selah_events`](/api/src/lib/selah_events) | `event_locator`: the zeros of the caller's event functions inside a step |
 | L1 | [`selah_box`](/api/src/lib/selah_box) | `box`, its constructors and queries, the layouts |
 | L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the nine generic stage operations: a box form each, a flat form for all but `selah_stage_current` |
+| L1 | [`selah_kernels_constraint`](/api/src/lib/selah_kernels_constraint) | `CONSTRAINT_NONE`, `CONSTRAINT_NONNEGATIVE`, `CONSTRAINT_POSITIVE`, `CONSTRAINT_NONPOSITIVE`, `CONSTRAINT_NEGATIVE`: the kernel behind `stepper%step_constraint` |
 | L1 | [`selah_newton`](/api/src/lib/selah_newton) | `newton_solver`, `NEWTON_DIAGONAL`, `NEWTON_BLOCK`, `NEWTON_MAX_BLOCK`: the implicit stage by Newton's method, cell by cell |
 | L1 | [`selah_anderson`](/api/src/lib/selah_anderson) | `anderson_mixing`, `ANDERSON_MAX_DEPTH`: Anderson's acceleration of the implicit stage's fixed-point iteration |
 | L1 | [`selah_newton_krylov`](/api/src/lib/selah_newton_krylov) | `newton_krylov`, `NK_MAX_RESTART`, and its requests `NK_RESIDUAL`, `NK_REDUCE`, `NK_PRECONDITION`, `NK_DONE`: matrix-free Newton–GMRES in the implicit stage |

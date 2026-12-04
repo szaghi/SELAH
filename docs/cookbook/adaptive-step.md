@@ -56,6 +56,23 @@ decision and the next step from your norm of the error. A rejected step costs no
 
 <<< @/examples/output/adaptive-step-two-estimates.txt{text}
 
+- <a id="constraints"></a>**Inequality constraints.** A concentration, a density, a temperature must not cross 0, and
+  a step the error estimate accepts can still take it there: once a decay is below the tolerance the controller grows
+  the step to the scheme's stability bound, where the stability function is negative. After the stages,
+  `step_constraint(bx, dt, q, constraints, ratio)` gives the smallest ratio of the step that keeps every constrained
+  component admissible along the straight path from $q^n$: `constraints(v)` is `CONSTRAINT_NONE`,
+  `CONSTRAINT_NONNEGATIVE` ($\ge 0$), `CONSTRAINT_POSITIVE` ($> 0$), `CONSTRAINT_NONPOSITIVE` ($\le 0$) or
+  `CONSTRAINT_NEGATIVE` ($< 0$). Reduce it (a minimum over your boxes and ranks); below 1, reject the step and redo it
+  with $\Delta t$ times the ratio times a safety factor below 1, before asking the error estimate:
+
+<<< @/examples/snippets/cookbook_adaptive_constraints-loop.F90{fortran}
+
+<<< @/examples/output/adaptive-step-constraints.txt{text}
+
+  The constraint costs steps where it binds: 93 steps redone here, each reusing its first stage's residual. It reads
+  the step's result without writing anything, so a run whose constraints never bind takes the same steps, bit for bit,
+  as one that never asks (`selah_test_constraints`). A ratio of 0 means $q^n$ itself is not admissible.
+
 - **FOODIE's rule.** `embedded_step_size(dt, err, tol, embedded_order)` is FOODIE's: $0.9\,\Delta t\,
   (\mathrm{tol}/\mathrm{err})^{1/(\hat p + 1)}$ when the error exceeds the tolerance, $\Delta t$ otherwise. It only
   shrinks the step.

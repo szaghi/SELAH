@@ -27,6 +27,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **newton**: Matrix-free Newton–GMRES: `newton_krylov`, restarted GMRES (m up to 16) on difference-quotient
   products, one fused reduction per Krylov iteration, a right preconditioner of the caller's (#11, 4.3)
 
+- **stepper**: Inequality constraints on a step's result: `step_constraint` and `CONSTRAINT_*` (non-negative,
+  positive, non-positive, negative per component), the smallest admissible step ratio for the caller to redo the step
+  with (#11, 4.4)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

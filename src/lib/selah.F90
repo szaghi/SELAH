@@ -23,6 +23,8 @@ use selah_events
 use selah_newton
 use selah_anderson
 use selah_newton_krylov
+use selah_kernels_constraint, only : CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, &
+                                    CONSTRAINT_NEGATIVE
 use selah_box
 use selah_kernels
 use selah_stepper
@@ -42,6 +44,8 @@ public :: event_locator
 public :: newton_solver, NEWTON_DIAGONAL, NEWTON_BLOCK, NEWTON_MAX_BLOCK
 public :: anderson_mixing, ANDERSON_MAX_DEPTH
 public :: newton_krylov, NK_MAX_RESTART, NK_DONE, NK_RESIDUAL, NK_REDUCE, NK_PRECONDITION
+! inequality constraints on a step's result
+public :: CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, CONSTRAINT_NEGATIVE
 ! step-size control
 public :: step_controller, CONTROL_NAME_LEN, CONTROL_ELEMENTARY, CONTROL_PI, CONTROL_H211B, CONTROL_PI42, CONTROL_CUSTOM
 public :: CONTROLLERS, dop853_error

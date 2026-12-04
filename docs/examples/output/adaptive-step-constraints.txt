@@ -1,0 +1,5 @@
+$ cookbook_adaptive_constraints
+the codes of none, >= 0, > 0, <= 0, < 0:  0  1  2 -1 -2
+                      steps  redone   smallest c over the run
+no constraint      54       0               -1.280E-003
+c >= 0            143      93                2.902E-052

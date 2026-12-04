@@ -192,6 +192,7 @@ use selah_storage
 use selah_box
 use selah_kernels
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
+use selah_kernels_constraint, only : step_constraint_box
 implicit none
 private
 public :: stepper
@@ -230,6 +231,8 @@ type :: stepper
    real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
    real(R_P), allocatable      :: tol_h(:,:)              !< Host copies of atol_d and rtol_d (columns 1 and 2).
+   integer(I4P), pointer       :: cons_d(:) => null()     !< step_constraint's constraint per component, device resident.
+   integer(I4P), allocatable   :: cons_h(:)               !< Its host copy.
    real(R_P), allocatable      :: lssp_a(:)               !< The linear-SSP weights alpha of the chain's states.
    real(R_P), allocatable      :: be_lo(:)                !< Error weights b - b_hat of a pair in a low-storage form.
    real(R_P)                   :: lssp_theta = 1._R_P     !< The linear-SSP Euler step's fraction of dt.
@@ -292,6 +295,8 @@ type :: stepper
       procedure, pass(self), private :: end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       procedure, pass(self), private :: finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
       procedure, pass(self), private :: reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
+      procedure, pass(self), private :: step_constraint_r1, step_constraint_r2, step_constraint_r3, &
+                                        step_constraint_r4, step_constraint_r5
       procedure, pass(self), private :: dense_output_r1, dense_output_r2, dense_output_r3, dense_output_r4, &
                                         dense_output_r5
       procedure, pass(self), private :: hermite_output_r1, hermite_output_r2, hermite_output_r3, hermite_output_r4, &
@@ -321,6 +326,8 @@ type :: stepper
       generic :: finish_step => finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
       generic :: reject_step => reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
       generic :: dense_output => dense_output_r1, dense_output_r2, dense_output_r3, dense_output_r4, dense_output_r5
+      generic :: step_constraint => step_constraint_r1, step_constraint_r2, step_constraint_r3, step_constraint_r4, &
+                                    step_constraint_r5
       generic :: hermite_output => hermite_output_r1, hermite_output_r2, hermite_output_r3, hermite_output_r4, &
                                    hermite_output_r5
       generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5, &
@@ -918,10 +925,12 @@ contains
    if (associated(self%atol_d)) call dev_free(self%atol_d)
    if (associated(self%rtol_d)) call dev_free(self%rtol_d)
    if (allocated(self%tol_h)) deallocate(self%tol_h)
+   if (associated(self%cons_d)) call dev_free(self%cons_d)
+   if (allocated(self%cons_h)) deallocate(self%cons_h)
    if (associated(self%ms_coef_d)) call dev_free(self%ms_coef_d)
    if (associated(self%ms_slot_d)) call dev_free(self%ms_slot_d)
    nullify(self%regs, self%at_d, self%b_d, self%be_d, self%be2_d, self%dense_d, self%atol_d, self%rtol_d, &
-           self%ms_coef_d, self%ms_slot_d)
+           self%ms_coef_d, self%ms_slot_d, self%cons_d)
    if (allocated(self%ms_n)) deallocate(self%ms_n, self%ms_na, self%ms_c0, self%ms_ref, self%ms_coef, self%ms_c)
    if (allocated(self%st_c)) deallocate(self%st_c)
    if (allocated(self%st_ef)) deallocate(self%st_ef)
@@ -1473,6 +1482,57 @@ contains
    endif
    endsubroutine step_error_tol_r5
 
+   subroutine step_constraint_r5(self, bx, dt, q, constraints, ratio)
+   !< The inequality constraints on the step's result, after the last end_stage and before finish_step (Butcher form):
+   !< ratio is the smallest ratio of the step keeping every constrained component of q^{n+1} = q + dt sum_k b_k R_k
+   !< admissible along the straight path from q^n (1 when the step is; selah_kernels_constraint), for the caller to
+   !< reduce (a min over its boxes and ranks). Below 1: reject_step, then the step again with dt ratio times a safety
+   !< factor below 1. constraints(v) is CONSTRAINT_NONE, _NONNEGATIVE, _POSITIVE, _NONPOSITIVE or _NEGATIVE for the
+   !< component v counted from the field's first (a scalar field has one); it reaches the device when its values
+   !< change. Nothing is written: a step that does not call it is bitwise the same.
+   class(stepper), intent(inout) :: self           !< Stepper.
+   type(box),      intent(in)    :: bx             !< Box.
+   real(R_P),      intent(in)    :: dt             !< Time step.
+   real(R_P),      intent(in)    :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution (q^n).
+   integer(I4P),   intent(in)    :: constraints(:) !< Constraint per component.
+   real(R_P),      intent(out)   :: ratio          !< Smallest admissible ratio of the step.
+   integer(I4P), allocatable     :: c(:)           !< A contiguous copy for the device.
+
+   if (self%form /= FORM_BUTCHER) error stop 'selah stepper: step_constraint is the Butcher form''s'
+   if (self%k_last /= self%nstages) error stop 'selah stepper: step_constraint comes after the last end_stage of the step'
+   if (size(constraints) < bx%hi(component_dim(bx)) - bx%lb(component_dim(bx)) + 1_I4P) &
+      error stop 'selah stepper: step_constraint needs a constraint for every component up to the box''s last'
+   if (any(abs(constraints) > 2_I4P)) error stop 'selah stepper: a constraint is CONSTRAINT_NONE, _NONNEGATIVE, '// &
+                                                 '_POSITIVE, _NONPOSITIVE or _NEGATIVE'
+   if (allocated(self%cons_h)) then
+      if (size(self%cons_h) /= size(constraints)) then
+         deallocate(self%cons_h) ; call dev_free(self%cons_d) ; self%cons_d => null()
+      endif
+   endif
+   if (.not. allocated(self%cons_h)) then
+      self%cons_h = constraints
+      c = constraints ; call dev_assign_to_device(dst=self%cons_d, src=c)
+   elseif (any(self%cons_h /= constraints)) then
+      self%cons_h = constraints
+      c = constraints ; call dev_memcpy_to_device(dst=self%cons_d, src=c)
+   endif
+   call step_constraint_box(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, self%cons_d, ratio)
+   endsubroutine step_constraint_r5
+
+   subroutine step_constraint_x(self, bx, dt, ubq, q, constraints, ratio)
+   !< step_constraint through an explicit-shape rank-5 view.
+   class(stepper), intent(inout) :: self           !< Stepper.
+   type(box),      intent(in)    :: bx             !< Box.
+   real(R_P),      intent(in)    :: dt             !< Time step.
+   integer(I4P),   intent(in)    :: ubq(5)         !< Upper bounds of q.
+   real(R_P),      intent(in)    :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                      bx%lb(5):ubq(5)) !< Solution.
+   integer(I4P),   intent(in)    :: constraints(:) !< Constraint per component.
+   real(R_P),      intent(out)   :: ratio          !< Smallest admissible ratio.
+
+   call self%step_constraint_r5(bx, dt, q, constraints, ratio)
+   endsubroutine step_constraint_x
+
    subroutine check_step_error(self, second)
    !< step_error's preconditions: an embedded pair in the Butcher form, or in the two-register form with its
    !< accumulator, after the last end_stage of the step; for the second estimate, a pair that has one.
@@ -1889,6 +1949,7 @@ contains
 #define SELAH_HERMITE hermite_output_r1
 #define SELAH_STEP_ERROR step_error_r1
 #define SELAH_STEP_ERROR_TOL step_error_tol_r1
+#define SELAH_STEP_CONSTRAINT step_constraint_r1
 #define SELAH_INIT_NORMS initial_step_norms_r1
 #define SELAH_INIT_PROBE initial_step_probe_r1
 #define SELAH_INIT_DIFF initial_step_difference_r1
@@ -1911,6 +1972,7 @@ contains
 #undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_STEP_CONSTRAINT
 #undef SELAH_INIT_NORMS
 #undef SELAH_INIT_PROBE
 #undef SELAH_INIT_DIFF
@@ -1932,6 +1994,7 @@ contains
 #define SELAH_HERMITE hermite_output_r2
 #define SELAH_STEP_ERROR step_error_r2
 #define SELAH_STEP_ERROR_TOL step_error_tol_r2
+#define SELAH_STEP_CONSTRAINT step_constraint_r2
 #define SELAH_INIT_NORMS initial_step_norms_r2
 #define SELAH_INIT_PROBE initial_step_probe_r2
 #define SELAH_INIT_DIFF initial_step_difference_r2
@@ -1954,6 +2017,7 @@ contains
 #undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_STEP_CONSTRAINT
 #undef SELAH_INIT_NORMS
 #undef SELAH_INIT_PROBE
 #undef SELAH_INIT_DIFF
@@ -1975,6 +2039,7 @@ contains
 #define SELAH_HERMITE hermite_output_r3
 #define SELAH_STEP_ERROR step_error_r3
 #define SELAH_STEP_ERROR_TOL step_error_tol_r3
+#define SELAH_STEP_CONSTRAINT step_constraint_r3
 #define SELAH_INIT_NORMS initial_step_norms_r3
 #define SELAH_INIT_PROBE initial_step_probe_r3
 #define SELAH_INIT_DIFF initial_step_difference_r3
@@ -1997,6 +2062,7 @@ contains
 #undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_STEP_CONSTRAINT
 #undef SELAH_INIT_NORMS
 #undef SELAH_INIT_PROBE
 #undef SELAH_INIT_DIFF
@@ -2018,6 +2084,7 @@ contains
 #define SELAH_HERMITE hermite_output_r4
 #define SELAH_STEP_ERROR step_error_r4
 #define SELAH_STEP_ERROR_TOL step_error_tol_r4
+#define SELAH_STEP_CONSTRAINT step_constraint_r4
 #define SELAH_INIT_NORMS initial_step_norms_r4
 #define SELAH_INIT_PROBE initial_step_probe_r4
 #define SELAH_INIT_DIFF initial_step_difference_r4
@@ -2040,6 +2107,7 @@ contains
 #undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_STEP_CONSTRAINT
 #undef SELAH_INIT_NORMS
 #undef SELAH_INIT_PROBE
 #undef SELAH_INIT_DIFF
