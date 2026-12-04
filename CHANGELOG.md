@@ -45,6 +45,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **test**: Golden v7: v6's 230 cases unchanged and first, then the 46 cases of the tableaux of #11 (8832 values)
   (#11, 2.8)
 
+- **tableaux**: `imag_axis_bound` no longer lets rounding decide the sign of a coefficient of |R(iy)|^2 - 1 that is 0
+  beyond the order (`shanks-7b` had no interval with nvfortran) (#11, G2)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

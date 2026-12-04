@@ -68,6 +68,13 @@ blind to.
 | fp-one-stage-e | a one-stage step updates with $E$ not made |
 | fp-stage-gamma | `stage_gamma` returns $b_0/2$ |
 | fp-predictor-un | the predictor's step without $U^n$ |
+| bs32-bhat, cooper-verner-a31, zhang10-a42 | a generated coefficient of #11's tableaux: an embedded weight, a rational, a 40-digit literal with one digit wrong |
+| ssp53-beta, ssp43-two-register-a | a Shu–Osher coefficient of `ssp-53`, a two-register coefficient of `ssp-43` |
+| two-register-error-sign, two-register-error-first | the low-storage error accumulator: its sign after stage 1; the first-stage path taken at every stage |
+| error-acc-scale | the low-storage estimate scaled by $\lvert q^{n+1}\rvert$ alone |
+| reject-step-copy | `reject_step` does not put $q^n$ back |
+| second-estimate-weights | `step_error(second=.true.)` with the first estimate's weights |
+| dop853-weight | `dop853_error` with 0.1 instead of 0.01 |
 
 ## Program
 
@@ -77,7 +84,14 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**85 of 85 mutants killed** (2026-12-04: the 13 of #11's phase 1, on the step controllers' coefficients, their limits after a rejection, their history and the error floor, the starting step's rules and measures, the per-component kernel's layout map, the first-same-as-last copy and the reuse after a rejection, 13 of 13 by `--only` (`notes/mutation-run-2026-12-04-control.txt`): `selah_test_step_control` kills eleven, `selah_test_embedded` and `selah_test_fsal` the others. 2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and 21
+**96 of 96 mutants killed** (2026-12-04: the 11 of #11's phase 2, on the generated tableaux, the SSP schemes'
+forms, the low-storage error accumulator and its scale, `reject_step`, the second estimate and DOP853's norm, 11 of 11
+by `--only` (`notes/mutation-run-2026-12-04-methods.txt`). The first run left three alive: `zhang10-a42`, written to
+change digits beyond what double precision holds, an equivalent mutant (now a one-digit typo); and the accumulator's
+sign and scale, which `selah_test_embedded` could not see. Its low-storage case started at $t = 0$, where stage 1's
+residual $t u^2$ is 0, so a flipped accumulation gave $-e$ and the same $\lvert e\rvert$. Its $u$ grew, so
+$\max(\lvert q^n\rvert, \lvert q^{n+1}\rvert)$ was always $\lvert q^{n+1}\rvert$. The case now starts at $t = 1/2$
+with negative values. Then the 13 of #11's phase 1, on the step controllers' coefficients, their limits after a rejection, their history and the error floor, the starting step's rules and measures, the per-component kernel's layout map, the first-same-as-last copy and the reuse after a rejection, 13 of 13 by `--only` (`notes/mutation-run-2026-12-04-control.txt`): `selah_test_step_control` kills eleven, `selah_test_embedded` and `selah_test_fsal` the others. 2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and 21
 added by #10, each set killed in its own run with `--only`: `foodie-name-ssp33`, on the FOODIE name map, by
 `selah_test_foodie_names` (`notes/mutation-run-2026-12-03-foodie-names.txt`); `lsrk64-B` and `lsrk124-A`, on the 2N
 coefficients of HALE-RK 6 and Niegemann–Diehl–Busch 12, by six and eight programs

@@ -109,6 +109,15 @@ argument wrong when an optional dummy procedure is absent (the test's integrator
 kernels of the error estimate round its cancelling sum each its own way with nvfortran and under OpenMP (the tests
 compare them to that rounding).
 
+#11's phase 2 added 45 tableaux to every test that loops over the catalogue, the low-storage error estimate of
+`ssp-43` (its fused stage kernel and its reduction) and the second estimate of `dopri-853` and `bs-54`. Jobs 1371497
+and 1371498 ran the night's last tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 41/41 and, in single
+precision, 39/39; the RTX 4070 passed 41/41 and 39/39 the same day. The low-storage estimate equals the Butcher form's
+on the device to the rounding of its cancelling sum, and `reject_step` restores $q^n$ bitwise. The run of an earlier
+tree (job 1371489) failed `selah_test_rk_particles` on `shanks-7b`. With nvfortran its imaginary-axis bound came out
+0: its $R(z)$ agrees with $e^z$ to $z^8$, one order beyond its own, so a coefficient of $\lvert R(iy)\rvert^2 - 1$ is
+0 and its computed sign was the compiler's. `imag_axis_bound` now treats such a coefficient as 0.
+
 ## Findings
 
 - Every device check passes. The kernels agree with ADAM's FNL kernels bitwise on the device too.

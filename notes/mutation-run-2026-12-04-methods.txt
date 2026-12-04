@@ -1,0 +1,32 @@
+# #11 phase 2's 11 mutants (python3 scripts/mutation_test.py --only <names>, tests-gnu, 2026-12-04), three runs:
+# run 1, the 11 as first written (night snapshot 08):
+baseline green in <workdir>
+bs32-bhat                    killed by selah_test_schemes
+cooper-verner-a31            killed by selah_test_decay, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+zhang10-a42                  SURVIVED
+ssp53-beta                   killed by selah_test_companion, selah_test_decay, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+ssp43-two-register-a         killed by selah_test_embedded, selah_test_golden, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks
+two-register-error-sign      SURVIVED
+two-register-error-first     killed by selah_test_embedded
+error-acc-scale              SURVIVED
+reject-step-copy             killed by selah_test_embedded
+second-estimate-weights      killed by selah_test_embedded
+dop853-weight                killed by selah_test_step_control
+8 of 11 mutants killed
+survivors: zhang10-a42, two-register-error-sign, error-acc-scale
+
+# zhang10-a42 first cut digits past the 34th (an equivalent mutant), then moved a42 by 1e-13 (below 64 eps times
+# the conditions' absolute sums), and is now a one-digit typo (1e-6). two-register-error-sign and error-acc-scale
+# survived a weak test (stage 1's residual 0, |u| growing); selah_test_embedded's low-storage case was strengthened
+# (t0 = 1/2, negative u; night snapshot 09). Run 2, with the stronger test:
+baseline green in <workdir>
+zhang10-a42                  SURVIVED
+two-register-error-sign      killed by selah_test_embedded
+error-acc-scale              killed by selah_test_embedded
+2 of 3 mutants killed
+survivors: zhang10-a42
+
+# run 3, zhang10-a42 as a one-digit typo:
+baseline green in <workdir>
+zhang10-a42                  killed by selah_test_decay, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks
+1 of 1 mutants killed

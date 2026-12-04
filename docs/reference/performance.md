@@ -127,3 +127,22 @@ written:
   update's 433: the kernel waits for its reductions. It runs once per step attempt.
 - **Nothing else moved.** Every other operation within 1.04 % of the base over the three passes (Ketcheson SSP(10,4)
   and `ab-3`, 1.010 in pass 2).
+
+#11's phase 2 added an error estimate in low storage and a second estimate. Jobs 1371491 (the base, `372e5c8`) and
+1371492 (the phase's tree, four benchmark operations added; 1371483 and 1371484 the same on its first snapshot),
+gnode01, started together, the median of three passes:
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| `ssp-43`, two-register form and its error accumulator: a whole step and `step_error` | 28 | 1.833 | 641 |
+| `ssp-43`, Butcher form: a whole step and `step_error` | 25 | 3.225 | 325 |
+| `dopri-853` `step_error`, the first estimate: the 12 residuals and $q$ read | 13 | 1.406 | 388 |
+| `dopri-853` `step_error`, the second (`second=.true.`): the same reads | 13 | 1.407 | 388 |
+
+- **Fewer registers, faster.** The two-register `ssp-43` needs 3 registers instead of 5, and its step with the error
+  estimate takes 57 % of the Butcher form's time: its stage kernel fuses the accumulation, every access a stream, while
+  the Butcher form's estimate is a pass of reductions of its own.
+- **The second estimate costs a pass.** It reads what the first read: a pair that needs both pays two passes of
+  reductions (a fused kernel of the two would read the registers once).
+- **Nothing else moved.** Every existing operation within 0.37 % of the base (Ketcheson SSP(10,4), 1.0035); the
+  one-estimate `step_error` of `dopri-54` 1.436 ms against 1.437.
