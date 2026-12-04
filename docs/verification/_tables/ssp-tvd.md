@@ -46,6 +46,23 @@
 | `tsit-pap-64` | — (not SSP) | 1.050 | — |
 | `verner-65a` | — (not SSP) | 1.100 | — |
 | `verner-65r` | — (not SSP) | 1.150 | — |
+| `tsit-pap-75` | — (not SSP) | 0.850 | — |
+| `verner-76e` | — (not SSP) | 0.950 | — |
+| `verner-76r` | — (not SSP) | 0.950 | — |
+| `sharp-smart-76` | — (not SSP) | 0.200 | — |
+| `fehlberg-78` | — (not SSP) | 0.350 | — |
+| `verner-78a` | — (not SSP) | 0.300 | — |
+| `tsit-pap-86` | — (not SSP) | 1.950 | — |
+| `dopri-87` | — (not SSP) | 0.550 | — |
+| `verner-87e` | — (not SSP) | 1.650 | — |
+| `verner-87r` | — (not SSP) | 0.400 | — |
+| `enright-ver-87` | — (not SSP) | 1.750 | — |
+| `fehlberg-89` | — (not SSP) | 0.150 | — |
+| `verner-89` | — (not SSP) | 0.200 | — |
+| `tsitouras-98` | — (not SSP) | 0.400 | — |
+| `verner-98e` | — (not SSP) | 0.400 | — |
+| `verner-98r` | — (not SSP) | 0.400 | — |
+| `sharp-98` | — (not SSP) | 0.400 | — |
 | `lmm-ssp-32` | 0.5000 | 0.525 | 1.050 |
 | `lmm-ssp-43` | 0.3333 | 0.417 | 1.250 |
 | `lmm-ssp-53` | 0.5000 | 0.550 | 1.100 |

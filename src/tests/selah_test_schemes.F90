@@ -85,7 +85,7 @@ contains
    else
       call check(bt%embedded_order == 0, name//': no embedded weights, no embedded order')
    endif
-   call check(maxval(abs(bt%c - sum(bt%a, dim=2))) <= TOL_COEF, name//': c = A.1')
+   call check(maxval(abs(bt%c - sum(bt%a, dim=2))) <= TOL_COEF * coef_scale(bt), name//': c = A.1 (64 eps times coef_scale)')
    so = shu_osher(name)
    if (so%stages > 0) call check(maxval(abs(sum(so%alpha(2:,:), dim=2) - 1._R_P)) <= TOL_COEF, &
                                  name//': Shu-Osher form consistent, rows 2..s+1 of alpha sum to 1')

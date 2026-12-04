@@ -35,6 +35,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   `tsitouras-54`, `stepanov-54`, `pp-54a`, `pp-54b`, `dopri-65`, `tsit-pap-64`, `verner-65a`, `verner-65r`;
   `selah_schemes_pairs` (#11, 2.5)
 
+- **schemes**: Embedded pairs of orders 7 to 9: `tsit-pap-75`, `verner-76e`, `verner-76r`, `sharp-smart-76`,
+  `fehlberg-78`, `verner-78a`, `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`,
+  `verner-89`, `tsitouras-98`, `verner-98e`, `verner-98r`, `sharp-98` (#11, 2.6)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

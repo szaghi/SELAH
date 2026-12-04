@@ -18,6 +18,9 @@ program selah_test_embedded
 !<  two-register form accumulates dt sum_k (b_k - b_hat_k) R_k in a third register during the stages: its emax and esum
 !<  equal the Butcher form's within 64 eps times the scaled sum of the terms' magnitudes (e cancels, summed in another
 !<  order: 270 eps relative on esum with gfortran); reject_step puts q^n back bitwise; the step finished in each form agrees.
+!<+ **Fehlberg's 7(8) on a quadrature.** b - b_hat lives on stages 1, 11, 12, 13, whose abscissas are 0, 1, 0, 1:
+!<  when F depends on t only, the estimate is 0 to rounding (Fehlberg's known defect, #11 2.6); on the Riccati equation
+!<  it is not.
 !<+ **Mask.** With the even cells masked, ncells is the number of active cells, emax and esum the reference's over them.
 !<+ **The step-size rule.** embedded_step_size keeps dt when err <= tol, and is 0.9 dt (tol/err)^(1/(p_hat+1)) above.
 !<+ **Tolerances per component.** A rank-5 field of three components (both layouts) holding the same Riccati problem
@@ -35,12 +38,18 @@ use selah_test_tools, only : check, failures
 implicit none
 integer(I4P), parameter :: M = 8                   !< Interior cells.
 real(R_P),    parameter :: ATOL = 1.e-6_R_P, RTOL = 1.e-3_R_P
-character(SCHEME_NAME_LEN), parameter :: PAIRS(15) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+character(SCHEME_NAME_LEN), parameter :: PAIRS(32) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
                                                       SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
                                                       SCHEME_FEAGIN_108, SCHEME_BS_32, SCHEME_FEHLBERG_45, &
                                                       SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, SCHEME_PP_54A, &
                                                       SCHEME_PP_54B, SCHEME_DOPRI_65, SCHEME_TSIT_PAP_64, &
-                                                      SCHEME_VERNER_65A, SCHEME_VERNER_65R]
+                                                      SCHEME_VERNER_65A, SCHEME_VERNER_65R, SCHEME_TSIT_PAP_75, &
+                                                      SCHEME_VERNER_76E, SCHEME_VERNER_76R, SCHEME_SHARP_SMART_76, &
+                                                      SCHEME_FEHLBERG_78, SCHEME_VERNER_78A, SCHEME_TSIT_PAP_86, &
+                                                      SCHEME_DOPRI_87, SCHEME_VERNER_87E, SCHEME_VERNER_87R, &
+                                                      SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, &
+                                                      SCHEME_VERNER_89, SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, &
+                                                      SCHEME_VERNER_98R, SCHEME_SHARP_98]
 integer(I4P) :: s
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -52,6 +61,7 @@ do s=1, size(PAIRS)
    call rejected(trim(PAIRS(s)))
 enddo
 call low_storage(SCHEME_SSP_43)
+call quadrature(SCHEME_FEHLBERG_78)
 call step_size_rule
 call components(LAYOUT_V_FIRST)
 call components(LAYOUT_V_LAST)
@@ -249,6 +259,43 @@ contains
    call sb%destroy ; call sl%destroy
    call dev_free(ub) ; call dev_free(ul)
    endsubroutine low_storage
+
+   subroutine quadrature(name)
+   !< The estimate of a pair whose b - b_hat sits on stages of equal abscissas pairwise: 0 to rounding for u' = cos t.
+   character(*), intent(in) :: name
+   type(stepper)            :: st
+   type(box)                :: bx
+   real(R_P), pointer       :: u(:)=>null(), r(:)
+   real(R_P)                :: h0(0:M+1), hr(0:M+1), rk(0:M+1, 17), dt, eq, sq, er, sr
+   integer(I8P)             :: nc
+   integer(I4P)             :: j, k, ierr
+
+   h0 = 0._R_P
+   h0(1:M) = [(0.25_R_P + 0.0625_R_P * j, j=1, M)]
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h0)
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   call st%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   dt = 0.5_R_P
+   call st%begin_step(bx, u)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, u)
+      call st%rhs_register_view(r)
+      hr = 0._R_P
+      hr(1:M) = cos(st%stage_time(k) * dt)                    ! F(t): no dependence on u
+      call dev_memcpy_to_device(dst=r, src=hr)
+      call st%end_stage(k, bx, dt, u)
+   enddo
+   call st%step_error(bx, dt, u, ATOL, RTOL, eq, sq, nc)
+   call dev_memcpy_to_device(dst=u, src=h0)
+   call one_step(st, bx, dt, u, rk, u, .false.)                ! the Riccati equation: an estimate of its own
+   call st%step_error(bx, dt, u, ATOL, RTOL, er, sr, nc)
+   print '(A,2ES12.4)', '        '//name//': emax for u'' = cos t, for u'' = t u^2', eq, er
+   call check(eq <= 64._R_P * epsilon(1._R_P) * dt * 4._R_P * 41._R_P / 840._R_P / ATOL .and. er > 10._R_P * eq, &
+              name//': the estimate is 0 to rounding on a quadrature, and not on the Riccati equation')
+   call st%destroy
+   call dev_free(u)
+   endsubroutine quadrature
 
    subroutine components(layout)
    !< dopri-54 on three components scaled by 1, 2^10, 2^-10, atol scaled alike: equal scaled errors per component.

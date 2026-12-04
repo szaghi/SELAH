@@ -46,5 +46,22 @@
 | `tsit-pap-64` | 6 | 1.50e-17 | 3.17e-04 |
 | `verner-65a` | 6 | 2.86e-17 | 0.003861 |
 | `verner-65r` | 6 | 9.70e-17 | 3.09e-04 |
+| `tsit-pap-75` | 7 | 9.58e-17 | 2.46e-05 |
+| `verner-76e` | 7 | 5.70e-15 | 1.72e-05 |
+| `verner-76r` | 7 | 2.68e-16 | 3.64e-05 |
+| `sharp-smart-76` | 7 | 3.48e-16 | 1.44e-05 |
+| `fehlberg-78` | 7 | 1.09e-16 | 1.84e-05 |
+| `verner-78a` | 7 | 1.17e-16 | 5.81e-05 |
+| `tsit-pap-86` | 8 | 6.75e-15 | 5.77e-07 |
+| `dopri-87` | 8 | 1.63e-15 | 8.31e-06 |
+| `verner-87e` | 8 | 1.30e-13 | 4.24e-07 |
+| `verner-87r` | 8 | 9.09e-17 | 1.61e-05 |
+| `enright-ver-87` | 8 | 3.61e-14 | 2.39e-06 |
+| `fehlberg-89` | 8 | 3.04e-17 | 2.55e-06 |
+| `verner-89` | 8 | 1.34e-15 | 1.16e-04 |
+| `tsitouras-98` | 9 | 1.90e-16 | 1.87e-06 |
+| `verner-98e` | 9 | 1.30e-16 | 1.76e-06 |
+| `verner-98r` | 9 | 2.36e-16 | 1.71e-06 |
+| `sharp-98` | 9 | 5.06e-16 | 1.55e-06 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

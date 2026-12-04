@@ -406,7 +406,7 @@ program selah_test_stepper_ranks
 !<  the scalar tolerances' emax, esum and ncells, and the rank-k values the rank-5 twin's: ncells exact, emax bitwise on a
 !<  serial host build, esum within 64 eps (OpenMP's reduction order), both within 1e6 eps with nvfortran and on a GPU.
 use selah_test_ranks_support
-use selah_test_tools, only : check, failures, check_high_order
+use selah_test_tools, only : check, failures, check_high_order, coef_scale
 #if defined DEV_OAC || defined DEV_OMP
 use fundal, only : dev_init
 #endif
@@ -620,7 +620,7 @@ contains
    call check(outside_is(f, h, SENTINEL) .and. registers_untouched(st, f), tag//': ghost cells untouched (q, registers)')
    call check(window_ok, tag//': views null outside the stage windows, associated inside')
    ! stage coefficients: residual 1 (stage_time), indicator of stage j (stage_weight)
-   dt = 0.1_R_P ; tol = 64._R_P * epsilon(1._R_P) * dt
+   dt = 0.1_R_P ; tol = 64._R_P * epsilon(1._R_P) * dt * coef_scale(butcher(name)) ! the rounding of a row of A
    h = h0 ; h = 0._R_P ; call set_host(f, h)
    ce = 0._R_P
    call step(st, f, dt, RES_ONE, 0_I4P, coef_err=ce, c0=0._R_P)

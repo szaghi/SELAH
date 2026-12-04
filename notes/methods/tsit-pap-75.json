@@ -1,0 +1,102 @@
+{
+ "name": "tsit-pap-75",
+ "title": "Tsitouras-Papakostas NEW7(5), 9 stages",
+ "source": "Tsitouras & Papakostas (1999), Cheap error estimation for Runge-Kutta methods, SIAM J. Sci. Comput. 20(6), 2067-2088, Table 2.4 (NEW7(5))",
+ "provenance": "Ch. Tsitouras's own Mathematica file http://users.uoa.gr/~tsitourasc/rktp75.m (linked from http://users.uoa.gr/~tsitourasc/publications.html, Software, 'Journal Paper No18'); cross-checked against Table 2.4 of the author's preprint http://users.uoa.gr/~tsitourasc/cheap.pdf (every rational identical except b_hat(5), b_hat(6), see note)",
+ "exact": false,
+ "digits": 20,
+ "stages": 9,
+ "order": 7,
+ "embedded_order": 5,
+ "c": [
+  "0",
+  "1/18",
+  "1/9",
+  "1/6",
+  "89/200",
+  "56482/115069",
+  "74/95",
+  "8/9",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/18"
+  ],
+  [
+   "0",
+   "1/9"
+  ],
+  [
+   "1/24",
+   "0",
+   "1/8"
+  ],
+  [
+   "2183971/4000000",
+   "0",
+   "-8340813/4000000",
+   "3968421/2000000"
+  ],
+  [
+   "695768212/7463744411",
+   "0",
+   "-1803549175/7007942496",
+   "3474507053/6790877290",
+   "2188198899/15264927763"
+  ],
+  [
+   "-11894934857/8390623634",
+   "0",
+   "53094780276/9800512003",
+   "-8415376229/2277049503",
+   "-18647567697/10138317907",
+   "27551494893/11905950217"
+  ],
+  [
+   "30828057951/7654644085",
+   "0",
+   "-4511704/324729",
+   "16217851618/1651177175",
+   "282768186839/40694064384",
+   "-104400780537/15869257619",
+   "5409241639/9600177208"
+  ],
+  [
+   "-133775720546/36753383835",
+   "0",
+   "49608695511/4066590848",
+   "-59896475201/7901259813",
+   "-48035527651/5727379426",
+   "86266718551/10188951048",
+   "-7751618114/23575802495",
+   "2289274942/8464405725"
+  ]
+ ],
+ "b": [
+  "597988726/12374436915",
+  "0",
+  "0",
+  "3138312158/11968408119",
+  "480882843/7850665645",
+  "988558885/3512253271",
+  "5302636961/26425940286",
+  "1259489433/12163586030",
+  "1016647712/23899101975"
+ ],
+ "b_hat": [
+  "1421940313/46193547077",
+  "0",
+  "0",
+  "1943068601/5911217046",
+  "-3807140880/8205366359",
+  "9377220888/11577671635",
+  "586186883/5187186385",
+  "1114095023/8014791121",
+  "1016647712/23899101975"
+ ],
+ "fsal": false,
+ "note": "Rational approximations accurate to 20 significant digits (paper: 'Rational approximations accurate in 20 significant digits'), so exact=false with digits=20. Table 2.4 of the preprint prints b_hat(5) = -3019049881/6506827856 and b_hat(6) = 7688913279/9493187186, other 20-digit rationalizations of the same numbers as the file's -3807140880/8205366359 and 9377220888/11577671635. The preprint text misprints b_hat(8) denominator as 9014791121 (table and file: 8014791121). b(9) = b_hat(9): a rejected step saves function evaluations.",
+ "cite": "Tsitouras & Papakostas (1999)"
+}

@@ -74,7 +74,10 @@ public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEM
 public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43, SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8
 public :: SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, SCHEME_ZHANG_10, SCHEME_BS_32, SCHEME_FEHLBERG_45
 public :: SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, SCHEME_PP_54A, SCHEME_PP_54B, SCHEME_DOPRI_65, SCHEME_TSIT_PAP_64
-public :: SCHEME_VERNER_65A, SCHEME_VERNER_65R
+public :: SCHEME_VERNER_65A, SCHEME_VERNER_65R, SCHEME_TSIT_PAP_75, SCHEME_VERNER_76E, SCHEME_VERNER_76R
+public :: SCHEME_SHARP_SMART_76, SCHEME_FEHLBERG_78, SCHEME_VERNER_78A, SCHEME_TSIT_PAP_86, SCHEME_DOPRI_87
+public :: SCHEME_VERNER_87E, SCHEME_VERNER_87R, SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, SCHEME_VERNER_89
+public :: SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, SCHEME_VERNER_98R, SCHEME_SHARP_98
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -127,8 +130,25 @@ character(*), parameter :: SCHEME_DOPRI_65        = 'dopri-65'        !< Prince 
 character(*), parameter :: SCHEME_TSIT_PAP_64     = 'tsit-pap-64'     !< Tsitouras & Papakostas (1999): 7 stages, order 6(4).
 character(*), parameter :: SCHEME_VERNER_65A      = 'verner-65a'      !< Verner (1978): 8 stages, order 6(5).
 character(*), parameter :: SCHEME_VERNER_65R      = 'verner-65r'      !< Verner (2010): 9 stages, order 6(5).
+character(*), parameter :: SCHEME_TSIT_PAP_75     = 'tsit-pap-75'     !< Tsitouras & Papakostas (1999): 9 stages, order 7(5).
+character(*), parameter :: SCHEME_VERNER_76E      = 'verner-76e'      !< Verner (2010): 10 stages, order 7(6).
+character(*), parameter :: SCHEME_VERNER_76R      = 'verner-76r'      !< Verner (2010): 10 stages, order 7(6).
+character(*), parameter :: SCHEME_SHARP_SMART_76  = 'sharp-smart-76'  !< Sharp & Smart (1993): 11 stages, order 7(6).
+character(*), parameter :: SCHEME_FEHLBERG_78     = 'fehlberg-78'     !< Fehlberg (1968): 13 stages, order 7(8).
+character(*), parameter :: SCHEME_VERNER_78A      = 'verner-78a'      !< Verner (1978): 13 stages, order 7(8).
+character(*), parameter :: SCHEME_TSIT_PAP_86     = 'tsit-pap-86'     !< Tsitouras & Papakostas (1999): 12 stages, order 8(6).
+character(*), parameter :: SCHEME_DOPRI_87        = 'dopri-87'        !< Prince & Dormand (1981): 13 stages, order 8(7).
+character(*), parameter :: SCHEME_VERNER_87E      = 'verner-87e'      !< Verner (2010): 13 stages, order 8(7).
+character(*), parameter :: SCHEME_VERNER_87R      = 'verner-87r'      !< Verner (2010): 13 stages, order 8(7).
+character(*), parameter :: SCHEME_ENRIGHT_VER_87  = 'enright-ver-87'  !< Enright (1993): 13 stages, order 8(7).
+character(*), parameter :: SCHEME_FEHLBERG_89     = 'fehlberg-89'     !< Fehlberg (1968): 17 stages, order 8(9).
+character(*), parameter :: SCHEME_VERNER_89       = 'verner-89'       !< Verner (1978): 16 stages, order 8(9).
+character(*), parameter :: SCHEME_TSITOURAS_98    = 'tsitouras-98'    !< Tsitouras (2001): 16 stages, order 9(8).
+character(*), parameter :: SCHEME_VERNER_98E      = 'verner-98e'      !< Verner (2010): 16 stages, order 9(8).
+character(*), parameter :: SCHEME_VERNER_98R      = 'verner-98r'      !< Verner (2010): 16 stages, order 9(8).
+character(*), parameter :: SCHEME_SHARP_98        = 'sharp-98'        !< Sharp (2000): 16 stages, order 9(8).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(44) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(61) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -153,7 +173,19 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(44) = [character(SCHEME_NAME
                                                            SCHEME_STEPANOV_54, SCHEME_PP_54A, &
                                                            SCHEME_PP_54B, SCHEME_DOPRI_65, &
                                                            SCHEME_TSIT_PAP_64, &
-                                                           SCHEME_VERNER_65A, SCHEME_VERNER_65R] !< Every RK scheme.
+                                                           SCHEME_VERNER_65A, SCHEME_VERNER_65R, &
+                                                           SCHEME_TSIT_PAP_75, &
+                                                           SCHEME_VERNER_76E, SCHEME_VERNER_76R, &
+                                                           SCHEME_SHARP_SMART_76, &
+                                                           SCHEME_FEHLBERG_78, &
+                                                           SCHEME_VERNER_78A, &
+                                                           SCHEME_TSIT_PAP_86, SCHEME_DOPRI_87, &
+                                                           SCHEME_VERNER_87E, SCHEME_VERNER_87R, &
+                                                           SCHEME_ENRIGHT_VER_87, &
+                                                           SCHEME_FEHLBERG_89, SCHEME_VERNER_89, &
+                                                           SCHEME_TSITOURAS_98, &
+                                                           SCHEME_VERNER_98E, SCHEME_VERNER_98R, &
+                                                           SCHEME_SHARP_98] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), &
                                                              len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), &
@@ -197,7 +229,24 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_DOPRI_65), &
                                                              len(SCHEME_TSIT_PAP_64), &
                                                              len(SCHEME_VERNER_65A), &
-                                                             len(SCHEME_VERNER_65R)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_VERNER_65R), &
+                                                             len(SCHEME_TSIT_PAP_75), &
+                                                             len(SCHEME_VERNER_76E), &
+                                                             len(SCHEME_VERNER_76R), &
+                                                             len(SCHEME_SHARP_SMART_76), &
+                                                             len(SCHEME_FEHLBERG_78), &
+                                                             len(SCHEME_VERNER_78A), &
+                                                             len(SCHEME_TSIT_PAP_86), &
+                                                             len(SCHEME_DOPRI_87), &
+                                                             len(SCHEME_VERNER_87E), &
+                                                             len(SCHEME_VERNER_87R), &
+                                                             len(SCHEME_ENRIGHT_VER_87), &
+                                                             len(SCHEME_FEHLBERG_89), &
+                                                             len(SCHEME_VERNER_89), &
+                                                             len(SCHEME_TSITOURAS_98), &
+                                                             len(SCHEME_VERNER_98E), &
+                                                             len(SCHEME_VERNER_98R), &
+                                                             len(SCHEME_SHARP_98)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

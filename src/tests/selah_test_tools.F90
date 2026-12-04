@@ -15,6 +15,7 @@ public :: TOL_COEF
 public :: order_residuals
 public :: order_scales
 public :: tree_residuals
+public :: coef_scale
 public :: check_high_order
 public :: max_order_residual
 public :: conditions_number
@@ -121,6 +122,17 @@ contains
    call check(ofine >= real(p, R8P) - 0.5_R8P .or. omax >= real(p, R8P) - 1._R8P, &
               tag//': observed order (order >= 5: the finest pair above 1e-13 shows p - 0.5, or some pair p - 1)')
    endsubroutine check_high_order
+
+   pure function coef_scale(bt) result(s)
+   !< The scale of a tableau's rounding: max(1, the largest sum of |a_ij| over a row, the sum of |b_k|). A stage state or
+   !< a step sums R_P-rounded terms of that total magnitude, so a check that compares it with another way of computing
+   !< the same value (c = A.1, stage_time, an equilibrium kept) allows 64 eps times this scale: 1 for most schemes, 371
+   !< for tsitouras-98, 2310 for verner-89 (issue #11: high-order tableaux with entries of both signs in the hundreds).
+   type(butcher_tableau), intent(in) :: bt !< Butcher tableau.
+   real(R_P)                         :: s  !< Scale.
+
+   s = max(1._R_P, maxval(sum(abs(bt%a), dim=2)), sum(abs(bt%b)))
+   endfunction coef_scale
 
    pure function tree_residuals(bt, w, pmax, absolute, relative) result(res)
    !< The order conditions of the weights w on the tableau's A, over every rooted tree of 1..pmax nodes (1, 1, 2, 4,

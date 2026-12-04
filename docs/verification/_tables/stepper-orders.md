@@ -102,3 +102,37 @@
 | `verner-65a` | Butcher, stages on q | 6 | 6.061 | 6.016 | 5.916 | 4.77e-15 |
 | `verner-65r` | Butcher | 6 | 5.996 | 5.997 | 5.928 | 7.24e-15 |
 | `verner-65r` | Butcher, stages on q | 6 | 5.996 | 5.997 | 5.928 | 7.24e-15 |
+| `tsit-pap-75` | Butcher | 7 | 7.061 | 5.669 | 0.585 | 6.66e-16 |
+| `tsit-pap-75` | Butcher, stages on q | 7 | 7.061 | 5.669 | 0.585 | 6.66e-16 |
+| `verner-76e` | Butcher | 7 | 7.033 | 5.694 | 0.363 | 7.77e-16 |
+| `verner-76e` | Butcher, stages on q | 7 | 7.033 | 5.694 | 0.363 | 7.77e-16 |
+| `verner-76r` | Butcher | 7 | 7.027 | 5.716 | 0.363 | 7.77e-16 |
+| `verner-76r` | Butcher, stages on q | 7 | 7.027 | 5.716 | 0.363 | 7.77e-16 |
+| `sharp-smart-76` | Butcher | 7 | 6.987 | 6.919 | 2.222 | 9.99e-16 |
+| `sharp-smart-76` | Butcher, stages on q | 7 | 6.987 | 6.919 | 2.222 | 9.99e-16 |
+| `fehlberg-78` | Butcher | 7 | 6.995 | 6.883 | 1.087 | 8.88e-16 |
+| `fehlberg-78` | Butcher, stages on q | 7 | 6.995 | 6.883 | 1.087 | 8.88e-16 |
+| `verner-78a` | Butcher | 7 | 6.996 | 6.900 | 1.700 | 8.88e-16 |
+| `verner-78a` | Butcher, stages on q | 7 | 6.996 | 6.900 | 1.700 | 8.88e-16 |
+| `tsit-pap-86` | Butcher | 8 | 6.607 | 0.617 | 0.100 | 1.55e-15 |
+| `tsit-pap-86` | Butcher, stages on q | 8 | 6.607 | 0.617 | 0.100 | 1.55e-15 |
+| `dopri-87` | Butcher | 8 | 4.700 | 0.363 | -0.610 | 1.19e-15 |
+| `dopri-87` | Butcher, stages on q | 8 | 4.700 | 0.363 | -0.610 | 1.19e-15 |
+| `verner-87e` | Butcher | 8 | 0.886 | 1.148 | 2.065 | 1.85e-14 |
+| `verner-87e` | Butcher, stages on q | 8 | 0.886 | 1.148 | 2.065 | 1.85e-14 |
+| `verner-87r` | Butcher | 8 | 7.812 | 2.103 | 0.222 | 6.66e-16 |
+| `verner-87r` | Butcher, stages on q | 8 | 7.812 | 2.103 | 0.222 | 6.66e-16 |
+| `enright-ver-87` | Butcher | 8 | 4.760 | 1.521 | 0.649 | 2.44e-15 |
+| `enright-ver-87` | Butcher, stages on q | 8 | 4.760 | 1.521 | 0.649 | 2.44e-15 |
+| `fehlberg-89` | Butcher | 8 | 8.981 | 5.100 | 0.000 | 7.77e-16 |
+| `fehlberg-89` | Butcher, stages on q | 8 | 8.981 | 5.100 | 0.000 | 7.77e-16 |
+| `verner-89` | Butcher | 8 | 8.015 | 6.128 | -0.678 | 1.33e-15 |
+| `verner-89` | Butcher, stages on q | 8 | 8.015 | 6.128 | -0.678 | 1.33e-15 |
+| `tsitouras-98` | Butcher | 9 | 2.624 | 0.263 | -0.585 | 8.33e-16 |
+| `tsitouras-98` | Butcher, stages on q | 9 | 2.624 | 0.263 | -0.585 | 8.33e-16 |
+| `verner-98e` | Butcher | 9 | 2.773 | -0.115 | -0.107 | 7.77e-16 |
+| `verner-98e` | Butcher, stages on q | 9 | 2.773 | -0.115 | -0.107 | 7.77e-16 |
+| `verner-98r` | Butcher | 9 | 2.503 | 0.000 | 0.000 | 6.66e-16 |
+| `verner-98r` | Butcher, stages on q | 9 | 2.503 | 0.000 | 0.000 | 6.66e-16 |
+| `sharp-98` | Butcher | 9 | 4.125 | 0.363 | -0.363 | 9.99e-16 |
+| `sharp-98` | Butcher, stages on q | 9 | 4.125 | 0.363 | -0.363 | 9.99e-16 |

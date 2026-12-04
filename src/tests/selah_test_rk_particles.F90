@@ -224,8 +224,8 @@ contains
    do i=1, 2
       if (beta > 0._R_P) then
          yy = beta * merge(1._R_P - 1.e-6_R_P, 1._R_P + 1.e-3_R_P, i == 1)
-      else
-         yy = 0.1_R_P
+      else ! |R(i y)|^2 - 1 grows as y^(p+1) or faster: at order 8 and y = 0.1 it is below what 10^4 steps show
+         yy = merge(0.1_R_P, 1._R_P, st%bt%order < 7_I4P)
       endif
       h(:,1) = [0._R_P, 0._R_P, 1._R_P, 0._R_P]
       call dev_memcpy_to_device(dst=p, src=h)
@@ -243,7 +243,7 @@ contains
       elseif (beta > 0._R_P) then
          call check(s1 > s0, name//' '//form//': growth at omega dt = beta (1 + 1e-3)')
       elseif (i == 1) then
-         call check(s1 > s0, name//' '//form//': no imaginary-axis interval, growth at omega dt = 0.1')
+         call check(s1 > s0, name//' '//form//': no imaginary-axis interval, growth at omega dt = 0.1 (1 from order 7)')
       endif
    enddo
 #if defined _R_P_IS_R4P

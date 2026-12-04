@@ -33,7 +33,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures, check_high_order
+use selah_test_tools, only : check, failures, check_high_order, coef_scale
 use gideon, only : gideon_fv_face_c2
 use selah_vv_cases
 implicit none
@@ -239,7 +239,7 @@ contains
                   ierr=ierr)
    call st%initialize(name, form, lb=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], ub=[1_I4P, NI+1_I4P, 2_I4P, 2_I4P, NB], &
                       stages_on_q=on_q)
-   tol = 64._R_P * epsilon(1._R_P) * DT_C
+   tol = 64._R_P * epsilon(1._R_P) * DT_C * coef_scale(butcher(name)) ! the stages sum rows of A: their rounding
    ! stage_time: the residual 1 at every stage, q^n = 0; the stage state of stage k is dt c_k
    dev_c = 0._R_P
    h = 0._R_P ; call dev_memcpy_to_device(dst=q_d, src=h)

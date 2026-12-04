@@ -93,6 +93,23 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_TSIT_PAP_64` | `'tsit-pap-64'` | 7 | 6(4) | — | Butcher (8) | Tsitouras & Papakostas (1999) |
 | `SCHEME_VERNER_65A` | `'verner-65a'` | 8 | 6(5) | — | Butcher (9) | Verner (1978) |
 | `SCHEME_VERNER_65R` | `'verner-65r'` | 9 | 6(5) | — | Butcher (10) | Verner (2010) |
+| `SCHEME_TSIT_PAP_75` | `'tsit-pap-75'` | 9 | 7(5) | — | Butcher (10) | Tsitouras & Papakostas (1999) |
+| `SCHEME_VERNER_76E` | `'verner-76e'` | 10 | 7(6) | — | Butcher (11) | Verner (2010) |
+| `SCHEME_VERNER_76R` | `'verner-76r'` | 10 | 7(6) | — | Butcher (11) | Verner (2010) |
+| `SCHEME_SHARP_SMART_76` | `'sharp-smart-76'` | 11 | 7(6) | — | Butcher (12) | Sharp & Smart (1993) |
+| `SCHEME_FEHLBERG_78` | `'fehlberg-78'` | 13 | 7(8) | — | Butcher (14) | Fehlberg (1968) |
+| `SCHEME_VERNER_78A` | `'verner-78a'` | 13 | 7(8) | — | Butcher (14) | Verner (1978) |
+| `SCHEME_TSIT_PAP_86` | `'tsit-pap-86'` | 12 | 8(6) | — | Butcher (13) | Tsitouras & Papakostas (1999) |
+| `SCHEME_DOPRI_87` | `'dopri-87'` | 13 | 8(7) | — | Butcher (14) | Prince & Dormand (1981) |
+| `SCHEME_VERNER_87E` | `'verner-87e'` | 13 | 8(7) | — | Butcher (14) | Verner (2010) |
+| `SCHEME_VERNER_87R` | `'verner-87r'` | 13 | 8(7) | — | Butcher (14) | Verner (2010) |
+| `SCHEME_ENRIGHT_VER_87` | `'enright-ver-87'` | 13 | 8(7) | — | Butcher (14) | Enright (1993) |
+| `SCHEME_FEHLBERG_89` | `'fehlberg-89'` | 17 | 8(9) | — | Butcher (18) | Fehlberg (1968) |
+| `SCHEME_VERNER_89` | `'verner-89'` | 16 | 8(9) | — | Butcher (17) | Verner (1978) |
+| `SCHEME_TSITOURAS_98` | `'tsitouras-98'` | 16 | 9(8) | — | Butcher (17) | Tsitouras (2001) |
+| `SCHEME_VERNER_98E` | `'verner-98e'` | 16 | 9(8) | — | Butcher (17) | Verner (2010) |
+| `SCHEME_VERNER_98R` | `'verner-98r'` | 16 | 9(8) | — | Butcher (17) | Verner (2010) |
+| `SCHEME_SHARP_98` | `'sharp-98'` | 16 | 9(8) | — | Butcher (17) | Sharp (2000) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

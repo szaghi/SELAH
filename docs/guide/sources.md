@@ -95,13 +95,23 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - S. N. Papakostas, G. Papageorgiou, *A family of fifth-order Runge–Kutta pairs*, Math. Comp. 65 (1996) 1165–1181.
   `pp-54a`, `pp-54b`.
 - P. J. Prince, J. R. Dormand, *High order embedded Runge–Kutta formulae*, J. Comput. Appl. Math. 7 (1981) 67–75.
-  `dopri-65` (RK6(5)8M).
+  `dopri-65` (RK6(5)8M), `dopri-87` (RK8(7)13M).
 - Ch. Tsitouras, S. N. Papakostas, *Cheap error estimation for Runge–Kutta methods*, SIAM J. Sci. Comput. 20 (1999)
-  2067–2088. `tsit-pap-64`.
+  2067–2088. `tsit-pap-64`, `tsit-pap-75`, `tsit-pap-86`.
 - J. H. Verner, *Explicit Runge–Kutta methods with estimates of the local truncation error*, SIAM J. Numer. Anal. 15
-  (1978) 772–790. `verner-65a`.
+  (1978) 772–790. `verner-65a`, `verner-78a`, `verner-89`.
 - J. H. Verner, *Numerically optimal Runge–Kutta pairs with interpolants*, Numer. Algorithms 53 (2010) 383–396.
-  `verner-65r`.
+  `verner-65r`, `verner-76e`, `verner-76r`, `verner-87e`, `verner-87r`, `verner-98e`, `verner-98r`.
+- E. Fehlberg, *Classical fifth-, sixth-, seventh-, and eighth-order Runge–Kutta formulas with stepsize control*,
+  NASA TR R-287 (1968). `fehlberg-78`, `fehlberg-89`.
+- P. W. Sharp, J. H. Smart, *Explicit Runge–Kutta pairs with one more derivative evaluation than the minimum*, SIAM
+  J. Sci. Comput. 14 (1993) 338–348. `sharp-smart-76`.
+- W. H. Enright, *The relative efficiency of alternative defect control schemes for high-order continuous Runge–Kutta
+  formulas*, SIAM J. Numer. Anal. 30 (1993) 1419–1445. `enright-ver-87`.
+- Ch. Tsitouras, *Optimized explicit Runge–Kutta pair of orders 9(8)*, Appl. Numer. Math. 38 (2001) 123–134.
+  `tsitouras-98`.
+- P. W. Sharp, *High order explicit Runge–Kutta pairs for ephemerides of the Solar System and the Moon*, J. Appl.
+  Math. Decis. Sci. 4 (2000) 183–192. `sharp-98`.
 - J. F. B. M. Kraaijevanger, *Contractivity of Runge–Kutta methods*, BIT 31 (1991) 482–528. SSP(4,3), `ssp-43`.
 - S. Conde, I. Fekete, J. N. Shadid, *Embedded error estimation and adaptive step-size control for optimal explicit
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of

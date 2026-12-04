@@ -59,6 +59,23 @@ read these coefficients.
 | `tsit-pap-64` | 7 | 6(4) | — | Butcher | — | Tsitouras & Papakostas (1999) |
 | `verner-65a` | 8 | 6(5) | — | Butcher | — | Verner (1978) |
 | `verner-65r` | 9 | 6(5) | — | Butcher | — | Verner (2010) |
+| `tsit-pap-75` | 9 | 7(5) | — | Butcher | — | Tsitouras & Papakostas (1999) |
+| `verner-76e` | 10 | 7(6) | — | Butcher | — | Verner (2010) |
+| `verner-76r` | 10 | 7(6) | — | Butcher | — | Verner (2010) |
+| `sharp-smart-76` | 11 | 7(6) | — | Butcher | — | Sharp & Smart (1993) |
+| `fehlberg-78` | 13 | 7(8) | — | Butcher | — | Fehlberg (1968) |
+| `verner-78a` | 13 | 7(8) | — | Butcher | — | Verner (1978) |
+| `tsit-pap-86` | 12 | 8(6) | — | Butcher | — | Tsitouras & Papakostas (1999) |
+| `dopri-87` | 13 | 8(7) | — | Butcher | — | Prince & Dormand (1981) |
+| `verner-87e` | 13 | 8(7) | — | Butcher | — | Verner (2010) |
+| `verner-87r` | 13 | 8(7) | — | Butcher | — | Verner (2010) |
+| `enright-ver-87` | 13 | 8(7) | — | Butcher | — | Enright (1993) |
+| `fehlberg-89` | 17 | 8(9) | — | Butcher | — | Fehlberg (1968) |
+| `verner-89` | 16 | 8(9) | — | Butcher | — | Verner (1978) |
+| `tsitouras-98` | 16 | 9(8) | — | Butcher | — | Tsitouras (2001) |
+| `verner-98e` | 16 | 9(8) | — | Butcher | — | Verner (2010) |
+| `verner-98r` | 16 | 9(8) | — | Butcher | — | Verner (2010) |
+| `sharp-98` | 16 | 9(8) | — | Butcher | — | Sharp (2000) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -77,7 +94,10 @@ fixed-step `SCHEME_RUNGE_2`, `SCHEME_HEUN_2`, `SCHEME_KUTTA_3`, `SCHEME_RALSTON_
 fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COOPER_VERNER_8`, `SCHEME_TMY_7S`,
 `SCHEME_STEPANOV_10` and `SCHEME_ZHANG_10`, the embedded pairs `SCHEME_BS_32`, `SCHEME_FEHLBERG_45`,
 `SCHEME_TSITOURAS_54`, `SCHEME_STEPANOV_54`, `SCHEME_PP_54A`, `SCHEME_PP_54B`, `SCHEME_DOPRI_65`, `SCHEME_TSIT_PAP_64`,
-`SCHEME_VERNER_65A` and `SCHEME_VERNER_65R`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_VERNER_65A`, `SCHEME_VERNER_65R`, `SCHEME_TSIT_PAP_75`, `SCHEME_VERNER_76E`, `SCHEME_VERNER_76R`,
+`SCHEME_SHARP_SMART_76`, `SCHEME_FEHLBERG_78`, `SCHEME_VERNER_78A`, `SCHEME_TSIT_PAP_86`, `SCHEME_DOPRI_87`,
+`SCHEME_VERNER_87E`, `SCHEME_VERNER_87R`, `SCHEME_ENRIGHT_VER_87`, `SCHEME_FEHLBERG_89`, `SCHEME_VERNER_89`,
+`SCHEME_TSITOURAS_98`, `SCHEME_VERNER_98E`, `SCHEME_VERNER_98R` and `SCHEME_SHARP_98`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -228,6 +248,31 @@ The embedded pairs of orders 3(2) to 6(5), in the Butcher form (`fsal`: first sa
 Verner's "efficient" 6(5) pair (2010) is not in: its entries reach 208 and cancel in each row ($b_7 = -176$,
 $b_8 = 172$), so in double precision its conditions and stage contracts miss 64 ε. Not found: Sharp and Smart's 5(4)
 (1993), a second 1978 Verner 6(5) set, a Tsitouras–Famelis 6(5) pair.
+
+The embedded pairs of orders 7 to 9 (Butcher form). Their rows hold entries of both signs in the tens to hundreds
+(the largest sum of $|a_{ij}|$ over a row: 371 for `tsitouras-98`, 2310 for `verner-89`): a stage state carries the
+rounding of that sum, and the tests that compare two ways of summing a row allow 64 ε times it:
+
+| Name | Source | Notes |
+|---|---|---|
+| `tsit-pap-75` | Tsitouras & Papakostas (1999) | 9 stages, 7(5), 20-digit rational approximations (the author's file) |
+| `verner-76e`, `verner-76r` | Verner (2010) | 10 stages, the "efficient" and "robust" 7(6) pairs |
+| `sharp-smart-76` | Sharp & Smart (1993) | 11 stages, one more evaluation than the minimum (digits from a code that carries them) |
+| `fehlberg-78` | Fehlberg (1968) | 13 stages, NASA TR R-287, **advancing at order 7** as published (#11 D4). Its $b - \hat b$ sits on stages 1, 11, 12, 13 at abscissas 0, 1, 0, 1: when $F$ depends on $t$ only, the estimate is 0 (`selah_test_embedded` shows it) |
+| `verner-78a` | Verner (1978) | 13 stages, a 7(8) pair advancing at order 7 (the 1978 attribution read from a code that cites no paper: provisional) |
+| `tsit-pap-86` | Tsitouras & Papakostas (1999) | 12 stages, 8(6), 20 digits |
+| `dopri-87` | Prince & Dormand (1981) | RK8(7)13M, 28 digits (the paper's rationals are approximations; the digits of a code written with the authors) |
+| `verner-87e`, `verner-87r` | Verner (2010) | 13 stages, the efficient and robust 8(7) pairs |
+| `enright-ver-87` | Enright (1993) | Verner's 13-stage 8(7) pair used there |
+| `fehlberg-89` | Fehlberg (1968) | 17 stages, 32 digits, advancing at order 8 (#11 D4): Table XII prints $\beta_{10,6}$ (SELAH's $a_{11,7}$) with a wrong digit, corrected (0.110298…, not 0.110293…: $c = A\mathbf 1$ and four stage conditions of the row require it) |
+| `verner-89` | Verner (1978) | 16 stages, an 8(9) pair advancing at order 8, surds in $\sqrt 6$ |
+| `tsitouras-98` | Tsitouras (2001) | 16 stages, 9(8), 55 digits (the author's coefficient file) |
+| `verner-98e`, `verner-98r` | Verner (2010) | 16 stages, the efficient and robust 9(8) pairs, surds in $\sqrt 6$ |
+| `sharp-98` | Sharp (2000) | 16 stages, 9(8) for ephemerides (the paper prints only its free parameters; digits from a code) |
+
+Not in: Kovalnogov et al.'s 8(7) (2022): entries up to $3.6\cdot10^4$, whose rounding defeats the polynomial
+exactness, the particle drift and the forest's seams in double precision even with that scaled bound; a second 1978
+Verner 7(8) set (not reached).
 
 The embedded SSP pair runs in the two-register form, the only one so far whose error estimate is not the Butcher
 form's:

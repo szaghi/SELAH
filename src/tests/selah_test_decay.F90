@@ -28,7 +28,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures, observed_orders
+use selah_test_tools, only : check, failures, observed_orders, coef_scale
 use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P) :: s
@@ -162,7 +162,7 @@ contains
    ! the static equilibrium at lambda dt = 50
    lam = 50._R_P
    y = run(name, lam*J/SIG, J, SIG, lam, J, 1._R_P, 4_I4P, .true.)
-   call check(all(abs(y - [lam*J/SIG, J]) <= 64*epsilon(1._R_P)*[lam*J/SIG, J]), &
+   call check(all(abs(y - [lam*J/SIG, J]) <= 64*epsilon(1._R_P)*coef_scale(bt)*[lam*J/SIG, J]), &
               name//': the coupled static equilibrium kept at lambda dt = 50')
    ! stability at lambda dt = 50, from a perturbed state: bounded; the explicit stages blow up
    y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .true., report=.true.)
