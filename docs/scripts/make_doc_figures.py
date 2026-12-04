@@ -621,6 +621,8 @@ class Figures:
         for ax, current, title in ((axs[0], 'stage', 'stage currents (lookahead, stage_current)'),
                                    (axs[1], 'direct', 'direct deposit: each stage\'s own current $\\cos x\\,v$')):
             for name in RK:
+                if not runs[(name, current)]:  # a scheme without stage currents (a zero a(k+1,k) or b_s)
+                    continue
                 pts = np.array(sorted(runs[(name, current)]))
                 c, m = style(name)
                 ax.semilogy(pts[:, 0], np.maximum(pts[:, 1], floor), m + ('-' if current == 'direct' else ''),
@@ -686,6 +688,11 @@ def main() -> int:
     ap.add_argument('--only', nargs='*')
     args = ap.parse_args()
     f = Figures(args.data, args.out, args.tables)
+    # the order of every Runge-Kutta scheme the A1 report lists (its declared order, as selah_test_schemes prints it):
+    # the schemes added after ORDER was typed (issue #11) take theirs from the data, not from a list to keep in step
+    if (args.data / 'order-conditions.dat').exists():
+        for r in f.rows('order-conditions.dat'):
+            ORDER.setdefault(r[0], int(r[1]))
     jobs = {
         'order-conditions': f.order_conditions,
         'scalar-orders': f.scalar_orders,

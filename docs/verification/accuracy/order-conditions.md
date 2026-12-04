@@ -15,7 +15,9 @@ A Runge–Kutta scheme has order $p$ when its Butcher coefficients satisfy one a
 to $p$ nodes. SELAH's coefficients come from several sources:
 - typed literals (euler, ssp-22, ssp-33, rk4, the embedded pairs);
 - Shu–Osher coefficients converted at run time (ssp-54, ssp-104);
-- 2N coefficients converted at run time (lsrk-33 to lsrk-144).
+- 2N coefficients converted at run time (lsrk-33 to lsrk-144);
+- the tableaux of issue #11, generated from their papers' coefficients by `notes/methods-check.py`, which checks each
+  in 100-digit arithmetic before it writes the literals ([Schemes](/reference/schemes#the-tableaux-of-issue-11)).
 
 A digit lost in any of them shows up here first.
 
@@ -33,7 +35,7 @@ What the case catches:
 |---|---|
 | Conditions | every rooted tree up to $p + 1$ nodes, $b \cdot \Phi(t) = 1/\gamma(t)$ (1, 1, 2, 4, 9, 20, 48, 115, 286, 719 trees for orders 1 to 10), generated as level sequences (Beyer & Hedetniemi 1980); the same for $\hat b$ up to $\hat p + 1$; the 8 trees of 1–4 nodes ($\sum b = 1$, $\sum bc = 1/2$, ..., $\sum bAAc = 1/24$) are also written to the report |
 | Arithmetic | the stored coefficients converted to quadruple precision (`selected_real_kind(33)`; R8P with nvfortran, which has none) |
-| Bound | 64 ε(R_P) on every condition up to $p$, times the condition's absolute sum where it exceeds 1 (lsrk-144: $b_{14} = 5.5$); at least one condition of order $p+1$ above $10^{-6}$ |
+| Bound | 64 ε(R_P) on every condition up to $p$, times the condition's absolute sum where it exceeds 1 (lsrk-144: $b_{14} = 5.5$); at least one condition of order $p+1$ missed by more than $10^{-6}$ of its target, $\lvert\gamma(t)\, b \cdot \Phi(t) - 1\rvert > 10^{-6}$ (relative: the targets of order 10 reach $1/10! \approx 2.8\cdot10^{-7}$, and a scheme tuned for a small error misses them by less than $10^{-6}$ absolute) |
 | Code | `tree_residuals` and `order_residuals` in [`selah_test_tools.F90`](https://github.com/szaghi/SELAH/blob/main/src/tests/selah_test_tools.F90) |
 
 ## Program

@@ -33,6 +33,12 @@ read these coefficients.
 | `dopri-54`      | 7  | 5(4)  | — | Butcher | — | Dormand & Prince (1980) |
 | `calvo-65`      | 9  | 6(5)  | — | Butcher | — | Calvo, Montijano & Rández (1990) |
 | `feagin-108`    | 17 | 10(8) | — | Butcher | — | Feagin (2007) |
+| `runge-2` | 2 | 2 | — | Butcher | — | Runge (1895) |
+| `heun-2` | 2 | 2 | — | Butcher | — | Heun (1900) |
+| `kutta-3` | 3 | 3 | — | Butcher | — | Kutta (1901) |
+| `ralston-4` | 4 | 4 | — | Butcher | — | Ralston (1962) |
+| `shanks-4` | 4 | 4 | — | Butcher | — | Shanks (1966) |
+| `butcher-6` | 7 | 6 | — | Butcher | — | Butcher (1964) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -45,7 +51,9 @@ well as "not SSP".
 The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `SCHEME_SSP_54`, `SCHEME_SSP_104`,
 `SCHEME_RK4`, `SCHEME_LSRK_33`, `SCHEME_LSRK_54`, `SCHEME_LSRK_64`, `SCHEME_LSRK_74`, `SCHEME_LSRK_124`,
 `SCHEME_LSRK_134`, `SCHEME_LSRK_144`, and the embedded pairs `SCHEME_HEUN_EULER_21`, `SCHEME_CASH_KARP_54`,
-`SCHEME_DOPRI_54`, `SCHEME_CALVO_65` and `SCHEME_FEAGIN_108`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_DOPRI_54`, `SCHEME_CALVO_65` and `SCHEME_FEAGIN_108`, and the tableaux of issue #11 (below): the classical
+fixed-step `SCHEME_RUNGE_2`, `SCHEME_HEUN_2`, `SCHEME_KUTTA_3`, `SCHEME_RALSTON_4`, `SCHEME_SHANKS_4` and
+`SCHEME_BUTCHER_6`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -130,6 +138,32 @@ running combination $\sum \alpha_k u^{(k)}$ in the other register. Stage k is ev
 ($\theta$ = 1, or 1/2), the stage's true time; FOODIE evaluated it at $t + (s - 2)\Delta t$. FOODIE computed the
 factorial in the weights as a default integer, which wraps at 13 stages and leaves the scheme inconsistent; SELAH
 computes it in `R_P` (`selah_test_lssp` checks $R(z)$ against $e^z$ for every s).
+
+### The tableaux of issue #11
+
+Issue #11 re-implements explicit Runge–Kutta tableaux from their original papers (none above 17 stages: every stage
+is a field register). Each is typed into `notes/methods/<name>.json` as its source prints it (exact rationals and
+surds, or the paper's decimals with their digit count) and checked by `notes/methods-check.py` against every
+rooted-tree condition up to its order in 100-digit arithmetic: within $10^{-60}$ for exact coefficients, within ten
+units of the last published digit for decimals, and some condition of the next order missed by more than $10^{-6}$ of
+its target $1/\gamma(t)$ (the order is exact). The same script writes `src/lib/selah_schemes_fixed.F90` (and the
+pairs' module): rationals whose terms are exact in single precision as `p/q`, every other coefficient as 40 significant
+digits rounded once by the compiler. A tableau that fails its conditions does not enter: the printed coefficients stay
+in `notes/methods/rejected/` with the residuals that rule them out.
+
+The classical fixed-step schemes:
+
+| Name | Source | Notes |
+|---|---|---|
+| `runge-2` | Runge (1895) | the explicit midpoint rule |
+| `heun-2` | Heun (1900) | the tableau of `ssp-22`, the classical name |
+| `kutta-3` | Kutta (1901) | c = 0, 1/2, 1 |
+| `ralston-4` | Ralston (1962) | minimum error bound; exact surds in √5 from his formula (5.1) at his optimum (he prints 8 places) |
+| `shanks-4` | Shanks (1966) | formula (4-4) |
+| `butcher-6` | Butcher (1964) | seven stages, order 6 (no six-stage order-6 scheme exists) |
+
+Shanks's five-stage formula (5-5) is not in: it has order 5 "only for certain values of h"; at order 4 its rows
+cancel terms of $10^4$ ($a_{52} = 11500$ with $c_2 = 1/9000$), and its stages miss 64 ε in double precision.
 
 ### Every tableau
 

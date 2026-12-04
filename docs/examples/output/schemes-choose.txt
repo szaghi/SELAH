@@ -18,3 +18,9 @@ cash-karp-54       5    no           7      butcher
 dopri-54           5    no           8      butcher
 calvo-65           6    no          10      butcher
 feagin-108        10    no          18      butcher
+runge-2            2    no           3      butcher
+heun-2             2    no           3      butcher
+kutta-3            3    no           4      butcher
+ralston-4          4    no           5      butcher
+shanks-4           4    no           5      butcher
+butcher-6          6    no           8      butcher

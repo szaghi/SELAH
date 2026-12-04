@@ -24,6 +24,12 @@ module selah_schemes
 !<| `dopri-54`      | 7  | 5(4)  | 0 | Butcher | — | Dormand & Prince (1980) |
 !<| `calvo-65`      | 9  | 6(5)  | 0 | Butcher | — | Calvo, Montijano & Rández (1990) |
 !<| `feagin-108`    | 17 | 10(8) | 0 | Butcher | — | Feagin (2007) |
+!<| `runge-2`   | 2 | 2 | 0 | Butcher | — | Runge (1895) |
+!<| `heun-2`    | 2 | 2 | 0 | Butcher | — | Heun (1900) |
+!<| `kutta-3`   | 3 | 3 | 0 | Butcher | — | Kutta (1901) |
+!<| `ralston-4` | 4 | 4 | 0 | Butcher | — | Ralston (1962) |
+!<| `shanks-4`  | 4 | 4 | 0 | Butcher | — | Shanks (1966) |
+!<| `butcher-6` | 7 | 6 | 0 | Butcher | — | Butcher (1964) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -44,15 +50,22 @@ module selah_schemes
 !< The five embedded pairs are FOODIE's too: each advances with its higher-order weights b, and carries the embedded
 !< weights b_hat of order `embedded_order` for an error estimate. The rationals of Heun–Euler, Cash–Karp,
 !< Dormand–Prince and Calvo–Montijano–Rández are typed as published; Feagin's 10(8) to FOODIE's 21 digits.
+!<
+!< The tableaux of issue #11 (from `runge-2` on) are re-implemented from their papers: `notes/methods/<name>.json` holds
+!< each as published, notes/methods-check.py checks it against every order condition in 100-digit arithmetic and writes
+!< its literals into selah_schemes_fixed (fixed step), which `butcher` reaches for these names.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
+use selah_schemes_fixed, only : butcher_fixed
 implicit none
 private
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54
 public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144
 public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
+! the tableaux of #11 (phase 2)
+public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -78,13 +91,22 @@ character(*), parameter :: SCHEME_CASH_KARP_54  = 'cash-karp-54'  !< Embedded pa
 character(*), parameter :: SCHEME_DOPRI_54      = 'dopri-54'      !< Embedded pair 5(4), 7 stages (first same as last).
 character(*), parameter :: SCHEME_CALVO_65      = 'calvo-65'      !< Embedded pair 6(5), 9 stages (first same as last).
 character(*), parameter :: SCHEME_FEAGIN_108    = 'feagin-108'    !< Embedded pair 10(8), 17 stages.
+! the tableaux of #11 (phase 2): notes/methods/<name>.json, checked by notes/methods-check.py
+character(*), parameter :: SCHEME_RUNGE_2   = 'runge-2'   !< Runge (1895): 2 stages, order 2.
+character(*), parameter :: SCHEME_HEUN_2    = 'heun-2'    !< Heun (1900): 2 stages, order 2.
+character(*), parameter :: SCHEME_KUTTA_3   = 'kutta-3'   !< Kutta (1901): 3 stages, order 3.
+character(*), parameter :: SCHEME_RALSTON_4 = 'ralston-4' !< Ralston (1962): 4 stages, order 4.
+character(*), parameter :: SCHEME_SHANKS_4  = 'shanks-4'  !< Shanks (1966): 4 stages, order 4.
+character(*), parameter :: SCHEME_BUTCHER_6 = 'butcher-6' !< Butcher (1964): 7 stages, order 6.
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(18) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(24) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                                                            SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
                                                            SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, &
-                                                           SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108] !< Every RK scheme.
+                                                           SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108, &
+                                                           SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, &
+                                                           SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
                                                              len(SCHEME_SSP_104), len(SCHEME_RK4), &
@@ -93,7 +115,10 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_LSRK_124), len(SCHEME_LSRK_134), &
                                                              len(SCHEME_LSRK_144), len(SCHEME_HEUN_EULER_21), &
                                                              len(SCHEME_CASH_KARP_54), len(SCHEME_DOPRI_54), &
-                                                             len(SCHEME_CALVO_65), len(SCHEME_FEAGIN_108)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_CALVO_65), len(SCHEME_FEAGIN_108), &
+                                                             len(SCHEME_RUNGE_2), len(SCHEME_HEUN_2), &
+                                                             len(SCHEME_KUTTA_3), len(SCHEME_RALSTON_4), &
+                                                             len(SCHEME_SHANKS_4), len(SCHEME_BUTCHER_6)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -430,6 +455,8 @@ contains
          if (s > 0_I4P) then
             bt = lssp_tableau(s, lssp_order_s(scheme))
             bt%ssp_coefficient = ssp_coefficient(shu_osher(scheme))
+         else ! the tableaux of #11, generated from their papers' coefficients (notes/methods-check.py)
+            bt = butcher_fixed(scheme)
          endif
       endblock
    endselect

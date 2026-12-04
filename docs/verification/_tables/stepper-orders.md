@@ -24,3 +24,40 @@
 | `lsrk-54` | Butcher | 4 | 4.001 | 4.000 | 4.001 | 1.88e-09 |
 | `lsrk-54` | Butcher, stages on q | 4 | 4.001 | 4.000 | 4.001 | 1.88e-09 |
 | `lsrk-54` | Williamson 2N | 4 | 4.001 | 4.000 | 4.001 | 1.88e-09 |
+| `lsrk-64` | Butcher | 4 | 3.998 | 3.999 | 4.000 | 1.57e-09 |
+| `lsrk-64` | Butcher, stages on q | 4 | 3.998 | 3.999 | 4.000 | 1.57e-09 |
+| `lsrk-64` | Williamson 2N | 4 | 3.998 | 3.999 | 4.000 | 1.57e-09 |
+| `lsrk-74` | Butcher | 4 | 4.008 | 4.002 | 4.001 | 3.57e-10 |
+| `lsrk-74` | Butcher, stages on q | 4 | 4.008 | 4.002 | 4.001 | 3.57e-10 |
+| `lsrk-74` | Williamson 2N | 4 | 4.008 | 4.002 | 4.001 | 3.57e-10 |
+| `lsrk-124` | Butcher | 4 | 3.997 | 3.998 | 4.000 | 3.13e-10 |
+| `lsrk-124` | Butcher, stages on q | 4 | 3.997 | 3.998 | 4.000 | 3.13e-10 |
+| `lsrk-124` | Williamson 2N | 4 | 3.997 | 3.998 | 4.000 | 3.13e-10 |
+| `lsrk-134` | Butcher | 4 | 3.999 | 4.000 | 4.000 | 1.25e-10 |
+| `lsrk-134` | Butcher, stages on q | 4 | 3.999 | 4.000 | 4.000 | 1.25e-10 |
+| `lsrk-134` | Williamson 2N | 4 | 3.999 | 4.000 | 4.000 | 1.25e-10 |
+| `lsrk-144` | Butcher | 4 | 3.999 | 4.000 | 4.000 | 1.33e-10 |
+| `lsrk-144` | Butcher, stages on q | 4 | 3.999 | 4.000 | 4.000 | 1.33e-10 |
+| `lsrk-144` | Williamson 2N | 4 | 3.999 | 4.000 | 4.000 | 1.33e-10 |
+| `heun-euler-21` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `heun-euler-21` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `cash-karp-54` | Butcher | 5 | 5.033 | 5.009 | 5.003 | 1.92e-12 |
+| `cash-karp-54` | Butcher, stages on q | 5 | 5.033 | 5.009 | 5.003 | 1.92e-12 |
+| `dopri-54` | Butcher | 5 | 5.014 | 5.004 | 5.000 | 3.85e-12 |
+| `dopri-54` | Butcher, stages on q | 5 | 5.014 | 5.004 | 5.000 | 3.85e-12 |
+| `calvo-65` | Butcher | 6 | 6.009 | 6.002 | 5.889 | 7.70e-15 |
+| `calvo-65` | Butcher, stages on q | 6 | 6.009 | 6.002 | 5.889 | 7.70e-15 |
+| `feagin-108` | Butcher | 10 | 8.301 | 0.070 | -0.678 | 8.88e-16 |
+| `feagin-108` | Butcher, stages on q | 10 | 8.301 | 0.070 | -0.678 | 8.88e-16 |
+| `runge-2` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `runge-2` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `heun-2` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `heun-2` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `kutta-3` | Butcher | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `kutta-3` | Butcher, stages on q | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `ralston-4` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `ralston-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `shanks-4` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `shanks-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `butcher-6` | Butcher | 6 | 6.000 | 5.998 | 5.998 | 2.25e-13 |
+| `butcher-6` | Butcher, stages on q | 6 | 6.000 | 5.998 | 5.998 | 2.25e-13 |

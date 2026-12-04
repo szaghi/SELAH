@@ -1,0 +1,47 @@
+{
+ "name": "shanks-4b",
+ "title": "Shanks' formula (5-5): 5 stages, order 5 only 'from the new viewpoint'",
+ "source": "E. B. Shanks (1966), Solutions of differential equations by evaluations of functions, Math. Comp. 20, 21-38; Sec. 9, Formula (5-5), eq. (15), p. 33",
+ "provenance": "AMS PDF via the Wayback Machine, https://web.archive.org/web/20231202150640/https://www.ams.org/journals/mcom/1966-20-093/S0025-5718-1966-0187406-1/S0025-5718-1966-0187406-1.pdf, p. 33, Formula (5-5), eq. (15); digits identical in the author's earlier report NASA TN D-2920 (1965), https://ntrs.nasa.gov/api/citations/19650022581/downloads/19650022581.pdf, p. 18",
+ "exact": true,
+ "digits": null,
+ "stages": 5,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "1/9000",
+  "3/10",
+  "3/4",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/9000"
+  ],
+  [
+   "-4047/10",
+   "4050/10"
+  ],
+  [
+   "20241/8",
+   "-20250/8",
+   "15/8"
+  ],
+  [
+   "-931041/81",
+   "931500/81",
+   "-490/81",
+   "112/81"
+  ]
+ ],
+ "b": [
+  "105/1134",
+  "0",
+  "500/1134",
+  "448/1134",
+  "81/1134"
+ ],
+ "note": "NOT of order 5 in the traditional sense, by the paper's own statement: Shanks (Sec. 8, p. 32; Sec. 9, p. 35) says (5-5) has order 5 only 'from the new viewpoint and only for certain values of h' -- 13 of the 15 order-5 conditions hold exactly, the other two only to O(e', e'', e''') made small through c2 = 1/9000. It is a classical order-4 formula; Shanks's own arrays are kept unreduced as printed (1/d times the integers) Published as order 5 (formula 5-5) \"only for certain values of h\"; orders 1-4 hold exactly and order 5 fails (1.54e-6): it enters at order 4 (#11 2.4's rule for Shanks)."
+}

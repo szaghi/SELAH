@@ -2,13 +2,14 @@
 !run schemes-ssp-dt cookbook_schemes ssp-dt
 !run schemes-optimised cookbook_schemes optimised
 !run schemes-pairs cookbook_schemes pairs
+!run schemes-classical cookbook_schemes classical
 !run schemes-linear-ssp cookbook_schemes linear-ssp
 !run schemes-multistep cookbook_schemes multistep
 !run schemes-lmm-ssp cookbook_schemes lmm-ssp
 !run schemes-msrk cookbook_schemes msrk
 program cookbook_schemes
 !< Cookbook, schemes: choosing a scheme and its form; the SSP time step; the optimised low-storage schemes; the
-!< embedded pairs; the linear-SSP family; the linear multistep schemes.
+!< embedded pairs; the classical fixed-step schemes; the linear-SSP family; the linear multistep schemes.
 use selah
 implicit none
 character(16) :: recipe
@@ -19,11 +20,12 @@ case('choose') ; call choose
 case('ssp-dt') ; call ssp_dt
 case('optimised') ; call optimised
 case('pairs')  ; call pairs
+case('classical') ; call classical
 case('linear-ssp') ; call linear_ssp
 case('multistep') ; call multistep
 case('lmm-ssp') ; call lmm_ssp
 case('msrk')    ; call msrk_ssp
-case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised|pairs|linear-ssp|multistep|lmm-ssp|msrk'
+case default   ; error stop 'usage: cookbook_schemes choose|ssp-dt|optimised|pairs|classical|linear-ssp|multistep|lmm-ssp|msrk'
 endselect
 
 contains
@@ -107,6 +109,24 @@ contains
    enddo
    !endregion pairs
    endsubroutine pairs
+
+   subroutine classical
+   !< The classical fixed-step schemes (issue #11): stages, order, and the stable step per stage on each axis.
+   !region classical
+   character(SCHEME_NAME_LEN), parameter :: FIXED(6) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
+                                                        SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, &
+                                                        SCHEME_BUTCHER_6]
+   type(butcher_tableau) :: bt
+   integer(I4P)          :: s
+
+   print '(A)', 'scheme      stages  order  imaginary limit  real limit  (per stage: imaginary, real)'
+   do s=1, size(FIXED)
+      bt = butcher(trim(FIXED(s)))
+      print '(A11,I7,I7,F17.3,F12.3,F15.3,F7.3)', FIXED(s), bt%stages, bt%order, imag_axis_bound(bt), &
+            real_axis_bound(bt), imag_axis_bound(bt) / bt%stages, real_axis_bound(bt) / bt%stages
+   enddo
+   !endregion classical
+   endsubroutine classical
 
    subroutine linear_ssp
    !< The linear-SSP family: any stage count, its order on linear autonomous problems, its SSP coefficient, its storage.

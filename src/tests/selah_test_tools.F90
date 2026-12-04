@@ -113,11 +113,13 @@ contains
    call check(.false., tag//': observed order (no pair of errors above 1e-13)')
    endsubroutine check_high_order
 
-   pure function tree_residuals(bt, w, pmax, absolute) result(res)
+   pure function tree_residuals(bt, w, pmax, absolute, relative) result(res)
    !< The order conditions of the weights w on the tableau's A, over every rooted tree of 1..pmax nodes (1, 1, 2, 4,
    !< 9, 20, 48, 115, 286, 719 trees for orders 1..10): res(n) = max over the trees of n nodes of |w . Phi(t) - 1/gamma(t)|,
    !< in QP. With absolute, res(n) is instead the largest w . Phi(t) with |w| and |A|: the size of the terms each
-   !< condition sums, which bounds its rounding (a tolerance scales with it where it exceeds 1).
+   !< condition sums, which bounds its rounding (a tolerance scales with it where it exceeds 1). With relative, the
+   !< residual relative to its target, |gamma(t) w . Phi(t) - 1|: the measure of a condition that fails (the targets of
+   !< order 10 reach 1/10!, so a pair tuned for a small error misses them by 6e-8 absolute, 0.03 relative).
    !<
    !< The trees are generated as level sequences by Beyer & Hedetniemi's successor rule (SIAM J. Comput. 9 (1980) 706):
    !< from the path 0, 1, ..., n-1, p the last node above level 1, q its parent, the levels from p on copied from q on;
@@ -127,6 +129,7 @@ contains
    real(R_P),             intent(in) :: w(:)     !< Weights (b, or b_hat).
    integer(I4P),          intent(in) :: pmax     !< Largest order (number of nodes), at most 12.
    logical,               intent(in) :: absolute !< The absolute sums instead of the residuals.
+   logical, optional,     intent(in) :: relative !< The residuals relative to their targets.
    real(R8P)                         :: res(pmax) !< Per order.
    real(QP), allocatable             :: a(:,:), ww(:), v(:,:) !< QP copies; v(:,i): the product at node i.
    integer(I4P)                      :: lev(12), par(12), sz(12) !< Levels, parents, subtree sizes.
@@ -159,6 +162,9 @@ contains
          gam = product(real(sz(1:n), QP))
          if (absolute) then
             r = sum(ww * v(:, 1))
+         elseif (present(relative)) then
+            r = abs(sum(ww * v(:, 1)) - 1._QP / gam)
+            if (relative) r = r * gam
          else
             r = abs(sum(ww * v(:, 1)) - 1._QP / gam)
          endif

@@ -56,9 +56,10 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 
 ## What it has
 
-- **Eighteen Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
+- **Twenty-four Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
   LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4), LSRK(14,4) with optimised stability regions, and the embedded pairs
-  Heun–Euler 2(1), Cash–Karp 5(4), Dormand–Prince 5(4), Calvo 6(5) and Feagin 10(8) (the last ten ported from FOODIE), each
+  Heun–Euler 2(1), Cash–Karp 5(4), Dormand–Prince 5(4), Calvo 6(5) and Feagin 10(8) (these ten ported from FOODIE), the
+  classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher (issue #11, from their papers), each
   in the coefficient form its source publishes, the other forms derived from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
 - **Four splittings**: Strang, Yoshida and Blanes–Moan S6 and S10, over partitions of the components

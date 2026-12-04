@@ -1,0 +1,9 @@
+{"name": "butcher-6", "title": "Butcher's 7-stage sixth-order method",
+ "source": "J. C. Butcher (1964), J. Austral. Math. Soc. 4, 179-194; p. 192, the array for lambda = 4, mu = 1/3",
+ "provenance": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/40DFE501CAB781C9AAE1439B6B8F481A/S1446788700023387a.pdf (open access scan), p. 192 (PDF page 14), first array; cross-read with the general lambda-mu array on p. 191",
+ "exact": true, "digits": null, "stages": 7, "order": 6, "embedded_order": 0,
+ "c": ["0", "1/3", "2/3", "1/3", "1/2", "1/2", "1"],
+ "a": [[], ["1/3"], ["0", "2/3"], ["1/12", "1/3", "-1/12"], ["-1/16", "9/8", "-3/16", "-3/8"],
+       ["0", "9/8", "-3/8", "-3/4", "1/2"], ["9/44", "-9/11", "63/44", "18/11", "0", "-16/11"]],
+ "b": ["11/120", "0", "27/40", "27/40", "-4/15", "-4/15", "11/120"],
+ "note": "the paper also prints two other rational arrays and a sqrt(5) family (pp. 192-193); this is the one Butcher calls suitable for practical use"}

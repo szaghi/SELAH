@@ -18,3 +18,9 @@ cash-karp-54                -              -              -
 dopri-54                    -              -              -
 calvo-65                    -              -              -
 feagin-108                  -              -              -
+runge-2                     -              -              -
+heun-2                      -              -              -
+kutta-3                     -              -              -
+ralston-4                   -              -              -
+shanks-4                    -              -              -
+butcher-6                   -              -              -

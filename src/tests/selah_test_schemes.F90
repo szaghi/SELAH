@@ -74,7 +74,8 @@ contains
    endif
    call order_check(name, bt, bt%b, p, 'b')
    if (allocated(bt%b_hat)) then
-      call check(bt%embedded_order > 0 .and. bt%embedded_order < p, name//': an embedded order below the order')
+      ! a pair advances at its higher order (local extrapolation), or at its lower one as published (#11 D4: Fehlberg's)
+      call check(bt%embedded_order > 0 .and. bt%embedded_order /= p, name//': an embedded order other than the order')
       call order_check(name, bt, bt%b_hat, bt%embedded_order, 'b_hat')
    else
       call check(bt%embedded_order == 0, name//': no embedded weights, no embedded order')
@@ -89,8 +90,8 @@ contains
       call check(abs(bt%ssp_coefficient - 1._R_P) <= TOL_COEF, name//': SSP coefficient 1')
       call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
       call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
-   case(SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
-        SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108)
+   case(SCHEME_SSP_54, SCHEME_SSP_104)
+   case default ! every scheme without a Shu-Osher form
       call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (coefficient 0)')
       so = shu_osher(name)
       call check(so%stages == 0, name//': no Shu-Osher form in the catalogue')
@@ -122,20 +123,23 @@ contains
 
    subroutine order_check(name, bt, w, p, label)
    !< The order conditions of the weights w over every rooted tree up to order p (tree_residuals), each within 64 eps
-   !< times its absolute sum where that exceeds 1, and some condition of order p + 1 failing by more than 1e-6.
+   !< times its absolute sum where that exceeds 1, and some condition of order p + 1 failing by more than 1e-6 of its
+   !< target 1/gamma(t).
    character(*),          intent(in) :: name, label !< Scheme name; the weights' name.
    type(butcher_tableau), intent(in) :: bt          !< Tableau.
    real(R_P),             intent(in) :: w(:)        !< Weights.
    integer(I4P),          intent(in) :: p           !< Their order.
-   real(R8P)                         :: res(p+1), sc(p+1) !< Residuals and absolute sums per order.
+   real(R8P)                         :: res(p+1), sc(p+1), rel(p+1) !< Residuals, absolute sums, relative residuals.
 
    res = tree_residuals(bt, w, p + 1_I4P, .false.)
    sc  = tree_residuals(bt, w, p + 1_I4P, .true.)
+   rel = tree_residuals(bt, w, p + 1_I4P, .false., relative=.true.)
    call check(all(res(1:p) <= TOL_COEF * max(1._R8P, sc(1:p))), &
               name//' '//label//': order conditions up to its order (64 eps, times the absolute sum where it exceeds 1)')
    print '(A,ES9.2,A,ES9.2)', '        '//name//' '//label//' largest residual up to its order:', maxval(res(1:p)), &
-                              '; at the next order:', res(p+1)
-   call check(res(p+1) > 1.e-6_R8P, name//' '//label//': some condition of the next order fails (the order is exact)')
+                              '; at the next order, relative:', rel(p+1)
+   call check(rel(p+1) > 1.e-6_R8P, name//' '//label//': some condition of the next order fails by 1e-6 of its target '// &
+              '(the order is exact)')
    endsubroutine order_check
 
    logical function same(x, y)

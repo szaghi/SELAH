@@ -17,6 +17,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **control**: The initial step size: `initial_step_norms`, `initial_step_probe`, `initial_step_difference` and the
   controller's `initial_probe`, `initial_step` (#11, 1.4)
 
+- **schemes**: Classical fixed-step schemes from their papers: `runge-2`, `heun-2`, `kutta-3`, `ralston-4`, `shanks-4`,
+  `butcher-6`; `notes/methods-check.py` checks every tableau in 100-digit arithmetic and generates
+  `selah_schemes_fixed` (#11, 2.1)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

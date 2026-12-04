@@ -1,0 +1,6 @@
+{"name": "heun-2", "title": "Heun's second-order method (explicit trapezoidal), 2 stages order 2",
+ "source": "K. Heun (1900), Z. Math. Phys. 45, 23-38",
+ "provenance": "from memory (trivial 2-stage classic, allowed by the brief); cf. Hairer-Norsett-Wanner, Solving ODE I, 2nd ed., Sec. II.1, Table 1.1",
+ "exact": true, "digits": null, "stages": 2, "order": 2, "embedded_order": 0,
+ "c": ["0", "1"], "a": [[], ["1"]], "b": ["1/2", "1/2"],
+ "note": "same tableau as SELAH's ssp-22 (SSP(2,2) of Shu-Osher)"}

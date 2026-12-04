@@ -1,0 +1,39 @@
+{
+ "name": "ralston-4",
+ "title": "Ralston's minimum-error-bound fourth-order method, 4 stages order 4",
+ "source": "A. Ralston (1962), Runge-Kutta methods with minimum error bounds, Math. Comp. 16, 431-437; Sec. 5, eqs. (5.1), (5.7), (5.11)-(5.12)",
+ "provenance": "AMS PDF via the Wayback Machine, https://web.archive.org/web/20241119142427/https://www.ams.org/journals/mcom/1962-16-080/S0025-5718-1962-0150954-0/S0025-5718-1962-0150954-0.pdf, pp. 434-435: the exact surds are Ralston's family (5.1) evaluated at his optimum alpha2 = .4, alpha3 = 7/8 - (3/16) 5^(1/2) (p. 435); they agree with his 8-place decimals (5.11)-(5.12) except beta41, beta42 (see note)",
+ "exact": true,
+ "digits": null,
+ "stages": 4,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "2/5",
+  "(14-3*sqrt(5))/16",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "2/5"
+  ],
+  [
+   "(-2889+1428*sqrt(5))/1024",
+   "(3785-1620*sqrt(5))/1024"
+  ],
+  [
+   "(-3365+2094*sqrt(5))/6040",
+   "(-975-3046*sqrt(5))/2552",
+   "(467040+203968*sqrt(5))/240845"
+  ]
+ ],
+ "b": [
+  "(263+24*sqrt(5))/1812",
+  "(125-1000*sqrt(5))/3828",
+  "(3426304+1661952*sqrt(5))/5924787",
+  "(30-4*sqrt(5))/123"
+ ],
+ "note": "Ralston prints only 8-place decimals: b = .17476028, -.55148066, 1.20553560, .17118478; a3j = .29697761, .15875964; a4j = .21810040, -3.05096516, 3.83286476. The exact a41 = .2181003882..., a42 = -3.0509651487... round to .21810039, -3.05096515: the printed a41, a42 are off by 1 unit in the 8th place (they make row 4 sum to 1 exactly). The corrigenda (Math. Comp. 17 (1963) 487-488: eq. (4.4); Math. Comp. 23 (1969) 693: Table 2) do not touch Sec. 5"
+}

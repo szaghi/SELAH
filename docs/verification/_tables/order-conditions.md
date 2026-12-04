@@ -20,5 +20,11 @@
 | `dopri-54` | 5 | 8.32e-16 | 2.78e-04 |
 | `calvo-65` | 6 | 9.76e-16 | 3.83e-05 |
 | `feagin-108` | 10 | 4.11e-17 | 2.73e-05 |
+| `runge-2` | 2 | 0 | 0.1667 |
+| `heun-2` | 2 | 0 | 0.1667 |
+| `kutta-3` | 3 | 5.55e-17 | 0.04167 |
+| `ralston-4` | 4 | 5.55e-17 | 0.009071 |
+| `shanks-4` | 4 | 4.77e-16 | 0.01625 |
+| `butcher-6` | 6 | 8.33e-17 | 0.001085 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

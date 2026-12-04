@@ -1,0 +1,5 @@
+{"name": "kutta-3", "title": "Kutta's third-order method, 3 stages order 3",
+ "source": "W. Kutta (1901), Z. Math. Phys. 46, 435-453",
+ "provenance": "from memory (trivial 3-stage classic, allowed by the brief); cf. Hairer-Norsett-Wanner, Solving ODE I, 2nd ed., Sec. II.1, Table 1.1 (left, order 3)",
+ "exact": true, "digits": null, "stages": 3, "order": 3, "embedded_order": 0,
+ "c": ["0", "1/2", "1"], "a": [[], ["1/2"], ["-1", "2"]], "b": ["1/6", "2/3", "1/6"]}

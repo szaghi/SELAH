@@ -1,0 +1,39 @@
+{
+ "name": "shanks-4",
+ "title": "Shanks' formula (4-4): 4 stages, order 4",
+ "source": "E. B. Shanks (1966), Solutions of differential equations by evaluations of functions, Math. Comp. 20, 21-38; Sec. 9, Formula (4-4), eq. (14), p. 33",
+ "provenance": "AMS PDF via the Wayback Machine, https://web.archive.org/web/20231202150640/https://www.ams.org/journals/mcom/1966-20-093/S0025-5718-1966-0187406-1/S0025-5718-1966-0187406-1.pdf, p. 33, Formula (4-4), eq. (14); digits identical in the author's earlier report NASA TN D-2920 (1965), https://ntrs.nasa.gov/api/citations/19650022581/downloads/19650022581.pdf, p. 18",
+ "exact": true,
+ "digits": null,
+ "stages": 4,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "1/100",
+  "3/5",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/100"
+  ],
+  [
+   "-4278/245",
+   "4425/245"
+  ],
+  [
+   "524746/8791",
+   "-532125/8791",
+   "16170/8791"
+  ]
+ ],
+ "b": [
+  "-179124/70092",
+  "200000/70092",
+  "40425/70092",
+  "8791/70092"
+ ],
+ "note": "Shanks prints each row as 1/d (n1 + n2 + ...); the fractions are kept unreduced as printed. Of the formulas of Sec. 9 only (4-4), (7-9) and (8-12) have their order 'in the traditional sense' (p. 35); (4-4) is the only 4th-order one, so it is the one SELAH carries"
+}

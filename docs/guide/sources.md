@@ -59,6 +59,21 @@ in 60 digits ([Porting from FOODIE](/cookbook/foodie)).
   multistep Runge–Kutta methods*, Math. Comp. 86 (2017) 747–769, [doi:10.1090/mcom/3115](https://doi.org/10.1090/mcom/3115).
   The multistep–multistage SSP schemes (#10, phase 3).
 
+### The tableaux of issue #11
+
+Each tableau is typed from its paper into `notes/methods/<name>.json` (the file records where the digits were read) and
+checked by `notes/methods-check.py` against every order condition in 100-digit arithmetic
+([Schemes](/reference/schemes#the-tableaux-of-issue-11)).
+
+- C. Runge, *Über die numerische Auflösung von Differentialgleichungen*, Math. Ann. 46 (1895) 167–178. `runge-2`, the
+  explicit midpoint rule.
+- K. Heun, *Neue Methoden zur approximativen Integration der Differentialgleichungen einer unabhängigen
+  Veränderlichen*, Z. Math. Phys. 45 (1900) 23–38. `heun-2`.
+- A. Ralston, *Runge–Kutta methods with minimum error bounds*, Math. Comp. 16 (1962) 431–437, section 5. `ralston-4`.
+- E. B. Shanks, *Solutions of differential equations by evaluations of functions*, Math. Comp. 20 (1966) 21–38;
+  also NASA TN D-2920 (1965). `shanks-4` (formula 4-4).
+- J. C. Butcher, *On Runge–Kutta processes of high order*, J. Austral. Math. Soc. 4 (1964) 179–194. `butcher-6`.
+
 ## Leapfrog and its filter
 
 - A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.

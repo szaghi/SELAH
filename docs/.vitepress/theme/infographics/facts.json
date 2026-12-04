@@ -201,8 +201,8 @@
    "evaluations": 2,
    "order": 2,
    "ssp": 0.0,
-   "imag": 0.000000,
-   "real": 2.000000,
+   "imag": 0.0,
+   "real": 2.0,
    "registers": {"butcher": 3}
   },
   {
@@ -213,8 +213,8 @@
    "evaluations": 6,
    "order": 5,
    "ssp": 0.0,
-   "imag": 0.000000,
-   "real": 3.734360,
+   "imag": 0.0,
+   "real": 3.73436,
    "registers": {"butcher": 7}
   },
   {
@@ -252,6 +252,78 @@
    "imag": 1.154018,
    "real": 2.527945,
    "registers": {"butcher": 18}
+  },
+  {
+   "name": "runge-2",
+   "constant": "SCHEME_RUNGE_2",
+   "family": "rk",
+   "stages": 2,
+   "evaluations": 2,
+   "order": 2,
+   "ssp": 0.0,
+   "imag": 0.0,
+   "real": 2.0,
+   "registers": {"butcher": 3}
+  },
+  {
+   "name": "heun-2",
+   "constant": "SCHEME_HEUN_2",
+   "family": "rk",
+   "stages": 2,
+   "evaluations": 2,
+   "order": 2,
+   "ssp": 0.0,
+   "imag": 0.0,
+   "real": 2.0,
+   "registers": {"butcher": 3}
+  },
+  {
+   "name": "kutta-3",
+   "constant": "SCHEME_KUTTA_3",
+   "family": "rk",
+   "stages": 3,
+   "evaluations": 3,
+   "order": 3,
+   "ssp": 0.0,
+   "imag": 1.732051,
+   "real": 2.512745,
+   "registers": {"butcher": 4}
+  },
+  {
+   "name": "ralston-4",
+   "constant": "SCHEME_RALSTON_4",
+   "family": "rk",
+   "stages": 4,
+   "evaluations": 4,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 2.828427,
+   "real": 2.785294,
+   "registers": {"butcher": 5}
+  },
+  {
+   "name": "shanks-4",
+   "constant": "SCHEME_SHANKS_4",
+   "family": "rk",
+   "stages": 4,
+   "evaluations": 4,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 2.828427,
+   "real": 2.785294,
+   "registers": {"butcher": 5}
+  },
+  {
+   "name": "butcher-6",
+   "constant": "SCHEME_BUTCHER_6",
+   "family": "rk",
+   "stages": 7,
+   "evaluations": 7,
+   "order": 6,
+   "ssp": 0.0,
+   "imag": 0.0,
+   "real": 2.856109,
+   "registers": {"butcher": 8}
   },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},

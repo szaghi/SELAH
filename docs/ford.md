@@ -67,6 +67,12 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_DOPRI_54` | `'dopri-54'` | 7 | 5(4) | — | Butcher (8) | Dormand & Prince (1980) |
 | `SCHEME_CALVO_65` | `'calvo-65'` | 9 | 6(5) | — | Butcher (10) | Calvo, Montijano & Rández (1990) |
 | `SCHEME_FEAGIN_108` | `'feagin-108'` | 17 | 10(8) | — | Butcher (18) | Feagin (2007) |
+| `SCHEME_RUNGE_2` | `'runge-2'` | 2 | 2 | — | Butcher (3) | Runge (1895) |
+| `SCHEME_HEUN_2` | `'heun-2'` | 2 | 2 | — | Butcher (3) | Heun (1900) |
+| `SCHEME_KUTTA_3` | `'kutta-3'` | 3 | 3 | — | Butcher (4) | Kutta (1901) |
+| `SCHEME_RALSTON_4` | `'ralston-4'` | 4 | 4 | — | Butcher (5) | Ralston (1962) |
+| `SCHEME_SHANKS_4` | `'shanks-4'` | 4 | 4 | — | Butcher (5) | Shanks (1966) |
+| `SCHEME_BUTCHER_6` | `'butcher-6'` | 7 | 6 | — | Butcher (8) | Butcher (1964) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

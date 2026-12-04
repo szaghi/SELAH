@@ -69,6 +69,20 @@ stepper carries that residual into the next step, and `stage_needs_residual(1)` 
 step for `dopri-54`, eight for `calvo-65`); without, it is evaluated again ([Stepper: residuals already in their
 register](/reference/stepper#residuals-already-in-their-register)).
 
+## The classical fixed-step schemes
+
+The schemes of the textbooks, each from its paper (issue #11): their stability limits on the axes, computed from
+the stability polynomial (`imag_axis_bound`, `real_axis_bound`), also per stage, the step per residual evaluation.
+
+<<< @/examples/snippets/cookbook_schemes-classical.F90{fortran}
+
+<<< @/examples/output/schemes-classical.txt{text}
+
+- `ralston-4` and `shanks-4` have the stability polynomial of every four-stage fourth-order scheme ($R(z)$ is the
+  Taylor polynomial of $e^z$), so the limits of `rk4`; they differ in their error constants.
+- `runge-2`, `heun-2` and `butcher-6` contain no segment of the imaginary axis: a pure transport (central fluxes,
+  no dissipation) is unstable with them at any step.
+
 ## The linear-SSP family
 
 For a linear autonomous operator (a constant-coefficient advection or wave equation, a linear relaxation), the

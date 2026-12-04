@@ -26,7 +26,7 @@
 <div>
 <table>
 <tr>
-<td><b>🧮 A verified catalogue</b><br><sub>Eighteen Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, the low-storage LSRK(3,3), LSRK(5,4), LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4) and LSRK(14,4), the last five with optimised stability regions, and the embedded pairs of Heun and Euler, Cash and Karp, Dormand and Prince, Calvo et al. and Feagin; the optimised and the embedded ones ported from FOODIE) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), two leapfrog schemes, with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/reference/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
+<td><b>🧮 A verified catalogue</b><br><sub>Twenty-four Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, the low-storage LSRK(3,3), LSRK(5,4), LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4) and LSRK(14,4), the last five with optimised stability regions, and the embedded pairs of Heun and Euler, Cash and Karp, Dormand and Prince, Calvo et al. and Feagin; the optimised and the embedded ones ported from FOODIE; the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher, from their papers) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), two leapfrog schemes, with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/reference/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
 <td><b>⚡ Kernels over your arrays</b><br><sub>Stage and update operations on block-structured fields with ghost cells, in two layouts, masked or not: they write the cells of the box and nothing else. One source for the host, OpenMP and OpenACC; on an A30 the stepper costs nothing over its kernels. <a href="https://szaghi.github.io/SELAH/reference/kernels">Kernels</a> · <a href="https://szaghi.github.io/SELAH/reference/performance">Performance</a></sub></td>
 </tr>
 <tr>
@@ -71,6 +71,12 @@ Every scheme the public API exports: pass the constant to `stepper%initialize` w
 | `SCHEME_DOPRI_54` | `dopri-54` | 7 | 5(4) | — | Butcher (8) | Dormand & Prince (1980) |
 | `SCHEME_CALVO_65` | `calvo-65` | 9 | 6(5) | — | Butcher (10) | Calvo, Montijano & Rández (1990) |
 | `SCHEME_FEAGIN_108` | `feagin-108` | 17 | 10(8) | — | Butcher (18) | Feagin (2007) |
+| `SCHEME_RUNGE_2` | `runge-2` | 2 | 2 | — | Butcher (3) | Runge (1895) |
+| `SCHEME_HEUN_2` | `heun-2` | 2 | 2 | — | Butcher (3) | Heun (1900) |
+| `SCHEME_KUTTA_3` | `kutta-3` | 3 | 3 | — | Butcher (4) | Kutta (1901) |
+| `SCHEME_RALSTON_4` | `ralston-4` | 4 | 4 | — | Butcher (5) | Ralston (1962) |
+| `SCHEME_SHANKS_4` | `shanks-4` | 4 | 4 | — | Butcher (5) | Shanks (1966) |
+| `SCHEME_BUTCHER_6` | `butcher-6` | 7 | 6 | — | Butcher (8) | Butcher (1964) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

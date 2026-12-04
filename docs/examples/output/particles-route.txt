@@ -18,3 +18,9 @@ cash-karp-54             T            0.0000
 dopri-54                 F            0.9972
 calvo-65                 F            2.6093
 feagin-108               T            1.1540
+runge-2                  T            0.0000
+heun-2                   T            0.0000
+kutta-3                  T            1.7321
+ralston-4                T            2.8284
+shanks-4                 T            2.8284
+butcher-6                T            0.0000

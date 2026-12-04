@@ -10,5 +10,24 @@
 | `rk4` | — (not SSP) | 1.050 | — |
 | `lsrk-33` | — (not SSP) | 1.050 | — |
 | `lsrk-54` | — (not SSP) | 1.700 | — |
+| `lsrk-64` | — (not SSP) | 1.050 | — |
+| `lsrk-74` | — (not SSP) | 1.200 | — |
+| `lsrk-124` | — (not SSP) | 1.000 | — |
+| `lsrk-134` | — (not SSP) | -1.000 | — |
+| `lsrk-144` | — (not SSP) | -1.000 | — |
+| `heun-euler-21` | — (not SSP) | 1.050 | — |
+| `cash-karp-54` | — (not SSP) | 1.150 | — |
+| `dopri-54` | — (not SSP) | 0.850 | — |
+| `calvo-65` | — (not SSP) | 1.550 | — |
+| `feagin-108` | — (not SSP) | 0.200 | — |
+| `runge-2` | — (not SSP) | 1.050 | — |
+| `heun-2` | — (not SSP) | 1.050 | — |
+| `kutta-3` | — (not SSP) | 1.050 | — |
+| `ralston-4` | — (not SSP) | 1.050 | — |
+| `shanks-4` | — (not SSP) | 1.050 | — |
+| `butcher-6` | — (not SSP) | 0.050 | — |
+| `lmm-ssp-32` | 0.5000 | 0.525 | 1.050 |
+| `lmm-ssp-43` | 0.3333 | 0.417 | 1.250 |
+| `lmm-ssp-53` | 0.5000 | 0.550 | 1.100 |
 
 Sweep step 0.05 C (0.05 for the schemes that are not SSP): a threshold is the first swept $\nu$ at which the total variation grew by more than 1000 ε.
