@@ -33,17 +33,17 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-04, on the development machine: the gate of step 10 of the night of #11's
-   phase 2, `49/49 passed` and `45/45 passed`.
-2. **nvfortran and ifx, host R8P and R4P:** 2026-12-04, on the development machine, #11's G2 on the tree ad274c3b976b:
-   `tests-nvf` and `tests-intel` printed `49/49 passed`, `tests-nvf-r4` and `tests-intel-r4` `45/45 passed`. CI's
+1. **gfortran, host R8P and R4P:** 2026-12-04, on the development machine: the gate of G3 (step 04) of the night of #11's
+   phases 3 and 4, `51/51 passed` and `47/47 passed`.
+2. **nvfortran and ifx, host R8P and R4P:** 2026-12-04, on the development machine, #11's G3 on the tree 54e1f9ed7906:
+   `tests-nvf` and `tests-intel` printed `51/51 passed`, `tests-nvf-r4` and `tests-intel-r4` `47/47 passed`. CI's
    matrix last ran them on the v0.3.0 commit (2026-11-30, `Matrix` workflow, run 46374690546: 37/37 and 33/33).
-3. **A30, R8P:** 2026-12-04, medooza job 1371497 (ad274c3b976b): 34 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
-4. **A30, R4P:** 2026-12-04, medooza job 1371498 (ad274c3b976b): 32 passed, 7 expected failures
+3. **A30, R8P:** 2026-12-04, medooza job 1371509 (54e1f9ed7906): 36 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
+4. **A30, R4P:** 2026-12-04, medooza job 1371510 (54e1f9ed7906): 34 passed, 7 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. **RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree ad274c3b976b: R8P 41/41 and
-   R4P 39/39 ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-12-04, on the development machine: 49/49 with 4 threads. Up to v0.3.0
+5. **RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 54e1f9ed7906: R8P 43/43 and
+   R4P 41/41 ([C5 Device](/verification/contracts/device)).
+6. **gfortran, host OpenMP:** 2026-12-04, on the development machine: 51/51 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many

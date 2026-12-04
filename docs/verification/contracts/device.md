@@ -63,6 +63,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371467 (2026-12-04) | #11's phase 1, single precision | 39/39: 32 passed, 7 expected failures |
 | 1371497 (2026-12-04) | ad274c3b976b, the tableaux of #11's phase 2 (G2) | 41/41: 34 passed, 7 expected failures |
 | 1371498 (2026-12-04) | ad274c3b976b, single precision (`tests-nvf-oac-r4`) | 39/39: 32 passed, 7 expected failures |
+| 1371509 (2026-12-04) | 54e1f9ed7906, dense output and events (#11, G3) | 43/43: 36 passed, 7 expected failures |
+| 1371510 (2026-12-04) | 54e1f9ed7906, single precision (`tests-nvf-oac-r4`) | 41/41: 34 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -121,6 +123,14 @@ on the device to the rounding of its cancelling sum, and `reject_step` restores 
 tree (job 1371489) failed `selah_test_rk_particles` on `shanks-7b`. With nvfortran its imaginary-axis bound came out
 0: its $R(z)$ agrees with $e^z$ to $z^8$, one order beyond its own, so a coefficient of $\lvert R(iy)\rvert^2 - 1$ is
 0 and its computed sign was the compiler's. `imag_axis_bound` now treats such a coefficient as 0.
+
+#11's phase 3 added `selah_test_dense` and `selah_test_events`: the continuous extension and Hermite's cubic through
+the stage-state kernel, `ab-k`'s interpolant through the residual ring, an adaptive run whose steps are bitwise the
+same with 100 output times, and the event locator's trial points on the device's dense output. Jobs 1371509 and 1371510 ran
+the night's last tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 43/43 and, in single precision,
+41/41; the RTX 4070 passed 43/43 and 41/41 the same day. The host matrix of that night found what the
+device had not: with nvfortran an output time's fraction of the step, `(t_out - t)/dt`, rounded past 1, which
+`dense_output` refused; a fraction within 64 ε past 0 or 1 is now that end.
 
 ## Findings
 

@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **events**: Event location: `event_locator` (directions, terminal events, several zeros in one step), on the step's
   dense output (#11, 3.3)
 
+- **stepper**: `dense_output` and `hermite_output` take a theta within 64 eps past 0 or 1 as that end: an output time
+  `(t_out - t)/dt` rounds past 1 with nvfortran (G3's adaptive run with 100 output times, its steps unchanged) (#11, G3)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

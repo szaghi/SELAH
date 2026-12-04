@@ -201,6 +201,7 @@ integer(I4P), parameter :: REF_RESIDUAL = 2_I4P !< A term reads the residual lev
 integer(I4P), parameter :: REF_SOLUTION = 3_I4P !< A term reads the solution level U^{n-j}, j >= 1.
 integer(I4P), parameter :: REF_FIXED = 4_I4P     !< A term reads a fixed register slot (the fixed-point stages').
 integer(I4P), parameter :: REF_BASE = 1000_I4P  !< A reference is kind * REF_BASE + index.
+real(R_P),    parameter :: THETA_SLACK = 64._R_P * epsilon(1._R_P) !< dense_output's theta past [0, 1] taken as the end.
 
 type :: stepper
    !< A time step driven stage by stage.
@@ -1126,7 +1127,8 @@ contains
    !< The state at t^n + theta dt of the step just finished, from its continuous extension: u = q^{n+1} + dt sum_i
    !< (b_i(theta) - b_i) R_i (q is q^{n+1}; the residuals R_i are still in their registers until the next begin_step),
    !< so u = q^{n+1} at theta = 1 and u = q^n to rounding at theta = 0. One pass of the stage-state kernel, no register
-   !< of its own; theta in [0, 1]. Butcher form, a scheme with b_dense (dopri-54), after finish_step without decay=.
+   !< of its own; theta in [0, 1] (a theta within 64 eps past an end is that end). Butcher form, a scheme with b_dense
+   !< (dopri-54), after finish_step without decay=.
    !< In the multistep form, ab-k's interpolant of its residual history (once the history is ready, at a fixed step):
    !< u = q^{n+1} + dt sum_j (beta_j(theta) - beta_j(1)) R^{n-j}, beta_j(theta) the integral from 0 to theta of the
    !< Lagrange polynomial of the node -j over the nodes 0, -1, .., -(k-1) (units of dt): of order k.
@@ -1140,15 +1142,18 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P), allocatable               :: w(:)  !< b(theta) - b.
    integer(I4P)                         :: j, k  !< Counter, steps.
+   real(R_P)                            :: th    !< theta, clamped to [0, 1].
 
    if (.not. self%dense_ready) error stop 'selah stepper: dense_output comes after finish_step (no decay=)'
-   if (theta < 0._R_P .or. theta > 1._R_P) error stop 'selah stepper: dense_output needs 0 <= theta <= 1'
+   if (theta < -THETA_SLACK .or. theta > 1._R_P + THETA_SLACK) &
+      error stop 'selah stepper: dense_output needs 0 <= theta <= 1'
+   th = min(max(theta, 0._R_P), 1._R_P) ! a caller's (t_out - t)/dt may round past an end
    if (self%form == FORM_MULTISTEP) then
       k = ab_steps(self%scheme)
       if (k < 1_I4P) error stop 'selah stepper: dense_output in the multistep form is ab-k''s'
       if (.not. history_ready(self)) error stop 'selah stepper: dense_output needs the history of ab-k (after its start-up)'
       if (self%hs_mr + 1_I4P /= k) error stop 'selah stepper: dense_output: ab-k keeps k residual slots'
-      w = ab_output_weights(k, theta) - ab_output_weights(k, 1._R_P)
+      w = ab_output_weights(k, th) - ab_output_weights(k, 1._R_P)
       call selah_copy(bx, q, u, mask, mask_comp)
       do j=1, k ! R^{n+1-j}: logical j of the residual ring, the oldest (j = k) in the head slot until the next stage 1
          call selah_axpy(bx, dt * w(j), self%regs(:,:,:,:,:,ref_slot(self, REF_RESIDUAL * REF_BASE + j, self%hs_phase)), &
@@ -1157,7 +1162,7 @@ contains
       return
    endif
    if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
-   w = dense_weights(self%bt, theta) - self%bt%b
+   w = dense_weights(self%bt, th) - self%bt%b
    call dev_memcpy_to_device(dst=self%dense_d, src=w)
    call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
    endsubroutine dense_output_r5
@@ -1202,17 +1207,20 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P), allocatable               :: w(:)  !< The weights of the residual registers.
    real(R_P)                            :: h00, h10, h11 !< Hermite's basis at theta.
+   real(R_P)                            :: th    !< theta, clamped to [0, 1].
    logical                              :: fsal  !< The last stage is at t^{n+1}, q^{n+1}.
 
    if (self%form /= FORM_BUTCHER .or. .not. self%dense_ready) &
       error stop 'selah stepper: hermite_output comes after finish_step, Butcher form (no decay=)'
-   if (theta < 0._R_P .or. theta > 1._R_P) error stop 'selah stepper: hermite_output needs 0 <= theta <= 1'
+   if (theta < -THETA_SLACK .or. theta > 1._R_P + THETA_SLACK) &
+      error stop 'selah stepper: hermite_output needs 0 <= theta <= 1'
+   th = min(max(theta, 0._R_P), 1._R_P) ! a caller's (t_out - t)/dt may round past an end
    fsal = self%first_same_as_last()
    if (.not. fsal .and. .not. present(r_end)) &
       error stop 'selah stepper: hermite_output needs r_end = F(t^{n+1}, q^{n+1}) (the scheme is not first-same-as-last)'
-   h00 = (2._R_P * theta - 3._R_P) * theta**2 + 1._R_P
-   h10 = ((theta - 2._R_P) * theta + 1._R_P) * theta
-   h11 = (theta - 1._R_P) * theta**2
+   h00 = (2._R_P * th - 3._R_P) * th**2 + 1._R_P
+   h10 = ((th - 2._R_P) * th + 1._R_P) * th
+   h11 = (th - 1._R_P) * th**2
    w = -h00 * self%bt%b
    w(1) = w(1) + h10
    if (fsal) w(self%nstages) = w(self%nstages) + h11

@@ -13,12 +13,14 @@ program selah_test_dense
 !<+ **Hermite.** hermite_output of every Runge-Kutta scheme of order 3 or more (the residual at t^{n+1} the last
 !<  stage's for a first-same-as-last scheme, the caller's otherwise): the ends as above, its local error of order 4
 !<  (a cubic) within 0.2.
+!<+ **Output costs no step.** An adaptive dopri-54 run (the PI controller, tolerance 1e-8) over [0, 1] takes the same
+!<  steps, bitwise, with 100 dense outputs between its steps as without (#11 G3).
 !<+ **ab-k.** dense_output in the multistep form: ab-1 .. ab-8 with their built-in start-up, the output at theta = 1/2
 !<  of every step of the scheme. On u' = k t^(k-1) the interpolant reproduces u = t^k to 1000 eps, shifted by the
 !<  start-up's error as the step ends are (a starter of lower order than k leaves a constant shift on u' = f(t)); on
 !<  u' = -u^2 over [0, 1] the largest error has order k within 0.4 on 64 and 128 steps (pre-asymptotic, the start-up's
 !<  error: 7.63 for ab-8, from 5.1 on 16 and 32 steps).
-use penf, only : I4P, R8P
+use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
 use fundal, only : dev_init
@@ -41,6 +43,7 @@ enddo
 do s=1, 8
    call ab_interpolant(int(s, I4P))
 enddo
+call steps_unchanged
 
 if (failures > 0) error stop 'selah_test_dense: failed'
 print '(A)', 'selah_test_dense: ok'
@@ -96,6 +99,70 @@ contains
    call check(abs(o - 4._R_P) <= 0.2_R_P, name//': Hermite''s local error has order 4, within 0.2')
 #endif
    endsubroutine hermite
+
+   subroutine steps_unchanged
+   !< The step sequence of an adaptive run, with and without 100 output times.
+   real(R_P) :: dts0(200), dts1(200)
+   integer   :: n0, n1
+
+   call adaptive_run(.false., dts0, n0) ; call adaptive_run(.true., dts1, n1)
+   print '(A,I4,A,I4)', '        adaptive dopri-54: steps without output', n0, ', with 100 outputs', n1
+   call check(n0 == n1 .and. all(dts0(1:n0) == dts1(1:n1)), 'dense output: the same steps, bitwise, with 100 outputs')
+   endsubroutine steps_unchanged
+
+   subroutine adaptive_run(output, dts, n)
+   !< dopri-54 with the PI controller on u' = -u^2 over [0, 1]; with output, the solution at t = 0.01, 0.02, .., 1.
+   logical,   intent(in)  :: output
+   real(R_P), intent(out) :: dts(:)
+   integer,   intent(out) :: n
+   type(stepper)          :: st
+   type(step_controller)  :: ctl
+   type(box)              :: bx
+   real(R_P), pointer     :: u(:)=>null(), v(:)=>null(), us(:), r(:)
+   real(R_P)              :: h0(0:M+1), t, dt, dt_try, emax, esum
+   integer(I8P)           :: ncells
+   integer(I4P)           :: j, k, ierr, iout
+   logical                :: accept
+
+   h0 = 0._R_P
+   h0(1:M) = [(0.375_R_P + 0.125_R_P * j, j=1, M)]
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=v, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h0) ; call dev_memcpy_to_device(dst=v, src=h0)
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   call st%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   call ctl%initialize(CONTROL_PI, 4_I4P)
+   t = 0._R_P ; dt = 1.e-2_R_P ; n = 0 ; iout = 1
+   do while (t < 1._R_P .and. n < size(dts))
+      dt_try = min(dt, 1._R_P - t)
+      call st%begin_step(bx, u)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt_try, u)
+         if (st%stage_state_is_q(k)) then
+            us => u
+         else
+            call st%stage_state_view(us)
+         endif
+         call st%rhs_register_view(r)
+         call minus_square(us, r)
+         call st%end_stage(k, bx, dt_try, u)
+      enddo
+      call st%step_error(bx, dt_try, u, 1.e-8_R_P, 1.e-8_R_P, emax, esum, ncells)
+      call ctl%propose(dt_try, emax, dt, accept)
+      if (accept) then
+         call st%finish_step(bx, dt_try, u)
+         n = n + 1 ; dts(n) = dt_try
+         do while (output .and. iout <= 100)
+            if (0.01_R_P * iout > t + dt_try) exit
+            call st%dense_output((0.01_R_P * iout - t) / dt_try, bx, dt_try, u, v)
+            iout = iout + 1
+         enddo
+         t = t + dt_try
+      endif
+   enddo
+   call st%destroy
+   call dev_free(u) ; call dev_free(v)
+   endsubroutine adaptive_run
 
    subroutine ab_interpolant(k)
    !< ab-k's interpolant through dense_output, over [0, 1] at a fixed step.
