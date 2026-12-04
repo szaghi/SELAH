@@ -117,6 +117,59 @@
    call step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
    endsubroutine SELAH_STEP_ERROR_TOL
 
+   subroutine SELAH_INIT_NORMS(self, bx, q, atol, rtol, parts, ncells, mask, mask_comp)
+   !< initial_step_norms for a field of rank k < 5.
+   class(stepper), intent(inout)        :: self                    !< Stepper.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(in)           :: q(SELAH_FRONT_DIMS)     !< Solution (q^0).
+   real(R_P),      intent(in)           :: atol, rtol              !< Tolerances.
+   real(R_P),      intent(out)          :: parts(4)                !< The parts of d0 and d1.
+   integer(I8P),   intent(out)          :: ncells                  !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   ubm = ubq
+   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   call initial_step_norms_x(self, bx, ubq, q, atol, rtol, parts, ncells, ubm, mask, mask_comp)
+   endsubroutine SELAH_INIT_NORMS
+
+   subroutine SELAH_INIT_PROBE(self, bx, h0, q, mask, mask_comp)
+   !< initial_step_probe for a field of rank k < 5.
+   class(stepper), intent(inout)        :: self                    !< Stepper.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(in)           :: h0                      !< The probe's step.
+   real(R_P),      intent(in)           :: q(SELAH_FRONT_DIMS)     !< Solution (q^0).
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   ubm = ubq
+   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   call initial_step_probe_x(self, bx, h0, ubq, q, ubm, mask, mask_comp)
+   endsubroutine SELAH_INIT_PROBE
+
+   subroutine SELAH_INIT_DIFF(self, bx, h0, q, atol, rtol, dmax, dsum, ncells, mask, mask_comp)
+   !< initial_step_difference for a field of rank k < 5.
+   class(stepper), intent(inout)        :: self                    !< Stepper.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(in)           :: h0                      !< The probe's step.
+   real(R_P),      intent(in)           :: q(SELAH_FRONT_DIMS)     !< Solution (q^0).
+   real(R_P),      intent(in)           :: atol, rtol              !< Tolerances.
+   real(R_P),      intent(out)          :: dmax, dsum              !< The parts of d2.
+   integer(I8P),   intent(out)          :: ncells                  !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   ubm = ubq
+   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   call initial_step_difference_x(self, bx, h0, ubq, q, atol, rtol, dmax, dsum, ncells, ubm, mask, mask_comp)
+   endsubroutine SELAH_INIT_DIFF
+
    subroutine SELAH_STATE_VIEW(self, u)
    !< The stage state of a field of rank k < 5, with the field's bounds: null when stage_state() is.
    class(stepper), intent(in)      :: self                 !< Stepper.

@@ -12,8 +12,10 @@ decision.
 
 ```fortran
 type(step_controller) :: ctl
+type(butcher_tableau)  :: bt
 
-call ctl%initialize(CONTROL_PI, butcher(SCHEME_DOPRI_54)%embedded_order)
+bt = butcher(SCHEME_DOPRI_54)
+call ctl%initialize(CONTROL_PI, bt%embedded_order)
 ! ... every step: the stages, then step_error, then your norm err of the scaled error (reduced over boxes and ranks)
 call ctl%propose(dt_try, err, dt, accept)   ! accept: finish_step; otherwise q is still q^n: redo it with dt
 ```
@@ -71,6 +73,28 @@ the steps you took, which may differ from the proposals (the last step of a run,
   equation, $t \le 10$, the largest global error against tol $= 10^{-4} \dots 10^{-10}$ has slope 0.97 (`elementary`),
   0.90 (`pi`), 0.99 (`h211b`, `pi42`).
 
+## The starting step
+
+The first step has no earlier error to learn from. The rule of Hairer, Nørsett & Wanner (*Solving ODEs I*, II.4,
+after Gladwell, Shampine & Brankin 1987) estimates it from three norms, scaled by $\mathrm{atol} + \mathrm{rtol}\,|q^0|$:
+$d_0 = \|q^0\|$, $d_1 = \|F^0\|$ and $d_2 = \|F^1 - F^0\| / h_0$, $F^1$ the residual of the probe $q^0 + h_0 F^0$.
+The probe's step is $h_0 = 0.01\, d_0 / d_1$ ($10^{-6}$ when $d_0$ or $d_1$ is below $10^{-5}$), and the first step
+$\min(100 h_0, (0.01/\max(d_1, d_2))^{1/k})$ ($\max(10^{-6}, 10^{-3} h_0)$ when $d_1$ and $d_2$ are below $10^{-15}$),
+within `dt_min` and `dt_max`. The stepper measures the norms in the Butcher form; the controller applies the rule:
+
+<<< @/examples/snippets/cookbook_initial_step-start.F90{fortran}
+
+<<< @/examples/output/initial-step.txt{text}
+
+- **One residual more.** The probe costs one residual, $F^1$, written into stage 2's register. $F^0$ is stage 1's
+  residual of the first step: `begin_step` begins that step again and keeps it (`stage_needs_residual(1)` is false).
+- **Two reductions.** `initial_step_norms` gives the parts of $d_0$ and $d_1$ (the largest and the sum of squares of
+  each, over `ncells`), `initial_step_difference` those of $d_2$, as `step_error` does: reduce them over your boxes and
+  ranks, then take the max norm or the RMS.
+- **Conservative by design.** The rule aims at an error of 0.01 from the first two derivatives. For a fifth-order pair
+  the step it gives is 10 to 20 times below the largest first step accepted (`selah_test_step_control`); the controller
+  grows it in the next steps.
+
 ## Procedures
 
 | Procedure | What it does |
@@ -78,6 +102,8 @@ the steps you took, which may differ from the proposals (the last step of a run,
 | `initialize(name, embedded_order [, safety] [, fac_min] [, fac_max] [, dt_min] [, dt_max] [, beta] [, alpha])` | chooses the controller and its limits; resets the history and the counters |
 | `propose(dt, err, dt_next, accept)` | `accept = err <= 1`; `dt_next` the step to try next (to redo the step with, after a rejection) |
 | `reset()` | forgets the history |
+| `initial_probe(d0, d1)` | the starting step's probe step $h_0$ |
+| `initial_step(h0, d1, d2)` | the first step |
 
 The components `accepted`, `rejected`, `stalled` and `after_reject` can be read.
 
@@ -85,4 +111,7 @@ The components `accepted`, `rejected`, `stalled` and `after_reject` can be read.
 
 `selah_test_step_control`: each controller's proposals on a scripted sequence of accepted, rejected and shortened steps
 equal the filter written out with its published coefficients within 4 ε; the limits, `stalled`, the counters and
-`reset`; the stability-boundary and tolerance-proportionality runs above (R8P).
+`reset`; the stability-boundary and tolerance-proportionality runs above (R8P); the starting-step rule against its
+formulas, and through the stepper on $y' = -y$, $u' = t u^2$ from $t = 1/2$ and the logistic equation: the first step
+accepted, within a factor 20 of the largest first step accepted, $s + 1$ residuals for the probe and the first step;
+$u' = t u^2$ from $t = 0$ ($F^0 = 0$): the rule's branch.

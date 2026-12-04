@@ -155,6 +155,13 @@ module selah_stepper
 !< residual is the next step's first, copied into stage 1's register by begin_step). A caller that changes q between
 !< steps (a limiter, a regrid, another flow of a splitting) calls `invalidate_residuals()` first. Not with `decay=`.
 !<
+!< **The starting step.** The Butcher form, two stages or more, measures what the starting-step rule needs
+!< (selah_step_control): after stage 1 of the first step (its residual F^0 = F(t^0, q^0) written), `initial_step_norms`
+!< gives the parts of ||q^0|| and ||F^0||; `initial_step_probe(bx, h0, q)` builds the probe q^0 + h0 F^0 as the stage
+!< state, the caller writing its residual F^1 into rhs_register() (stage 2's register); `initial_step_difference` gives
+!< the parts of ||F^1 - F^0|| / h0. Every norm is scaled by atol + rtol |q^0| and reduced by the caller (max, sums, as
+!< step_error's). The step is then begun again with the step chosen: F^0 is still stage 1's (stage_needs_residual).
+!<
 !< **Storage.** `registers_needed(scheme, form)` field-sized buffers, allocated through FUNDAL (device memory in a
 !< device build) or passed by the caller (`registers`, a contiguous rank-6 array with the field's bounds and enough
 !< slots; rank-5 fields only).
@@ -276,6 +283,13 @@ type :: stepper
       procedure, pass(self), private :: step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
       procedure, pass(self), private :: step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                         step_error_tol_r5
+      procedure, pass(self), private :: initial_step_norms_r1, initial_step_norms_r2, initial_step_norms_r3, &
+                                        initial_step_norms_r4, initial_step_norms_r5
+      procedure, pass(self), private :: initial_step_probe_r1, initial_step_probe_r2, initial_step_probe_r3, &
+                                        initial_step_probe_r4, initial_step_probe_r5
+      procedure, pass(self), private :: initial_step_difference_r1, initial_step_difference_r2, &
+                                        initial_step_difference_r3, initial_step_difference_r4, &
+                                        initial_step_difference_r5
       procedure, pass(self), private :: stage_state_view_r1, stage_state_view_r2, stage_state_view_r3, &
                                         stage_state_view_r4, stage_state_view_r5
       procedure, pass(self), private :: rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
@@ -292,6 +306,13 @@ type :: stepper
       generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5, &
                                step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                step_error_tol_r5
+      generic :: initial_step_norms => initial_step_norms_r1, initial_step_norms_r2, initial_step_norms_r3, &
+                                       initial_step_norms_r4, initial_step_norms_r5
+      generic :: initial_step_probe => initial_step_probe_r1, initial_step_probe_r2, initial_step_probe_r3, &
+                                       initial_step_probe_r4, initial_step_probe_r5
+      generic :: initial_step_difference => initial_step_difference_r1, initial_step_difference_r2, &
+                                            initial_step_difference_r3, initial_step_difference_r4, &
+                                            initial_step_difference_r5
       generic :: stage_state_view => stage_state_view_r1, stage_state_view_r2, stage_state_view_r3, &
                                      stage_state_view_r4, stage_state_view_r5
       generic :: rhs_register_view => rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
@@ -1250,6 +1271,145 @@ contains
                          self%rtol_d, emax, esum, ncells, mask, mask_comp)
    endsubroutine step_error_tol_r5
 
+   subroutine initial_step_norms_r5(self, bx, q, atol, rtol, parts, ncells, mask, mask_comp)
+   !< The parts of the starting step's first two norms, after stage 1 of the first step: parts(1:2) the largest and the
+   !< sum of squares of q/sc, parts(3:4) those of F^0/sc (F^0 stage 1's residual), sc = atol + rtol |q|, over the
+   !< ncells cells visited. The caller reduces them (max, sums) into d0 and d1. Butcher form, two stages or more.
+   class(stepper), intent(inout)        :: self     !< Stepper.
+   type(box),      intent(in)           :: bx       !< Box.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution (q^0).
+   real(R_P),      intent(in)           :: atol     !< Absolute tolerance.
+   real(R_P),      intent(in)           :: rtol     !< Relative tolerance.
+   real(R_P),      intent(out)          :: parts(4) !< max |q/sc|, sum (q/sc)^2, max |F^0/sc|, sum (F^0/sc)^2.
+   integer(I8P),   intent(out)          :: ncells   !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P), pointer                   :: c0_d(:), c1_d(:) !< The weights 0 and 1, device resident.
+   real(R_P)                            :: c(1)     !< A weight, a contiguous array.
+
+   call check_initial_step(self, 1_I4P)
+   c0_d => null() ; c1_d => null()
+   c = 0._R_P ; call dev_assign_to_device(dst=c0_d, src=c)
+   c = 1._R_P ; call dev_assign_to_device(dst=c1_d, src=c)
+   call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp) ! q/sc: q as the one register summed
+   call selah_step_error(bx, 1_I4P, 1._R_P, c0_d, c1_d, self%regs(:,:,:,:,:,1:1), q, atol, rtol, parts(1), parts(2), &
+                         ncells, mask, mask_comp)
+   call selah_step_error(bx, 1_I4P, 1._R_P, c0_d, c1_d, self%regs(:,:,:,:,:,2:2), q, atol, rtol, parts(3), parts(4), &
+                         ncells, mask, mask_comp)
+   call dev_free(c0_d) ; call dev_free(c1_d)
+   endsubroutine initial_step_norms_r5
+
+   subroutine initial_step_probe_r5(self, bx, h0, q, mask, mask_comp)
+   !< The starting step's probe q^0 + h0 F^0 as the stage state (stage_state_view), its residual F^1 = F(t^0 + h0, probe)
+   !< for the caller to write into rhs_register() (stage 2's register); initial_step_difference follows.
+   class(stepper), intent(inout)        :: self !< Stepper.
+   type(box),      intent(in)           :: bx   !< Box.
+   real(R_P),      intent(in)           :: h0   !< The probe's step (step_controller%initial_probe).
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution (q^0).
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call check_initial_step(self, 1_I4P)
+   call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+   call selah_axpy(bx, h0, self%regs(:,:,:,:,:,2), self%regs(:,:,:,:,:,1), mask, mask_comp)
+   self%k_active = 2_I4P ! the state in register 1, the residual into stage 2's register
+   endsubroutine initial_step_probe_r5
+
+   subroutine initial_step_difference_r5(self, bx, h0, q, atol, rtol, dmax, dsum, ncells, mask, mask_comp)
+   !< The parts of the starting step's third norm, after the probe's residual F^1 is written: the largest and the sum of
+   !< squares of (F^1 - F^0) / (h0 sc), sc = atol + rtol |q|, over the ncells cells visited. The caller reduces them into
+   !< d2; the step is then begun again (begin_step) with the step chosen, F^0 kept as stage 1's residual.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: h0     !< The probe's step.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution (q^0).
+   real(R_P),      intent(in)           :: atol   !< Absolute tolerance.
+   real(R_P),      intent(in)           :: rtol   !< Relative tolerance.
+   real(R_P),      intent(out)          :: dmax   !< max |(F^1 - F^0) / (h0 sc)|.
+   real(R_P),      intent(out)          :: dsum   !< sum ((F^1 - F^0) / (h0 sc))^2.
+   integer(I8P),   intent(out)          :: ncells !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P), pointer                   :: c0_d(:), ce_d(:) !< The weights 0 and (-1/h0, 1/h0), device resident.
+   real(R_P)                            :: c(2)   !< Weights, a contiguous array.
+
+   call check_initial_step(self, 2_I4P)
+   c0_d => null() ; ce_d => null()
+   c = 0._R_P ; call dev_assign_to_device(dst=c0_d, src=c)
+   c = [-1._R_P / h0, 1._R_P / h0] ; call dev_assign_to_device(dst=ce_d, src=c)
+   call selah_step_error(bx, 2_I4P, 1._R_P, c0_d, ce_d, self%regs(:,:,:,:,:,2:3), q, atol, rtol, dmax, dsum, ncells, &
+                         mask, mask_comp)
+   call dev_free(c0_d) ; call dev_free(ce_d)
+   self%k_active = 0_I4P
+   endsubroutine initial_step_difference_r5
+
+   subroutine check_initial_step(self, k)
+   !< The starting-step calls: the Butcher form, two stages or more, stage 1 of an open step closed (k = 1: the norms and
+   !< the probe), or the probe built (k = 2: the difference).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< 1 before the probe's residual, 2 after.
+
+   if (self%form /= FORM_BUTCHER .or. self%nstages < 2_I4P) &
+      error stop 'selah stepper: the starting step needs the Butcher form and two stages or more'
+   if (.not. self%step_open .or. self%k_last < 1_I4P) &
+      error stop 'selah stepper: the starting step comes after stage 1 of the first step (its residual written)'
+   if (k == 1_I4P .and. self%k_active /= 0_I4P) error stop 'selah stepper: a starting-step call inside a stage'
+   if (k == 2_I4P .and. self%k_active /= 2_I4P) error stop 'selah stepper: initial_step_difference before the probe'
+   endsubroutine check_initial_step
+
+   subroutine initial_step_norms_x(self, bx, ubq, q, atol, rtol, parts, ncells, ubm, mask, mask_comp)
+   !< initial_step_norms through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   real(R_P),      intent(in)           :: atol, rtol !< Tolerances.
+   real(R_P),      intent(out)          :: parts(4) !< The parts of d0 and d1.
+   integer(I8P),   intent(out)          :: ncells !< Cells visited.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%initial_step_norms_r5(bx, q, atol, rtol, parts, ncells, mask, mask_comp)
+   endsubroutine initial_step_norms_x
+
+   subroutine initial_step_probe_x(self, bx, h0, ubq, q, ubm, mask, mask_comp)
+   !< initial_step_probe through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: h0     !< The probe's step.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%initial_step_probe_r5(bx, h0, q, mask, mask_comp)
+   endsubroutine initial_step_probe_x
+
+   subroutine initial_step_difference_x(self, bx, h0, ubq, q, atol, rtol, dmax, dsum, ncells, ubm, mask, mask_comp)
+   !< initial_step_difference through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: h0     !< The probe's step.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   real(R_P),      intent(in)           :: atol, rtol !< Tolerances.
+   real(R_P),      intent(out)          :: dmax, dsum !< The parts of d2.
+   integer(I8P),   intent(out)          :: ncells !< Cells visited.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%initial_step_difference_r5(bx, h0, q, atol, rtol, dmax, dsum, ncells, mask, mask_comp)
+   endsubroutine initial_step_difference_x
+
    subroutine step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
    !< step_error with a tolerance per component through an explicit-shape rank-5 view.
    class(stepper), intent(inout)        :: self   !< Stepper.
@@ -1466,6 +1626,9 @@ contains
 #define SELAH_FINISH_STEP finish_step_r1
 #define SELAH_STEP_ERROR step_error_r1
 #define SELAH_STEP_ERROR_TOL step_error_tol_r1
+#define SELAH_INIT_NORMS initial_step_norms_r1
+#define SELAH_INIT_PROBE initial_step_probe_r1
+#define SELAH_INIT_DIFF initial_step_difference_r1
 #define SELAH_STATE_VIEW stage_state_view_r1
 #define SELAH_RHS_VIEW rhs_register_view_r1
 #define SELAH_LOOKAHEAD lookahead_r1
@@ -1482,6 +1645,9 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_INIT_NORMS
+#undef SELAH_INIT_PROBE
+#undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -1497,6 +1663,9 @@ contains
 #define SELAH_FINISH_STEP finish_step_r2
 #define SELAH_STEP_ERROR step_error_r2
 #define SELAH_STEP_ERROR_TOL step_error_tol_r2
+#define SELAH_INIT_NORMS initial_step_norms_r2
+#define SELAH_INIT_PROBE initial_step_probe_r2
+#define SELAH_INIT_DIFF initial_step_difference_r2
 #define SELAH_STATE_VIEW stage_state_view_r2
 #define SELAH_RHS_VIEW rhs_register_view_r2
 #define SELAH_LOOKAHEAD lookahead_r2
@@ -1513,6 +1682,9 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_INIT_NORMS
+#undef SELAH_INIT_PROBE
+#undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -1528,6 +1700,9 @@ contains
 #define SELAH_FINISH_STEP finish_step_r3
 #define SELAH_STEP_ERROR step_error_r3
 #define SELAH_STEP_ERROR_TOL step_error_tol_r3
+#define SELAH_INIT_NORMS initial_step_norms_r3
+#define SELAH_INIT_PROBE initial_step_probe_r3
+#define SELAH_INIT_DIFF initial_step_difference_r3
 #define SELAH_STATE_VIEW stage_state_view_r3
 #define SELAH_RHS_VIEW rhs_register_view_r3
 #define SELAH_LOOKAHEAD lookahead_r3
@@ -1544,6 +1719,9 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_INIT_NORMS
+#undef SELAH_INIT_PROBE
+#undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -1559,6 +1737,9 @@ contains
 #define SELAH_FINISH_STEP finish_step_r4
 #define SELAH_STEP_ERROR step_error_r4
 #define SELAH_STEP_ERROR_TOL step_error_tol_r4
+#define SELAH_INIT_NORMS initial_step_norms_r4
+#define SELAH_INIT_PROBE initial_step_probe_r4
+#define SELAH_INIT_DIFF initial_step_difference_r4
 #define SELAH_STATE_VIEW stage_state_view_r4
 #define SELAH_RHS_VIEW rhs_register_view_r4
 #define SELAH_LOOKAHEAD lookahead_r4
@@ -1575,6 +1756,9 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
+#undef SELAH_INIT_NORMS
+#undef SELAH_INIT_PROBE
+#undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD

@@ -1,5 +1,6 @@
 !< SELAH test: the step-size controllers of an embedded pair.
 
+#include "fundal.H"
 program selah_test_step_control
 !< SELAH test: the step-size controllers of an embedded pair.
 !<
@@ -14,11 +15,28 @@ program selah_test_step_control
 !<  t <= 10, atol = tol, rtol = 0: for every controller the largest global error over the accepted steps against tol,
 !<  1e-4 to 1e-10, has a log-log slope within 0.15 of 1 (error per step with local extrapolation: Hairer, Nørsett &
 !<  Wanner, Solving ODEs I, II.4). R8P only.
-use penf, only : I4P, R8P
+!<+ **The starting step.** dopri-54 through the stepper, a rank-1 field of M cells, on y' = -y, u' = t u^2 from
+!<  t = 1/2 and the logistic equation: stage 1's residual, initial_step_norms, the probe and its one residual,
+!<  initial_step_difference (RMS norms), then the first step begun again (stage 1 reused: s + 1 residuals for the probe
+!<  and the first step) is accepted at tol = 1e-6 (1e-4 in R4P), and lies within a factor 20 of the largest first step
+!<  accepted (found by trial steps begun again: doubling, 30 bisections). The rule is conservative by design (it aims at
+!<  an error of 0.01 from the first two derivatives): 10 to 19 times below that largest step here. u' = t u^2 from t = 0
+!<  (F^0 = 0): the rule's branch, the probe 1e-6 and the first step 100 h0. The host rules against their formulas.
+use penf, only : I4P, I8P, R8P
+use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
+#if defined DEV_OAC || defined DEV_OMP
+use fundal, only : dev_init
+#endif
 use selah
 use selah_test_tools, only : check, failures
 implicit none
 real(R_P), parameter :: EPS4 = 4._R_P * epsilon(1._R_P) !< Closed-form tolerance.
+integer(I4P), parameter :: M = 8                         !< Cells of the starting-step field.
+integer(I4P), parameter :: P_DECAY = 1, P_RICCATI = 2, P_LOGISTIC = 3 !< The starting-step problems.
+
+#if defined DEV_OAC || defined DEV_OMP
+call dev_init(require_device=.true.)
+#endif
 
 call closed_form(CONTROL_ELEMENTARY, [1._R_P, 0._R_P, 0._R_P], [0._R_P, 0._R_P])
 call closed_form(CONTROL_PI, [0.7_R_P, -0.4_R_P, 0._R_P], [0._R_P, 0._R_P])
@@ -26,6 +44,11 @@ call closed_form(CONTROL_H211B, [0.25_R_P, 0.25_R_P, 0._R_P], [0.25_R_P, 0._R_P]
 call closed_form(CONTROL_PI42, [0.6_R_P, -0.2_R_P, 0._R_P], [0._R_P, 0._R_P])
 call closed_form(CONTROL_CUSTOM, [0.5_R_P, 0.25_R_P, 0.125_R_P], [0.25_R_P, 0.1_R_P])
 call limits
+call starting_rules
+call starting_step(P_DECAY, 0._R_P, "y' = -y")
+call starting_step(P_RICCATI, 0.5_R_P, "u' = t u^2 from t = 1/2")
+call starting_step(P_LOGISTIC, 0._R_P, "u' = u (1 - u)")
+call starting_step(P_RICCATI, 0._R_P, "u' = t u^2 from t = 0")
 if (R_P == R8P) then
    call stability_boundary
    call proportionality
@@ -105,6 +128,168 @@ contains
    call ctl%reset
    call check(.not.ctl%stalled .and. .not.ctl%after_reject .and. all(ctl%e == 1._R_P), 'reset forgets the history')
    endsubroutine limits
+
+   subroutine starting_rules
+   !< initial_probe and initial_step against their formulas.
+   type(step_controller) :: ctl
+
+   call ctl%initialize(CONTROL_PI, 4_I4P, dt_min=1.e-9_R_P, dt_max=0.5_R_P)
+   call check(abs(ctl%initial_probe(2._R_P, 4._R_P) - 0.005_R_P) <= EPS4 * 0.005_R_P, 'initial_probe: 0.01 d0/d1')
+   call check(ctl%initial_probe(1.e-6_R_P, 4._R_P) == 1.e-6_R_P, 'initial_probe: 1e-6 when d0 < 1e-5')
+   call check(abs(ctl%initial_step(1.e-2_R_P, 0.5_R_P, 32._R_P) - (0.01_R_P / 32._R_P)**0.2_R_P) <= &
+              EPS4 * (0.01_R_P / 32._R_P)**0.2_R_P, 'initial_step: (0.01/max(d1, d2))^(1/k)')
+   call check(abs(ctl%initial_step(1.e-4_R_P, 1.e-3_R_P, 1.e-3_R_P) - 1.e-2_R_P) <= EPS4 * 1.e-2_R_P, &
+              'initial_step: at most 100 h0')
+   call check(abs(ctl%initial_step(1.e-2_R_P, 0._R_P, 0._R_P) - 1.e-5_R_P) <= EPS4 * 1.e-5_R_P, &
+              'initial_step: max(1e-6, 1e-3 h0) when d1 and d2 vanish')
+   call check(ctl%initial_step(1._R_P, 1.e-14_R_P, 1.e-14_R_P) == 0.5_R_P, 'initial_step: dt_max holds')
+   endsubroutine starting_rules
+
+   subroutine starting_step(problem, t0, tag)
+   !< The starting step through the stepper from t0, then 11 steps of the PI controller.
+   integer(I4P), intent(in) :: problem
+   real(R_P),    intent(in) :: t0
+   character(*), intent(in) :: tag
+   type(stepper)            :: st
+   type(step_controller)    :: ctl
+   type(box)                :: bx
+   real(R_P), pointer       :: u(:)=>null(), us(:), r(:)
+   real(R_P)                :: h(0:M+1), tol, parts(4), d0, d1, d2, dmax, dsum, h0, dt0, dt, t, emax, esum, err, lo, hi
+   integer(I8P)             :: ncells
+   integer(I4P)             :: j, k, n, nres, nres_first, ierr
+   logical                  :: accept, first_accepted
+
+   tol = merge(1.e-6_R_P, 1.e-4_R_P, R_P == R8P)
+   h = 0._R_P
+   h(1:M) = [(0.25_R_P + 0.0625_R_P * j, j=1, M)]
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h)
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   call st%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   call ctl%initialize(CONTROL_PI, 4_I4P) ! dopri-54's embedded order
+   t = t0 ; nres = 0
+   ! stage 1 of the first step, then the probe
+   call st%begin_step(bx, u)
+   call st%begin_stage(1_I4P, bx, 0._R_P, u)
+   call st%stage_state_view(us) ; call st%rhs_register_view(r)
+   call residual(problem, t, us, r) ; nres = nres + 1
+   call st%end_stage(1_I4P, bx, 0._R_P, u)
+   call st%initial_step_norms(bx, u, tol, tol, parts, ncells)
+   d0 = sqrt(parts(2) / real(ncells, R_P)) ; d1 = sqrt(parts(4) / real(ncells, R_P))
+   h0 = ctl%initial_probe(d0, d1)
+   call st%initial_step_probe(bx, h0, u)
+   call st%stage_state_view(us) ; call st%rhs_register_view(r)
+   call residual(problem, t + h0, us, r) ; nres = nres + 1
+   call st%initial_step_difference(bx, h0, u, tol, tol, dmax, dsum, ncells)
+   d2 = sqrt(dsum / real(ncells, R_P))
+   dt0 = ctl%initial_step(h0, d1, d2)
+   ! the largest first step accepted, by trial steps begun again (stage 1 reused): doubling, then 30 bisections
+   lo = 0._R_P ; hi = dt0
+   do while (trial_error(st, bx, problem, t, hi, u) <= 1._R_P)
+      lo = hi ; hi = 2._R_P * hi
+   enddo
+   do j=1, 30
+      if (trial_error(st, bx, problem, t, 0.5_R_P * (lo + hi), u) <= 1._R_P) then
+         lo = 0.5_R_P * (lo + hi)
+      else
+         hi = 0.5_R_P * (lo + hi)
+      endif
+   enddo
+   nres = 2
+   ! the first step (stage 1 reused) and 10 more
+   dt = dt0 ; first_accepted = .false.
+   do n=1, 11
+      call st%begin_step(bx, u)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt, u)
+         if (st%stage_needs_residual(k)) then
+            if (st%stage_state_is_q(k)) then
+               us => u
+            else
+               call st%stage_state_view(us)
+            endif
+            call st%rhs_register_view(r)
+            call residual(problem, t + st%stage_time(k) * dt, us, r) ; nres = nres + 1
+         endif
+         call st%end_stage(k, bx, dt, u)
+      enddo
+      call st%step_error(bx, dt, u, tol, tol, emax, esum, ncells)
+      err = sqrt(esum / real(ncells, R_P))
+      if (n == 1) then
+         first_accepted = err <= 1._R_P
+         nres_first = nres
+      endif
+      call ctl%propose(dt, err, dt, accept)
+      if (accept) then
+         call st%finish_step(bx, dt, u) ; t = t + dt
+      endif
+   enddo
+   print '(A,6ES11.3)', '        '//tag//': d0, d1, d2, first step, largest accepted, step after 11', d0, d1, d2, &
+                        dt0, lo, dt
+   call check(first_accepted, tag//': the first step is accepted')
+   if (d1 > 0._R_P) then
+      call check(dt0 >= lo / 20._R_P .and. dt0 <= lo, tag//': the first step within a factor 20 of the largest accepted')
+   else ! F^0 = 0: the rule's branch, h0 = 1e-6 and the first step 100 h0
+      call check(h0 == 1.e-6_R_P .and. abs(dt0 - 1.e-4_R_P) <= EPS4 * 1.e-4_R_P, &
+                 tag//': F^0 = 0, the probe 1e-6 and the first step 100 h0')
+   endif
+   call check(nres_first == st%stages() + 1, tag//': one probe residual (s + 1 for the probe and the first step)')
+   call st%destroy
+   call dev_free(u)
+   endsubroutine starting_step
+
+   function trial_error(st, bx, problem, t, dt, u) result(err)
+   !< A trial step of dt begun again from u (stage 1's residual kept): its RMS scaled error; u is left unchanged.
+   type(stepper),      intent(inout) :: st
+   type(box),          intent(in)    :: bx
+   integer(I4P),       intent(in)    :: problem
+   real(R_P),          intent(in)    :: t, dt
+   real(R_P), pointer, intent(inout) :: u(:)
+   real(R_P)                         :: err
+   real(R_P), pointer                :: us(:), r(:)
+   real(R_P)                         :: tol, emax, esum
+   integer(I8P)                      :: ncells
+   integer(I4P)                      :: k
+
+   tol = merge(1.e-6_R_P, 1.e-4_R_P, R_P == R8P)
+   call st%begin_step(bx, u)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, u)
+      if (st%stage_needs_residual(k)) then
+         if (st%stage_state_is_q(k)) then
+            us => u
+         else
+            call st%stage_state_view(us)
+         endif
+         call st%rhs_register_view(r)
+         call residual(problem, t + st%stage_time(k) * dt, us, r)
+      endif
+      call st%end_stage(k, bx, dt, u)
+   enddo
+   call st%step_error(bx, dt, u, tol, tol, emax, esum, ncells)
+   err = sqrt(esum / real(ncells, R_P))
+   endfunction trial_error
+
+   subroutine residual(problem, tau, us, r)
+   !< The residual of a starting-step problem at the interior cells.
+   integer(I4P), intent(in)    :: problem
+   real(R_P),    intent(in)    :: tau
+   real(R_P),    intent(in)    :: us(0:)
+   real(R_P),    intent(inout) :: r(0:)
+   integer(I4P)                :: j
+
+   !$acc parallel loop independent DEVICEVAR(us, r)
+   !$omp OMPLOOP DEVICEPTR(us, r)
+   do j=1, M
+      if (problem == P_DECAY) then
+         r(j) = -us(j)
+      elseif (problem == P_RICCATI) then
+         r(j) = tau * us(j)**2
+      else
+         r(j) = us(j) * (1._R_P - us(j))
+      endif
+   enddo
+   endsubroutine residual
 
    subroutine dopri_step(f, t, y, h, ynew, e)
    !< One dopri-54 step of the scalar y' = f(t, y): the new value and the error estimate h sum (b - b_hat) K.

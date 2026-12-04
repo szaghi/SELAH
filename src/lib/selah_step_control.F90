@@ -26,7 +26,14 @@ module selah_step_control
 !<+ **custom** (`CONTROL_CUSTOM`): the caller's beta and alpha.
 !<
 !< Before a filter has its earlier errors and ratios, the missing ones count as 1 (an error at the tolerance, an
-!< unchanged step). An error of 0 is replaced by tiny(1._R_P)**(1/2): the ratio is then fac_max. The history keeps
+!< unchanged step). An error of 0 is replaced by tiny(1._R_P)**(1/2): the ratio is then fac_max.
+!<
+!< **The starting step** (Hairer, Nørsett & Wanner, Solving ODEs I, II.4, after Gladwell, Shampine & Brankin 1987),
+!< from three norms the caller reduces (stepper%initial_step_norms and initial_step_difference give their parts), all
+!< scaled by atol + rtol |q^0|: d0 = ||q^0||, d1 = ||F(t^0, q^0)||, d2 = ||F(t^0 + h0, q^0 + h0 F^0) - F^0|| / h0.
+!< `initial_probe(d0, d1)` gives the probe's step h0 = 0.01 d0/d1 (1e-6 when d0 or d1 is below 1e-5);
+!< `initial_step(h0, d1, d2)` the first step min(100 h0, (0.01/max(d1, d2))^(1/k)) (max(1e-6, 1e-3 h0) when both are
+!< below 1e-15), within [dt_min, dt_max]. The history keeps
 !< an error below 1e-4 as 1e-4 (Hairer's DOPRI5 does the same): a step whose error vanished must not make a PI or
 !< PI.4.2 controller, whose e_{n-1} has a positive exponent, shrink the next.
 use penf, only : I4P
@@ -74,6 +81,8 @@ type :: step_controller
       procedure, pass(self) :: initialize !< Choose the controller, the order and the limits.
       procedure, pass(self) :: propose    !< Accept or reject a step, and propose the next one.
       procedure, pass(self) :: reset      !< Forget the history (a restart, a discontinuity).
+      procedure, pass(self) :: initial_probe !< The probe's step of the starting-step rule.
+      procedure, pass(self) :: initial_step  !< The first step of the starting-step rule.
 endtype step_controller
 
 contains
@@ -167,6 +176,42 @@ contains
       self%rejected = self%rejected + 1_I4P
    endif
    endsubroutine propose
+
+   pure function initial_probe(self, d0, d1) result(h0)
+   !< The probe's step of the starting-step rule: 0.01 d0/d1, or 1e-6 when d0 or d1 is below 1e-5 (d0 = ||q^0||,
+   !< d1 = ||F^0||, scaled by atol + rtol |q^0|).
+   class(step_controller), intent(in) :: self !< The controller.
+   real(R_P),              intent(in) :: d0   !< ||q^0||.
+   real(R_P),              intent(in) :: d1   !< ||F(t^0, q^0)||.
+   real(R_P)                          :: h0   !< The probe's step.
+
+   if (self%k <= 0._R_P) error stop 'selah_step_control: initial_probe before initialize'
+   if (d0 < 1.e-5_R_P .or. d1 < 1.e-5_R_P) then
+      h0 = 1.e-6_R_P
+   else
+      h0 = 0.01_R_P * d0 / d1
+   endif
+   h0 = min(h0, self%dt_max)
+   endfunction initial_probe
+
+   pure function initial_step(self, h0, d1, d2) result(dt)
+   !< The first step of the starting-step rule: min(100 h0, (0.01/max(d1, d2))^(1/k)), or max(1e-6, 1e-3 h0) when d1
+   !< and d2 are below 1e-15 (d2 = ||F(t^0 + h0, q^0 + h0 F^0) - F^0|| / h0), within [dt_min, dt_max].
+   class(step_controller), intent(in) :: self !< The controller.
+   real(R_P),              intent(in) :: h0   !< The probe's step.
+   real(R_P),              intent(in) :: d1   !< ||F(t^0, q^0)||.
+   real(R_P),              intent(in) :: d2   !< ||F(t^0 + h0, q^0 + h0 F^0) - F^0|| / h0.
+   real(R_P)                          :: dt   !< The first step.
+   real(R_P)                          :: h1   !< The step the estimate of the second derivative allows.
+
+   if (self%k <= 0._R_P) error stop 'selah_step_control: initial_step before initialize'
+   if (max(d1, d2) <= 1.e-15_R_P) then
+      h1 = max(1.e-6_R_P, 1.e-3_R_P * h0)
+   else
+      h1 = (0.01_R_P / max(d1, d2))**(1._R_P / self%k)
+   endif
+   dt = min(max(min(100._R_P * h0, h1), self%dt_min), self%dt_max)
+   endfunction initial_step
 
    elemental subroutine reset(self)
    !< Forget the history: the next accepted step uses the controller as at the start (a restart, a discontinuity,

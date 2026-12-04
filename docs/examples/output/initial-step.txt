@@ -1,0 +1,4 @@
+$ cookbook_initial_step
+d0, d1, d2:   3.35E+05  1.39E+05  5.31E+04
+probe step   2.40E-02, first step   3.73E-02
+its scaled error (RMS)   8.39E-07, accepted T
