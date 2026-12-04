@@ -769,6 +769,30 @@
    "real": 5.19169,
    "registers": {"butcher": 17}
   },
+  {
+   "name": "dopri-853",
+   "constant": "SCHEME_DOPRI_853",
+   "family": "rk",
+   "stages": 12,
+   "evaluations": 12,
+   "order": 8,
+   "ssp": 0.0,
+   "imag": 5.96036,
+   "real": 6.393652,
+   "registers": {"butcher": 13}
+  },
+  {
+   "name": "bs-54",
+   "constant": "SCHEME_BS_54",
+   "family": "rk",
+   "stages": 8,
+   "evaluations": 8,
+   "order": 5,
+   "ssp": 0.0,
+   "imag": 1.664317,
+   "real": 3.987927,
+   "registers": {"butcher": 9}
+  },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
   {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},

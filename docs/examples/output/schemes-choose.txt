@@ -61,3 +61,5 @@ tsitouras-98         9    no          17      butcher
 verner-98e           9    no          17      butcher
 verner-98r           9    no          17      butcher
 sharp-98             9    no          17      butcher
+dopri-853            8    no          13      butcher
+bs-54                5    no           9      butcher

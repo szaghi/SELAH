@@ -36,7 +36,7 @@ module selah_step_control
 !< below 1e-15), within [dt_min, dt_max]. The history keeps
 !< an error below 1e-4 as 1e-4 (Hairer's DOPRI5 does the same): a step whose error vanished must not make a PI or
 !< PI.4.2 controller, whose e_{n-1} has a positive exponent, shrink the next.
-use penf, only : I4P
+use penf, only : I4P, I8P
 use selah_kind_parameters, only : R_P
 implicit none
 private
@@ -48,6 +48,7 @@ public :: CONTROL_H211B
 public :: CONTROL_PI42
 public :: CONTROL_CUSTOM
 public :: CONTROLLERS
+public :: dop853_error
 
 integer(I4P), parameter :: CONTROL_NAME_LEN = 16                 !< Length of a controller's name.
 character(*), parameter :: CONTROL_ELEMENTARY = 'elementary'     !< The elementary (I) controller.
@@ -223,4 +224,21 @@ contains
    self%after_reject = .false.
    self%stalled = .false.
    endsubroutine reset
+
+   elemental function dop853_error(esum, esum2, ncells) result(err)
+   !< The error norm of the Dormand–Prince 8(5,3) pair (dopri-853) from the sums of squares of its two estimates, the
+   !< fifth-order one (esum, step_error) and the third-order one (esum2, step_error(second=.true.)), each already
+   !< reduced over the boxes and ranks: err = esum / sqrt(ncells (esum + 0.01 esum2)), the combination of Hairer's DOP853
+   !< code (Hairer, Nørsett & Wanner, Solving ODEs I), 1 at the tolerance. The 1e-2 weight lets the third-order estimate guard the
+   !< fifth-order one where that is accidentally small; when both sums are 0 the error is 0.
+   real(R_P),    intent(in) :: esum   !< Sum of the squared scaled errors of the fifth-order estimate.
+   real(R_P),    intent(in) :: esum2  !< The same of the third-order estimate.
+   integer(I8P), intent(in) :: ncells !< Cells the sums run over.
+   real(R_P)                :: err    !< The error norm.
+   real(R_P)                :: deno   !< The combined sum.
+
+   deno = esum + 0.01_R_P * esum2
+   if (deno <= 0._R_P) deno = 1._R_P
+   err = esum / sqrt(real(ncells, R_P) * deno)
+   endfunction dop853_error
 endmodule selah_step_control

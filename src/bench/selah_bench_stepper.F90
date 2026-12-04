@@ -33,6 +33,8 @@ program selah_bench_stepper
 !<| SELAH stepper, dopri-54 step_error, a tolerance per component (#11 1.2): the same reads | 8 |
 !<| SELAH stepper, ssp-43 two-register + its estimate (#11 2.3): q^n copied (2), stage 1 (q^n, r, q read; q, e written: 5), stages 2-4 (e read too: 6 each), step_error (e, q^n, q read: 3) | 28 |
 !<| SELAH stepper, ssp-43 Butcher + step_error: stage states (2, 3, 4, 5), step_error (4 registers and q: 5), the update (6) | 25 |
+!<| SELAH stepper, dopri-853 step_error, the first estimate (#11 2.7): the 12 residuals and q read | 13 |
+!<| SELAH stepper, dopri-853 step_error, the second estimate (second=.true.): the same reads | 13 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
@@ -48,7 +50,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=19
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=21
 real(R8P),    parameter :: DT=1.e-3_R8P
 character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'ADAM SSP(5,4) step',                               &
@@ -69,20 +71,22 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper dopri-54 step_error, scalar tol',    &
                            'SELAH stepper dopri-54 step_error, tol per comp',  &
                            'SELAH stepper ssp-43 two-register + estimate',     &
-                           'SELAH stepper ssp-43 Butcher + step_error']
+                           'SELAH stepper ssp-43 Butcher + step_error',        &
+                           'SELAH stepper dopri-853 step_error (first)',       &
+                           'SELAH stepper dopri-853 step_error, second']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
-                                               28, 25]
+                                               28, 25, 13, 13]
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
 real(R8P), pointer      :: u_d(:,:,:,:,:)=>null()
 real(R8P), pointer      :: q_rk_d(:,:,:,:,:,:)=>null(), reg54_d(:,:,:,:,:,:)=>null(), reg104_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: reg2_d(:,:,:,:,:,:)=>null(), regl_d(:,:,:,:,:,:)=>null(), regr_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: regab_d(:,:,:,:,:,:)=>null(), regbd_d(:,:,:,:,:,:)=>null(), regdp_d(:,:,:,:,:,:)=>null()
-real(R8P), pointer      :: reg43l_d(:,:,:,:,:,:)=>null(), reg43b_d(:,:,:,:,:,:)=>null()
+real(R8P), pointer      :: reg43l_d(:,:,:,:,:,:)=>null(), reg43b_d(:,:,:,:,:,:)=>null(), reg853_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: alph_d(:,:)=>null(), beta_d(:)=>null(), at_d(:,:)=>null()
 type(butcher_tableau)   :: bt54, bt104
 type(box)               :: bx
-type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd, stdp, st43l, st43b
+type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd, stdp, st43l, st43b, st853
 real(R8P)               :: e_max, e_sum
 integer(I8P)            :: e_cells
 real(R8P)               :: cells, t(NOPS), ratio
@@ -124,6 +128,12 @@ call registers(reg43l_d, registers_needed(SCHEME_SSP_43, FORM_SHU_OSHER_2R))
 call st43l%initialize(SCHEME_SSP_43, FORM_SHU_OSHER_2R, lb=lbound(q_d), ub=ubound(q_d), registers=reg43l_d)
 call registers(reg43b_d, registers_needed(SCHEME_SSP_43, FORM_BUTCHER))
 call st43b%initialize(SCHEME_SSP_43, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=reg43b_d)
+call registers(reg853_d, registers_needed(SCHEME_DOPRI_853, FORM_BUTCHER))
+call st853%initialize(SCHEME_DOPRI_853, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=reg853_d)
+call st853%begin_step(bx, q_d) ! its stages, the residuals left in the registers: its two step_error read them
+do op=1, st853%stages()
+   call st853%begin_stage(op, bx, DT, q_d) ; call st853%end_stage(op, bx, DT, q_d)
+enddo
 call stdp%begin_step(bx, q_d) ! the stages of one step, the residuals left in the registers: step_error reads them
 do op=1, stdp%stages()
    call stdp%begin_stage(op, bx, DT, q_d) ; call stdp%end_stage(op, bx, DT, q_d)
@@ -268,6 +278,8 @@ contains
    case(17); call stdp%step_error(bx, DT, q_d, [(1.e-6_R8P, s=1, NV)], [(1.e-3_R8P, s=1, NV)], e_max, e_sum, e_cells)
    case(18); call drive_err(st43l)
    case(19); call drive_err(st43b)
+   case(20); call st853%step_error(bx, DT, q_d, 1.e-6_R8P, 1.e-3_R8P, e_max, e_sum, e_cells)
+   case(21); call st853%step_error(bx, DT, q_d, 1.e-6_R8P, 1.e-3_R8P, e_max, e_sum, e_cells, second=.true.)
    case(8) ! op 4 without the stepper: stage states 1..5 from q, then the update with dq
       do s=1, 5
          call selah_stage_state(bx, s-1, DT, at_d(:,s), q_d, reg54_d(:,:,:,:,:,2:), u_d)

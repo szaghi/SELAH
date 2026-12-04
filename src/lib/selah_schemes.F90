@@ -77,7 +77,7 @@ public :: SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, SCHEME_PP_54A, SCHEME_PP_54B,
 public :: SCHEME_VERNER_65A, SCHEME_VERNER_65R, SCHEME_TSIT_PAP_75, SCHEME_VERNER_76E, SCHEME_VERNER_76R
 public :: SCHEME_SHARP_SMART_76, SCHEME_FEHLBERG_78, SCHEME_VERNER_78A, SCHEME_TSIT_PAP_86, SCHEME_DOPRI_87
 public :: SCHEME_VERNER_87E, SCHEME_VERNER_87R, SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, SCHEME_VERNER_89
-public :: SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, SCHEME_VERNER_98R, SCHEME_SHARP_98
+public :: SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, SCHEME_VERNER_98R, SCHEME_SHARP_98, SCHEME_DOPRI_853, SCHEME_BS_54
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -147,8 +147,10 @@ character(*), parameter :: SCHEME_TSITOURAS_98    = 'tsitouras-98'    !< Tsitour
 character(*), parameter :: SCHEME_VERNER_98E      = 'verner-98e'      !< Verner (2010): 16 stages, order 9(8).
 character(*), parameter :: SCHEME_VERNER_98R      = 'verner-98r'      !< Verner (2010): 16 stages, order 9(8).
 character(*), parameter :: SCHEME_SHARP_98        = 'sharp-98'        !< Sharp (2000): 16 stages, order 9(8).
+character(*), parameter :: SCHEME_DOPRI_853       = 'dopri-853'       !< Hairer, Nørsett & Wanner (1993): 12 stages, order 8(5).
+character(*), parameter :: SCHEME_BS_54           = 'bs-54'           !< Bogacki & Shampine (1996): 8 stages, order 5(4).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(61) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(63) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -185,7 +187,8 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(61) = [character(SCHEME_NAME
                                                            SCHEME_FEHLBERG_89, SCHEME_VERNER_89, &
                                                            SCHEME_TSITOURAS_98, &
                                                            SCHEME_VERNER_98E, SCHEME_VERNER_98R, &
-                                                           SCHEME_SHARP_98] !< Every RK scheme.
+                                                           SCHEME_SHARP_98, SCHEME_DOPRI_853, &
+                                                           SCHEME_BS_54] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), &
                                                              len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), &
@@ -246,7 +249,9 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_TSITOURAS_98), &
                                                              len(SCHEME_VERNER_98E), &
                                                              len(SCHEME_VERNER_98R), &
-                                                             len(SCHEME_SHARP_98)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_SHARP_98), &
+                                                             len(SCHEME_DOPRI_853), &
+                                                             len(SCHEME_BS_54)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

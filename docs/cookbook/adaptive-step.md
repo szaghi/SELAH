@@ -46,6 +46,16 @@ decision and the next step from your norm of the error. A rejected step costs no
 
 <<< @/examples/output/adaptive-step-low-storage.txt{text}
 
+- <a id="two-estimates"></a>**Two estimates.** `dopri-853` and `bs-54` carry a second embedded set, `b_hat2`:
+  `step_error(..., second=.true.)` gives its sums, from the same registers. Combine the two once reduced over your
+  boxes and ranks: `dop853_error(esum, esum2, ncells)` is DOP853's norm, $\mathrm{esum}/\sqrt{n\,(\mathrm{esum} +
+  0.01\,\mathrm{esum_2})}$, where the third-order estimate guards the fifth-order one; `bs-54` passes a step when both
+  of its fourth-order estimates do:
+
+<<< @/examples/snippets/cookbook_adaptive_two_estimates-loop.F90{fortran}
+
+<<< @/examples/output/adaptive-step-two-estimates.txt{text}
+
 - **FOODIE's rule.** `embedded_step_size(dt, err, tol, embedded_order)` is FOODIE's: $0.9\,\Delta t\,
   (\mathrm{tol}/\mathrm{err})^{1/(\hat p + 1)}$ when the error exceeds the tolerance, $\Delta t$ otherwise. It only
   shrinks the step.

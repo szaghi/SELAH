@@ -11,6 +11,8 @@ program selah_test_embedded
 !<  kernel's order: with gfortran and ifx on the host emax = max |w| bitwise and esum = sum w² within 64 eps (an OpenMP
 !<  reduction adds in its own order); on a GPU and with nvfortran, both within 64 eps times the largest scaled
 !<  sum_k |b_k - b_hat_k| |R_k|, the scale of e's rounding (its terms cancel). ncells exact.
+!<+ **Two estimates.** dopri-853 and bs-54 carry b_hat2: step_error(second=.true.) gives the second estimate's partials,
+!<  the reference's within the rounding of its cancelling sum.
 !<+ **Ghost sentinels.** The ghost cells of q and of every residual register hold NaN: the partials stay finite.
 !<+ **A rejected step leaves q.** After the stages and step_error, without finish_step, q is bitwise q^n; the step done
 !<  again with dt/2 and finished equals a fresh step of dt/2, bitwise.
@@ -38,7 +40,7 @@ use selah_test_tools, only : check, failures
 implicit none
 integer(I4P), parameter :: M = 8                   !< Interior cells.
 real(R_P),    parameter :: ATOL = 1.e-6_R_P, RTOL = 1.e-3_R_P
-character(SCHEME_NAME_LEN), parameter :: PAIRS(32) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+character(SCHEME_NAME_LEN), parameter :: PAIRS(34) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
                                                       SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
                                                       SCHEME_FEAGIN_108, SCHEME_BS_32, SCHEME_FEHLBERG_45, &
                                                       SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, SCHEME_PP_54A, &
@@ -49,7 +51,8 @@ character(SCHEME_NAME_LEN), parameter :: PAIRS(32) = [character(SCHEME_NAME_LEN)
                                                       SCHEME_DOPRI_87, SCHEME_VERNER_87E, SCHEME_VERNER_87R, &
                                                       SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, &
                                                       SCHEME_VERNER_89, SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, &
-                                                      SCHEME_VERNER_98R, SCHEME_SHARP_98]
+                                                      SCHEME_VERNER_98R, SCHEME_SHARP_98, SCHEME_DOPRI_853, &
+                                                      SCHEME_BS_54]
 integer(I4P) :: s
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -170,6 +173,31 @@ contains
                  tag//': esum the reference within its rounding')
    endif
    call check(ncells == rcells .and. ncells == merge(M/2, M, masked), tag//': ncells the cells visited')
+   if (allocated(bt%b_hat2)) then ! a pair with two estimates (dopri-853, bs-54): the second, b - b_hat2, as the first
+      block
+         real(R_P)    :: e2max, e2sum, r2max, r2sum, a2, w2abs
+         integer(I8P) :: n2
+   
+         call st%step_error(bx, dt, u, ATOL, RTOL, e2max, e2sum, n2, mask=mk, second=.true.)
+         r2max = 0._R_P ; r2sum = 0._R_P ; w2abs = 0._R_P
+         do j=1, M
+            if (hm(j) >= 0._R_P) cycle
+            d = 0._R_P ; e = 0._R_P ; a2 = 0._R_P
+            do k=1, bt%stages
+               d = d + bt%b(k) * rk(j, k)
+               e = e + (bt%b(k) - bt%b_hat2(k)) * rk(j, k)
+               a2 = a2 + abs((bt%b(k) - bt%b_hat2(k)) * rk(j, k))
+            enddo
+            w = dt * e / (ATOL + RTOL * max(abs(h(j)), abs(h(j) + dt * d)))
+            r2max = max(r2max, abs(w)) ; r2sum = r2sum + w * w
+            w2abs = max(w2abs, dt * a2 / (ATOL + RTOL * max(abs(h(j)), abs(h(j) + dt * d))))
+         enddo
+         print '(A,2ES12.4)', '        '//tag//': the second estimate, emax and esum', e2max, e2sum
+         call check(n2 == ncells .and. abs(e2max - r2max) <= 64._R_P * epsilon(1._R_P) * w2abs .and. &
+                    abs(sqrt(e2sum) - sqrt(r2sum)) <= 64._R_P * epsilon(1._R_P) * w2abs * sqrt(real(n2, R_P)), &
+                    tag//': the second estimate (b - b_hat2) is the reference within its rounding')
+      endblock
+   endif
    ! finite (emax may be 0: feagin-108's b and b_hat agree to R4P's rounding at this step)
    call check(emax == emax .and. esum == esum .and. emax <= huge(1._R_P), tag//': finite with NaN ghosts')
    call st%destroy

@@ -63,5 +63,7 @@
 | `verner-98e` | 9 | 1.30e-16 | 1.76e-06 |
 | `verner-98r` | 9 | 2.36e-16 | 1.71e-06 |
 | `sharp-98` | 9 | 5.06e-16 | 1.55e-06 |
+| `dopri-853` | 8 | 7.12e-16 | 2.67e-05 |
+| `bs-54` | 5 | 3.78e-17 | 2.54e-05 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

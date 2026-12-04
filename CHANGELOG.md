@@ -39,6 +39,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   `fehlberg-78`, `verner-78a`, `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`,
   `verner-89`, `tsitouras-98`, `verner-98e`, `verner-98r`, `sharp-98` (#11, 2.6)
 
+- **stepper**: Pairs with two error estimates: `dopri-853` (Dormand–Prince 8(5,3)) and `bs-54` (Bogacki–Shampine 5(4));
+  `butcher_tableau%b_hat2`, `embedded_order2`; `step_error(..., second=.true.)`; `dop853_error` (#11, 2.7)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

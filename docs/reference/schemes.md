@@ -76,6 +76,8 @@ read these coefficients.
 | `verner-98e` | 16 | 9(8) | — | Butcher | — | Verner (2010) |
 | `verner-98r` | 16 | 9(8) | — | Butcher | — | Verner (2010) |
 | `sharp-98` | 16 | 9(8) | — | Butcher | — | Sharp (2000) |
+| `dopri-853` | 12 | 8(5,3) | — | Butcher | — | Hairer, Nørsett & Wanner (1993) |
+| `bs-54` | 8 | 5(4,4) | — | Butcher | — | Bogacki & Shampine (1996) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -97,7 +99,8 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 `SCHEME_VERNER_65A`, `SCHEME_VERNER_65R`, `SCHEME_TSIT_PAP_75`, `SCHEME_VERNER_76E`, `SCHEME_VERNER_76R`,
 `SCHEME_SHARP_SMART_76`, `SCHEME_FEHLBERG_78`, `SCHEME_VERNER_78A`, `SCHEME_TSIT_PAP_86`, `SCHEME_DOPRI_87`,
 `SCHEME_VERNER_87E`, `SCHEME_VERNER_87R`, `SCHEME_ENRIGHT_VER_87`, `SCHEME_FEHLBERG_89`, `SCHEME_VERNER_89`,
-`SCHEME_TSITOURAS_98`, `SCHEME_VERNER_98E`, `SCHEME_VERNER_98R` and `SCHEME_SHARP_98`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_TSITOURAS_98`, `SCHEME_VERNER_98E`, `SCHEME_VERNER_98R`, `SCHEME_SHARP_98`, and the pairs with two estimates
+`SCHEME_DOPRI_853` and `SCHEME_BS_54`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -273,6 +276,14 @@ rounding of that sum, and the tests that compare two ways of summing a row allow
 Not in: Kovalnogov et al.'s 8(7) (2022): entries up to $3.6\cdot10^4$, whose rounding defeats the polynomial
 exactness, the particle drift and the forest's seams in double precision even with that scaled bound; a second 1978
 Verner 7(8) set (not reached).
+
+Two pairs carry a second set of embedded weights, `b_hat2` (`embedded_order2`): `step_error(..., second=.true.)` gives
+the second estimate, and the caller combines the two ([An adaptive step](/cookbook/adaptive-step#two-estimates)):
+
+| Name | Source | Notes |
+|---|---|---|
+| `dopri-853` | Hairer, Nørsett & Wanner (1993) | the Dormand–Prince 8(5,3) pair of their DOP853 code, 12 stages, 28 digits: $\hat b$ of order 5 (the code's $b - $ER), $\hat b_2$ of order 3 (BHH at stages 1, 9, 12); `dop853_error` combines them as the code does |
+| `bs-54` | Bogacki & Shampine (1996) | 7 stages and the first-same-as-last eighth, both estimates of order 4: $\hat b$ needs 7 stages (it can reject a step before the eighth), $\hat b_2$ uses the eighth; a step passes both |
 
 The embedded SSP pair runs in the two-register form, the only one so far whose error estimate is not the Butcher
 form's:

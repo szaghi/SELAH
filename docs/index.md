@@ -30,7 +30,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Sixty-one Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
+    details: Sixty-three Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
     link: /reference/schemes
     linkText: Schemes
   - icon:

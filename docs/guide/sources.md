@@ -112,6 +112,10 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   `tsitouras-98`.
 - P. W. Sharp, *High order explicit Runge–Kutta pairs for ephemerides of the Solar System and the Moon*, J. Appl.
   Math. Decis. Sci. 4 (2000) 183–192. `sharp-98`.
+- E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed., Springer, 1993; the
+  DOP853 code. `dopri-853`, the Dormand–Prince 8(5,3) pair with two estimates.
+- P. Bogacki, L. F. Shampine, *An efficient Runge–Kutta (4,5) pair*, Comput. Math. Appl. 32 (1996) 15–28. `bs-54`, its
+  coefficients as the paper points to them (RKSUITE's CONST).
 - J. F. B. M. Kraaijevanger, *Contractivity of Runge–Kutta methods*, BIT 31 (1991) 482–528. SSP(4,3), `ssp-43`.
 - S. Conde, I. Fekete, J. N. Shadid, *Embedded error estimation and adaptive step-size control for optimal explicit
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of

@@ -94,7 +94,7 @@
    call reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
    endsubroutine SELAH_REJECT_STEP
 
-   subroutine SELAH_STEP_ERROR(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine SELAH_STEP_ERROR(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    !< step_error for a field of rank k < 5.
    class(stepper), intent(in)           :: self                    !< Stepper.
    type(box),      intent(in)           :: bx                      !< Box of the field's rank.
@@ -105,15 +105,16 @@
    integer(I8P),   intent(out)          :: ncells                  !< Cells visited.
    real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   logical,        intent(in), optional :: second                  !< The second estimate (b - b_hat2).
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
    call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
    ubm = ubq
    if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
-   call step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   call step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    endsubroutine SELAH_STEP_ERROR
 
-   subroutine SELAH_STEP_ERROR_TOL(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine SELAH_STEP_ERROR_TOL(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    !< step_error with a tolerance per component for a field of rank k < 5.
    class(stepper), intent(inout)        :: self                    !< Stepper.
    type(box),      intent(in)           :: bx                      !< Box of the field's rank.
@@ -124,12 +125,13 @@
    integer(I8P),   intent(out)          :: ncells                  !< Cells visited.
    real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   logical,        intent(in), optional :: second                  !< The second estimate (b - b_hat2).
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
    call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
    ubm = ubq
    if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
-   call step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   call step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    endsubroutine SELAH_STEP_ERROR_TOL
 
    subroutine SELAH_INIT_NORMS(self, bx, q, atol, rtol, parts, ncells, mask, mask_comp)

@@ -136,3 +136,7 @@
 | `verner-98r` | Butcher, stages on q | 9 | 2.503 | 0.000 | 0.000 | 6.66e-16 |
 | `sharp-98` | Butcher | 9 | 4.125 | 0.363 | -0.363 | 9.99e-16 |
 | `sharp-98` | Butcher, stages on q | 9 | 4.125 | 0.363 | -0.363 | 9.99e-16 |
+| `dopri-853` | Butcher | 8 | 5.975 | 0.300 | 0.361 | 2.25e-15 |
+| `dopri-853` | Butcher, stages on q | 8 | 5.975 | 0.300 | 0.361 | 2.25e-15 |
+| `bs-54` | Butcher | 5 | 5.266 | 5.076 | 5.009 | 4.85e-14 |
+| `bs-54` | Butcher, stages on q | 5 | 5.266 | 5.076 | 5.009 | 4.85e-14 |

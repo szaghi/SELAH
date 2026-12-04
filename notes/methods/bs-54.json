@@ -1,0 +1,100 @@
+{
+ "name": "bs-54",
+ "title": "Bogacki-Shampine BS(4,5): 7 stages + FSAL stage, two 4th-order error estimates",
+ "source": "Bogacki & Shampine (1996), An efficient Runge-Kutta (4,5) pair, Comput. Math. Appl. 32(6), 15-28; the paper gives no table and states 'The pair of our choice is presented in the subroutine CONST of [17]' (RKSUITE)",
+ "provenance": "RKSUITE (Brankin, Gladwell & Shampine), https://www.netlib.org/ode/rksuite/rksuite.f, subroutine CONST, METHD = 2: A(2..8,*), C(1..8), E(1..7), B(1..8) (rationals written as p.D0/q.D0); paper read at https://web.archive.org/web/20230711091240id_/https://digitalcommons.odu.edu/cgi/viewcontent.cgi?article=1138&context=mathstat_fac_pubs",
+ "exact": true,
+ "digits": null,
+ "stages": 8,
+ "order": 5,
+ "embedded_order": 4,
+ "embedded_order2": 4,
+ "c": [
+  "0",
+  "1/6",
+  "2/9",
+  "3/7",
+  "2/3",
+  "3/4",
+  "1",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/6"
+  ],
+  [
+   "2/27",
+   "4/27"
+  ],
+  [
+   "183/1372",
+   "-162/343",
+   "1053/1372"
+  ],
+  [
+   "68/297",
+   "-4/11",
+   "42/143",
+   "1960/3861"
+  ],
+  [
+   "597/22528",
+   "81/352",
+   "63099/585728",
+   "58653/366080",
+   "4617/20480"
+  ],
+  [
+   "174197/959244",
+   "-30942/79937",
+   "8152137/19744439",
+   "666106/1039181",
+   "-29421/29068",
+   "482048/414219"
+  ],
+  [
+   "587/8064",
+   "0",
+   "4440339/15491840",
+   "24353/124800",
+   "387/44800",
+   "2152/5985",
+   "7267/94080"
+  ]
+ ],
+ "b": [
+  "587/8064",
+  "0",
+  "4440339/15491840",
+  "24353/124800",
+  "387/44800",
+  "2152/5985",
+  "7267/94080",
+  "0"
+ ],
+ "b_hat": [
+  "6059/80640",
+  "0",
+  "8559189/30983680",
+  "26411/124800",
+  "-927/89600",
+  "443/1197",
+  "7267/94080",
+  "0"
+ ],
+ "b_hat2": [
+  "2479/34992",
+  "0",
+  "123/416",
+  "612941/3411720",
+  "43/1440",
+  "2272/6561",
+  "79937/1113912",
+  "3293/556956"
+ ],
+ "fsal": true,
+ "note": "Row 8 of a is the 5th-order result (RKSUITE: 'the fifth order result, here located in A(8,*)'), c8 = 1, so b = (A(8,1:7), 0) and the 8th stage is f(x+h, y_new), the first stage of the next step. b_hat = first 4th-order formula = b - E, with RKSUITE's E = (5th-order result) - (first 4th-order result), b_hat(7) = b(7), b_hat(8) = 0: needs 7 stages, used to reject a step before the FSAL evaluation. b_hat2 = RKSUITE's B(1..8): the second 4th-order formula of paper sec. 3 (y*_{n+1} = y_n + h(sum_{i<=7} b*_i k_i + b*_8 f(x_{n+1}, y_{n+1}))), formed after the FSAL stage; the step must pass both estimates, and the second sets the next step size.",
+ "cite": "Bogacki & Shampine (1996)"
+}

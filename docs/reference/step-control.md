@@ -107,6 +107,11 @@ within `dt_min` and `dt_max`. The stepper measures the norms in the Butcher form
 
 The components `accepted`, `rejected`, `stalled` and `after_reject` can be read.
 
+`dop853_error(esum, esum2, ncells)`, a function of the module, is the error norm of `dopri-853` from the sums of its two
+estimates (`step_error` and `step_error(second=.true.)`, reduced): $\mathrm{esum} / \sqrt{n\,(\mathrm{esum} + 0.01\,
+\mathrm{esum_2})}$, as Hairer's DOP853 forms it ([An adaptive step: two
+estimates](/cookbook/adaptive-step#two-estimates)).
+
 ## Verification
 
 `selah_test_step_control`: each controller's proposals on a scripted sequence of accepted, rejected and shortened steps

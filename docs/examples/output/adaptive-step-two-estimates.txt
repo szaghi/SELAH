@@ -1,0 +1,4 @@
+$ cookbook_adaptive_two_estimates
+pair        estimates  steps accepted  rejected  largest error at t = 1
+dopri-853           2              10         1            9.70E-11
+bs-54               2              20         0            9.61E-11

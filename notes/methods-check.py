@@ -56,7 +56,7 @@ FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6', '
 PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54b', 'dopri-65', 'tsit-pap-64',
          'verner-65a', 'verner-65r', 'tsit-pap-75', 'verner-76e', 'verner-76r', 'sharp-smart-76', 'fehlberg-78',
          'verner-78a', 'tsit-pap-86', 'dopri-87', 'verner-87e', 'verner-87r', 'enright-ver-87',
-         'fehlberg-89', 'verner-89', 'tsitouras-98', 'verner-98e', 'verner-98r', 'sharp-98']
+         'fehlberg-89', 'verner-89', 'tsitouras-98', 'verner-98e', 'verner-98r', 'sharp-98', 'dopri-853', 'bs-54']
 
 
 # ------------------------------------------------------------------------------------------------ numbers

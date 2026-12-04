@@ -44,6 +44,7 @@ call closed_form(CONTROL_H211B, [0.25_R_P, 0.25_R_P, 0._R_P], [0.25_R_P, 0._R_P]
 call closed_form(CONTROL_PI42, [0.6_R_P, -0.2_R_P, 0._R_P], [0._R_P, 0._R_P])
 call closed_form(CONTROL_CUSTOM, [0.5_R_P, 0.25_R_P, 0.125_R_P], [0.25_R_P, 0.1_R_P])
 call limits
+call two_estimates
 call starting_rules
 call starting_step(P_DECAY, 0._R_P, "y' = -y")
 call starting_step(P_RICCATI, 0.5_R_P, "u' = t u^2 from t = 1/2")
@@ -58,6 +59,22 @@ if (failures > 0) error stop 'selah_test_step_control: failed'
 print '(A)', 'selah_test_step_control: ok'
 
 contains
+   subroutine two_estimates
+   !< dop853_error: DOP853's combination of its two sums, against the closed form; 0 when both are 0.
+   real(R_P), parameter :: E5(3) = [2.5e-3_R_P, 7._R_P, 0._R_P], E3(3) = [4.e-1_R_P, 3._R_P, 0._R_P]
+   integer(I8P)         :: n
+   integer              :: j
+   real(R_P)            :: closed
+
+   n = 1000_I8P
+   do j=1, 3
+      closed = 0._R_P
+      if (E5(j) + E3(j) > 0._R_P) closed = E5(j) / sqrt(real(n, R_P) * (E5(j) + E3(j) / 100._R_P))
+      call check(abs(dop853_error(E5(j), E3(j), n) - closed) <= 64._R_P * epsilon(1._R_P) * max(closed, tiny(1._R_P)), &
+                 'dop853_error: esum / sqrt(ncells (esum + esum2 / 100)) within 64 eps')
+   enddo
+   endsubroutine two_estimates
+
    subroutine closed_form(name, beta, alpha)
    !< The proposals on a scripted error sequence against the filter written out.
    character(*), intent(in)  :: name     !< The controller.

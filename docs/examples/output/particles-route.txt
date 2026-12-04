@@ -61,3 +61,5 @@ tsitouras-98             F            2.6896
 verner-98e               F            2.7570
 verner-98r               F            2.7022
 sharp-98                 F            0.0000
+dopri-853                T            5.9604
+bs-54                    F            1.6643

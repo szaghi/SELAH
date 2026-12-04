@@ -223,6 +223,7 @@ type :: stepper
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
+   real(R_P), pointer          :: be2_d(:) => null()      !< Second error weights b - b_hat2 (two estimates), device resident.
    real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
    real(R_P), allocatable      :: tol_h(:,:)              !< Host copies of atol_d and rtol_d (columns 1 and 2).
@@ -423,6 +424,10 @@ contains
       if (allocated(self%bt%b_hat)) then ! a contiguous array, not the expression (see at above)
          be = self%bt%b - self%bt%b_hat
          call dev_assign_to_device(dst=self%be_d, src=be)
+      endif
+      if (allocated(self%bt%b_hat2)) then ! a pair with two estimates (dopri-853, bs-54)
+         be = self%bt%b - self%bt%b_hat2
+         call dev_assign_to_device(dst=self%be2_d, src=be)
       endif
    case(FORM_SHU_OSHER_2R)
       self%r2 = shu_osher_2r(self%scheme)
@@ -897,12 +902,13 @@ contains
    if (associated(self%at_d)) call dev_free(self%at_d)
    if (associated(self%b_d)) call dev_free(self%b_d)
    if (associated(self%be_d)) call dev_free(self%be_d)
+   if (associated(self%be2_d)) call dev_free(self%be2_d)
    if (associated(self%atol_d)) call dev_free(self%atol_d)
    if (associated(self%rtol_d)) call dev_free(self%rtol_d)
    if (allocated(self%tol_h)) deallocate(self%tol_h)
    if (associated(self%ms_coef_d)) call dev_free(self%ms_coef_d)
    if (associated(self%ms_slot_d)) call dev_free(self%ms_slot_d)
-   nullify(self%regs, self%at_d, self%b_d, self%be_d, self%atol_d, self%rtol_d, self%ms_coef_d, self%ms_slot_d)
+   nullify(self%regs, self%at_d, self%b_d, self%be_d, self%be2_d, self%atol_d, self%rtol_d, self%ms_coef_d, self%ms_slot_d)
    if (allocated(self%ms_n)) deallocate(self%ms_n, self%ms_na, self%ms_c0, self%ms_ref, self%ms_coef, self%ms_c)
    if (allocated(self%st_c)) deallocate(self%st_c)
    if (allocated(self%st_ef)) deallocate(self%st_ef)
@@ -1204,13 +1210,14 @@ contains
    yes = self%hs_filled >= self%hs_need
    endfunction history_ready
 
-   subroutine step_error_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine step_error_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    !< The error estimate of an embedded pair, after the last end_stage and before finish_step: at each cell of the box
    !< e = dt sum_k (b_k - b_hat_k) R_k, scaled by atol + rtol max(|q^n|, |q^{n+1}|) (q^{n+1} computed, not written),
    !< reduced to its largest magnitude emax and its sum of squares esum over the ncells cells visited (the active ones
    !< with a mask). Nothing is written. The caller reduces the three over its boxes and ranks (a max, two sums), forms
    !< its norm (emax, or sqrt(esum / ncells)), and either calls finish_step (accepted) or starts the step again with a
    !< smaller dt (rejected: q is still q^n); embedded_step_size gives FOODIE's rule. Butcher form, a scheme with b_hat.
+   !< With second=.true., the same of the second estimate, b - b_hat2, of a pair that has two (dopri-853, bs-54).
    class(stepper), intent(in)           :: self   !< Stepper.
    type(box),      intent(in)           :: bx     !< Box.
    real(R_P),      intent(in)           :: dt     !< Time step.
@@ -1222,18 +1229,22 @@ contains
    integer(I8P),   intent(out)          :: ncells !< Cells visited.
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
 
-   call check_step_error(self)
+   call check_step_error(self, second)
    if (self%form == FORM_SHU_OSHER_2R) then ! q is q^{n+1} already, u^n in register 1, the estimate in register 3
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
+   elseif (is_second(second)) then
+      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
+                            esum, ncells, mask, mask_comp)
    else
       call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
    endif
    endsubroutine step_error_r5
 
-   subroutine step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   subroutine step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    !< step_error through an explicit-shape rank-5 view.
    class(stepper), intent(in)           :: self   !< Stepper.
    type(box),      intent(in)           :: bx     !< Box.
@@ -1248,11 +1259,12 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
 
-   call self%step_error_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   call self%step_error_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    endsubroutine step_error_x
 
-   subroutine step_error_tol_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine step_error_tol_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    !< step_error with a tolerance per component: the cells of component v are scaled by atol(v) + rtol(v) max(|q^n|,
    !< |q^{n+1}|), v counted from the field's first component (a scalar field has one). atol and rtol have the same size,
    !< at least the components up to the box's last; they reach the device when their values change (a step with the
@@ -1269,9 +1281,10 @@ contains
    integer(I8P),   intent(out)          :: ncells  !< Cells visited.
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   logical,        intent(in), optional :: second  !< The second estimate (b - b_hat2).
    real(R_P), allocatable               :: tol(:)  !< A contiguous copy for the device.
 
-   call check_step_error(self)
+   call check_step_error(self, second)
    if (size(atol) /= size(rtol)) error stop 'selah stepper: step_error needs atol and rtol of the same size'
    if (allocated(self%tol_h)) then
       if (size(self%tol_h, 1) /= size(atol)) deallocate(self%tol_h)
@@ -1289,16 +1302,20 @@ contains
    if (self%form == FORM_SHU_OSHER_2R) then
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
+   elseif (is_second(second)) then
+      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
+                            self%rtol_d, emax, esum, ncells, mask, mask_comp)
    else
       call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
    endif
    endsubroutine step_error_tol_r5
 
-   subroutine check_step_error(self)
+   subroutine check_step_error(self, second)
    !< step_error's preconditions: an embedded pair in the Butcher form, or in the two-register form with its
-   !< accumulator, after the last end_stage of the step.
-   class(stepper), intent(in) :: self !< Stepper.
+   !< accumulator, after the last end_stage of the step; for the second estimate, a pair that has one.
+   class(stepper), intent(in)           :: self   !< Stepper.
+   logical,        intent(in), optional :: second !< The second estimate is asked.
 
    select case(self%form)
    case(FORM_BUTCHER)
@@ -1309,7 +1326,18 @@ contains
       error stop 'selah stepper: step_error is the Butcher and the two-register Shu-Osher forms'''
    endselect
    if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
+   if (is_second(second) .and. .not. associated(self%be2_d)) &
+      error stop 'selah stepper: step_error(second=.true.) needs a pair with two estimates (b_hat2: dopri-853, bs-54)'
    endsubroutine check_step_error
+
+   pure function is_second(second) result(yes)
+   !< The optional second= is present and true.
+   logical, intent(in), optional :: second !< The second estimate is asked.
+   logical                       :: yes    !< Asked.
+
+   yes = .false.
+   if (present(second)) yes = second
+   endfunction is_second
 
    subroutine reject_step_r5(self, bx, q, mask, mask_comp)
    !< A step rejected by its error estimate, before it starts again with a smaller dt: the two-register form, which
@@ -1479,7 +1507,7 @@ contains
    call self%initial_step_difference_r5(bx, h0, q, atol, rtol, dmax, dsum, ncells, mask, mask_comp)
    endsubroutine initial_step_difference_x
 
-   subroutine step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   subroutine step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    !< step_error with a tolerance per component through an explicit-shape rank-5 view.
    class(stepper), intent(inout)        :: self   !< Stepper.
    type(box),      intent(in)           :: bx     !< Box.
@@ -1494,8 +1522,9 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
 
-   call self%step_error_tol_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   call self%step_error_tol_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    endsubroutine step_error_tol_x
 
    function stage_state(self) result(u)

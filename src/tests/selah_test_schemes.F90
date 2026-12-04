@@ -134,9 +134,9 @@ contains
                    'conditions above and the polynomial exactness of selah_test_nonautonomous check it)'
       return
    endif
-   ! order 6 on 128 steps reaches the R8P rounding of the coefficients (calvo-65); so does an embedded order 5 of small
-   ! error constant (dopri-65's b_hat: 3e-14 at 64 steps)
-   n0 = merge(2_I4P, 8_I4P, p >= 6 .or. (label == 'b_hat' .and. p >= 5))
+   ! order 6 on 128 steps reaches the R8P rounding of the coefficients (calvo-65); so does order 5 with a small error
+   ! constant (dopri-65's b_hat: 3e-14 at 64 steps; bs-54 on y' = -y^2: 1.5e-13 at 32 steps)
+   n0 = merge(2_I4P, 8_I4P, p >= 5)
    do problem=1, 2
       do k=1, 5
          errors(k) = integrate_scalar(bt, problem, n0 * 2_I4P**(k-1))

@@ -110,6 +110,8 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_VERNER_98E` | `'verner-98e'` | 16 | 9(8) | — | Butcher (17) | Verner (2010) |
 | `SCHEME_VERNER_98R` | `'verner-98r'` | 16 | 9(8) | — | Butcher (17) | Verner (2010) |
 | `SCHEME_SHARP_98` | `'sharp-98'` | 16 | 9(8) | — | Butcher (17) | Sharp (2000) |
+| `SCHEME_DOPRI_853` | `'dopri-853'` | 12 | 8(5,3) | — | Butcher (13) | Hairer, Nørsett & Wanner (1993) |
+| `SCHEME_BS_54` | `'bs-54'` | 8 | 5(4,4) | — | Butcher (9) | Bogacki & Shampine (1996) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|
