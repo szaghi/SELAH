@@ -16,7 +16,9 @@ program selah_test_nordsieck
 !<  (the Nordsieck polynomial's derivatives or values at t^{n-1}, t^{n-2}, ..), within 1e-12 relative (R4P: q <= 2,
 !<  1e-5).
 !<
-!< Each for Adams (q = 1 .. 12) and BDF (q = 1 .. 5).
+!< Each for Adams (q = 1 .. 12) and BDF (q = 1 .. 5). With rho given and errors that allow any step, select's next
+!< step is 0.9 beta(q) / rho (the advection's are accuracy-limited below it). After an order rise, the new column estimates the next scaled
+!< derivative within 3 % (y' = e^t, h = 0.005, q = 1 .. 4: G5's mutation run found it unchecked).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -27,6 +29,7 @@ use selah_test_tools, only : check, failures
 use gideon, only : gideon_fd_d1_c2
 implicit none
 integer(I4P), parameter :: NC = 3_I4P                      !< Cells.
+integer(I4P), parameter :: MAX_ATTEMPTS = 200000_I4P         !< A time loop's attempts: a broken step control fails.
 real(R_P),    parameter :: HSTEP(12) = [0.05_R_P, 0.05_R_P, 0.05_R_P, 0.05_R_P, 0.1_R_P, 0.1_R_P, 0.1_R_P, 0.08_R_P, &
                                         0.1_R_P, 0.125_R_P, 0.125_R_P, 0.125_R_P] !< The coarser step of each order.
 integer(I4P)            :: qtop                            !< Highest order checked for order and equivalence.
@@ -42,6 +45,7 @@ call constant_step(NORDSIECK_ADAMS) ; call constant_step(NORDSIECK_BDF)
 call proportionality
 call advection
 call stability
+call order_rise
 #else
 print '(A)', '  skip  the order and step selection: tolerances down to 1e-10, beyond R4P'
 #endif
@@ -283,6 +287,7 @@ contains
    call ns%start(bx, 1.e-4_R_P, hf)
    t = 0._R_P ; qused = 1
    do while (t < 10._R_P - 1.e-12_R_P)
+      if (ns%accepted + ns%rejected >= MAX_ATTEMPTS) exit    ! a broken step control fails, it does not hang
       if (t + ns%h > 10._R_P) call ns%set_step(bx, 10._R_P - t)
       call ns%begin_step(bx, q)
       do k=1, ns%stages()
@@ -305,6 +310,7 @@ contains
    enddo
    call dev_memcpy_from_device(dst=hq, src=q)
    err = max(maxval(abs(hq(1,:,:,:,:) - cos(t))), maxval(abs(hq(2,:,:,:,:) + sin(t))))
+   if (t < 10._R_P - 1.e-12_R_P) err = huge(1._R_P)
    nacc = ns%accepted ; nrej = ns%rejected
    call ns%destroy
    call dev_free(q) ; call dev_free(hf)
@@ -315,22 +321,54 @@ contains
    !< 1/dx), Adams at a loose tolerance (1e-3) for 1000 steps: with the spectral radius 1/dx given, the steps stay
    !< within the stability bounds; without it, they grow past them and the rejections come from instability.
    integer(I4P) :: nrej(2), nacc(2), qhi(2)
-   real(R_P)    :: umax(2)
+   real(R_P)    :: umax(2), hb(2)
 
-   call cfl_run(.true., nacc(1), nrej(1), qhi(1), umax(1))
-   call cfl_run(.false., nacc(2), nrej(2), qhi(2), umax(2))
+   call cfl_run(.true., 1.e-3_R_P, nacc(1), nrej(1), qhi(1), umax(1), hb(1))
+   call cfl_run(.false., 1.e-3_R_P, nacc(2), nrej(2), qhi(2), umax(2), hb(2))
+
    print '(A,I5,A,I4,A,I3,A,F8.4)', '        advection, the cap: steps', nacc(1), ', rejected', nrej(1), ', highest order', &
          qhi(1), ', max |u|', umax(1)
    print '(A,I5,A,I4,A,I3,A,F8.4)', '        advection, no cap:  steps', nacc(2), ', rejected', nrej(2), ', highest order', &
          qhi(2), ', max |u|', umax(2)
    call check(nrej(1) <= nacc(1) / 100, 'advection with the stability cap: rejections <= 1 % over 1000 steps')
+   print '(A,F6.3,A,ES9.2)', '        advection: the largest h rho / beta(q) of an accepted step, capped', hb(1), &
+         ', not', hb(2)
+   call check(hb(1) <= 0.9_R_P + 1.e-12_R_P, 'advection with the stability cap: every step within 0.9 of its bound')
+   call cap_binds
    endsubroutine advection
 
-   subroutine cfl_run(capped, nacc, nrej, qhi, umax)
-   !< 1000 accepted steps (or 3000 attempts) of the advection.
+   subroutine cap_binds
+   !< The cap itself: with rho = 10 and error sums that allow any step (1e-30), select's next step at an order with a
+   !< stability interval is 0.9 beta(q) / rho (the advection's steps stay below it: accuracy limits them there).
+   type(nordsieck_stepper) :: ns
+   type(box)               :: bx
+   real(R_P), pointer      :: hf(:,:,:,:,:) => null()
+   real(R_P)               :: hn, err
+   integer(I4P)            :: qn, k, ierr
+   logical                 :: accept
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NC, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=hf, ubounds=bx%hi, lbounds=bx%lb, init_value=0._R_P, ierr=ierr)
+   call ns%initialize(NORDSIECK_ADAMS, lb=bx%lb, ub=bx%hi, qmax=2_I4P)
+   call ns%start(bx, 1._R_P, hf, order=2_I4P)
+   call ns%set_spectral_radius(10._R_P)
+   err = 0._R_P
+   do k=1, 4                                     ! past the window of q + 1 steps
+      call ns%select([1.e-30_R_P, 1.e-30_R_P, 1.e-30_R_P, 1._R_P, 0._R_P], accept, hn, qn)
+      err = max(err, abs(hn - 0.9_R_P * ns%stability_bound(qn) / 10._R_P))
+   enddo
+   print '(A,ES10.2)', '        the cap: |h_next - 0.9 beta(q) / rho| at most', err
+   call check(err <= 1.e-14_R_P, 'the stability cap: the next step is 0.9 beta(q) / rho when accuracy allows more')
+   call ns%destroy
+   call dev_free(hf)
+   endsubroutine cap_binds
+
+   subroutine cfl_run(capped, tol, nacc, nrej, qhi, umax, hb)
+   !< 1000 accepted steps (or 3000 attempts) of the advection; hb the largest h rho / beta(q) of an accepted step.
    logical,      intent(in)  :: capped
+   real(R_P),    intent(in)  :: tol
    integer(I4P), intent(out) :: nacc, nrej, qhi
-   real(R_P),    intent(out) :: umax
+   real(R_P),    intent(out) :: umax, hb
    integer(I4P), parameter   :: NX = 64
    real(R_P),    parameter   :: DX = 1._R_P / NX
    type(nordsieck_stepper)   :: ns
@@ -356,7 +394,7 @@ contains
    hq = 0._R_P ; call dev_memcpy_from_device(dst=hq, src=hf) ; hq = 1.e-4_R_P * hq
    call dev_memcpy_to_device(dst=hf, src=hq)
    call ns%start(bx, 1.e-4_R_P, hf)
-   qhi = 1 ; tries = 0
+   qhi = 1 ; tries = 0 ; hb = 0._R_P
    do while (ns%accepted < 1000 .and. tries < 3000)
       tries = tries + 1
       call ns%begin_step(bx, q)
@@ -367,11 +405,13 @@ contains
          call transport(us, r, NX, DX)
          call ns%end_stage(k)
       enddo
-      call ns%error_sums(bx, q, 1.e-3_R_P, 1.e-3_R_P, sums)
+      call ns%error_sums(bx, q, tol, tol, sums)
       call ns%select(sums, accept, hn, qn)
       if (accept) then
          call ns%finish_step(bx, q)
          qhi = max(qhi, ns%q)
+         if (ns%stability_bound(ns%q) > 0._R_P .and. ns%accepted > 50) &   ! past the start-up from h = 1e-4
+            hb = max(hb, ns%h / DX / ns%stability_bound(ns%q))
       else
          call ns%reject_step(bx)
       endif
@@ -425,6 +465,46 @@ contains
    enddo
    endsubroutine swing
 
+   subroutine order_rise
+   !< After an order rise the new column z_{q+1} = l_q Delta / (q + 1) estimates h^{q+1} y^(q+1) / (q+1)!: on y' = e^t
+   !< at h = 0.005 from the exact columns, 6 steps at order q then set_order(q + 1), within 3 % for q = 1 .. 4 (its
+   !< lag is e^(-q h / 2), under 1 %; a smaller order would drown in round-off: Delta ~ h^(q+1) from O(h) terms).
+   real(R_P), parameter    :: H = 0.005_R_P
+   type(nordsieck_stepper) :: ns
+   type(box)               :: bx
+   real(R_P), pointer      :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), z(:,:,:,:,:), r(:,:,:,:,:)
+   real(R_P)               :: hq(1,NC,1,1,1), t, worst, ex
+   integer(I4P)            :: nq, j, k, istep, ierr
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NC, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=bx%hi, lbounds=bx%lb, ierr=ierr)
+   call dev_alloc(fptr_dev=hf, ubounds=bx%hi, lbounds=bx%lb, ierr=ierr)
+   worst = 0._R_P
+   do nq=1, 4
+      call ns%initialize(NORDSIECK_ADAMS, lb=bx%lb, ub=bx%hi)
+      t = 0._R_P
+      hq = 1._R_P ; call dev_memcpy_to_device(dst=q, src=hq)
+      hq = H ; call dev_memcpy_to_device(dst=hf, src=hq)
+      call ns%start(bx, H, hf, order=nq)
+      do j=2, nq
+         z => ns%column(j) ; hq = H**j / product([(real(k, R_P), k=1, j)]) ; call dev_memcpy_to_device(dst=z, src=hq)
+      enddo
+      do istep=1, 6
+         call one_step(ns, bx, q, hf, t + H, 0_I4P)
+         t = t + H
+      enddo
+      call ns%set_order(bx, nq + 1_I4P)
+      z => ns%column(nq + 1_I4P)
+      call dev_memcpy_from_device(dst=hq, src=z)
+      ex = H**(nq + 1) * exp(t) / product([(real(k, R_P), k=1, nq + 1)])
+      worst = max(worst, maxval(abs(hq / ex - 1._R_P)))
+      call ns%destroy
+   enddo
+   print '(A,F7.4)', '        order rise: the new column against h^{q+1} y^(q+1) / (q+1)!, largest relative error', worst
+   call check(worst <= 0.03_R_P, 'order rise: the new column estimates h^{q+1} y^(q+1) / (q+1)! within 3 % (q = 1 .. 4)')
+   call dev_free(q) ; call dev_free(hf)
+   endsubroutine order_rise
+
    subroutine stability
    !< BDF, variable order, on a weakly damped oscillator (y' = v, v' = -y - 2e-5 v) over 1e4 periods at a loose
    !< tolerance (1e-2): without the detection the steps stay at orders 3 to 5 where hw has no stability interval,
@@ -472,6 +552,9 @@ contains
    call ns%start(bx, 1.e-4_R_P, hf)
    t = 0._R_P ; emax = 1._R_P ; qhi = 1
    do while (t < tend - 1.e-9_R_P * tend)
+      if (ns%accepted + ns%rejected >= MAX_ATTEMPTS) then    ! a broken step control fails, it does not hang
+         emax = huge(1._R_P) ; exit
+      endif
       if (t + ns%h > tend) call ns%set_step(bx, tend - t)
       call ns%begin_step(bx, q)
       do k=1, ns%stages()

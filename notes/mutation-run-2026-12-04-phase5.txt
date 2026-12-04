@@ -1,0 +1,39 @@
+# #11 G5: the 10 Nordsieck mutants (scripts/mutation_test.py --only ..., tests-gnu), 2026-12-04
+# Tree: 06-g5 (61bbc27aef77); runs 1-2 with its selah_test_nordsieck; run 3 with the order rise's column, the cap's
+# value and the capped steps within their bound checked (17 checks); runs 4-5 with the final test (its time loops
+# also capped at 200000 attempts). The checks only add, so the kills of runs 1-2 stand on the final test.
+
+## run 1 (06-g5's test; stopped after two: the correction's mutant hung the test 25 min, its process killed)
+baseline green in <workdir>
+nordsieck-pascal             killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+nordsieck-correct            killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+
+## run 2 (06-g5's test)
+baseline green in <workdir>
+nordsieck-bdf-l              killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+nordsieck-order-up           SURVIVED
+nordsieck-estimate           killed by selah_test_nordsieck
+nordsieck-cap                SURVIVED
+nordsieck-detection          killed by selah_test_nordsieck
+3 of 5 mutants killed
+survivors: nordsieck-order-up, nordsieck-cap
+
+## run 3 (the survivors, after the order-rise and cap checks)
+baseline green in <workdir>
+nordsieck-order-up           killed by selah_test_nordsieck
+nordsieck-cap                killed by selah_test_nordsieck
+2 of 2 mutants killed
+
+## run 4 (final test)
+baseline green in <workdir>
+nordsieck-rescale            killed by selah_test_golden, selah_test_nordsieck
+nordsieck-retract            killed by selah_test_nordsieck
+2 of 2 mutants killed
+
+## run 5 (final test; the correction again: it now fails in 1.8 s)
+baseline green in <workdir>
+nordsieck-correct            killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+nordsieck-adams-l            killed by selah_test_golden, selah_test_nordsieck
+2 of 2 mutants killed
+
+## result: 10 of 10 killed (pascal, correct, rescale, retract, adams-l, bdf-l, order-up, estimate, cap, detection)

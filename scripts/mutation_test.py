@@ -245,6 +245,26 @@ MUTANTS = [
      's0 * regs(i1,i2,i3,i4,i5,slot) - d', 's0 * regs(i1,i2,i3,i4,i5,slot) + d'),
     ('constraint-ratio', L + 'selah_kernels_constraint.F90', 'if (c > 0_I4P) then', 'r = qq / (qq - u)',
      'r = qq / (qq + u)'),
+    # #11 phase 5: the Nordsieck form
+    ('nordsieck-pascal', L + 'selah_nordsieck.F90', 'subroutine k_predict(', 'do j=nq - 1, k, -1',
+     'do j=nq - 1, k + 1, -1'),
+    ('nordsieck-correct', L + 'selah_nordsieck.F90', 'subroutine k_correct(', 'regs(i1,i2,i3,i4,i5,j) + l(j) * d',
+     'regs(i1,i2,i3,i4,i5,j) - l(j) * d'),
+    ('nordsieck-rescale', L + 'selah_nordsieck.F90', 'subroutine k_rescale(', 'f = f * eta', 'f = eta'),
+    ('nordsieck-retract', L + 'selah_nordsieck.F90', 'subroutine k_retract(', 'a(j) = a(j) - a(j+1)',
+     'a(j) = a(j) + a(j+1)'),
+    ('nordsieck-adams-l', L + 'selah_nordsieck.F90', 'pure function l_vector(', 'l(j+1) = p(j) / real(j + 1, R_P)',
+     'l(j+1) = p(j) / real(j + 2, R_P)'),
+    ('nordsieck-bdf-l', L + 'selah_nordsieck.F90', 'pure function l_vector(', 'p(j) = p(j) + p(j-1) / real(i, R_P)',
+     'p(j) = p(j) + p(j-1) / real(i + 1, R_P)'),
+    ('nordsieck-order-up', L + 'selah_nordsieck.F90', 'subroutine set_order(',
+     'self%l(self%q,self%q) / real(self%q + 1, R_P)', 'self%l(self%q,self%q) / real(self%q + 2, R_P)'),
+    ('nordsieck-estimate', L + 'selah_nordsieck.F90', 'subroutine error_sums(', 'c(2) = abs(self%cerr(self%q)) * fq',
+     'c(2) = 0.01_R_P * abs(self%cerr(self%q)) * fq'),
+    ('nordsieck-cap', L + 'selah_nordsieck.F90', 'pure function cap(', 'hmax = 0.9_R_P * self%beta(p) / self%rho',
+     'hmax = 1.9_R_P * self%beta(p) / self%rho'),
+    ('nordsieck-detection', L + 'selah_nordsieck.F90', 'function stability_limited(',
+     'yes = yes .and. self%zq_norm(k) > self%zq_norm(k-1)', 'yes = yes .and. self%zq_norm(k) < self%zq_norm(k-1)'),
 ]
 
 

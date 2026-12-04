@@ -170,3 +170,22 @@ added), gnode01, started together, the median of three passes (`notes/methods-be
   each a launch with its reduction) run at 330 to 380 GB/s, like `step_error`'s 233 to 388: the kernels wait for their
   reductions. A Krylov iteration mixes both, 414 GB/s on average over the cycle.
 - **Nothing else moved.** Every existing operation within 0.43 % of the base (Ketcheson SSP(10,4), 1.0039).
+
+## The Nordsieck form
+
+#11's phase 5. Jobs 1371520 (the base, `60c67ec`) and 1371521 (the phase's tree, four benchmark operations added),
+gnode01, started together, the median of three passes (`notes/methods-bench-phase56/`):
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| `nordsieck_stepper`, Adams 12, a step: the prediction, the second stage's state, the correction | 58 | 7.290 | 334 |
+| `nordsieck_stepper`, Adams 5, a step | 30 | 2.467 | 510 |
+| `error_sums` at order 5: five reductions over a read-only pass | 5 | 0.580 | 362 |
+| `set_step` at order 12: the 12 columns and $\Delta$ rescaled | 26 | 1.494 | 730 |
+
+- **A step streams its columns twice.** The prediction reads and writes every column, the correction too: an
+  Adams-5 step moves 30 fields at 510 GB/s, the rate of the stepper's own kernels; at order 12 the 13
+  columns held per cell bring it to 334 GB/s.
+- **A change of step is cheap.** The rescaling streams the columns once at 730 GB/s, near the triad, and needs no
+  reduction: the step can change between any two steps.
+- **Nothing else moved.** Every existing operation within 0.43 % of the base.

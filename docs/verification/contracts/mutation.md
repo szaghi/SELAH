@@ -84,7 +84,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**109 of 109 mutants killed** (2026-12-04: the 13 of #11's phases 3 and 4, on `dopri-54`'s continuous extension and its
+**119 of 119 mutants killed** (2026-12-04: the 10 of #11's phase 5, on the Nordsieck form's Pascal prediction,
+its correction, the rescaling, the inverse Pascal of a rejection, the Adams and BDF vectors $l$, the order rise's
+new column, the error estimate, the stability cap and the stability-limit detection: 8 of 10 at first; the
+order rise's new column and the cap's magnitude survived (a wrong column costs accuracy the next corrections repair,
+and the advection's steps stay accuracy-limited below the cap), and `selah_test_nordsieck` gained a check of each,
+then 2 of 2; the correction's mutant hung the test's time loops, which now stop after 200000 attempts and fail
+(`notes/mutation-run-2026-12-04-phase5.txt`). Then the 13 of #11's phases 3 and 4, on `dopri-54`'s continuous extension and its
 Horner sum, Hermite's basis, `ab-k`'s interpolant, the event locator's direction and its resumption, the block Newton's
 elimination and the diagonal Newton's step, Anderson's differences and its back substitution, GMRES's Jacobian-vector
 product and its orthogonalisation, and the constraint's ratio, 13 of 13 by `--only`

@@ -41,6 +41,10 @@ program selah_bench_stepper
 !<| newton_solver, block 5 x 5 per cell (#11 4.1): E, R, U and the 5 columns read, U written | 9 |
 !<| newton_solver, diagonal: perturb (U read, U + h written), update (E, R, U, R(U + h), U + h read, U written) | 8 |
 !<| anderson_mixing, residual with 8 differences held (#11 4.2): the kernel (E, R, x, f, G read; dF, dG, f, G written: 9), the sums (f.f, G.G: 2; dF_i.dF_new, dF_i.f: 4 x 8) | 43 |
+!<| nordsieck_stepper, Adams 12, a step (#11 5.1): the prediction (q and 12 columns read; 12 columns, the state and E written: 27), the second stage's state (E, R read, written: 3), the correction (R, 12 columns, E read; q, 12 columns, Delta written: 28) | 58 |
+!<| nordsieck_stepper, Adams 5, a step: the same at q = 5 (13 + 3 + 14) | 30 |
+!<| nordsieck_stepper, error_sums at q = 5 (#11 5.3): R, z_1, E, z_5 and Delta read, five reductions | 5 |
+!<| nordsieck_stepper, set_step at q = 12: 12 columns and Delta read and written | 26 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
@@ -57,7 +61,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=28
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=32
 real(R8P),    parameter :: DT=1.e-3_R8P
 character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'ADAM SSP(5,4) step',                               &
@@ -87,9 +91,13 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'newton_solver block 5x5 update',                  &
                            'newton_solver diagonal perturb + update',         &
                            'anderson_mixing residual, 8 differences',         &
-                           'newton_krylov GMRES(16), per Krylov iteration']
+                           'newton_krylov GMRES(16), per Krylov iteration',   &
+                           'nordsieck Adams 12, a step',                      &
+                           'nordsieck Adams 5, a step',                       &
+                           'nordsieck error_sums, q = 5',                     &
+                           'nordsieck set_step, q = 12']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
-                                               28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42]
+                                               28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -106,6 +114,8 @@ type(stepper)           :: stdo
 type(newton_solver)     :: nwb, nwd
 type(anderson_mixing)   :: aa
 type(newton_krylov)     :: gm
+type(nordsieck_stepper) :: nd12, nd5
+real(R8P)               :: nsums(5)
 real(R8P)               :: dmax, ratio_c
 real(R8P), pointer      :: pu(:,:,:,:,:), pr(:,:,:,:,:)
 type(butcher_tableau)   :: bt54, bt104
@@ -175,6 +185,8 @@ call aa%start ; call aa%residual(bx, DT, dq_d, r_d, y_d, sums) ! its registers, 
 call field(lam_d, 1._R8P) ; call field(yk_d, 1._R8P) ; call field(rk_d, 0._R8P)
 call rates(lam_d)
 call gm%initialize(m=NK_CYCLE, rtol=1.e-30_R8P, forcing=1.e-30_R8P, max_newton=huge(1_I4P))
+call nd12%initialize(NORDSIECK_ADAMS, lb=lbound(q_d), ub=ubound(q_d)) ; call nd12%start(bx, DT, r_d, order=12_I4P)
+call nd5%initialize(NORDSIECK_ADAMS, lb=lbound(q_d), ub=ubound(q_d), qmax=5_I4P) ; call nd5%start(bx, DT, r_d, order=5_I4P)
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
@@ -247,6 +259,19 @@ contains
                   lbounds=[1_I4P, 1_I4P-NGC, 1_I4P-NGC, 1_I4P-NGC, 1_I4P, 1_I4P], init_value=0.25_R8P, ierr=ierr)
    if (ierr /= 0) error stop 'selah_bench_stepper: dev_alloc failed'
    endsubroutine registers
+
+   subroutine nordsieck_step(nd)
+   !< One step of the Nordsieck form, the residual left in its register (the caller's work).
+   type(nordsieck_stepper), intent(inout) :: nd
+   integer(I4P)                           :: k
+
+   if (nd%in_step) call nd%reject_step(bx)
+   call nd%begin_step(bx, q_d)
+   do k=1, nd%stages()
+      call nd%begin_stage(k, bx) ; call nd%end_stage(k)
+   enddo
+   call nd%finish_step(bx, q_d)
+   endsubroutine nordsieck_step
 
    subroutine rates(lam)
    !< lambda = 1 + mod(i + j + k + b, 97): 97 distinct rates over the cells (GMRES needs its whole cycle).
@@ -367,6 +392,17 @@ contains
    case(27) ! the ring full: the sums over the 8 differences held
       aa%mk = 8_I4P ; aa%newest = 8_I4P ; aa%iterations = 5_I4P
       call aa%residual(bx, DT, dq_d, r_d, y_d, sums)
+   case(29) ; call nordsieck_step(nd12)
+   case(30) ; call nordsieck_step(nd5)
+   case(31) ! the error sums of a finished stage loop (nd5 left inside its step for this operation)
+      if (.not. nd5%in_step) then
+         call nd5%begin_step(bx, q_d)
+         do s=1, nd5%stages()
+            call nd5%begin_stage(s, bx) ; call nd5%end_stage(s)
+         enddo
+      endif
+      call nd5%error_sums(bx, q_d, 1.e-6_R8P, 1.e-3_R8P, nsums)
+   case(32) ; call nd12%set_step(bx, merge(DT, 2._R8P * DT, nd12%h > DT)) ! alternately twice and half
    case(28) ! one GMRES(16) cycle on R(U) = -lambda U (lambda from 1 to 97 over the cells), the forcing unreachable
       call gm%start(100._R8P, dq_d, yk_d, rk_d)
       do while (gm%krylov < NK_CYCLE .or. gm%request() /= NK_RESIDUAL)

@@ -129,7 +129,9 @@ Without the cap the error estimate alone lets the step grow past the bound, and 
 
 `selah_test_nordsieck`: the oscillator's error at $t = 10$ follows the tolerance with a slope of 0.94 over $10^{-4}$
 to $10^{-10}$, and the order reaches 9; the advection of 64 cells at a tolerance of $10^{-3}$ takes 1000 steps with 1
-rejection with the cap, 18 without it, where its maximum grows to 1.0067.
+rejection with the cap, 18 without it, where its maximum grows to 1.0067. Its steps stay accuracy-limited, at most
+0.71 of the cap; the cap's value itself is checked on error sums that allow any step: the next step is exactly
+$0.9\,\beta_q/\rho$.
 
 ## Procedures
 
