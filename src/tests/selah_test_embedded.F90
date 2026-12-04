@@ -73,8 +73,9 @@ if (failures > 0) error stop 'selah_test_embedded: failed'
 print '(A)', 'selah_test_embedded: ok'
 
 contains
-   subroutine one_step(st, bx, dt, u, rk, mk, masked)
-   !< The stages of one step from t = 0 (no finish_step), the residuals kept in rk(:, k); with the mask mk if masked.
+   subroutine one_step(st, bx, dt, u, rk, mk, masked, t0)
+   !< The stages of one step from t = 0 (or t0; no finish_step), the residuals kept in rk(:, k); with the mask mk if
+   !< masked.
    !< (No optional pointer dummy passed on as an optional actual: nvfortran 26.9 segfaults in its copy-in when it is
    !< absent.)
    type(stepper),      intent(inout) :: st
@@ -84,8 +85,9 @@ contains
    real(R_P),          intent(out)   :: rk(0:, 1:)
    real(R_P), pointer, intent(in)    :: mk(:)
    logical,            intent(in)    :: masked
+   real(R_P), optional, intent(in)   :: t0
    real(R_P), pointer                :: us(:), r(:)
-   real(R_P)                         :: hr(0:M+1)
+   real(R_P)                         :: hr(0:M+1), tstart
    integer(I4P)                      :: k
 
    if (masked) then
@@ -105,7 +107,9 @@ contains
          call st%stage_state_view(us)
       endif
       call st%rhs_register_view(r)
-      call riccati_residual(st%stage_time(k) * dt, us, r)
+      tstart = 0._R_P
+      if (present(t0)) tstart = t0
+      call riccati_residual(tstart + st%stage_time(k) * dt, us, r)
       call dev_memcpy_from_device(dst=hr, src=r)
       rk(:, k) = hr
       if (masked) then
@@ -246,7 +250,9 @@ contains
    integer(I4P)             :: j, ierr
 
    h0 = 0._R_P
-   h0(1:M) = [(0.25_R_P + 0.0625_R_P * j, j=1, M)]
+   ! negative values (|u| shrinks: the scale's max(|q^n|, |q^{n+1}|) is |q^n|) and t0 = 1/2 (every stage's residual,
+   ! the first's included, enters the estimate): an accumulation or a scale gone wrong shows
+   h0(1:M) = [(-(0.25_R_P + 0.0625_R_P * j), j=1, M)]
    call dev_alloc(fptr_dev=ub, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
    call dev_alloc(fptr_dev=ul, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
    call dev_memcpy_to_device(dst=ub, src=h0) ; call dev_memcpy_to_device(dst=ul, src=h0)
@@ -255,12 +261,12 @@ contains
    call sl%initialize(name, FORM_SHU_OSHER_2R, lb=[0_I4P], ub=[M+1], components=.false.)
    call check(registers_needed(name, FORM_SHU_OSHER_2R) == 3_I4P, name//': two-register form, 3 registers with its estimate')
    dt = 0.25_R_P
-   call one_step(sb, bx, dt, ub, rk, ub, .false.)
+   call one_step(sb, bx, dt, ub, rk, ub, .false., t0=0.5_R_P)
    call sb%step_error(bx, dt, ub, ATOL, RTOL, eb, sb2, nb)
    call sb%reject_step(bx, ub) ! the Butcher form never wrote q: nothing to put back
    call dev_memcpy_from_device(dst=hb, src=ub)
    call check(all(hb == h0), name//': reject_step leaves q^n (Butcher form)')
-   call one_step(sl, bx, dt, ul, rk, ul, .false.)
+   call one_step(sl, bx, dt, ul, rk, ul, .false., t0=0.5_R_P)
    call sl%step_error(bx, dt, ul, ATOL, RTOL, el, sl2, nl)
    call sl%step_error(bx, dt, ul, [ATOL], [RTOL], et, st2, nt)
    print '(A,4ES12.4)', '        '//name//': emax, esum (Butcher; two-register)', eb, sb2, el, sl2
@@ -270,7 +276,7 @@ contains
    bt = butcher(name)
    rabs = 0._R_P
    do j=1, M
-      rabs = max(rabs, dt * sum(abs((bt%b - bt%b_hat) * rk(j, 1:bt%stages))) / (ATOL + RTOL * abs(h0(j))))
+      rabs = max(rabs, dt * sum(abs((bt%b - bt%b_hat) * rk(j, 1:bt%stages))) / (ATOL + RTOL * abs(hb(j))))
    enddo
    call check(abs(el - eb) <= 64._R_P * epsilon(1._R_P) * rabs, name//': two-register emax = Butcher emax within its rounding')
    call check(abs(sqrt(sl2) - sqrt(sb2)) <= 64._R_P * epsilon(1._R_P) * rabs * sqrt(real(nb, R_P)), &
@@ -279,7 +285,7 @@ contains
    call sl%reject_step(bx, ul)
    call dev_memcpy_from_device(dst=hl, src=ul)
    call check(all(hl == h0), name//': reject_step puts q^n back bitwise (two-register form)')
-   call one_step(sl, bx, dt, ul, rk, ul, .false.) ; call sl%finish_step(bx, dt, ul)
+   call one_step(sl, bx, dt, ul, rk, ul, .false., t0=0.5_R_P) ; call sl%finish_step(bx, dt, ul)
    call sb%finish_step(bx, dt, ub)
    call dev_memcpy_from_device(dst=hl, src=ul) ; call dev_memcpy_from_device(dst=hb, src=ub)
    call check(maxval(abs(hl(1:M) - hb(1:M))) <= 64._R_P * epsilon(1._R_P) * maxval(abs(hb(1:M))), &

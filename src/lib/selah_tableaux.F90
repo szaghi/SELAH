@@ -273,7 +273,9 @@ contains
    !<
    !< \(P(w) = |R(iy)|^2 - 1\) is a polynomial in \(w = y^2\); its coefficients of \(w^j\), \(2j \le p\), vanish
    !< for a scheme of order p (\(R\) agrees with \(e^z\) to \(z^p\)) and are set to 0, so that the rounding of the
-   !< tableau's digits does not decide the sign near 0 (for y <= 1 only: beyond, P is evaluated as computed).
+   !< tableau's digits does not decide the sign near 0 (for y <= 1 only: beyond, P is evaluated as computed); so are the
+   !< later ones within 64 eps of the sum of their terms' magnitudes (a scheme whose R agrees with \(e^z\) beyond its
+   !< order: shanks-7b, to \(z^8\)).
    !< \(\beta = 0\) when the lowest remaining coefficient is
    !< positive, else \(\sqrt{w^*}\), \(w^*\) the first point where \(P\) turns positive (a scan of \(y\) by
    !< 1e-3, then bisection to round-off). Computed in R8P (RB) whatever R_P is, from the tableau's R_P coefficients.
@@ -282,6 +284,7 @@ contains
    real(RB)                          :: bound       !< Bound, in RB.
    real(RB)                         :: g(0:bt%stages), pw(0:bt%stages) !< R's coefficients; P's in w.
    real(RB)                         :: pf(0:bt%stages) !< P's coefficients as computed, before the zeroing.
+   real(RB)                         :: pa(0:bt%stages) !< The sums of |terms| of P's coefficients: their rounding.
    real(RB)                         :: re(0:bt%stages), im(0:bt%stages) !< Re R(iy) and Im R(iy)/y as polynomials in w.
    real(RB)                         :: lo, hi, mid !< Bisection.
    integer(I4P)                      :: j, k, s     !< Counters, stages.
@@ -296,17 +299,23 @@ contains
          im((k-1)/2) = im((k-1)/2) + (-1._RB)**((k-1)/2) * g(k)
       endif
    enddo
-   pw = 0._RB
+   pw = 0._RB ; pa = 0._RB
    do j=0, s
       do k=0, s - j
          pw(j+k) = pw(j+k) + re(j) * re(k)
-         if (j + k + 1 <= s) pw(j+k+1) = pw(j+k+1) + im(j) * im(k)
+         pa(j+k) = pa(j+k) + abs(re(j) * re(k))
+         if (j + k + 1 <= s) then
+            pw(j+k+1) = pw(j+k+1) + im(j) * im(k)
+            pa(j+k+1) = pa(j+k+1) + abs(im(j) * im(k))
+         endif
       enddo
    enddo
    pw(0) = pw(0) - 1._RB
    pf = pw
    do j=0, s
-      if (2 * j <= bt%order) pw(j) = 0._RB
+      ! zero for the order, or zero to the rounding of the tableau's R_P digits (shanks-7b: R agrees with e^z to z^8,
+      ! so the coefficient of w^4 is 0, and its computed sign was the compiler's)
+      if (2 * j <= bt%order .or. abs(pw(j)) <= 64._RB * real(epsilon(1._R_P), RB) * pa(j)) pw(j) = 0._RB
    enddo
    beta = 0._R_P
    do j=0, s
