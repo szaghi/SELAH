@@ -100,7 +100,8 @@ within `dt_min` and `dt_max`. The stepper measures the norms in the Butcher form
 The Nordsieck form (`nordsieck_stepper`, [Schemes](./schemes#the-nordsieck-form)) chooses its order as well as its
 step. After the stages of a step, `error_sums(bx, q, atol, rtol, sums)` returns the box's sums of the squared local
 error estimates at the orders $q - 1$, $q$ and $q + 1$, each scaled by $\mathrm{atol} + \mathrm{rtol}\,|y|$
-($y$ the corrected value), and the count: one reduction for the caller. With $C_{p+1}$ the error constant of the
+($y$ the corrected value), the count, and the squared residual (BDF's stability-limit detection,
+[Schemes](./schemes#the-nordsieck-form)): one reduction for the caller. With $C_{p+1}$ the error constant of the
 order-$p$ method (its `am-<p-1>` or `bdf-<p>`, computed from SELAH's own coefficients) and
 $h^{q+1}y^{(q+1)} \approx q!\,l_q\Delta$, the estimates are
 

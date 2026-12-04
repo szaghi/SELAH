@@ -138,6 +138,9 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   Pascal predictor and the corrector vector $l$.
 - G. D. Byrne, A. C. Hindmarsh, *A polyalgorithm for the numerical solution of ordinary differential equations*, ACM
   Trans. Math. Softw. 1 (1975) 71–96. Fixed coefficients per order, the rescaling at a step change.
+- A. C. Hindmarsh, *Detecting stability barriers in BDF solvers*, in J. R. Cash, I. Gladwell (eds.), Computational
+  Ordinary Differential Equations, Oxford University Press (1992) 87–96. The principle of the BDF stability-limit
+  detection (SELAH's is a simplification of it).
 
 ### Stiff and implicit solvers (issue #11)
 

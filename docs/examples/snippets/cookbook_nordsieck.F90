@@ -78,7 +78,7 @@ contains
    type(box)               :: bx
    real(R_P), allocatable, target :: q(:,:,:,:,:), hf(:,:,:,:,:)
    real(R_P), pointer      :: y(:,:,:,:,:), r(:,:,:,:,:)
-   real(R_P)               :: t, tol, sums(4), h_next, err
+   real(R_P)               :: t, tol, sums(5), h_next, err
    integer(I4P)            :: k, it, q_next, qhi
    logical                 :: accept
 

@@ -76,6 +76,11 @@ type :: nordsieck_stepper
    integer(I4P)           :: failures = 0_I4P       !< Consecutive rejections.
    integer(I4P)           :: accepted = 0_I4P       !< Steps accepted (statistics).
    integer(I4P)           :: rejected = 0_I4P       !< Steps rejected (statistics).
+   logical                :: stability_detection = .true. !< BDF: detect steps limited by stability (orders 3-5).
+   integer(I4P)           :: q_stable = 0_I4P       !< The highest order allowed after a detection (0: qmax).
+   integer(I4P)           :: detections = 0_I4P     !< Detections (statistics).
+   real(R_P)              :: zq_norm(8) = 0._R_P    !< ||z_q|| of the last steps at a constant step and order.
+   integer(I4P)           :: nz = 0_I4P             !< How many.
    contains
       procedure, pass(self) :: initialize    !< Family, highest order, field bounds, stages.
       procedure, pass(self) :: destroy       !< Free the registers.
@@ -156,6 +161,7 @@ contains
    self%regs => null() ; self%l_d => null()
    if (allocated(self%l)) deallocate(self%l, self%cerr, self%beta)
    self%rho = 0._R_P ; self%since = 0_I4P ; self%failures = 0_I4P ; self%accepted = 0_I4P ; self%rejected = 0_I4P
+   self%q_stable = 0_I4P ; self%detections = 0_I4P ; self%nz = 0_I4P
    self%family = '' ; self%qmax = 0_I4P ; self%started = .false.
    endsubroutine destroy
 
@@ -173,7 +179,7 @@ contains
    self%q = 1_I4P ; if (present(order)) self%q = order
    if (self%q < 1_I4P .or. self%q > self%qmax) error stop 'selah_nordsieck: start: order out of 1 .. qmax'
    self%h = h
-   self%since = 0_I4P ; self%failures = 0_I4P
+   self%since = 0_I4P ; self%failures = 0_I4P ; self%nz = 0_I4P ; self%q_stable = 0_I4P
    call k_start(bx, self%qmax, hf0, self%regs)
    call load_l(self)
    self%started = .true. ; self%in_step = .false.
@@ -267,7 +273,7 @@ contains
    if (q == self%q + 1_I4P) call k_order_up(bx, self%q, self%qmax, self%l(self%q,self%q) / real(self%q + 1, R_P), &
                                             self%regs)
    if (q == self%q - 1_I4P) call k_zero(bx, self%regs(:,:,:,:,:,self%q))
-   self%q = q
+   self%q = q ; self%nz = 0_I4P
    call load_l(self)
    endsubroutine set_order
 
@@ -327,14 +333,15 @@ contains
    subroutine error_sums(self, bx, q, atol, rtol, sums)
    !< After the last stage, before finish_step: the local error estimates of the step at the orders q - 1, q and
    !< q + 1, scaled by atol + rtol |y| (y the corrected value), summed over the box: sums(1:3) their squares,
-   !< sums(4) the values counted. The caller sums them over its boxes and ranks, then calls `select`.
+   !< sums(4) the values counted, sums(5) the squares of the last stage's residual (unscaled: the stability-limit
+   !< detection's measure of the solution's growth). The caller sums them over its boxes and ranks, then `select`.
    !< With h^{q+1} y^(q+1) = q! l_q Delta (z_q's correction) and C_{p+1} the error constant of order p:
    !< e_{q-1} = C_q q! z_q, e_q = C_{q+1} q! l_q Delta, e_{q+1} = C_{q+2} q! l_q (Delta - Delta_{n-1}).
    class(nordsieck_stepper), intent(inout) :: self            !< Stepper.
    type(box),                intent(in)    :: bx              !< Box.
    real(R_P),                intent(in)    :: q(SELAH_BOUNDS) !< Solution (q^n: unused but for the bounds).
    real(R_P),                intent(in)    :: atol, rtol      !< Tolerances.
-   real(R_P),                intent(out)   :: sums(4)         !< Sums of squares at q - 1, q, q + 1; count.
+   real(R_P),                intent(out)   :: sums(5)         !< Sums of squares at q - 1, q, q + 1; count; R.
    real(R_P)                               :: fq, c(3)        !< q!, the three factors.
    integer(I4P)                            :: j               !< Counter.
 
@@ -356,7 +363,7 @@ contains
    !< moved to. A rejection
    !< shrinks the step (0.2 to 0.9 of it), and the order too from the third in a row.
    class(nordsieck_stepper), intent(inout) :: self    !< Stepper.
-   real(R_P),                intent(in)    :: sums(4) !< Reduced sums.
+   real(R_P),                intent(in)    :: sums(5) !< Reduced sums.
    logical,                  intent(out)   :: accept  !< The step is accepted.
    real(R_P),                intent(out)   :: h_next  !< The next step.
    integer(I4P),             intent(out)   :: q_next  !< The next order.
@@ -375,11 +382,18 @@ contains
    endif
    self%accepted = self%accepted + 1_I4P ; self%failures = 0_I4P ; self%since = self%since + 1_I4P
    h_next = self%h
+   if (stability_limited(self, sqrt(sums(5)))) then ! BDF 3-5: limited by stability, not accuracy
+      self%detections = self%detections + 1_I4P
+      q_next = self%q - 1_I4P ; self%q_stable = q_next ; self%since = 0_I4P ; self%nz = 0_I4P
+      h_next = min(h_next, cap(self, q_next, h_next))
+      return
+   endif
    if (self%since > self%q) then             ! q + 1 steps at this order: choose the order and the step
       eta(1) = 0._R_P ; eta(3) = 0._R_P
       if (self%q > 1_I4P) eta(1) = 1._R_P / (1.3_R_P * e(1)**(1._R_P / self%q) + 1.3e-6_R_P)
       eta(2) = 1._R_P / (1.2_R_P * e(2)**(1._R_P / (self%q + 1)) + 1.2e-6_R_P)
-      if (self%q < self%qmax) eta(3) = 1._R_P / (1.4_R_P * e(3)**(1._R_P / (self%q + 2)) + 1.4e-6_R_P)
+      if (self%q < self%qmax .and. (self%q_stable == 0_I4P .or. self%q < self%q_stable)) &
+         eta(3) = 1._R_P / (1.4_R_P * e(3)**(1._R_P / (self%q + 2)) + 1.4e-6_R_P)
       hc = 0._R_P
       do k=1, 3
          p = self%q + k - 2_I4P
@@ -403,6 +417,31 @@ contains
    endif
    h_next = min(h_next, cap(self, q_next, h_next))
    endsubroutine select
+
+   function stability_limited(self, e1) result(yes)
+   !< BDF at orders 3 to 5 (`stability_detection`): the step is limited by stability when the solution's derivative,
+   !< ||R|| at the last stage (e1, from error_sums: unscaled, the tolerance's weights would hide the growth), grows at
+   !< every one of the last q + 2 accepted steps at the order (a step change does not reset the window). A mode that
+   !< decays, or oscillates under BDF's damping, cannot make it grow; the amplification of a mode
+   !< outside the step's stability region does. A simplification of the principle of Hindmarsh's detection (the
+   !< characteristic root read from the history of the scaled derivatives), not his algorithm: it also fires on a
+   !< solution that grows, where a lower order costs accuracy only.
+   class(nordsieck_stepper), intent(inout) :: self !< Stepper.
+   real(R_P),                intent(in)    :: e1   !< ||R|| at the last stage, this step.
+   logical                                 :: yes  !< Limited by stability.
+   integer(I4P)                            :: k    !< Counter.
+
+   yes = .false.
+   if (self%family /= NORDSIECK_BDF .or. self%q < 3_I4P .or. .not. self%stability_detection) return
+   if (self%nz == size(self%zq_norm)) self%zq_norm(1:self%nz-1) = self%zq_norm(2:self%nz)
+   self%nz = min(self%nz + 1_I4P, int(size(self%zq_norm), I4P))
+   self%zq_norm(self%nz) = e1
+   if (self%nz < self%q + 3_I4P) return
+   yes = .true.
+   do k=self%nz - self%q - 1_I4P, self%nz
+      yes = yes .and. self%zq_norm(k) > self%zq_norm(k-1)
+   enddo
+   endfunction stability_limited
 
    pure function cap(self, p, h) result(hmax)
    !< The stability cap of order p: 0.9 beta(p) / rho, or h itself without a spectral radius.
@@ -515,16 +554,16 @@ contains
    real(R_P),    intent(in)  :: c(3)                  !< The estimates' factors.
    real(R_P),    intent(in)  :: atol, rtol            !< Tolerances.
    real(R_P),    intent(in)  :: regs(SELAH_BOUNDS,1:) !< Registers.
-   real(R_P),    intent(out) :: sums(4)               !< Sums.
-   real(R_P)                 :: d, w, y, rr, s1, s2, s3, s4, c1, c2, c3 !< Delta, weight, y, R, sums, factors.
+   real(R_P),    intent(out) :: sums(5)               !< Sums.
+   real(R_P)                 :: d, w, y, rr, s1, s2, s3, s4, s5, c1, c2, c3 !< Delta, weight, y, R, sums, factors.
 #include "selah_kernel_decl.INC"
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    c1 = c(1) ; c2 = c(2) ; c3 = c(3)
-   s1 = 0._R_P ; s2 = 0._R_P ; s3 = 0._R_P ; s4 = 0._R_P
-   !$acc parallel loop collapse(5) DEVICEVAR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4)
+   s1 = 0._R_P ; s2 = 0._R_P ; s3 = 0._R_P ; s4 = 0._R_P ; s5 = 0._R_P
+   !$acc parallel loop collapse(5) DEVICEVAR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4, s5)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4, s5)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -538,12 +577,13 @@ contains
                   s2 = s2 + (c2 * w * d)**2
                   s3 = s3 + (c3 * w * (d - regs(i1,i2,i3,i4,i5,qmax+1)))**2
                   s4 = s4 + 1._R_P
+                  s5 = s5 + rr * rr
                enddo
             enddo
          enddo
       enddo
    enddo
-   sums = [s1, s2, s3, s4]
+   sums = [s1, s2, s3, s4, s5]
    endsubroutine k_error
 
    subroutine k_start(bx, qmax, hf0, regs)

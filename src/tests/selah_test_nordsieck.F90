@@ -41,6 +41,7 @@ call constant_step(NORDSIECK_ADAMS) ; call constant_step(NORDSIECK_BDF)
 #if !defined _R_P_IS_R4P
 call proportionality
 call advection
+call stability
 #else
 print '(A)', '  skip  the order and step selection: tolerances down to 1e-10, beyond R4P'
 #endif
@@ -269,7 +270,7 @@ contains
    type(nordsieck_stepper)   :: ns
    type(box)                 :: bx
    real(R_P), pointer        :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), us(:,:,:,:,:), r(:,:,:,:,:)
-   real(R_P)                 :: hq(2,NC,1,1,1), t, sums(4), hn
+   real(R_P)                 :: hq(2,NC,1,1,1), t, sums(5), hn
    integer(I4P)              :: k, qn, ierr
    logical                   :: accept
 
@@ -336,7 +337,7 @@ contains
    type(box)                 :: bx
    real(R_P), pointer        :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), us(:,:,:,:,:), r(:,:,:,:,:)
    real(R_P), allocatable    :: hq(:,:,:,:,:)
-   real(R_P)                 :: sums(4), hn
+   real(R_P)                 :: sums(5), hn
    integer(I4P)              :: k, i, qn, ierr, tries
    logical                   :: accept
 
@@ -423,6 +424,118 @@ contains
       r(1,i,1,1,1) = u(2,i,1,1,1) ; r(2,i,1,1,1) = -u(1,i,1,1,1)
    enddo
    endsubroutine swing
+
+   subroutine stability
+   !< BDF, variable order, on a weakly damped oscillator (y' = v, v' = -y - 2e-5 v) over 1e4 periods at a loose
+   !< tolerance (1e-2): without the detection the steps stay at orders 3 to 5 where hw has no stability interval,
+   !< and the energy grows without bound; with it the order drops and the energy stays bounded. On a real-axis
+   !< problem (y' = -y, v' = -10 v), the detection never fires.
+   real(R_P)    :: emax(3), t1(3)
+   integer(I4P) :: ndet(3), qhi(3)
+
+   call linear_run([0._R_P, 1._R_P, -1._R_P, -2.e-5_R_P], 1.e-2_R_P, 2._R_P * acos(-1._R_P) * 1.e4_R_P, .false., &
+                   emax(1), t1(1), ndet(1), qhi(1))
+   call linear_run([0._R_P, 1._R_P, -1._R_P, -2.e-5_R_P], 1.e-2_R_P, 2._R_P * acos(-1._R_P) * 1.e4_R_P, .true., &
+                   emax(2), t1(2), ndet(2), qhi(2))
+   call linear_run([-1._R_P, 0._R_P, 0._R_P, -10._R_P], 1.e-6_R_P, 100._R_P, .true., emax(3), t1(3), ndet(3), qhi(3))
+   print '(A,ES10.2,A,F10.1,A,I2,A,I3)', '        oscillator, no detection: max energy / E0', emax(1), ' (up to t =', t1(1), &
+         '), highest order', qhi(1), ', detections', ndet(1)
+   print '(A,ES10.2,A,F10.1,A,I2,A,I3)', '        oscillator, detection:    max energy / E0', emax(2), ' (up to t =', t1(2), &
+         '), highest order', qhi(2), ', detections', ndet(2)
+   print '(A,I2,A,I3)', '        real-axis decay, detection: highest order', qhi(3), ', detections', ndet(3)
+   call check(emax(1) > 10._R_P, 'stability: without the detection BDF at orders 3-5 lets the oscillator''s energy grow')
+   call check(ndet(2) >= 1 .and. emax(2) <= 2._R_P, 'stability: the detection fires, the energy stays bounded')
+   call check(ndet(3) == 0 .and. qhi(3) >= 3, 'stability: off on a real-axis problem (at orders 3 and above)')
+   endsubroutine stability
+
+   subroutine linear_run(a, tol, tend, detect, emax, t, ndet, qhi)
+   !< BDF from order 1, h = 1e-4, on y' = a(1) y + a(2) v, v' = a(3) y + a(4) v from (1, 0), its implicit stage
+   !< solved in closed form; stops at tend or when the energy passes 1e6.
+   real(R_P),    intent(in)  :: a(4), tol, tend
+   logical,      intent(in)  :: detect
+   real(R_P),    intent(out) :: emax, t
+   integer(I4P), intent(out) :: ndet, qhi
+   type(nordsieck_stepper)   :: ns
+   type(box)                 :: bx
+   real(R_P), pointer        :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), us(:,:,:,:,:), r(:,:,:,:,:)
+   real(R_P)                 :: hq(2,NC,1,1,1), sums(5), hn, e
+   integer(I4P)              :: k, qn, ierr
+   logical                   :: accept
+
+   bx = box_interior(LAYOUT_V_FIRST, 2_I4P, NC, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=bx%hi, lbounds=bx%lb, ierr=ierr)
+   call dev_alloc(fptr_dev=hf, ubounds=bx%hi, lbounds=bx%lb, ierr=ierr)
+   hq(1,:,:,:,:) = 1._R_P ; hq(2,:,:,:,:) = 0._R_P ; call dev_memcpy_to_device(dst=q, src=hq)
+   hq(1,:,:,:,:) = 1.e-4_R_P * a(1) ; hq(2,:,:,:,:) = 1.e-4_R_P * a(3) ; call dev_memcpy_to_device(dst=hf, src=hq)
+   call ns%initialize(NORDSIECK_BDF, lb=bx%lb, ub=bx%hi)
+   ns%stability_detection = detect
+   call ns%start(bx, 1.e-4_R_P, hf)
+   t = 0._R_P ; emax = 1._R_P ; qhi = 1
+   do while (t < tend - 1.e-9_R_P * tend)
+      if (t + ns%h > tend) call ns%set_step(bx, tend - t)
+      call ns%begin_step(bx, q)
+      do k=1, ns%stages()
+         call ns%begin_stage(k, bx)
+         us => ns%stage_state() ; r => ns%rhs_register()
+         if (ns%stage_gamma(k) > 0._R_P) call solve2(ns%explicit_part(), ns%h * ns%stage_gamma(k), a, us)
+         call apply2(a, us, r)
+         call ns%end_stage(k)
+      enddo
+      call ns%error_sums(bx, q, tol, tol, sums)
+      call ns%select(sums, accept, hn, qn)
+      if (accept) then
+         t = t + ns%h
+         call ns%finish_step(bx, q)
+         qhi = max(qhi, ns%q)
+         call dev_memcpy_from_device(dst=hq, src=q)
+         e = maxval(hq(1,:,1,1,1)**2 + hq(2,:,1,1,1)**2)
+         emax = max(emax, e)
+         if (e > 1.e6_R_P) exit
+      else
+         call ns%reject_step(bx)
+      endif
+      if (qn /= ns%q) call ns%set_order(bx, qn)
+      call ns%set_step(bx, hn)
+   enddo
+   ndet = ns%detections
+   call ns%destroy
+   call dev_free(q) ; call dev_free(hf)
+   endsubroutine linear_run
+
+   subroutine apply2(a, u, r)
+   !< r = A u on every cell, A = [a(1) a(2); a(3) a(4)].
+   real(R_P), intent(in)    :: a(4)
+   real(R_P), intent(in)    :: u(1:,1:,1:,1:,1:)
+   real(R_P), intent(inout) :: r(1:,1:,1:,1:,1:)
+   real(R_P)                :: a1, a2, a3, a4
+   integer(I4P)             :: i
+
+   a1 = a(1) ; a2 = a(2) ; a3 = a(3) ; a4 = a(4)
+   !$acc parallel loop independent DEVICEVAR(u, r)
+   !$omp OMPLOOP DEVICEPTR(u, r)
+   do i=1, NC
+      r(1,i,1,1,1) = a1 * u(1,i,1,1,1) + a2 * u(2,i,1,1,1)
+      r(2,i,1,1,1) = a3 * u(1,i,1,1,1) + a4 * u(2,i,1,1,1)
+   enddo
+   endsubroutine apply2
+
+   subroutine solve2(e, g, a, u)
+   !< u = (I - g A)^{-1} e on every cell (2 x 2, Cramer).
+   real(R_P), intent(in)    :: e(1:,1:,1:,1:,1:)
+   real(R_P), intent(in)    :: g, a(4)
+   real(R_P), intent(inout) :: u(1:,1:,1:,1:,1:)
+   real(R_P)                :: m11, m12, m21, m22, det
+   integer(I4P)             :: i
+
+   m11 = 1._R_P - g * a(1) ; m12 = -g * a(2) ; m21 = -g * a(3) ; m22 = 1._R_P - g * a(4)
+   det = m11 * m22 - m12 * m21
+   !$acc parallel loop independent DEVICEVAR(e, u)
+   !$omp OMPLOOP DEVICEPTR(e, u)
+   do i=1, NC
+      u(1,i,1,1,1) = (m22 * e(1,i,1,1,1) - m12 * e(2,i,1,1,1)) / det
+      u(2,i,1,1,1) = (m11 * e(2,i,1,1,1) - m21 * e(1,i,1,1,1)) / det
+   enddo
+   endsubroutine solve2
 
    pure function top(family) result(qq)
    !< The family's highest order.

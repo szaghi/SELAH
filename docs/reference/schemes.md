@@ -595,6 +595,19 @@ checks the same in the build, and the BDF's implicit stage takes the solvers of 
 
 <<< @/examples/output/nordsieck-orders.txt{text}
 
+**BDF's stability limit.** BDF of orders 3 to 5 are not stable on the whole left half-plane: a weakly damped
+oscillation at a step its accuracy allows can fall where they amplify it (orders 3 and 4 have no interval on the
+imaginary axis at all), and the error estimate, relative to a growing solution, does not stop it. With
+`stability_detection` (default on), `select` watches the solution's derivative, the last stage's $\lVert R\rVert$
+(the fifth sum of `error_sums`): when it grows at every one of $q + 2$ consecutive steps at an order of 3 or more,
+the step is limited by stability, not accuracy, and the order drops by one and stays at most there
+(`detections` counts it). A mode that decays, or oscillates under BDF's damping, never grows so; a solution that
+grows physically also fires it, and costs a lower order only. It is a simplification of the principle of
+Hindmarsh's detection, reading the amplification from the Nordsieck history, not his algorithm.
+`selah_test_nordsieck`: on $y'' = -y - 2\cdot 10^{-5} y'$ over $10^4$ periods at a tolerance of $10^{-2}$, BDF
+without the detection lets the energy reach $10^6$ times its start by $t = 1172$; with it, 2 detections, the energy
+at most 1.63 times its start over the whole run; on a real-axis decay it never fires, at orders up to 5.
+
 **Change the step rarely.** Fixed coefficients interpolate the array to the new step; changed at every step by
 50 %, the Adams orders 7 to 12 lose 3 to 10 digits above (changed by 10 %, they keep them). A step and order
 selection that changes the step only after several steps, by a margin, avoids it.
