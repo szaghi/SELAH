@@ -146,3 +146,27 @@ gnode01, started together, the median of three passes:
   reductions (a fused kernel of the two would read the registers once).
 - **Nothing else moved.** Every existing operation within 0.37 % of the base (Ketcheson SSP(10,4), 1.0035); the
   one-estimate `step_error` of `dopri-54` 1.436 ms against 1.437.
+
+## Dense output, the implicit-stage solvers, the constraints
+
+#11's phases 3 and 4. Jobs 1371514 (the base, `9bb5f7e`) and 1371515 (the night's tree, seven benchmark operations
+added), gnode01, started together, the median of three passes (`notes/methods-bench-phase34/`):
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| `dense_output`, `dopri-54` at $\theta = 1/2$: $q$ and the 7 residuals read, $u$ written | 9 | 0.715 | 528 |
+| `hermite_output`, `dopri-54`: the same, by the stage-state kernel | 9 | 0.715 | 528 |
+| `step_constraint`, `dopri-54`, every component $\ge 0$: $q$ and the 7 residuals read | 8 | 0.881 | 381 |
+| `newton_solver`, a 5 × 5 block per cell: $E$, $R$, $U$ and 5 columns read, $U$ written | 9 | 1.152 | 327 |
+| `newton_solver`, diagonal: `perturb` and `update` | 8 | 0.642 | 522 |
+| `anderson_mixing%residual`, 8 differences held: the kernel and the 18 sums | 43 | 5.488 | 329 |
+| `newton_krylov`, GMRES(16), per Krylov iteration (with the caller's residual) | 42 | 4.260 | 414 |
+
+- **Dense output is a stage state.** Both outputs run the stage-state kernel at 528 GB/s, the rate of the stepper's
+  own stage states (536 GB/s for SSP(5,4)'s stage 5 above).
+- **The Newton block pays its LU.** 5 × 5 elimination per cell in registers holds it at 327 GB/s; the diagonal form,
+  two streaming kernels, runs at 522.
+- **Reductions, not streams.** `step_constraint` (one min over a read-only pass) and Anderson's sums (18 dot products,
+  each a launch with its reduction) run at 330 to 380 GB/s, like `step_error`'s 233 to 388: the kernels wait for their
+  reductions. A Krylov iteration mixes both, 414 GB/s on average over the cycle.
+- **Nothing else moved.** Every existing operation within 0.43 % of the base (Ketcheson SSP(10,4), 1.0039).

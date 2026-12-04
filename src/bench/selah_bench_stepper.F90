@@ -35,6 +35,13 @@ program selah_bench_stepper
 !<| SELAH stepper, ssp-43 Butcher + step_error: stage states (2, 3, 4, 5), step_error (4 registers and q: 5), the update (6) | 25 |
 !<| SELAH stepper, dopri-853 step_error, the first estimate (#11 2.7): the 12 residuals and q read | 13 |
 !<| SELAH stepper, dopri-853 step_error, the second estimate (second=.true.): the same reads | 13 |
+!<| SELAH stepper, dopri-54 dense_output at theta = 1/2 (#11 3.1): q and the 7 residuals read, u written | 9 |
+!<| SELAH stepper, dopri-54 hermite_output at theta = 1/2 (#11 3.2): the same, by the stage-state kernel | 9 |
+!<| SELAH stepper, dopri-54 step_constraint, every component >= 0 (#11 4.4): q and the 7 residuals read | 8 |
+!<| newton_solver, block 5 x 5 per cell (#11 4.1): E, R, U and the 5 columns read, U written | 9 |
+!<| newton_solver, diagonal: perturb (U read, U + h written), update (E, R, U, R(U + h), U + h read, U written) | 8 |
+!<| anderson_mixing, residual with 8 differences held (#11 4.2): the kernel (E, R, x, f, G read; dF, dG, f, G written: 9), the sums (f.f, G.G: 2; dF_i.dF_new, dF_i.f: 4 x 8) | 43 |
+!<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
@@ -50,7 +57,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=21
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=28
 real(R8P),    parameter :: DT=1.e-3_R8P
 character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'ADAM SSP(5,4) step',                               &
@@ -73,9 +80,17 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper ssp-43 two-register + estimate',     &
                            'SELAH stepper ssp-43 Butcher + step_error',        &
                            'SELAH stepper dopri-853 step_error (first)',       &
-                           'SELAH stepper dopri-853 step_error, second']
+                           'SELAH stepper dopri-853 step_error, second',      &
+                           'SELAH stepper dopri-54 dense_output',             &
+                           'SELAH stepper dopri-54 hermite_output',           &
+                           'SELAH stepper dopri-54 step_constraint',          &
+                           'newton_solver block 5x5 update',                  &
+                           'newton_solver diagonal perturb + update',         &
+                           'anderson_mixing residual, 8 differences',         &
+                           'newton_krylov GMRES(16), per Krylov iteration']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
-                                               28, 25, 13, 13]
+                                               28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42]
+integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
 real(R8P), pointer      :: u_d(:,:,:,:,:)=>null()
@@ -84,6 +99,15 @@ real(R8P), pointer      :: reg2_d(:,:,:,:,:,:)=>null(), regl_d(:,:,:,:,:,:)=>nul
 real(R8P), pointer      :: regab_d(:,:,:,:,:,:)=>null(), regbd_d(:,:,:,:,:,:)=>null(), regdp_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: reg43l_d(:,:,:,:,:,:)=>null(), reg43b_d(:,:,:,:,:,:)=>null(), reg853_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: alph_d(:,:)=>null(), beta_d(:)=>null(), at_d(:,:)=>null()
+real(R8P), pointer      :: regdo_d(:,:,:,:,:,:)=>null(), jac_d(:,:,:,:,:,:)=>null(), y_d(:,:,:,:,:)=>null()
+real(R8P), pointer      :: yp_d(:,:,:,:,:)=>null(), rp_d(:,:,:,:,:)=>null(), lam_d(:,:,:,:,:)=>null()
+real(R8P), pointer      :: yk_d(:,:,:,:,:)=>null(), rk_d(:,:,:,:,:)=>null(), sums(:)
+type(stepper)           :: stdo
+type(newton_solver)     :: nwb, nwd
+type(anderson_mixing)   :: aa
+type(newton_krylov)     :: gm
+real(R8P)               :: dmax, ratio_c
+real(R8P), pointer      :: pu(:,:,:,:,:), pr(:,:,:,:,:)
 type(butcher_tableau)   :: bt54, bt104
 type(box)               :: bx
 type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd, stdp, st43l, st43b, st853
@@ -138,6 +162,19 @@ call stdp%begin_step(bx, q_d) ! the stages of one step, the residuals left in th
 do op=1, stdp%stages()
    call stdp%begin_stage(op, bx, DT, q_d) ; call stdp%end_stage(op, bx, DT, q_d)
 enddo
+! #11 phases 3-4: a finished dopri-54 step for the dense outputs; the solvers' fields
+call registers(regdo_d, registers_needed(SCHEME_DOPRI_54, FORM_BUTCHER))
+call stdo%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regdo_d)
+call field(y_d, 1._R8P)
+call drive(stdo, .false.) ! q_d advanced once: dense_output and hermite_output read this step
+call registers(jac_d, NV) ; call field(yp_d, 1._R8P) ; call field(rp_d, 0.5_R8P)
+call nwb%initialize(NEWTON_BLOCK) ; call nwd%initialize(NEWTON_DIAGONAL)
+call aa%initialize(8_I4P)
+allocate(sums(aa%sums_size()))
+call aa%start ; call aa%residual(bx, DT, dq_d, r_d, y_d, sums) ! its registers, allocated at the first call
+call field(lam_d, 1._R8P) ; call field(yk_d, 1._R8P) ; call field(rk_d, 0._R8P)
+call rates(lam_d)
+call gm%initialize(m=NK_CYCLE, rtol=1.e-30_R8P, forcing=1.e-30_R8P, max_newton=huge(1_I4P))
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
@@ -211,6 +248,46 @@ contains
    if (ierr /= 0) error stop 'selah_bench_stepper: dev_alloc failed'
    endsubroutine registers
 
+   subroutine rates(lam)
+   !< lambda = 1 + mod(i + j + k + b, 97): 97 distinct rates over the cells (GMRES needs its whole cycle).
+   real(R8P), intent(inout) :: lam(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   integer(I4P)             :: b, i, j, k, v
+
+   !$acc parallel loop collapse(5) DEVICEVAR(lam)
+   do v=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               do b=1, nb
+                  lam(b,i,j,k,v) = 1._R8P + mod(b + i + j + k, 97)
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine rates
+
+   subroutine decay(u, r, lam)
+   !< The caller's residual of op 28: r = -lambda u over the interior.
+   real(R8P), intent(in)    :: u(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(inout) :: r(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(in)    :: lam(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   integer(I4P)             :: b, i, j, k, v
+
+   !$acc parallel loop collapse(5) DEVICEVAR(u, r, lam)
+   do v=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               do b=1, nb
+                  r(b,i,j,k,v) = -lam(b,i,j,k,v) * u(b,i,j,k,v)
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine decay
+
    subroutine drive(st, with_dq)
    !< One step through the stepper, as a solver drives it; the caller's residual is left in the register.
    type(stepper), intent(inout) :: st
@@ -280,6 +357,25 @@ contains
    case(19); call drive_err(st43b)
    case(20); call st853%step_error(bx, DT, q_d, 1.e-6_R8P, 1.e-3_R8P, e_max, e_sum, e_cells)
    case(21); call st853%step_error(bx, DT, q_d, 1.e-6_R8P, 1.e-3_R8P, e_max, e_sum, e_cells, second=.true.)
+   case(22); call stdo%dense_output(0.5_R8P, bx, DT, q_d, u_d)
+   case(23); call stdo%hermite_output(0.5_R8P, bx, DT, q_d, u_d)
+   case(24); call stdp%step_constraint(bx, DT, q_d, [(CONSTRAINT_NONNEGATIVE, s=1, NV)], ratio_c)
+   case(25); dmax = nwb%update(bx, DT, dq_d, r_d, y_d, jac=jac_d)
+   case(26)
+      call nwd%perturb(bx, y_d, yp_d)
+      dmax = nwd%update(bx, DT, dq_d, r_d, y_d, rp=rp_d, yp=yp_d)
+   case(27) ! the ring full: the sums over the 8 differences held
+      aa%mk = 8_I4P ; aa%newest = 8_I4P ; aa%iterations = 5_I4P
+      call aa%residual(bx, DT, dq_d, r_d, y_d, sums)
+   case(28) ! one GMRES(16) cycle on R(U) = -lambda U (lambda from 1 to 97 over the cells), the forcing unreachable
+      call gm%start(100._R8P, dq_d, yk_d, rk_d)
+      do while (gm%krylov < NK_CYCLE .or. gm%request() /= NK_RESIDUAL)
+         if (gm%request() == NK_RESIDUAL) then
+            pu => gm%state_view() ; pr => gm%residual_view()
+            call decay(pu, pr, lam_d)
+         endif
+         call gm%advance(bx)
+      enddo
    case(8) ! op 4 without the stepper: stage states 1..5 from q, then the update with dq
       do s=1, 5
          call selah_stage_state(bx, s-1, DT, at_d(:,s), q_d, reg54_d(:,:,:,:,:,2:), u_d)
@@ -310,6 +406,7 @@ contains
       tt(k) = real(c1 - c0, R8P) / real(rate, R8P) / LAUNCHES * 1.e3_R8P
    enddo
    ms = median(tt)
+   if (op == 28) ms = ms / NK_CYCLE ! per Krylov iteration
    endfunction timed
 
    pure function median(x) result(m)

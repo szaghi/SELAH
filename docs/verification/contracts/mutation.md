@@ -84,7 +84,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**96 of 96 mutants killed** (2026-12-04: the 11 of #11's phase 2, on the generated tableaux, the SSP schemes'
+**109 of 109 mutants killed** (2026-12-04: the 13 of #11's phases 3 and 4, on `dopri-54`'s continuous extension and its
+Horner sum, Hermite's basis, `ab-k`'s interpolant, the event locator's direction and its resumption, the block Newton's
+elimination and the diagonal Newton's step, Anderson's differences and its back substitution, GMRES's Jacobian-vector
+product and its orthogonalisation, and the constraint's ratio, 13 of 13 by `--only`
+(`notes/mutation-run-2026-12-04-phase34.txt`): each killed by the test of its own feature (`selah_test_dense`,
+`selah_test_events`, `selah_test_newton`, `selah_test_fixed_point`, `selah_test_newton_krylov`,
+`selah_test_constraints`). Then the 11 of #11's phase 2, on the generated tableaux, the SSP schemes'
 forms, the low-storage error accumulator and its scale, `reject_step`, the second estimate and DOP853's norm, 11 of 11
 by `--only` (`notes/mutation-run-2026-12-04-methods.txt`). The first run left three alive: `zhang10-a42`, written to
 change digits beyond what double precision holds, an equivalent mutant (now a one-digit typo); and the accumulator's

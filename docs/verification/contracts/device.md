@@ -65,6 +65,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371498 (2026-12-04) | ad274c3b976b, single precision (`tests-nvf-oac-r4`) | 39/39: 32 passed, 7 expected failures |
 | 1371509 (2026-12-04) | 54e1f9ed7906, dense output and events (#11, G3) | 43/43: 36 passed, 7 expected failures |
 | 1371510 (2026-12-04) | 54e1f9ed7906, single precision (`tests-nvf-oac-r4`) | 41/41: 34 passed, 7 expected failures |
+| 1371512 (2026-12-04) | 5b108d37064b, the implicit-stage solvers and the constraints (#11, G4) | 46/46: 39 passed, 7 expected failures |
+| 1371513 (2026-12-04) | 5b108d37064b, single precision (`tests-nvf-oac-r4`) | 44/44: 37 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -127,10 +129,17 @@ tree (job 1371489) failed `selah_test_rk_particles` on `shanks-7b`. With nvfortr
 #11's phase 3 added `selah_test_dense` and `selah_test_events`: the continuous extension and Hermite's cubic through
 the stage-state kernel, `ab-k`'s interpolant through the residual ring, an adaptive run whose steps are bitwise the
 same with 100 output times, and the event locator's trial points on the device's dense output. Jobs 1371509 and 1371510 ran
-the night's last tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 43/43 and, in single precision,
+the night's G3 tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 43/43 and, in single precision,
 41/41; the RTX 4070 passed 43/43 and 41/41 the same day. The host matrix of that night found what the
 device had not: with nvfortran an output time's fraction of the step, `(t_out - t)/dt`, rounded past 1, which
 `dense_output` refused; a fraction within 64 ε past 0 or 1 is now that end.
+
+#11's phase 4 added `selah_test_newton`, `selah_test_newton_krylov` and `selah_test_constraints`, and Anderson's
+acceleration to `selah_test_fixed_point`: the per-cell LU of the block Newton in one device kernel, Anderson's and
+GMRES's sums as device reductions with the least-squares and Hessenberg work on the host, the 2-D heat equation at 100
+times the explicit bound by Newton–GMRES (6.1e-13 from the dense direct solve, as on the host), and the constraint's
+min reduction. Jobs 1371512 and 1371513 ran the night's last tree on gnode01 (NVIDIA A30, driver 575.51.03) on
+2026-12-04: 46/46 and, in single precision, 44/44; the RTX 4070 passed 46/46 and 44/44 the same day.
 
 ## Findings
 

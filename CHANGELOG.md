@@ -31,6 +31,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   positive, non-positive, negative per component), the smallest admissible step ratio for the caller to redo the step
   with (#11, 4.4)
 
+- **verification**: #11's G4: every build of the matrix and the A30 (the heat equation by Newton–GMRES at 100 times
+  the explicit bound), the A30 benchmark of the new kernels (the existing steps within 0.43 % of the base), 13 new
+  mutants killed (109 of 109) (#11, G4)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

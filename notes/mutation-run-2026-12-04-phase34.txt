@@ -1,0 +1,15 @@
+baseline green in /tmp/claude-1000/-home-stefano-fortran-SELAH/7f4cf685-3092-45aa-b0a8-3600f5ebaee7/scratchpad/mut/work
+dense-weight                 killed by selah_test_dense
+dense-horner                 killed by selah_test_dense, selah_test_events
+hermite-h10                  killed by selah_test_dense
+ab-interpolant               killed by selah_test_dense
+event-direction              killed by selah_test_events
+event-resume                 killed by selah_test_events
+newton-elimination           killed by selah_test_newton
+newton-diagonal              killed by selah_test_newton
+anderson-dG                  killed by selah_test_fixed_point
+anderson-backsolve           killed by selah_test_fixed_point
+gmres-jv                     killed by selah_test_newton_krylov
+gmres-orthogonalise          killed by selah_test_newton_krylov
+constraint-ratio             killed by selah_test_constraints
+13 of 13 mutants killed
