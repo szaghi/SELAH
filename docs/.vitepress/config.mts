@@ -128,6 +128,7 @@ export default withMermaid({
           { text: 'Feature map', link: '/reference/' },
           { text: 'Schemes',     link: '/reference/schemes' },
           { text: 'Stepper',     link: '/reference/stepper' },
+          { text: 'Step control', link: '/reference/step-control' },
           { text: 'Kernels',     link: '/reference/kernels' },
           { text: 'Composition', link: '/reference/composition' },
           { text: 'Particles',   link: '/reference/particles' },

@@ -6,7 +6,7 @@ module selah
 !< the coefficients: the coefficient forms and their conversions (selah_tableaux), the Runge–Kutta catalogue
 !< (selah_schemes), the splitting schemes (selah_splittings), the leapfrog and its filter (selah_leapfrog), the linear
 !< multistep schemes (selah_lmm), the buffers each storage form needs (selah_storage) and FOODIE's scheme names in
-!< SELAH's (selah_foodie_names); and L1,
+!< SELAH's (selah_foodie_names), the step-size controllers of an embedded pair (selah_step_control); and L1,
 !< the kernels: the box (selah_box) and the stage operations over a box or a flat array (selah_kernels); and L2, the
 !< stepper a caller drives stage by stage (selah_stepper).
 use penf, only : I4P, I8P, R4P, R8P
@@ -18,6 +18,7 @@ use selah_leapfrog
 use selah_lmm
 use selah_storage
 use selah_foodie_names
+use selah_step_control
 use selah_box
 use selah_kernels
 use selah_stepper
@@ -32,6 +33,9 @@ public :: butcher_tableau, shu_osher_form, shu_osher_2r_form, williamson_2n_form
 public :: butcher_from_shu_osher, butcher_from_shu_osher_2r, butcher_from_williamson_2n, shu_osher_from_2r
 public :: is_explicit, ssp_coefficient, euler_step_fractions, stability_polynomial, imag_axis_bound, real_axis_bound
 public :: embedded_step_size
+! step-size control
+public :: step_controller, CONTROL_NAME_LEN, CONTROL_ELEMENTARY, CONTROL_PI, CONTROL_H211B, CONTROL_PI42, CONTROL_CUSTOM
+public :: CONTROLLERS
 ! Runge–Kutta catalogue
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
 public :: SCHEME_RK4, SCHEME_LSRK_33, SCHEME_LSRK_54, RK_SCHEMES

@@ -22,6 +22,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | tell the kernels which cells to update | [Kernels: the box](./kernels#the-box) | `box`, `box_interior`, `box_range`, `box_components`, `LAYOUT_V_FIRST`, `LAYOUT_V_LAST` |
 | integrate a field of rank 1 to 4 | [Kernels: fields of rank 1 to 4](./kernels#fields-of-rank-1-to-4), [Stepper: fields of rank 1 to 4](./stepper#fields-of-rank-1-to-4) | `components=`, `box_dim`, `component_dim`, `stage_state_view`, `rhs_register_view` |
 | write your own step from the stage operations | [Kernels: operations](./kernels#operations) | `selah_copy`, `selah_axpy`, `selah_lincomb`, `selah_stage_state`, `selah_step_update`, `selah_shu_osher_2r_stage`, `selah_williamson_2n_stage`, `selah_leapfrog_step` |
+| choose the next step from an embedded pair's error: elementary, PI and filter controllers | [Step control](./step-control) | `type(step_controller)`: `initialize`, `propose`, `reset`; `CONTROL_ELEMENTARY`, `CONTROL_PI`, `CONTROL_H211B`, `CONTROL_PI42`, `CONTROL_CUSTOM`, `CONTROLLERS` |
 | drive a step stage by stage around your ghost fill and residual | [Stepper: a step](./stepper#a-step), [Stepper: procedures](./stepper#procedures) | `type(stepper)`: `initialize`, `begin_step`, `begin_stage`, `end_stage`, `finish_step`, `stage_state`, `rhs_register`, `destroy` |
 | evaluate a time-dependent residual at the stage's time | [Stepper: time-dependent residuals](./stepper#time-dependent-residuals) | `stage_time(k)` |
 | leave the cells of a solid (an immersed boundary) untouched | [Stepper: masks](./stepper#masks) | `mask`, `mask_comp`; `masked_q=` |
@@ -52,6 +53,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L0 | [`selah_leapfrog`](/api/src/lib/selah_leapfrog) | `leapfrog_filter`, `leapfrog`, `leapfrog_roots`, the axis bounds of a filter, `LEAPFROG_SCHEMES` |
 | L0 | [`selah_storage`](/api/src/lib/selah_storage) | `FORM_*`, `registers_needed` |
 | L0 | [`selah_foodie_names`](/api/src/lib/selah_foodie_names) | `selah_scheme_name`: FOODIE's scheme names in SELAH's |
+| L0 | [`selah_step_control`](/api/src/lib/selah_step_control) | `step_controller`, `CONTROL_*`, `CONTROLLERS`, `CONTROL_NAME_LEN` |
 | L1 | [`selah_box`](/api/src/lib/selah_box) | `box`, its constructors and queries, the layouts |
 | L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the nine generic stage operations: a box form each, a flat form for all but `selah_stage_current` |
 | L2 | [`selah_stepper`](/api/src/lib/selah_stepper) | `stepper` |

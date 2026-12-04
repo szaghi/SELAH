@@ -1,3 +1,4 @@
 $ cookbook_adaptive_step
-steps accepted  21, rejected   6
-largest error at t = 1:   4.3E-09
+steps accepted  21, rejected   1
+steps from  1.0E-03 to  8.1E-02
+largest error at t = 1:   9.2E-09

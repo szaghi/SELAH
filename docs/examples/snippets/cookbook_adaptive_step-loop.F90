@@ -10,11 +10,9 @@ do while (t < 1._R_P)
    enddo
    call st%step_error(bx, dt_try, u, TOL, 0._R_P, emax, esum, ncells)  ! atol = TOL, rtol = 0
    ! with several boxes or ranks: emax = the max over all of them (MPI_Allreduce, MPI_MAX) here
-   if (emax <= 1._R_P) then                                  ! accepted
+   call ctl%propose(dt_try, emax, dt, accept)               ! accept or reject, and the next step
+   if (accept) then
       call st%finish_step(bx, dt_try, u)
-      t = t + dt_try ; accepted = accepted + 1
-   else                                                      ! rejected: u is still u^n
-      rejected = rejected + 1
-      dt = embedded_step_size(dt_try, emax, 1._R_P, bt%embedded_order)
-   endif
+      t = t + dt_try ; dt_min = min(dt_min, dt_try) ; dt_max = max(dt_max, dt_try)
+   endif                                                     ! rejected: u is still u^n, redone with dt
 enddo

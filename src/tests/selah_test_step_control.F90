@@ -1,0 +1,239 @@
+!< SELAH test: the step-size controllers of an embedded pair.
+
+program selah_test_step_control
+!< SELAH test: the step-size controllers of an embedded pair.
+!<
+!<+ **Closed form.** On a scripted sequence of errors (accepted and rejected steps, one step shortened by the caller)
+!<  each controller's proposals equal the filter written out with its published coefficients, within 4 eps.
+!<+ **Limits.** An error of 0 gives fac_max; a huge one fac_min; no growth after a rejection; dt_min and dt_max hold, a
+!<  rejection below dt_min sets `stalled`; the counters count.
+!<+ **The stability boundary.** dopri-54 on y' = lambda (y - cos t) - sin t (lambda = -500, t <= 2, rtol = atol =
+!<  1e-4): the step is limited by stability, not accuracy; the PI controller rejects at most half the steps the
+!<  elementary one does (Hairer & Wanner, Solving ODEs II, IV.2). R8P only.
+!<+ **Tolerance proportionality.** dopri-54 on the logistic equation u' = u (1 - u), u(0) = 1/2 (u = 1/(1 + e^-t)),
+!<  t <= 10, atol = tol, rtol = 0: for every controller the largest global error over the accepted steps against tol,
+!<  1e-4 to 1e-10, has a log-log slope within 0.15 of 1 (error per step with local extrapolation: Hairer, Nørsett &
+!<  Wanner, Solving ODEs I, II.4). R8P only.
+use penf, only : I4P, R8P
+use selah
+use selah_test_tools, only : check, failures
+implicit none
+real(R_P), parameter :: EPS4 = 4._R_P * epsilon(1._R_P) !< Closed-form tolerance.
+
+call closed_form(CONTROL_ELEMENTARY, [1._R_P, 0._R_P, 0._R_P], [0._R_P, 0._R_P])
+call closed_form(CONTROL_PI, [0.7_R_P, -0.4_R_P, 0._R_P], [0._R_P, 0._R_P])
+call closed_form(CONTROL_H211B, [0.25_R_P, 0.25_R_P, 0._R_P], [0.25_R_P, 0._R_P])
+call closed_form(CONTROL_PI42, [0.6_R_P, -0.2_R_P, 0._R_P], [0._R_P, 0._R_P])
+call closed_form(CONTROL_CUSTOM, [0.5_R_P, 0.25_R_P, 0.125_R_P], [0.25_R_P, 0.1_R_P])
+call limits
+if (R_P == R8P) then
+   call stability_boundary
+   call proportionality
+endif
+
+if (failures > 0) error stop 'selah_test_step_control: failed'
+print '(A)', 'selah_test_step_control: ok'
+
+contains
+   subroutine closed_form(name, beta, alpha)
+   !< The proposals on a scripted error sequence against the filter written out.
+   character(*), intent(in)  :: name     !< The controller.
+   real(R_P),    intent(in)  :: beta(3)  !< Its published beta.
+   real(R_P),    intent(in)  :: alpha(2) !< Its published alpha_2, alpha_3.
+   integer(I4P), parameter   :: N = 9, P_HAT = 4
+   real(R_P),    parameter   :: ERRS(N) = [0.3_R_P, 0.8_R_P, 2.5_R_P, 0.6_R_P, 0.05_R_P, 0.9_R_P, 1.7_R_P, &
+                                           0.99_R_P, 0.2_R_P]
+   real(R_P),    parameter   :: SAFE = 0.9_R_P, FMIN = 0.2_R_P, FMAX = 5._R_P
+   type(step_controller)     :: ctl
+   real(R_P)                 :: dt, dt_next, ref, k, fac, e1, e2, h1, h2
+   logical                   :: accept, after_reject, ok
+   integer(I4P)              :: j
+
+   call ctl%initialize(name, P_HAT, beta=beta, alpha=alpha)
+   k = real(P_HAT + 1, R_P)
+   e1 = 1._R_P ; e2 = 1._R_P ; h1 = 0._R_P ; h2 = 0._R_P ; after_reject = .false.
+   dt = 0.01_R_P
+   ok = .true.
+   do j=1, N
+      call ctl%propose(dt, ERRS(j), dt_next, accept)
+      if (accept .neqv. ERRS(j) <= 1._R_P) ok = .false.
+      if (ERRS(j) <= 1._R_P) then
+         fac = SAFE * ERRS(j)**(-beta(1)/k) * e1**(-beta(2)/k) * e2**(-beta(3)/k)
+         if (h1 > 0._R_P) fac = fac * (dt / h1)**(-alpha(1))
+         if (h2 > 0._R_P) fac = fac * (h1 / h2)**(-alpha(2))
+         if (after_reject) then
+            fac = min(max(fac, FMIN), 1._R_P)
+         else
+            fac = min(max(fac, FMIN), FMAX)
+         endif
+         e2 = e1 ; e1 = ERRS(j) ; h2 = h1 ; h1 = dt ; after_reject = .false.
+      else
+         fac = min(max(SAFE * ERRS(j)**(-1._R_P/k), FMIN), 1._R_P)
+         after_reject = .true.
+      endif
+      ref = dt * fac
+      if (abs(dt_next - ref) > EPS4 * ref) ok = .false.
+      dt = dt_next
+      if (j == 5) dt = 0.5_R_P * dt_next ! the caller shortens a step (an output time): the ratio is the step taken
+   enddo
+   call check(ok, trim(name)//': proposals equal the closed form within 4 eps')
+   call check(ctl%accepted == count(ERRS <= 1._R_P) .and. ctl%rejected == count(ERRS > 1._R_P), &
+              trim(name)//': accepted and rejected counted')
+   endsubroutine closed_form
+
+   subroutine limits
+   !< fac_max, fac_min, no growth after a rejection, dt_min, dt_max, stalled, reset.
+   type(step_controller) :: ctl
+   real(R_P)             :: dt_next
+   logical               :: accept
+
+   call ctl%initialize(CONTROL_PI, 4_I4P, fac_min=0.25_R_P, fac_max=3._R_P, dt_min=1.e-3_R_P, dt_max=0.5_R_P)
+   call ctl%propose(0.1_R_P, 0._R_P, dt_next, accept)
+   call check(accept .and. abs(dt_next - 0.3_R_P) <= EPS4, 'an error of 0: the step grows by fac_max')
+   call ctl%propose(0.3_R_P, 0._R_P, dt_next, accept)
+   call check(abs(dt_next - 0.5_R_P) <= EPS4, 'dt_max holds')
+   call ctl%propose(0.5_R_P, 1.e10_R_P, dt_next, accept)
+   call check(.not.accept .and. abs(dt_next - 0.125_R_P) <= EPS4, 'a huge error: the step shrinks by fac_min')
+   call ctl%propose(0.125_R_P, 1.e-6_R_P, dt_next, accept)
+   call check(accept .and. abs(dt_next - 0.125_R_P) <= EPS4, 'no growth after a rejection')
+   call ctl%propose(0.125_R_P, 1.e-6_R_P, dt_next, accept)
+   call check(dt_next > 0.125_R_P, 'growth again after an accepted step')
+   call ctl%propose(2.e-3_R_P, 1.e10_R_P, dt_next, accept)
+   call check(.not.accept .and. ctl%stalled .and. abs(dt_next - 1.e-3_R_P) <= EPS4, &
+              'a rejection below dt_min: stalled, dt_min proposed')
+   call check(ctl%accepted == 4 .and. ctl%rejected == 2, 'counters')
+   call ctl%reset
+   call check(.not.ctl%stalled .and. .not.ctl%after_reject .and. all(ctl%e == 1._R_P), 'reset forgets the history')
+   endsubroutine limits
+
+   subroutine dopri_step(f, t, y, h, ynew, e)
+   !< One dopri-54 step of the scalar y' = f(t, y): the new value and the error estimate h sum (b - b_hat) K.
+   interface
+      pure function f(t, y) result(dy)
+      import :: R_P
+      real(R_P), intent(in) :: t, y
+      real(R_P)             :: dy
+      endfunction f
+   endinterface
+   real(R_P), intent(in)  :: t, y, h
+   real(R_P), intent(out) :: ynew, e
+   type(butcher_tableau), save :: bt
+   logical,               save :: first = .true.
+   real(R_P)                   :: kk(7), ys
+   integer(I4P)                :: i, j
+
+   if (first) then ; bt = butcher(SCHEME_DOPRI_54) ; first = .false. ; endif
+   do i=1, bt%stages
+      ys = y
+      do j=1, i - 1
+         ys = ys + h * bt%a(i,j) * kk(j)
+      enddo
+      kk(i) = f(t + bt%c(i) * h, ys)
+   enddo
+   ynew = y + h * sum(bt%b * kk(1:bt%stages))
+   e = h * sum((bt%b - bt%b_hat) * kk(1:bt%stages))
+   endsubroutine dopri_step
+
+   subroutine integrate(name, f, y0, t_end, atol, rtol, dt0, y, rejected, exact, gmax)
+   !< dopri-54 from t = 0 to t_end with the controller `name`, scaled error |e| / (atol + rtol max(|y|, |y_new|));
+   !< with `exact`, gmax is the largest global error over the accepted steps.
+   character(*), intent(in) :: name
+   interface
+      pure function f(t, y) result(dy)
+      import :: R_P
+      real(R_P), intent(in) :: t, y
+      real(R_P)             :: dy
+      endfunction f
+   endinterface
+   real(R_P),    intent(in)  :: y0, t_end, atol, rtol, dt0
+   real(R_P),    intent(out) :: y
+   integer(I4P), intent(out) :: rejected
+   interface
+      pure function exact(t) result(u)
+      import :: R_P
+      real(R_P), intent(in) :: t
+      real(R_P)             :: u
+      endfunction exact
+   endinterface
+   optional                  :: exact
+   real(R_P),    intent(out), optional :: gmax
+   type(step_controller)     :: ctl
+   real(R_P)                 :: t, dt, h, ynew, e, err
+   logical                   :: accept
+
+   call ctl%initialize(name, 4_I4P)
+   t = 0._R_P ; y = y0 ; dt = dt0
+   if (present(gmax)) gmax = 0._R_P
+   do while (t < t_end)
+      h = min(dt, t_end - t)
+      call dopri_step(f, t, y, h, ynew, e)
+      err = abs(e) / (atol + rtol * max(abs(y), abs(ynew)))
+      call ctl%propose(h, err, dt, accept)
+      if (accept) then
+         t = t + h ; y = ynew
+         if (present(exact) .and. present(gmax)) gmax = max(gmax, abs(y - exact(t)))
+      endif
+      if (ctl%accepted + ctl%rejected > 1000000) exit
+   enddo
+   rejected = ctl%rejected
+   endsubroutine integrate
+
+   pure function stiff(t, y) result(dy)
+   !< y' = lambda (y - cos t) - sin t, lambda = -500: y = cos t from y(0) = 1.
+   real(R_P), intent(in) :: t, y
+   real(R_P)             :: dy
+
+   dy = -500._R_P * (y - cos(t)) - sin(t)
+   endfunction stiff
+
+   pure function logistic(t, y) result(dy)
+   !< u' = u (1 - u).
+   real(R_P), intent(in) :: t, y
+   real(R_P)             :: dy
+
+   dy = y * (1._R_P - y)
+   endfunction logistic
+
+   pure function logistic_exact(t) result(u)
+   !< u = 1 / (1 + e^-t), from u(0) = 1/2.
+   real(R_P), intent(in) :: t
+   real(R_P)             :: u
+
+   u = 1._R_P / (1._R_P + exp(-t))
+   endfunction logistic_exact
+
+   subroutine stability_boundary
+   !< PI against elementary at the stability boundary.
+   real(R_P)    :: y
+   integer(I4P) :: rej_i, rej_pi, rej(4), c
+
+   call integrate(CONTROL_ELEMENTARY, stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej_i)
+   call integrate(CONTROL_PI, stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej_pi)
+   print '(A,I6,A,I6)', 'stability boundary, rejected steps: elementary', rej_i, ', PI', rej_pi
+   call check(2 * rej_pi <= rej_i, 'stability boundary: PI rejects at most half the steps elementary does')
+   call check(abs(y - cos(2._R_P)) < 1.e-2_R_P, 'stability boundary: the solution stays y = cos t')
+   do c=1, 4
+      call integrate(trim(CONTROLLERS(c)), stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej(c))
+   enddo
+   print '(A,4I6)', 'stability boundary, rejected steps (elementary, pi, h211b, pi42):', rej
+   endsubroutine stability_boundary
+
+   subroutine proportionality
+   !< The global error follows the tolerance: slope within 0.15 of 1.
+   integer(I4P), parameter :: NT = 7
+   real(R_P)    :: x(NT), z(NT), y, slope, gmax
+   integer(I4P) :: c, i, rej
+
+   do c=1, 4
+      do i=1, NT
+         x(i) = log10(10._R_P**(-3 - i))
+         call integrate(trim(CONTROLLERS(c)), logistic, 0.5_R_P, 10._R_P, 10._R_P**(-3 - i), 0._R_P, 1.e-3_R_P, y, &
+                        rej, logistic_exact, gmax)
+         z(i) = log10(gmax)
+      enddo
+      slope = (NT * sum(x * z) - sum(x) * sum(z)) / (NT * sum(x * x) - sum(x)**2)
+      print '(A,A,F7.3)', trim(CONTROLLERS(c)), ': tolerance proportionality slope', slope
+      call check(abs(slope - 1._R_P) <= 0.15_R_P, trim(CONTROLLERS(c))//': tolerance proportionality within 0.15 of 1')
+   enddo
+   endsubroutine proportionality
+endprogram selah_test_step_control
