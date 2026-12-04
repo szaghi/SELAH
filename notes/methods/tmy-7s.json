@@ -1,0 +1,90 @@
+{
+ "name": "tmy-7s",
+ "title": "Tanaka-Muramatsu-Yamashita Area97, 9 stages, order 7 (stability-area optimized)",
+ "source": "Tanaka, Muramatsu & Yamashita (1992), On the optimization of some nine-stage seventh-order Runge-Kutta method (in Japanese), Trans. IPSJ (Joho Shori Gakkai Ronbunshi) 33(12), 1512-1526, formula [Area 97], sec. 5.2, pp. 1520-1521 (20-digit decimals, d-exponent)",
+ "provenance": "IPSJ Digital Library open PDF https://ipsj.ixsq.nii.ac.jp/record/14591/files/IPSJ-JNL3312006.pdf (scanned): formula [Area 97], sec. 5.2, pp. 1520-1521 (20-digit decimals, d-exponent); digits read by OCR of the 368-dpi page scan and checked digit by digit against the page image (three OCR misreads of Area 97 corrected from the image: a8, b64, b65)",
+ "exact": false,
+ "digits": 20,
+ "stages": 9,
+ "order": 7,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "0.093333333333333333333",
+  "0.14",
+  "0.21",
+  "0.32",
+  "-0.1627462101185269209",
+  "0.67",
+  "0.8",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "0.093333333333333333333"
+  ],
+  [
+   "0.035",
+   "0.105"
+  ],
+  [
+   "0.0525",
+   "0",
+   "0.1575"
+  ],
+  [
+   "0.081995464852607709751",
+   "0",
+   "-0.017414965986394557823",
+   "0.25541950113378684807"
+  ],
+  [
+   "-0.20533682309598151325",
+   "0",
+   "-0.44393951204447165311",
+   "0.72995403515289554497",
+   "-0.24342391013096929951"
+  ],
+  [
+   "1.7150292772836502655",
+   "0",
+   "-0.43180649178050407314",
+   "-2.337724576550030588",
+   "2.1884816050671330236",
+   "-0.46397981402024862795"
+  ],
+  [
+   "-1.5786010592067496622",
+   "0",
+   "0.49941361275996201755",
+   "2.5057457752088259662",
+   "-1.5314753672066863925",
+   "0.47114812660171573828",
+   "0.43376891184293233267"
+  ],
+  [
+   "2.8732772869825370543",
+   "0",
+   "-0.65082261058378345329",
+   "-4.7878254219540124733",
+   "4.3296357731979085782",
+   "-0.7559323342602681571",
+   "-0.72858529898258975965",
+   "0.7202526056002082108"
+  ]
+ ],
+ "b": [
+  "0.13630761380021530465",
+  "0",
+  "0",
+  "-0.013662189208026812402",
+  "0.42322070309808872211",
+  "-0.013030483363339594765",
+  "0.16556314127696195904",
+  "0.23605373046381864725",
+  "0.06554748393228177411"
+ ],
+ "note": "Sec. 5.2 'formula with nearly maximal area of the effective absolute stability region' (A(S_e) = 51.52572, Fig. 4): c4 = 0.21, c5 = 0.32, c7 = 0.67, c8 = 0.80; c6 is negative. A single 7th-order method: no embedded formula. The paper writes the weights a_i and the matrix b_ij (here b and a). Values 'computed in quadruple precision, 20 significant digits'.",
+ "cite": "Tanaka, Muramatsu & Yamashita (1992)"
+}

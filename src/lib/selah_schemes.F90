@@ -69,7 +69,8 @@ public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHE
 public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
 ! the tableaux of #11 (phase 2)
 public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6
-public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43
+public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43, SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8
+public :: SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, SCHEME_ZHANG_10
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -96,17 +97,24 @@ character(*), parameter :: SCHEME_DOPRI_54      = 'dopri-54'      !< Embedded pa
 character(*), parameter :: SCHEME_CALVO_65      = 'calvo-65'      !< Embedded pair 6(5), 9 stages (first same as last).
 character(*), parameter :: SCHEME_FEAGIN_108    = 'feagin-108'    !< Embedded pair 10(8), 17 stages.
 ! the tableaux of #11 (phase 2): notes/methods/<name>.json, checked by notes/methods-check.py
-character(*), parameter :: SCHEME_RUNGE_2     = 'runge-2'     !< Runge (1895): 2 stages, order 2.
-character(*), parameter :: SCHEME_HEUN_2      = 'heun-2'      !< Heun (1900): 2 stages, order 2.
-character(*), parameter :: SCHEME_KUTTA_3     = 'kutta-3'     !< Kutta (1901): 3 stages, order 3.
-character(*), parameter :: SCHEME_RALSTON_4   = 'ralston-4'   !< Ralston (1962): 4 stages, order 4.
-character(*), parameter :: SCHEME_SHANKS_4    = 'shanks-4'    !< Shanks (1966): 4 stages, order 4.
-character(*), parameter :: SCHEME_BUTCHER_6   = 'butcher-6'   !< Butcher (1964): 7 stages, order 6.
-character(*), parameter :: SCHEME_SSP_53      = 'ssp-53'      !< Ruuth (2006): 5 stages, order 3.
-character(*), parameter :: SCHEME_JIANG_SHU_4 = 'jiang-shu-4' !< Jiang & Shu (1996): 4 stages, order 4.
-character(*), parameter :: SCHEME_SSP_43      = 'ssp-43'      !< Kraaijevanger (1991): 4 stages, order 3(2).
+character(*), parameter :: SCHEME_RUNGE_2         = 'runge-2'         !< Runge (1895): 2 stages, order 2.
+character(*), parameter :: SCHEME_HEUN_2          = 'heun-2'          !< Heun (1900): 2 stages, order 2.
+character(*), parameter :: SCHEME_KUTTA_3         = 'kutta-3'         !< Kutta (1901): 3 stages, order 3.
+character(*), parameter :: SCHEME_RALSTON_4       = 'ralston-4'       !< Ralston (1962): 4 stages, order 4.
+character(*), parameter :: SCHEME_SHANKS_4        = 'shanks-4'        !< Shanks (1966): 4 stages, order 4.
+character(*), parameter :: SCHEME_BUTCHER_6       = 'butcher-6'       !< Butcher (1964): 7 stages, order 6.
+character(*), parameter :: SCHEME_SSP_53          = 'ssp-53'          !< Ruuth (2006): 5 stages, order 3.
+character(*), parameter :: SCHEME_JIANG_SHU_4     = 'jiang-shu-4'     !< Jiang & Shu (1996): 4 stages, order 4.
+character(*), parameter :: SCHEME_SSP_43          = 'ssp-43'          !< Kraaijevanger (1991): 4 stages, order 3(2).
+character(*), parameter :: SCHEME_SHANKS_7        = 'shanks-7'        !< Shanks (1966): 9 stages, order 7.
+character(*), parameter :: SCHEME_SHANKS_7B       = 'shanks-7b'       !< Shanks (1966): 10 stages, order 7.
+character(*), parameter :: SCHEME_SHANKS_8        = 'shanks-8'        !< Shanks (1966): 12 stages, order 8.
+character(*), parameter :: SCHEME_COOPER_VERNER_8 = 'cooper-verner-8' !< Cooper & Verner (1972): 11 stages, order 8.
+character(*), parameter :: SCHEME_TMY_7S          = 'tmy-7s'          !< Tanaka, Muramatsu & Yamashita (1992), "Area 97": 9 stages, order 7.
+character(*), parameter :: SCHEME_STEPANOV_10     = 'stepanov-10'     !< Stepanov (2025): 15 stages, order 10.
+character(*), parameter :: SCHEME_ZHANG_10        = 'zhang-10'        !< Zhang (2019): 16 stages, order 10.
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(27) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(34) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                                                            SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
@@ -114,7 +122,10 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(27) = [character(SCHEME_NAME
                                                            SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108, &
                                                            SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, &
                                                            SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6, &
-                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43] !< Every RK scheme.
+                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43, &
+                                                           SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8, &
+                                                           SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, &
+                                                           SCHEME_ZHANG_10] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
                                                              len(SCHEME_SSP_104), len(SCHEME_RK4), &
@@ -128,7 +139,10 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_KUTTA_3), len(SCHEME_RALSTON_4), &
                                                              len(SCHEME_SHANKS_4), len(SCHEME_BUTCHER_6), &
                                                              len(SCHEME_SSP_53), len(SCHEME_JIANG_SHU_4), &
-                                                             len(SCHEME_SSP_43)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_SSP_43), len(SCHEME_SHANKS_7), &
+                                                             len(SCHEME_SHANKS_7B), len(SCHEME_SHANKS_8), &
+                                                             len(SCHEME_COOPER_VERNER_8), len(SCHEME_TMY_7S), &
+                                                             len(SCHEME_STEPANOV_10), len(SCHEME_ZHANG_10)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

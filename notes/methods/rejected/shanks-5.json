@@ -43,5 +43,6 @@
   "448/1134",
   "81/1134"
  ],
- "note": "NOT of order 5 in the traditional sense, by the paper's own statement: Shanks (Sec. 8, p. 32; Sec. 9, p. 35) says (5-5) has order 5 only 'from the new viewpoint and only for certain values of h' -- 13 of the 15 order-5 conditions hold exactly, the other two only to O(e', e'', e''') made small through c2 = 1/9000. It is a classical order-4 formula; Shanks's own arrays are kept unreduced as printed (1/d times the integers) Published as order 5 (formula 5-5) \"only for certain values of h\"; orders 1-4 hold exactly and order 5 fails (1.54e-6): it enters at order 4 (#11 2.4's rule for Shanks)."
+ "note": "NOT of order 5 in the traditional sense, by the paper's own statement: Shanks (Sec. 8, p. 32; Sec. 9, p. 35) says (5-5) has order 5 only 'from the new viewpoint and only for certain values of h' -- 13 of the 15 order-5 conditions hold exactly, the other two only to O(e', e'', e''') made small through c2 = 1/9000. It is a classical order-4 formula; Shanks's own arrays are kept unreduced as printed (1/d times the integers) Published as order 5 (formula 5-5) \"only for certain values of h\"; orders 1-4 hold exactly and order 5 fails (1.54e-6): it enters at order 4 (#11 2.4's rule for Shanks).",
+ "rejected": "Order 5 only for certain values of h (orders 1-4 exact, order 5 fails by 1.5e-6); entered at order 4, its rows cancel entries of 1e4 (a52 = 11500 with c2 = 1/9000): c = A.1, stage_time and Gauss's law at every stage miss SELAH's 64-eps contracts in R8P (night 2026-12-04 phase 2)."
 }

@@ -51,7 +51,8 @@ DECIMAL = re.compile(r'^\s*[+-]?(\d+\.?\d*|\.\d+)([eEdD][+-]?\d+)?\s*$')
 MAX_EXACT = 2 ** 24  # p._R_P/q._R_P only when p and q are exact in R4P too; 40 digits otherwise
 # The catalogue: the tableaux SELAH types from these files, by generated module (the SSP schemes, whose primary form
 # is Shu-Osher, are typed by hand in selah_schemes.F90 and are only checked here).
-FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6']
+FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6', 'shanks-7', 'shanks-7b', 'shanks-8',
+         'cooper-verner-8', 'tmy-7s', 'stepanov-10', 'zhang-10']
 PAIRS: list[str] = []
 
 

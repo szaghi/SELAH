@@ -25,7 +25,7 @@ contains
    type(stepper)         :: st
    real(R_P)             :: bi, br
    integer(I4P)          :: s
-   character(14)         :: label
+   character(16)         :: label
 
    print '(A)', 'scheme          imag bound  real bound   dt_max, oscillation   dt_max, decay   stepper agrees'
    do s=1, size(RK_SCHEMES)                                       ! the free functions, on the tableau
@@ -33,7 +33,7 @@ contains
       bi = imag_axis_bound(bt) ; br = real_axis_bound(bt)
       call st%initialize(trim(RK_SCHEMES(s)), FORM_BUTCHER, lb=[1], ub=[1], components=.false.)
       label = RK_SCHEMES(s)
-      print '(A14,2F12.4,ES22.3,ES16.3,L10)', label, bi, br, bi / OMEGA, br / LAMBDA, &
+      print '(A16,2F12.4,ES20.3,ES16.3,L10)', label, bi, br, bi / OMEGA, br / LAMBDA, &
             st%imag_axis_bound() == bi .and. st%real_axis_bound() == br
       call st%destroy
    enddo
@@ -42,7 +42,7 @@ contains
       bi = leapfrog_imag_axis_bound(lf) ; br = leapfrog_real_axis_bound(lf)
       call st%initialize(trim(LEAPFROG_SCHEMES(s)), FORM_LEAPFROG, lb=[1], ub=[1], components=.false.)
       label = LEAPFROG_SCHEMES(s)
-      print '(A14,2F12.4,ES22.3,ES16.3,L10)', label, bi, br, bi / OMEGA, br / LAMBDA, &
+      print '(A16,2F12.4,ES20.3,ES16.3,L10)', label, bi, br, bi / OMEGA, br / LAMBDA, &
             st%imag_axis_bound() == bi .and. st%real_axis_bound() == br
       call st%destroy
    enddo
@@ -50,7 +50,7 @@ contains
    bi = leapfrog_imag_axis_bound(lf) ; br = leapfrog_real_axis_bound(lf)
    call st%initialize(SCHEME_LEAPFROG, FORM_LEAPFROG, lb=[1], ub=[1], components=.false., nu=lf%nu, alpha=lf%alpha)
    label = 'RA, nu = 0.1'
-   print '(A14,2F12.4,ES22.3,ES16.3,L10)', label, bi, br, bi / OMEGA, br / LAMBDA, &
+   print '(A16,2F12.4,ES20.3,ES16.3,L10)', label, bi, br, bi / OMEGA, br / LAMBDA, &
          st%imag_axis_bound() == bi .and. st%real_axis_bound() == br
    call st%destroy
    !endregion bounds
@@ -70,7 +70,7 @@ contains
       bt = butcher(trim(RK_SCHEMES(s)))
       dt_axes = min(imag_axis_bound(bt) * DX / A, real_axis_bound(bt) * DX**2 / (4 * NU)) ! each axis on its own
       dt_true = largest_stable_dt(stability_polynomial(bt))                              ! the whole ellipse
-      print '(A14,ES22.4,ES20.4,F8.3)', RK_SCHEMES(s), dt_axes, dt_true, dt_axes / dt_true
+      print '(A16,ES20.4,ES20.4,F8.3)', RK_SCHEMES(s), dt_axes, dt_true, dt_axes / dt_true
    enddo
    !endregion spectrum
    endsubroutine spectrum

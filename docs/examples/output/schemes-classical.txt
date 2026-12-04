@@ -1,5 +1,5 @@
 $ cookbook_schemes classical
-scheme      stages  order  imaginary limit  real limit  (per stage: imaginary, real)
+scheme     stages  order  imaginary limit  real limit  (per stage: imaginary, real)
 runge-2          2      2            0.000       2.000          0.000  1.000
 heun-2           2      2            0.000       2.000          0.000  1.000
 kutta-3          3      3            1.732       2.513          0.577  0.838
@@ -8,3 +8,10 @@ shanks-4         4      4            2.828       2.785          0.707  0.696
 butcher-6        7      6            0.000       2.856          0.000  0.408
 ssp-53           5      3            2.695       6.214          0.539  1.243
 jiang-shu-4      4      4            2.828       2.785          0.707  0.696
+shanks-7         9      7            1.948       4.473          0.216  0.497
+shanks-7b       10      7            2.862       4.051          0.286  0.405
+shanks-8        12      8            0.000       3.382          0.000  0.282
+cooper-verner-8 11      8            3.002       3.715          0.273  0.338
+tmy-7s           9      7            2.471       7.177          0.275  0.797
+stepanov-10     15     10            0.000       4.429          0.000  0.295
+zhang-10        16     10            0.000       4.724          0.000  0.295

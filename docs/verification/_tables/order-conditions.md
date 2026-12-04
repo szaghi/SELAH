@@ -29,5 +29,12 @@
 | `ssp-53` | 3 | 4.86e-16 | 0.02228 |
 | `jiang-shu-4` | 4 | 5.55e-17 | 0.0125 |
 | `ssp-43` | 3 | 2.78e-17 | 0.04167 |
+| `shanks-7` | 7 | 1.67e-16 | 2.59e-04 |
+| `shanks-7b` | 7 | 1.62e-16 | 1.65e-04 |
+| `shanks-8` | 8 | 3.83e-16 | 2.57e-05 |
+| `cooper-verner-8` | 8 | 3.20e-16 | 4.58e-05 |
+| `tmy-7s` | 7 | 1.82e-16 | 2.31e-04 |
+| `stepanov-10` | 10 | 3.59e-17 | 2.48e-06 |
+| `zhang-10` | 10 | 1.92e-16 | 1.43e-06 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

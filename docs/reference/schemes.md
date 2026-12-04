@@ -42,6 +42,13 @@ read these coefficients.
 | `ssp-53` | 5 | 3 | 2.650629191 | Shu–Osher | Butcher | Ruuth (2006) |
 | `jiang-shu-4` | 4 | 4 | — | Shu–Osher | Butcher | Jiang & Shu (1996) |
 | `ssp-43` | 4 | 3(2) | 2 | two-register | Butcher, Shu–Osher | Kraaijevanger (1991) |
+| `shanks-7` | 9 | 7 | — | Butcher | — | Shanks (1966) |
+| `shanks-7b` | 10 | 7 | — | Butcher | — | Shanks (1966) |
+| `shanks-8` | 12 | 8 | — | Butcher | — | Shanks (1966) |
+| `cooper-verner-8` | 11 | 8 | — | Butcher | — | Cooper & Verner (1972) |
+| `tmy-7s` | 9 | 7 | — | Butcher | — | Tanaka, Muramatsu & Yamashita (1992) |
+| `stepanov-10` | 15 | 10 | — | Butcher | — | Stepanov (2025) |
+| `zhang-10` | 16 | 10 | — | Butcher | — | Zhang (2019) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -56,8 +63,9 @@ The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `S
 `SCHEME_LSRK_134`, `SCHEME_LSRK_144`, and the embedded pairs `SCHEME_HEUN_EULER_21`, `SCHEME_CASH_KARP_54`,
 `SCHEME_DOPRI_54`, `SCHEME_CALVO_65` and `SCHEME_FEAGIN_108`, and the tableaux of issue #11 (below): the classical
 fixed-step `SCHEME_RUNGE_2`, `SCHEME_HEUN_2`, `SCHEME_KUTTA_3`, `SCHEME_RALSTON_4`, `SCHEME_SHANKS_4` and
-`SCHEME_BUTCHER_6`, `SCHEME_SSP_53` and `SCHEME_JIANG_SHU_4`, the embedded SSP pair `SCHEME_SSP_43`; `RK_SCHEMES` lists
-them all. The order of a pair is
+`SCHEME_BUTCHER_6`, `SCHEME_SSP_53` and `SCHEME_JIANG_SHU_4`, the embedded SSP pair `SCHEME_SSP_43`, the high-order
+fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COOPER_VERNER_8`, `SCHEME_TMY_7S`,
+`SCHEME_STEPANOV_10` and `SCHEME_ZHANG_10`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -165,6 +173,23 @@ The classical fixed-step schemes:
 | `ralston-4` | Ralston (1962) | minimum error bound; exact surds in √5 from his formula (5.1) at his optimum (he prints 8 places) |
 | `shanks-4` | Shanks (1966) | formula (4-4) |
 | `butcher-6` | Butcher (1964) | seven stages, order 6 (no six-stage order-6 scheme exists) |
+
+The high-order fixed-step schemes. Above order 6 the observed order is beyond what double-precision coefficients show
+on a few steps; their order is the conditions' (checked in quadruple precision by `selah_test_schemes` too):
+
+| Name | Source | Notes |
+|---|---|---|
+| `shanks-7` | Shanks (1966) | formula (7-9), 9 stages |
+| `shanks-7b` | Shanks (1966) | formula (8-10), 10 stages: published as order 8 "approximately"; every condition to order 7 holds exactly, 51 of the 115 of order 8 fail (the largest by $1.6\cdot10^{-5}$): order 7 |
+| `shanks-8` | Shanks (1966) | formula (8-12), 12 stages |
+| `cooper-verner-8` | Cooper & Verner (1972) | 11 stages, surds in $\sqrt{21}$; $c_8 = (7 - \sqrt{21})/14 = c_7$ (the reprint the digits were read from prints $+\sqrt{21}$, against its own row sum) |
+| `tmy-7s` | Tanaka, Muramatsu & Yamashita (1992) | their "Area 97", nearly the largest absolute-stability region of the nine-stage seventh-order family, 20 digits |
+| `stepanov-10` | Stepanov (2025) | 15 stages, the nodes 6 to 14 of a Lobatto rule, 90 digits |
+| `zhang-10` | Zhang (2019) | 16 stages, found by numerical search, 67 digits; it misses order 11 by $6.6\cdot10^{-7}$ only |
+
+Their siblings that SELAH leaves out: Tanaka et al.'s "Nolls 97" (the smallest error constant) has entries up to 460
+that cancel in each row, and misses SELAH's 64-ε stage contracts in double precision, as Shanks's (5-5); Ōno's (2003)
+and Hairer's (1978) order-10 schemes were not reachable (Ōno prints only the free parameters of his).
 
 Two schemes are published in the Shu–Osher form, typed as printed in `shu_osher` and converted at run time, as `ssp-54`:
 

@@ -76,6 +76,13 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_SSP_53` | `'ssp-53'` | 5 | 3 | 2.650629191 | Butcher (6) | Ruuth (2006) |
 | `SCHEME_JIANG_SHU_4` | `'jiang-shu-4'` | 4 | 4 | — | Butcher (5) | Jiang & Shu (1996) |
 | `SCHEME_SSP_43` | `'ssp-43'` | 4 | 3(2) | 2 | Butcher (5), two-register (3) | Kraaijevanger (1991) |
+| `SCHEME_SHANKS_7` | `'shanks-7'` | 9 | 7 | — | Butcher (10) | Shanks (1966) |
+| `SCHEME_SHANKS_7B` | `'shanks-7b'` | 10 | 7 | — | Butcher (11) | Shanks (1966) |
+| `SCHEME_SHANKS_8` | `'shanks-8'` | 12 | 8 | — | Butcher (13) | Shanks (1966) |
+| `SCHEME_COOPER_VERNER_8` | `'cooper-verner-8'` | 11 | 8 | — | Butcher (12) | Cooper & Verner (1972) |
+| `SCHEME_TMY_7S` | `'tmy-7s'` | 9 | 7 | — | Butcher (10) | Tanaka, Muramatsu & Yamashita (1992) |
+| `SCHEME_STEPANOV_10` | `'stepanov-10'` | 15 | 10 | — | Butcher (16) | Stepanov (2025) |
+| `SCHEME_ZHANG_10` | `'zhang-10'` | 16 | 10 | — | Butcher (17) | Zhang (2019) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

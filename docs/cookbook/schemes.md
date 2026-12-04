@@ -70,10 +70,11 @@ stepper carries that residual into the next step, and `stage_needs_residual(1)` 
 step for `dopri-54`, eight for `calvo-65`); without, it is evaluated again ([Stepper: residuals already in their
 register](/reference/stepper#residuals-already-in-their-register)).
 
-## The classical fixed-step schemes
+## The fixed-step schemes of issue #11
 
-The schemes of the textbooks, each from its paper (issue #11): their stability limits on the axes, computed from
-the stability polynomial (`imag_axis_bound`, `real_axis_bound`), also per stage, the step per residual evaluation.
+The schemes of the textbooks and the high-order ones, each from its paper (issue #11): their stability limits on the
+axes, computed from the stability polynomial (`imag_axis_bound`, `real_axis_bound`), also per stage, the step per
+residual evaluation.
 
 <<< @/examples/snippets/cookbook_schemes-classical.F90{fortran}
 

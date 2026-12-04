@@ -28,6 +28,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   estimate) in the two-register form plus an error accumulator; `step_error` in that form, `reject_step`; kernels
   `selah_shu_osher_2r_stage_err`, `selah_step_error_acc` (#11, 2.3)
 
+- **schemes**: High-order fixed-step schemes: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`,
+  `stepanov-10`, `zhang-10` (#11, 2.4)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

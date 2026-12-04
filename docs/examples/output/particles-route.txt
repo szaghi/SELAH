@@ -27,3 +27,10 @@ butcher-6                T            0.0000
 ssp-53                   T            2.6952
 jiang-shu-4              T            2.8284
 ssp-43                   T            2.1562
+shanks-7                 T            1.9484
+shanks-7b                T            2.8616
+shanks-8                 T            0.0000
+cooper-verner-8          T            3.0018
+tmy-7s                   T            2.4708
+stepanov-10              T            0.0000
+zhang-10                 T            0.0000

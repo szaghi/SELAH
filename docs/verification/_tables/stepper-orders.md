@@ -68,3 +68,17 @@
 | `ssp-43` | Butcher | 3 | 3.000 | 3.001 | 3.000 | 6.00e-08 |
 | `ssp-43` | Butcher, stages on q | 3 | 3.000 | 3.001 | 3.000 | 6.00e-08 |
 | `ssp-43` | two-register | 3 | 3.000 | 3.001 | 3.000 | 6.00e-08 |
+| `shanks-7` | Butcher | 7 | 7.001 | 6.995 | 5.203 | 6.66e-16 |
+| `shanks-7` | Butcher, stages on q | 7 | 7.001 | 6.995 | 5.203 | 6.66e-16 |
+| `shanks-7b` | Butcher | 7 | 7.979 | 5.131 | -0.098 | 9.51e-16 |
+| `shanks-7b` | Butcher, stages on q | 7 | 7.979 | 5.131 | -0.098 | 9.51e-16 |
+| `shanks-8` | Butcher | 8 | 8.000 | 7.166 | 0.079 | 7.36e-16 |
+| `shanks-8` | Butcher, stages on q | 8 | 8.000 | 7.166 | 0.079 | 7.36e-16 |
+| `cooper-verner-8` | Butcher | 8 | 8.001 | 7.424 | 1.000 | 9.58e-16 |
+| `cooper-verner-8` | Butcher, stages on q | 8 | 8.001 | 7.424 | 1.000 | 9.58e-16 |
+| `tmy-7s` | Butcher | 7 | 7.001 | 6.942 | 2.615 | 8.88e-16 |
+| `tmy-7s` | Butcher, stages on q | 7 | 7.001 | 6.942 | 2.615 | 8.88e-16 |
+| `stepanov-10` | Butcher | 10 | 5.678 | 0.000 | -0.263 | 6.66e-16 |
+| `stepanov-10` | Butcher, stages on q | 10 | 5.678 | 0.000 | -0.263 | 6.66e-16 |
+| `zhang-10` | Butcher | 10 | 3.322 | -0.170 | 0.170 | 8.88e-16 |
+| `zhang-10` | Butcher, stages on q | 10 | 3.322 | -0.170 | 0.170 | 8.88e-16 |

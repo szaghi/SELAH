@@ -28,7 +28,7 @@ contains
    integer(I4P)             :: s, f, n, best
    character(FORM_NAME_LEN) :: form
 
-   print '(A)', 'scheme         order  SSP   fewest registers  in form'
+   print '(A)', 'scheme           order  SSP   fewest registers  in form'
    do s=1, size(RK_SCHEMES)
       bt = butcher(trim(RK_SCHEMES(s)))
       best = huge(1_I4P)
@@ -38,7 +38,7 @@ contains
             best = n ; form = FORMS(f)
          endif
       enddo
-      print '(A14,I6,A6,I12,6X,A)', RK_SCHEMES(s), bt%order, merge('  yes', '   no', bt%ssp_coefficient > 0._R_P), &
+      print '(A16,I6,A6,I12,6X,A)', RK_SCHEMES(s), bt%order, merge('  yes', '   no', bt%ssp_coefficient > 0._R_P), &
             best, trim(form)
    enddo
    endsubroutine choose
@@ -50,11 +50,11 @@ contains
    type(butcher_tableau) :: bt
    integer(I4P)          :: s
 
-   print '(A)', 'scheme         C (SSP coeff)  dt_max = C dt_FE  residuals per unit time  C / stages'
+   print '(A)', 'scheme           C (SSP coeff)  dt_max = C dt_FE  residuals per unit time  C / stages'
    do s=1, size(RK_SCHEMES)
       bt = butcher(trim(RK_SCHEMES(s)))
       if (bt%ssp_coefficient <= 0._R_P) cycle   ! not SSP: no strong-stability guarantee
-      print '(A14,F12.4,ES17.3,F21.1,F15.3)', RK_SCHEMES(s), bt%ssp_coefficient, bt%ssp_coefficient * DT_FE, &
+      print '(A16,F12.4,ES17.3,F21.1,F15.3)', RK_SCHEMES(s), bt%ssp_coefficient, bt%ssp_coefficient * DT_FE, &
             bt%stages / (bt%ssp_coefficient * DT_FE), bt%ssp_coefficient / bt%stages
    enddo
    endsubroutine ssp_dt
@@ -87,24 +87,27 @@ contains
    do s=1, size(PAIRS_)
       bt = butcher(trim(PAIRS_(s)))
       call st%initialize(trim(PAIRS_(s)), FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
-      print '(A15,I6,I10,I8,I11,L20)', PAIRS_(s), bt%order, bt%embedded_order, bt%stages, &
+      print '(A16,I5,I10,I8,I11,L20)', PAIRS_(s), bt%order, bt%embedded_order, bt%stages, &
             registers_needed(trim(PAIRS_(s)), FORM_BUTCHER), st%first_same_as_last()
       call st%destroy
    enddo
    endsubroutine pairs
 
    subroutine classical
-   !< The classical fixed-step schemes (issue #11): stages, order, and the stable step per stage on each axis.
-   character(SCHEME_NAME_LEN), parameter :: FIXED(8) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
-                                                        SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, &
-                                                        SCHEME_BUTCHER_6, SCHEME_SSP_53, SCHEME_JIANG_SHU_4]
+   !< The fixed-step schemes of issue #11: stages, order, and the stable step per stage on each axis.
+   character(SCHEME_NAME_LEN), parameter :: FIXED(15) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
+                                                         SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, &
+                                                         SCHEME_BUTCHER_6, SCHEME_SSP_53, SCHEME_JIANG_SHU_4, &
+                                                         SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8, &
+                                                         SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, &
+                                                         SCHEME_ZHANG_10]
    type(butcher_tableau) :: bt
    integer(I4P)          :: s
 
-   print '(A)', 'scheme      stages  order  imaginary limit  real limit  (per stage: imaginary, real)'
+   print '(A)', 'scheme     stages  order  imaginary limit  real limit  (per stage: imaginary, real)'
    do s=1, size(FIXED)
       bt = butcher(trim(FIXED(s)))
-      print '(A11,I7,I7,F17.3,F12.3,F15.3,F7.3)', FIXED(s), bt%stages, bt%order, imag_axis_bound(bt), &
+      print '(A15,I3,I7,F17.3,F12.3,F15.3,F7.3)', FIXED(s), bt%stages, bt%order, imag_axis_bound(bt), &
             real_axis_bound(bt), imag_axis_bound(bt) / bt%stages, real_axis_bound(bt) / bt%stages
    enddo
    endsubroutine classical

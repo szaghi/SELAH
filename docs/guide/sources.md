@@ -71,12 +71,20 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   Veränderlichen*, Z. Math. Phys. 45 (1900) 23–38. `heun-2`.
 - A. Ralston, *Runge–Kutta methods with minimum error bounds*, Math. Comp. 16 (1962) 431–437, section 5. `ralston-4`.
 - E. B. Shanks, *Solutions of differential equations by evaluations of functions*, Math. Comp. 20 (1966) 21–38;
-  also NASA TN D-2920 (1965). `shanks-4` (formula 4-4).
+  also NASA TN D-2920 (1965). `shanks-4` (formula 4-4), `shanks-7` (7-9), `shanks-7b` (8-10, at order 7),
+  `shanks-8` (8-12).
 - J. C. Butcher, *On Runge–Kutta processes of high order*, J. Austral. Math. Soc. 4 (1964) 179–194. `butcher-6`.
 - S. J. Ruuth, *Global optimization of explicit strong-stability-preserving Runge–Kutta methods*, Math. Comp. 75 (2006)
   183–207, Table 2. `ssp-53`, the globally optimal SSP(5,3).
 - G.-S. Jiang, C.-W. Shu, *Efficient implementation of weighted ENO schemes*, J. Comput. Phys. 126 (1996) 202–228,
   eq. (1.4). `jiang-shu-4`.
+- G. J. Cooper, J. H. Verner, *Some explicit Runge–Kutta methods of high order*, SIAM J. Numer. Anal. 9 (1972)
+  389–405. `cooper-verner-8`.
+- H. Tanaka, S. Muramatsu, S. Yamashita, *On the optimization of some nine-stage seventh-order Runge–Kutta method*
+  (in Japanese), Trans. IPSJ 33 (1992) 1512–1526. `tmy-7s`.
+- M. Stepanov, *On Runge–Kutta methods of order 10*, Electron. Trans. Numer. Anal. 63 (2025) 609–626. `stepanov-10`.
+- D. K. Zhang, *Discovering new Runge–Kutta methods using unstructured numerical search*, arXiv:1911.00318 (2019).
+  `zhang-10`.
 - J. F. B. M. Kraaijevanger, *Contractivity of Runge–Kutta methods*, BIT 31 (1991) 482–528. SSP(4,3), `ssp-43`.
 - S. Conde, I. Fekete, J. N. Shadid, *Embedded error estimation and adaptive step-size control for optimal explicit
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of

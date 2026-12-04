@@ -1,0 +1,91 @@
+{
+ "name": "tmy-7",
+ "title": "Tanaka-Muramatsu-Yamashita Nolls97, 9 stages, order 7 (truncation-error optimized)",
+ "source": "Tanaka, Muramatsu & Yamashita (1992), On the optimization of some nine-stage seventh-order Runge-Kutta method (in Japanese), Trans. IPSJ (Joho Shori Gakkai Ronbunshi) 33(12), 1512-1526, formula [Nolls 97], sec. 5.1, pp. 1518 (20-digit decimals, d-exponent)",
+ "provenance": "IPSJ Digital Library open PDF https://ipsj.ixsq.nii.ac.jp/record/14591/files/IPSJ-JNL3312006.pdf (scanned): formula [Nolls 97], sec. 5.1, pp. 1518 (20-digit decimals, d-exponent); digits read by OCR of the 368-dpi page scan and checked digit by digit against the page image (three OCR misreads of Area 97 corrected from the image: a8, b64, b65)",
+ "exact": false,
+ "digits": 20,
+ "stages": 9,
+ "order": 7,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "0.078166465105555555556",
+  "0.11724969765833333333",
+  "0.1758745464875",
+  "0.4987401101985",
+  "0.77212169008853851458",
+  "0.99118566901896",
+  "0.99950195827682",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "0.078166465105555555556"
+  ],
+  [
+   "0.029312424414583333333",
+   "0.08793727324375"
+  ],
+  [
+   "0.043968636621875",
+   "0",
+   "0.131905909865625"
+  ],
+  [
+   "0.73618348368951701066",
+   "0",
+   "-2.8337999620895936428",
+   "2.5963565885985766322"
+  ],
+  [
+   "-12.062819383206433867",
+   "0",
+   "48.208380969581863884",
+   "-38.05863043927611784",
+   "2.6851905429892263371"
+  ],
+  [
+   "105.21957191441549257",
+   "0",
+   "-417.92888289184693851",
+   "332.31554777416396863",
+   "-19.827591022983800454",
+   "1.2125398952702377699"
+  ],
+  [
+   "114.67755704762585743",
+   "0",
+   "-455.56121644503529877",
+   "362.24095511111329723",
+   "-21.67190440017527202",
+   "1.318913201791474515",
+   "-0.0048025570432383756836"
+  ],
+  [
+   "115.21334849065519043",
+   "0",
+   "-457.69356483840412265",
+   "363.93688151944545632",
+   "-21.77668204239757618",
+   "1.3250670890163702596",
+   "-0.0045181914604453402742",
+   "-0.00053202685487284736142"
+  ]
+ ],
+ "b": [
+  "0.051260142501324166934",
+  "0",
+  "0",
+  "0.27521638457225584784",
+  "0.33696650338197282587",
+  "0.18986072226268125901",
+  "8.4610982530609745495",
+  "-130.15942351679011923",
+  "121.84502151101091058"
+ ],
+ "note": "Sec. 5.1 'formula with nearly best truncation accuracy': free parameters c4, c5, c7, c8 refined from Mesh97 by nonlinear least squares (software Nolls); smallest A73 of the paper's Table 1. A single 7th-order method: no embedded formula (9 stages is the minimum for order 7). The paper writes the weights a_i and the matrix b_ij (here b and a). Values 'computed in quadruple precision, 20 significant digits'.",
+ "cite": "Tanaka, Muramatsu & Yamashita (1992)",
+ "rejected": "Meets its order conditions (scaled), but its entries reach 4.6e2 and its rows cancel them: in R8P c = A.1, stage_time, Gauss's law at every stage, the coupled static equilibrium at lambda dt = 50 and the forest's lagged seams miss SELAH's 64-eps contracts (selah_test_schemes, _stepper, _stepper_ranks, _stage_current, _decay, _forest; night 2026-12-04 phase 2)."
+}
