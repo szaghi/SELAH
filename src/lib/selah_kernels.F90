@@ -48,7 +48,7 @@ interface selah_step_update !< Step update: q = q + dt sum_k coef(k) regs(k), an
 endinterface selah_step_update
 
 interface selah_step_error !< The error estimate of an embedded pair, reduced over the box (box only).
-   module procedure step_error_box
+   module procedure step_error_box, step_error_box_tol
 endinterface selah_step_error
 
 interface selah_shu_osher_2r_stage !< Two-register Shu–Osher stage: q = a q0 + b q + dt c r.

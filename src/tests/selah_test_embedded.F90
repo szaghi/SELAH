@@ -16,6 +16,10 @@ program selah_test_embedded
 !<  again with dt/2 and finished equals a fresh step of dt/2, bitwise.
 !<+ **Mask.** With the even cells masked, ncells is the number of active cells, emax and esum the reference's over them.
 !<+ **The step-size rule.** embedded_step_size keeps dt when err <= tol, and is 0.9 dt (tol/err)^(1/(p_hat+1)) above.
+!<+ **Tolerances per component.** A rank-5 field of three components (both layouts) holding the same Riccati problem
+!<  scaled by 1, 2^10 and 2^-10 (about 1e3 and 1e-3; powers of two make the scaling exact), with atol scaled alike and
+!<  rtol uniform: each component's emax and esum (step_error on box_components) equal the first's within 4 eps, the
+!<  whole box's emax is their max, and component 1 equals the scalar tolerances' result bitwise.
 use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -40,6 +44,8 @@ do s=1, size(PAIRS)
    call rejected(trim(PAIRS(s)))
 enddo
 call step_size_rule
+call components(LAYOUT_V_FIRST)
+call components(LAYOUT_V_LAST)
 
 if (failures > 0) error stop 'selah_test_embedded: failed'
 print '(A)', 'selah_test_embedded: ok'
@@ -118,6 +124,8 @@ contains
    dt = 0.125_R_P
    call one_step(st, bx, dt, u, rk, mk, .true.)
    call st%step_error(bx, dt, u, ATOL, RTOL, emax, esum, ncells, mask=mk)
+   call st%step_error(bx, dt, u, [ATOL], [RTOL], ea, wa, rcells, mask=mk)
+   call check(ea == emax .and. wa == esum .and. rcells == ncells, tag//': uniform tolerance arrays = scalars, bitwise')
    ! the host reference, in the kernel's order
    rmax = 0._R_P ; rsum = 0._R_P ; rcells = 0_I8P ; rabs = 0._R_P
    do j=1, M
@@ -178,6 +186,96 @@ contains
    call st%destroy ; call sf%destroy
    call dev_free(u) ; call dev_free(v)
    endsubroutine rejected
+
+   subroutine components(layout)
+   !< dopri-54 on three components scaled by 1, 2^10, 2^-10, atol scaled alike: equal scaled errors per component.
+   integer(I4P), intent(in) :: layout
+   real(R_P), parameter     :: SC(3) = [1._R_P, 1024._R_P, 1._R_P / 1024._R_P]
+   type(stepper)            :: st
+   type(box)                :: bx
+   real(R_P), pointer       :: u(:,:,:,:,:)=>null(), us(:,:,:,:,:), r(:,:,:,:,:), mk(:,:,:,:,:)=>null()
+   real(R_P), allocatable   :: h(:,:,:,:,:)
+   real(R_P)                :: dt, em(3), es(3), emax, esum, e1, s1
+   integer(I8P)             :: nc(3), ncells
+   integer(I4P)             :: lb(5), ub(5), j, v, k, cd, ierr
+   character(:), allocatable :: tag
+
+   tag = 'components '//merge('v-first', 'v-last ', layout == LAYOUT_V_FIRST)
+   bx = box_interior(layout, 3_I4P, M, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   cd = component_dim(bx)
+   lb = bx%lb ; ub = bx%hi + 1_I4P ; ub(cd) = 3_I4P ; ub(merge(5, 1, cd == 1)) = 1_I4P
+   allocate(h(lb(1):ub(1),lb(2):ub(2),lb(3):ub(3),lb(4):ub(4),lb(5):ub(5))) ; h = 0._R_P
+   do v=1, 3
+      do j=1, M
+         if (cd == 1) then
+            h(v,j,1,1,1) = SC(v) * (0.25_R_P + 0.0625_R_P * j)
+         else
+            h(1,j,1,1,v) = SC(v) * (0.25_R_P + 0.0625_R_P * j)
+         endif
+      enddo
+   enddo
+   call dev_alloc(fptr_dev=u, ubounds=ub, lbounds=lb, ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h)
+   call st%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lb, ub=ub)
+   dt = 0.125_R_P
+   call st%begin_step(bx, u)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, u)
+      if (st%stage_state_is_q(k)) then
+         us => u
+      else
+         call st%stage_state_view(us)
+      endif
+      call st%rhs_register_view(r)
+      call scaled_residual(st%stage_time(k) * dt, bx, us, r)
+      call st%end_stage(k, bx, dt, u)
+   enddo
+   do v=1, 3
+      call st%step_error(box_components(bx, v, v), dt, u, ATOL * SC, [RTOL, RTOL, RTOL], em(v), es(v), nc(v))
+   enddo
+   call st%step_error(bx, dt, u, ATOL * SC, [RTOL, RTOL, RTOL], emax, esum, ncells)
+   call st%step_error(box_components(bx, 1_I4P, 1_I4P), dt, u, ATOL, RTOL, e1, s1, nc(1))
+   h = -1._R_P ! every cell fluid: the masked variant of the layout gives the unmasked result
+   call dev_alloc(fptr_dev=mk, ubounds=ub, lbounds=lb, ierr=ierr)
+   call dev_memcpy_to_device(dst=mk, src=h)
+   call st%step_error(bx, dt, u, ATOL * SC, [RTOL, RTOL, RTOL], em(1), es(1), nc(2), mask=mk)
+   call check(em(1) == emax .and. es(1) == esum .and. nc(2) == ncells, tag//': masked, every cell fluid = unmasked')
+   call dev_free(mk)
+   do v=1, 3
+      call st%step_error(box_components(bx, v, v), dt, u, ATOL * SC, [RTOL, RTOL, RTOL], em(v), es(v), nc(v))
+   enddo
+   print '(A,3ES12.4)', '        '//tag//': emax per component', em
+   call check(all(abs(em - em(1)) <= 4._R_P * epsilon(1._R_P) * em(1)) .and. em(1) > 0._R_P, &
+              tag//': emax per component equal within 4 eps')
+   call check(all(abs(es - es(1)) <= 4._R_P * epsilon(1._R_P) * es(1)), tag//': esum per component equal within 4 eps')
+   call check(emax == maxval(em) .and. ncells == 3 * M, tag//': the whole box: the max of the components, 3 M cells')
+   call check(e1 == em(1) .and. s1 == es(1), tag//': component 1 = the scalar tolerances, bitwise')
+   call st%destroy
+   call dev_free(u)
+   endsubroutine components
+
+   subroutine scaled_residual(tau, bx, us, r)
+   !< r = s_v tau (us / s_v)^2 at the interior cells, s_v = 1, 2^10, 2^-10 for the components v = 1, 2, 3.
+   real(R_P),    intent(in)    :: tau
+   type(box),    intent(in)    :: bx
+   real(R_P),    intent(in)    :: us(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):)
+   real(R_P),    intent(inout) :: r(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):)
+   real(R_P)                   :: sv
+   integer(I4P)                :: i1, i5, j, v1, v5, lo1, hi1, lo5, hi5
+
+   lo1 = bx%lo(1) ; hi1 = bx%hi(1) ; lo5 = bx%lo(5) ; hi5 = bx%hi(5)
+   v1 = merge(1_I4P, 0_I4P, bx%layout == LAYOUT_V_FIRST) ; v5 = 1_I4P - v1
+   !$acc parallel loop independent collapse(3) DEVICEVAR(us, r) private(sv)
+   !$omp OMPLOOP collapse(3) DEVICEPTR(us, r) private(sv)
+   do i5=lo5, hi5
+      do j=1, M
+         do i1=lo1, hi1
+            sv = merge(1._R_P, merge(1024._R_P, 1._R_P / 1024._R_P, v1 * i1 + v5 * i5 == 2), v1 * i1 + v5 * i5 == 1)
+            r(i1,j,1,1,i5) = sv * tau * (us(i1,j,1,1,i5) / sv)**2
+         enddo
+      enddo
+   enddo
+   endsubroutine scaled_residual
 
    subroutine step_size_rule
    !< embedded_step_size: dt kept at err <= tol; FOODIE's 0.9 dt (tol/err)^(1/(p_hat+1)) above.

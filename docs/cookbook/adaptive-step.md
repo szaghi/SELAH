@@ -19,6 +19,9 @@ decision and the next step from your norm of the error. A rejected step costs no
 - **The scaled error.** At each cell $e = \Delta t \sum_k (b_k - \hat b_k) R_k$, divided by
   $\mathrm{atol} + \mathrm{rtol}\,\max(|q^n|, |q^{n+1}|)$, $q^{n+1}$ computed but not written. `emax` is its largest
   magnitude over the box, `esum` the sum of its squares over the `ncells` cells visited (the active ones with a mask).
+- **A tolerance per component.** Components of different scales (a density near 1, an energy near $10^5$) need their
+  own: pass `atol` and `rtol` as arrays, one value per component (`step_error(bx, dt, q, atol_v, rtol_v, ...)`). The
+  stepper copies them to the device only when they change.
 - **Your norm.** The max norm is `emax`; the root mean square is `sqrt(esum / ncells)` once each is summed over your
   boxes and ranks. A step is accepted when the norm is at most 1.
 - **Several boxes and ranks.** SELAH has no MPI: reduce `emax` with a max, `esum` and `ncells` with a sum, over every

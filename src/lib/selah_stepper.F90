@@ -202,6 +202,9 @@ type :: stepper
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
+   real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
+   real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
+   real(R_P), allocatable      :: tol_h(:,:)              !< Host copies of atol_d and rtol_d (columns 1 and 2).
    real(R_P), allocatable      :: lssp_a(:)               !< The linear-SSP weights alpha of the chain's states.
    real(R_P)                   :: lssp_theta = 1._R_P     !< The linear-SSP Euler step's fraction of dt.
    integer(I4P)                :: k_last = 0_I4P          !< The last stage closed in this step (0 after begin_step).
@@ -259,6 +262,8 @@ type :: stepper
       procedure, pass(self), private :: end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       procedure, pass(self), private :: finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
       procedure, pass(self), private :: step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
+      procedure, pass(self), private :: step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
+                                        step_error_tol_r5
       procedure, pass(self), private :: stage_state_view_r1, stage_state_view_r2, stage_state_view_r3, &
                                         stage_state_view_r4, stage_state_view_r5
       procedure, pass(self), private :: rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
@@ -272,7 +277,9 @@ type :: stepper
       generic :: begin_stage => begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       generic :: finish_step => finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
-      generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
+      generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5, &
+                               step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
+                               step_error_tol_r5
       generic :: stage_state_view => stage_state_view_r1, stage_state_view_r2, stage_state_view_r3, &
                                      stage_state_view_r4, stage_state_view_r5
       generic :: rhs_register_view => rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
@@ -834,9 +841,12 @@ contains
    if (associated(self%at_d)) call dev_free(self%at_d)
    if (associated(self%b_d)) call dev_free(self%b_d)
    if (associated(self%be_d)) call dev_free(self%be_d)
+   if (associated(self%atol_d)) call dev_free(self%atol_d)
+   if (associated(self%rtol_d)) call dev_free(self%rtol_d)
+   if (allocated(self%tol_h)) deallocate(self%tol_h)
    if (associated(self%ms_coef_d)) call dev_free(self%ms_coef_d)
    if (associated(self%ms_slot_d)) call dev_free(self%ms_slot_d)
-   nullify(self%regs, self%at_d, self%b_d, self%be_d, self%ms_coef_d, self%ms_slot_d)
+   nullify(self%regs, self%at_d, self%b_d, self%be_d, self%atol_d, self%rtol_d, self%ms_coef_d, self%ms_slot_d)
    if (allocated(self%ms_n)) deallocate(self%ms_n, self%ms_na, self%ms_c0, self%ms_ref, self%ms_coef, self%ms_c)
    if (allocated(self%st_c)) deallocate(self%st_c)
    if (allocated(self%st_ef)) deallocate(self%st_ef)
@@ -1161,6 +1171,64 @@ contains
    call self%step_error_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
    endsubroutine step_error_x
 
+   subroutine step_error_tol_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   !< step_error with a tolerance per component: the cells of component v are scaled by atol(v) + rtol(v) max(|q^n|,
+   !< |q^{n+1}|), v counted from the field's first component (a scalar field has one). atol and rtol have the same size,
+   !< at least the components up to the box's last; they reach the device when their values change (a step with the
+   !< same tolerances copies nothing). Uniform arrays give the scalar form's result bitwise.
+   class(stepper), intent(inout)        :: self    !< Stepper.
+   type(box),      intent(in)           :: bx      !< Box.
+   real(R_P),      intent(in)           :: dt      !< Time step.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution (q^n).
+   real(R_P),      intent(in)           :: atol(:) !< Absolute tolerance of each component.
+   real(R_P),      intent(in)           :: rtol(:) !< Relative tolerance of each component.
+   real(R_P),      intent(out)          :: emax    !< Largest scaled error.
+   real(R_P),      intent(out)          :: esum    !< Sum of the squared scaled errors.
+   integer(I8P),   intent(out)          :: ncells  !< Cells visited.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P), allocatable               :: tol(:)  !< A contiguous copy for the device.
+
+   if (self%form /= FORM_BUTCHER) error stop 'selah stepper: step_error is the Butcher form''s'
+   if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
+   if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
+   if (size(atol) /= size(rtol)) error stop 'selah stepper: step_error needs atol and rtol of the same size'
+   if (allocated(self%tol_h)) then
+      if (size(self%tol_h, 1) /= size(atol)) deallocate(self%tol_h)
+   endif
+   if (.not. allocated(self%tol_h)) then
+      allocate(self%tol_h(size(atol), 2))
+      self%tol_h(:,1) = atol ; self%tol_h(:,2) = rtol
+      tol = atol ; call dev_assign_to_device(dst=self%atol_d, src=tol)
+      tol = rtol ; call dev_assign_to_device(dst=self%rtol_d, src=tol)
+   elseif (any(self%tol_h(:,1) /= atol) .or. any(self%tol_h(:,2) /= rtol)) then
+      self%tol_h(:,1) = atol ; self%tol_h(:,2) = rtol
+      tol = atol ; call dev_memcpy_to_device(dst=self%atol_d, src=tol)
+      tol = rtol ; call dev_memcpy_to_device(dst=self%rtol_d, src=tol)
+   endif
+   call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
+                         self%rtol_d, emax, esum, ncells, mask, mask_comp)
+   endsubroutine step_error_tol_r5
+
+   subroutine step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
+   !< step_error with a tolerance per component through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: dt     !< Time step.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   real(R_P),      intent(in)           :: atol(:), rtol(:) !< Tolerances per component.
+   real(R_P),      intent(out)          :: emax, esum !< Largest scaled error, sum of the squares.
+   integer(I8P),   intent(out)          :: ncells !< Cells visited.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%step_error_tol_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   endsubroutine step_error_tol_x
+
    function stage_state(self) result(u)
    !< The state of the active stage, with the field's bounds: the Butcher form's register; null when the stage's state
    !< is q itself (stage_state_is_q), so in every other form, and outside a stage window.
@@ -1357,6 +1425,7 @@ contains
 #define SELAH_END_STAGE end_stage_r1
 #define SELAH_FINISH_STEP finish_step_r1
 #define SELAH_STEP_ERROR step_error_r1
+#define SELAH_STEP_ERROR_TOL step_error_tol_r1
 #define SELAH_STATE_VIEW stage_state_view_r1
 #define SELAH_RHS_VIEW rhs_register_view_r1
 #define SELAH_LOOKAHEAD lookahead_r1
@@ -1372,6 +1441,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
+#undef SELAH_STEP_ERROR_TOL
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -1386,6 +1456,7 @@ contains
 #define SELAH_END_STAGE end_stage_r2
 #define SELAH_FINISH_STEP finish_step_r2
 #define SELAH_STEP_ERROR step_error_r2
+#define SELAH_STEP_ERROR_TOL step_error_tol_r2
 #define SELAH_STATE_VIEW stage_state_view_r2
 #define SELAH_RHS_VIEW rhs_register_view_r2
 #define SELAH_LOOKAHEAD lookahead_r2
@@ -1401,6 +1472,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
+#undef SELAH_STEP_ERROR_TOL
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -1415,6 +1487,7 @@ contains
 #define SELAH_END_STAGE end_stage_r3
 #define SELAH_FINISH_STEP finish_step_r3
 #define SELAH_STEP_ERROR step_error_r3
+#define SELAH_STEP_ERROR_TOL step_error_tol_r3
 #define SELAH_STATE_VIEW stage_state_view_r3
 #define SELAH_RHS_VIEW rhs_register_view_r3
 #define SELAH_LOOKAHEAD lookahead_r3
@@ -1430,6 +1503,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
+#undef SELAH_STEP_ERROR_TOL
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD
@@ -1444,6 +1518,7 @@ contains
 #define SELAH_END_STAGE end_stage_r4
 #define SELAH_FINISH_STEP finish_step_r4
 #define SELAH_STEP_ERROR step_error_r4
+#define SELAH_STEP_ERROR_TOL step_error_tol_r4
 #define SELAH_STATE_VIEW stage_state_view_r4
 #define SELAH_RHS_VIEW rhs_register_view_r4
 #define SELAH_LOOKAHEAD lookahead_r4
@@ -1459,6 +1534,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_STEP_ERROR
+#undef SELAH_STEP_ERROR_TOL
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
 #undef SELAH_LOOKAHEAD

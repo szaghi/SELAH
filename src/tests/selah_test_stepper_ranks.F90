@@ -132,9 +132,11 @@ contains
    enddo
    endsubroutine residual
 
-   subroutine step(st, f, dt, kind, j, m, window_ok, coef_err, c0)
+   subroutine step(st, f, dt, kind, j, m, window_ok, coef_err, c0, errs)
    !< One step of the field at its rank. window_ok: the views are null outside each stage window and right inside;
-   !< coef_err (with c0, the state at the start of the step): max |state of stage k - c0 - dt stage_time(k)|.
+   !< coef_err (with c0, the state at the start of the step): max |state of stage k - c0 - dt stage_time(k)|; errs (an
+   !< embedded pair): step_error before finish_step with scalar tolerances (emax, esum, ncells) and with uniform arrays
+   !< of the field's components (the same three).
    type(stepper), intent(inout)           :: st
    type(field),   intent(inout)           :: f
    real(R_P),     intent(in)              :: dt
@@ -143,6 +145,7 @@ contains
    logical,       intent(inout), optional :: window_ok
    real(R_P),     intent(inout), optional :: coef_err
    real(R_P),     intent(in),    optional :: c0
+   real(R_P),     intent(out),   optional :: errs(6)
    integer(I4P)                           :: k
    real(R_P), pointer                     :: u1(:), r1(:), u2(:,:), r2(:,:), u3(:,:,:), r3(:,:,:), u4(:,:,:,:), &
                                              r4(:,:,:,:), u5(:,:,:,:,:), r5(:,:,:,:,:)
@@ -190,8 +193,43 @@ contains
       call end_stage_f(st, f, k, dt, m)
       if (present(window_ok)) call check_null(st, f, window_ok)
    enddo
+   if (present(errs)) call step_errors(st, f, dt, errs)
    call finish_step_f(st, f, dt, m)
    endsubroutine step
+
+   subroutine step_errors(st, f, dt, errs)
+   !< step_error at the field's rank with atol = 1e-6, rtol = 1e-3, then with uniform arrays of those (one value per
+   !< component of the storage's component dimension; one for a scalar field): emax, esum, ncells of each.
+   type(stepper), intent(inout) :: st
+   type(field),   intent(in)    :: f
+   real(R_P),     intent(in)    :: dt
+   real(R_P),     intent(out)   :: errs(6)
+   real(R_P), parameter         :: TA = 1.e-6_R_P, TR = 1.e-3_R_P
+   real(R_P), allocatable       :: va(:), vr(:)
+   integer(I8P)                 :: nc(2)
+   integer(I4P)                 :: nv
+
+   nv = f%ub5(component_dim(f%bx)) - f%lb5(component_dim(f%bx)) + 1_I4P
+   allocate(va(nv), vr(nv)) ; va = TA ; vr = TR
+   select case(f%rank)
+   case(1)
+      call st%step_error(f%bx, dt, f%p1, TA, TR, errs(1), errs(2), nc(1))
+      call st%step_error(f%bx, dt, f%p1, va, vr, errs(4), errs(5), nc(2))
+   case(2)
+      call st%step_error(f%bx, dt, f%p2, TA, TR, errs(1), errs(2), nc(1))
+      call st%step_error(f%bx, dt, f%p2, va, vr, errs(4), errs(5), nc(2))
+   case(3)
+      call st%step_error(f%bx, dt, f%p3, TA, TR, errs(1), errs(2), nc(1))
+      call st%step_error(f%bx, dt, f%p3, va, vr, errs(4), errs(5), nc(2))
+   case(4)
+      call st%step_error(f%bx, dt, f%p4, TA, TR, errs(1), errs(2), nc(1))
+      call st%step_error(f%bx, dt, f%p4, va, vr, errs(4), errs(5), nc(2))
+   case(5)
+      call st%step_error(f%bx, dt, f%s, TA, TR, errs(1), errs(2), nc(1))
+      call st%step_error(f%bx, dt, f%s, va, vr, errs(4), errs(5), nc(2))
+   endselect
+   errs(3) = real(nc(1), R_P) ; errs(6) = real(nc(2), R_P)
+   endsubroutine step_errors
 
    function host_of(f, a) result(h)
    !< A host copy of an array with the storage's shape (any rank, by sequence association).
@@ -364,6 +402,8 @@ program selah_test_stepper_ranks
 !<  solid cells keep their values bit for bit, the fluid ones are bitwise those of the unmasked run.
 !<+ **Splittings** (the shapes with components): the oscillator q' = p, p' = -q cell by cell reaches each splitting's
 !<  order (R8P builds).
+!<+ **Tolerances per component** (each embedded pair, Butcher form): step_error with uniform arrays of tolerances gives
+!<  bitwise the scalar tolerances' emax, esum and ncells, and the rank-k values are bitwise the rank-5 twin's.
 use selah_test_ranks_support
 use selah_test_tools, only : check, failures, check_high_order
 #if defined DEV_OAC || defined DEV_OMP
@@ -386,6 +426,9 @@ do c=1_I4P, 7_I4P
          call rk_case(c, trim(RK_SCHEMES(s)), trim(RK_FORMS(fm)))
       enddo
    enddo
+   call tol_case(c, SCHEME_HEUN_EULER_21)
+   call tol_case(c, SCHEME_DOPRI_54)
+   call tol_case(c, SCHEME_FEAGIN_108)
    if (shape_comps(c)) then
       do s=1_I4P, size(SPLITTING_SCHEMES, kind=I4P)
          call split_case(c, trim(SPLITTING_SCHEMES(s)))
@@ -462,6 +505,26 @@ contains
       ub5(box_dim(bx, d)) = ub(d)
    enddo
    endfunction front
+
+   subroutine tol_case(c, name)
+   !< Shape c, an embedded pair: step_error with scalar tolerances and with uniform arrays, bitwise; rank k = rank 5.
+   integer(I4P), intent(in) :: c
+   character(*), intent(in) :: name
+   type(field)              :: f, g
+   type(stepper)            :: st, sg
+   real(R_P), allocatable   :: h(:,:,:,:,:)
+   real(R_P)                :: ef(6), eg(6)
+
+   call make_shape(f, c, .false.) ; call make_shape(g, c, .true.)
+   call fill(f, h) ; call set_host(g, h)
+   call init_stepper(st, f, name, FORM_BUTCHER) ; call init_stepper(sg, g, name, FORM_BUTCHER)
+   call step(st, f, 0.125_R_P, RES_RICCATI, 0_I4P, errs=ef)
+   call step(sg, g, 0.125_R_P, RES_RICCATI, 0_I4P, errs=eg)
+   call check(all(ef(1:3) == ef(4:6)), shape_tag(c)//' '//name//': uniform tolerance arrays = scalars, bitwise')
+   call check(all(ef == eg), shape_tag(c)//' '//name//': step_error at rank k = rank 5, bitwise')
+   call check(ef(3) > 0._R_P .and. ef(1) == ef(1), shape_tag(c)//' '//name//': cells visited, finite')
+   call st%destroy ; call sg%destroy ; call unmake(f) ; call unmake(g)
+   endsubroutine tol_case
 
    subroutine fill(f, h)
    !< Interior values 1 + 0.01 n (n the cell's position), the sentinel elsewhere.
