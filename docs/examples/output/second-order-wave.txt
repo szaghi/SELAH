@@ -1,0 +1,12 @@
+$ cookbook_second_order wave
+ form            steps   evaluations   error to t = 1
+ Nystrom rkn-64       32         192         4.25E-10
+ Nystrom rkn-64       48         288         3.73E-11
+ Nystrom rkn-64       64         384         6.64E-12
+ Nystrom rkn-64       80         480         1.74E-12
+ Nystrom rkn-64       96         576      below 1e-12
+ first order b6       32         224         unstable
+ first order b6       48         336         1.64E-08
+ first order b6       64         448         2.90E-09
+ first order b6       80         560         7.56E-10
+ first order b6       96         672         2.53E-10

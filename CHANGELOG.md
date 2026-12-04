@@ -43,6 +43,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **nordsieck**: BDF stability-limit detection at orders 3 to 5 and the order reduction it triggers
   (`stability_detection`, `detections`); `error_sums` gives a fifth sum (#11, 5.4)
 
+- **nystrom**: The Nyström form: `nystrom_stepper` and the Runge–Kutta–Nyström schemes `rkn-4`, `rkn-64`
+  (Dormand, El-Mikkawy & Prince 6(4)6FM) and `rkn-1210` (their 12(10)17M), every order condition checked in 60
+  digits (#11, 6.1)
+
 - **test**: Golden v8: v7's 276 cases unchanged and first, then the Nordsieck form's Adams 1 to 12 and BDF 1 to 5
   on a scripted step sequence (9376 values) (#11, 5.5)
 

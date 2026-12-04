@@ -612,6 +612,16 @@ at most 1.63 times its start over the whole run; on a real-axis decay it never f
 50 %, the Adams orders 7 to 12 lose 3 to 10 digits above (changed by 10 %, they keep them). A step and order
 selection that changes the step only after several steps, by a margin, avoids it.
 
+### The Nyström form
+
+Runge–Kutta–Nyström schemes for second-order systems $y'' = f(t, y)$ (D6 of #11: no dependence on $y'$), run by
+`nystrom_stepper`: `rkn-4` (Nyström 1925, 3 stages, order 4), `rkn-64` (Dormand, El-Mikkawy & Prince's RKN6(4)6FM,
+1987, 6 stages, an embedded pair of order 4), `rkn-1210` (their RKN12(10)17M, 1987, 17 stages, embedded order 10).
+`notes/nystrom-check.py` checks every order condition tree by tree in 60 digits (`notes/methods/rkn/`: the
+coefficients, their secondary sources: the 1987 papers were not reachable, and `rkn-1210`'s rationals agree with the
+30 digits Dormand and Prince supplied to TOMS Algorithm 670). [Second-order systems](/cookbook/second-order) shows
+them against the first-order form.
+
 ## Choose a scheme
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the

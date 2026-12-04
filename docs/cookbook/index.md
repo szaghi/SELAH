@@ -21,6 +21,7 @@ from the tests and the benchmarks.
 | [An adaptive step](./adaptive-step) | an embedded pair's error estimate, the caller's accept-or-reject loop, the reduction over boxes and ranks |
 | [Dense output](./dense-output) | the solution at given times inside a step: a continuous extension, Hermite's cubic for any scheme, `ab-k`'s interpolant |
 | [Events](./events) | the zeros of your event functions inside a step: impacts, thresholds, terminal events and restarts |
+| [Second-order systems](./second-order) | $y'' = f(t, y)$ by Runge–Kutta–Nyström schemes: Kepler's orbit, the wave equation, against their first-order form |
 | [Stiff terms](./stiff) | the implicit stage solved by Newton's method cell by cell |
 | [A stage limited admissibly](./limiters) | the forward-Euler step of each stage; a positivity limiter at that step, in a low-storage form |
 | [Coefficient forms](./forms) | a scheme of your own written in its published form, converted and checked; the catalogue's forms converted back |

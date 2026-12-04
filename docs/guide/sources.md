@@ -142,6 +142,17 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   Ordinary Differential Equations, Oxford University Press (1992) 87–96. The principle of the BDF stability-limit
   detection (SELAH's is a simplification of it).
 
+### Second-order systems (issue #11)
+
+- E. J. Nyström, *Über die numerische Integration von Differentialgleichungen*, Acta Soc. Sci. Fennicae 50(13)
+  (1925) 1–55. `rkn-4`, as E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed.,
+  Springer (1993), II.14, give it with the order conditions of the Nyström trees.
+- J. R. Dormand, M. E. A. El-Mikkawy, P. J. Prince, *Families of Runge–Kutta–Nyström formulae*, IMA J. Numer. Anal.
+  7 (1987) 235–250. `rkn-64` (RKN6(4)6FM).
+- J. R. Dormand, M. E. A. El-Mikkawy, P. J. Prince, *High-order embedded Runge–Kutta–Nyström formulae*, IMA J. Numer.
+  Anal. 7 (1987) 423–430. `rkn-1210` (RKN12(10)17M); its 30 digits as Brankin, Gladwell, Dormand, Prince and Lu,
+  ACM TOMS Algorithm 670 (1989), give them.
+
 ### Stiff and implicit solvers (issue #11)
 
 - H. H. Robertson, *The solution of a set of reaction rate equations*, in J. Walsh (ed.), Numerical Analysis: an

@@ -24,6 +24,7 @@ use selah_newton
 use selah_anderson
 use selah_newton_krylov
 use selah_nordsieck
+use selah_nystrom
 use selah_kernels_constraint, only : CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, &
                                     CONSTRAINT_NEGATIVE
 use selah_box
@@ -47,6 +48,8 @@ public :: anderson_mixing, ANDERSON_MAX_DEPTH
 public :: newton_krylov, NK_MAX_RESTART, NK_DONE, NK_RESIDUAL, NK_REDUCE, NK_PRECONDITION
 ! the Nordsieck form: variable-step, variable-order Adams and BDF
 public :: nordsieck_stepper, NORDSIECK_ADAMS, NORDSIECK_BDF, NORDSIECK_ADAMS_MAX_ORDER, NORDSIECK_BDF_MAX_ORDER
+! second-order systems: the Nystrom form
+public :: nystrom_tableau, nystrom, nystrom_stepper, NYSTROM_SCHEMES
 ! inequality constraints on a step's result
 public :: CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, CONSTRAINT_NEGATIVE
 ! step-size control

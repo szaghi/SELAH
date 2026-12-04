@@ -1,0 +1,38 @@
+{
+ "name": "rkn-4",
+ "title": "Nystrom's 4th-order Runge-Kutta-Nystrom method, 3 stages (velocity-independent form)",
+ "source": "E. J. Nystrom (1925), Acta Soc. Sci. Fennicae 50(13); as given in E. Hairer, S. P. Norsett, G. Wanner, Solving Ordinary Differential Equations I, 2nd ed., Springer (1993), Sect. II.14",
+ "provenance": "Secondary: R. Piche, arXiv:1209.5173, eq. (3), citing HNW I; agrees with SciML OrdinaryDiffEq.jl Nystrom4VelocityIndependentTableau (citing HNW I).",
+ "exact": true,
+ "digits": null,
+ "stages": 3,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "1/2",
+  "1"
+ ],
+ "abar": [
+  [],
+  [
+   "1/8"
+  ],
+  [
+   "0",
+   "1/2"
+  ]
+ ],
+ "bbar": [
+  "1/6",
+  "1/3",
+  "0"
+ ],
+ "b": [
+  "1/6",
+  "2/3",
+  "1/6"
+ ],
+ "fsal": false,
+ "note": ""
+}

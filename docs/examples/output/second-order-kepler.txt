@@ -1,0 +1,10 @@
+$ cookbook_second_order kepler
+ scheme     stages  order   steps   error after a period   evaluations
+     rkn-4      3      4      50               2.62E-02           150
+     rkn-4      3      4     100               1.34E-03           300
+    rkn-64      6      6      50               1.11E-05           300
+    rkn-64      6      6     100               2.31E-07           600
+  rkn-1210     17     12      50            below 1e-12           850
+  rkn-1210     17     12     100            below 1e-12          1700
+ butcher-6      7      6      50               1.30E-03           350
+ butcher-6      7      6     100               1.92E-05           700

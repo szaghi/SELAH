@@ -460,7 +460,9 @@ does (D9 of #10): no callback, the stage contract unchanged.
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 
 The Nordsieck form, variable-step Adams and BDF, is an object of its own, `nordsieck_stepper`, with the same stage
-contract and $q_{max} + 4$ registers ([Schemes: the Nordsieck form](./schemes#the-nordsieck-form)).
+contract and $q_{max} + 4$ registers ([Schemes: the Nordsieck form](./schemes#the-nordsieck-form)). The Nyström form,
+Runge–Kutta–Nyström schemes for $y'' = f(t, y)$, is another: `nystrom_stepper`, $s + 1$ registers, the position and
+the velocity advanced together ([Second-order systems](/cookbook/second-order)).
 
 ## Verification
 

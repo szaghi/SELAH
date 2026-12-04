@@ -1,0 +1,81 @@
+{
+ "name": "rkn-64",
+ "title": "Dormand, El-Mikkawy & Prince RKN6(4)6FM, 6 stages FSAL",
+ "source": "J. R. Dormand, M. E. A. El-Mikkawy, P. J. Prince (1987), IMA J. Numer. Anal. 7, 235-250, \"Families of Runge-Kutta-Nystrom formulae\"",
+ "provenance": "Original paywalled. Secondary: SciML OrdinaryDiffEq.jl DPRKN6FMTableau (lib/OrdinaryDiffEqRKN/src/rkn_tableaus.jl, commit 2875c45, citing the paper); the order-6 part also in K. Hussain, F. Ismail, N. Senu, World Appl. Sci. J. 33(10) (2015) 1614-1622, Table 1, whose abar(4,2) = -7/100 is a misprint (the row sum c4^2/2 needs -7/110). The embedded weights from the first source only.",
+ "exact": true,
+ "digits": null,
+ "stages": 6,
+ "order": 6,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "1/10",
+  "3/10",
+  "7/10",
+  "17/25",
+  "1"
+ ],
+ "abar": [
+  [],
+  [
+   "1/200"
+  ],
+  [
+   "-1/2200",
+   "1/22"
+  ],
+  [
+   "637/6600",
+   "-7/110",
+   "7/33"
+  ],
+  [
+   "225437/1968750",
+   "-30073/281250",
+   "65569/281250",
+   "-9367/984375"
+  ],
+  [
+   "151/2142",
+   "5/116",
+   "385/1368",
+   "55/168",
+   "-6250/28101"
+  ]
+ ],
+ "bbar": [
+  "151/2142",
+  "5/116",
+  "385/1368",
+  "55/168",
+  "-6250/28101",
+  "0"
+ ],
+ "b": [
+  "151/2142",
+  "25/522",
+  "275/684",
+  "275/252",
+  "-78125/112404",
+  "1/12"
+ ],
+ "fsal": true,
+ "note": "FSAL: row 6 of abar is bbar.",
+ "bbar_hat": [
+  "1349/157500",
+  "7873/50000",
+  "192199/900000",
+  "521683/2100000",
+  "-16/125",
+  "0"
+ ],
+ "b_hat": [
+  "1349/157500",
+  "7873/45000",
+  "27457/90000",
+  "521683/630000",
+  "-2/5",
+  "1/12"
+ ]
+}
