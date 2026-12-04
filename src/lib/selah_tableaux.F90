@@ -35,6 +35,7 @@ public :: stability_polynomial
 public :: imag_axis_bound
 public :: real_axis_bound
 public :: embedded_step_size
+public :: dense_weights
 
 type :: butcher_tableau
    !< Butcher tableau of an s-stage Runge–Kutta scheme.
@@ -47,6 +48,8 @@ type :: butcher_tableau
    integer(I4P)           :: embedded_order = 0_I4P  !< Order of the embedded weights, 0 when the scheme has none.
    real(R_P), allocatable :: b_hat2(:)               !< Second embedded weights [s] (a pair with two estimates).
    integer(I4P)           :: embedded_order2 = 0_I4P !< Order of the second embedded weights, 0 when there are none.
+   real(R_P), allocatable :: b_dense(:,:)            !< Continuous extension: b_i(theta) = sum_j b_dense(i,j) theta^j [s, m].
+   integer(I4P)           :: dense_order = 0_I4P     !< Order of the continuous extension, 0 when there is none.
    real(R_P)              :: ssp_coefficient = 0._R_P !< SSP coefficient, 0 when the scheme is not SSP.
 endtype butcher_tableau
 
@@ -411,4 +414,19 @@ contains
    dt_new = dt
    if (err > tol) dt_new = 0.9_R_P * dt * (tol / err)**(1._R_P / real(embedded_order + 1, R_P))
    endfunction embedded_step_size
+
+   pure function dense_weights(bt, theta) result(w)
+   !< The weights b_i(theta) of a continuous extension at theta in [0, 1] (Horner on b_dense's columns): the state at
+   !< t^n + theta dt is u = q^n + dt sum_i b_i(theta) R_i; b_i(1) = b_i. Zero weights if the scheme has none.
+   type(butcher_tableau), intent(in) :: bt            !< Butcher tableau.
+   real(R_P),             intent(in) :: theta         !< Fraction of the step.
+   real(R_P)                         :: w(bt%stages)  !< Weights.
+   integer(I4P)                      :: j             !< Counter.
+
+   w = 0._R_P
+   if (.not. allocated(bt%b_dense)) return
+   do j=size(bt%b_dense, 2), 1, -1
+      w = (w + bt%b_dense(:,j)) * theta
+   enddo
+   endfunction dense_weights
 endmodule selah_tableaux

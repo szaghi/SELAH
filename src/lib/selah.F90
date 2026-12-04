@@ -32,7 +32,7 @@ public :: I4P, I8P, R4P, R8P, R_P, SCHEME_NAME_LEN, FORM_NAME_LEN
 public :: butcher_tableau, shu_osher_form, shu_osher_2r_form, williamson_2n_form
 public :: butcher_from_shu_osher, butcher_from_shu_osher_2r, butcher_from_williamson_2n, shu_osher_from_2r
 public :: is_explicit, ssp_coefficient, euler_step_fractions, stability_polynomial, imag_axis_bound, real_axis_bound
-public :: embedded_step_size
+public :: embedded_step_size, dense_weights
 ! step-size control
 public :: step_controller, CONTROL_NAME_LEN, CONTROL_ELEMENTARY, CONTROL_PI, CONTROL_H211B, CONTROL_PI42, CONTROL_CUSTOM
 public :: CONTROLLERS, dop853_error

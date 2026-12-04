@@ -391,6 +391,29 @@ contains
       bt%c(5) = 8._R_P/9._R_P
       bt%c(6) = 1._R_P
       bt%c(7) = 1._R_P
+      ! the continuous extension of order 4 (Dormand & Prince 1986, as Hairer's DOPRI5 forms it; notes/dense-check.py
+      ! derives b_i(theta) in exact rationals and checks it): no extra stage
+      bt%dense_order = 4_I4P
+      allocate(bt%b_dense(7,4)) ; bt%b_dense = 0._R_P
+      bt%b_dense(1,1) = 1._R_P
+      bt%b_dense(1,2) = -2.853580065386283467282505315415869494686_R_P
+      bt%b_dense(1,3) = 3.071743464105900267898343964165072322705_R_P
+      bt%b_dense(1,4) = -1.127017565386283467282505315415869494686_R_P
+      bt%b_dense(3,2) = 4.023133379230304145880341789035883970884_R_P
+      bt%b_dense(3,3) = -6.24932156528900002581279498867374458148_R_P
+      bt%b_dense(3,4) = 2.675424484351597946419425346987366450668_R_P
+      bt%b_dense(4,2) = -3.732401961588504018475159462476084840576_R_P
+      bt%b_dense(4,3) = 10.06897058984367470361698559161883634782_R_P
+      bt%b_dense(4,4) = -5.685526961588504018475159462476084840576_R_P
+      bt%b_dense(5,2) = 2.554803830184942319751681600273709148641_R_P
+      bt%b_dense(5,3) = -6.399112377351016714975061313754965467093_R_P
+      bt%b_dense(5,4) = 3.521932367920791376355455185179369525999_R_P
+      bt%b_dense(6,2) = -1.374424114218602541660381909993020084934_R_P
+      bt%b_dense(6,3) = 3.272657752246728892844573343795563979392_R_P
+      bt%b_dense(6,4) = -1.767281257075745398803239052850162942077_R_P
+      bt%b_dense(7,2) = 1.382468931778143561786023298575381300671_R_P
+      bt%b_dense(7,3) = -3.764937863556287123572046597150762601342_R_P
+      bt%b_dense(7,4) = 2.382468931778143561786023298575381300671_R_P
    case(SCHEME_CALVO_65)
       ! Calvo, Montijano & Rández (1990, Comput. Math. Appl. 20, 15), 6(5), their published rationals (order
       ! conditions met to 1.1e-15: notes/foodie-port-check.txt); first same as last: a(9,:) = b

@@ -1,0 +1,9 @@
+$ cookbook_dense_output
+dopri-54: a continuous extension of order 4; its weights at theta = 1/2:
+  0.10013  0.00000  0.39183 -0.02982  0.05893 -0.04498  0.02390
+   t      largest error of the output
+  0.10        6.87E-04
+  0.30        1.89E-03
+  0.35        1.66E-03
+  0.60        1.09E-03
+  0.90        6.84E-04

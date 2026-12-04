@@ -301,6 +301,9 @@ Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated w
 
 <<< @/examples/output/tableaux.txt{text}
 
+`butcher_tableau%b_dense` holds a continuous extension, $b_i(\theta) = \sum_j d_{ij}\theta^j$, of order
+`dense_order` (`dopri-54`: order 4); `dense_weights(bt, theta)` evaluates it ([Dense output](/cookbook/dense-output)).
+
 `butcher_tableau%b_hat` holds the embedded weights of a pair and `butcher_tableau%embedded_order` their order: the five
 embedded pairs ported from FOODIE (#10) and those of issue #11 have them; every other scheme leaves `b_hat`
 unallocated and `embedded_order` 0. A pair advances with b, its higher-order weights, but for Fehlberg's, which

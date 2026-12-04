@@ -224,6 +224,8 @@ type :: stepper
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
    real(R_P), pointer          :: be2_d(:) => null()      !< Second error weights b - b_hat2 (two estimates), device resident.
+   real(R_P), pointer          :: dense_d(:) => null()    !< Output weights b(theta) - b of the last call, device resident.
+   logical                     :: dense_ready = .false.   !< A Butcher step is finished: its residuals give output.
    real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
    real(R_P), allocatable      :: tol_h(:,:)              !< Host copies of atol_d and rtol_d (columns 1 and 2).
@@ -289,6 +291,8 @@ type :: stepper
       procedure, pass(self), private :: end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       procedure, pass(self), private :: finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
       procedure, pass(self), private :: reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
+      procedure, pass(self), private :: dense_output_r1, dense_output_r2, dense_output_r3, dense_output_r4, &
+                                        dense_output_r5
       procedure, pass(self), private :: step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
       procedure, pass(self), private :: step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                         step_error_tol_r5
@@ -313,6 +317,7 @@ type :: stepper
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       generic :: finish_step => finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
       generic :: reject_step => reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
+      generic :: dense_output => dense_output_r1, dense_output_r2, dense_output_r3, dense_output_r4, dense_output_r5
       generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5, &
                                step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                step_error_tol_r5
@@ -425,6 +430,7 @@ contains
          be = self%bt%b - self%bt%b_hat
          call dev_assign_to_device(dst=self%be_d, src=be)
       endif
+      be = 0._R_P * self%bt%b ; call dev_assign_to_device(dst=self%dense_d, src=be) ! dense output's weights
       if (allocated(self%bt%b_hat2)) then ! a pair with two estimates (dopri-853, bs-54)
          be = self%bt%b - self%bt%b_hat2
          call dev_assign_to_device(dst=self%be2_d, src=be)
@@ -903,12 +909,14 @@ contains
    if (associated(self%b_d)) call dev_free(self%b_d)
    if (associated(self%be_d)) call dev_free(self%be_d)
    if (associated(self%be2_d)) call dev_free(self%be2_d)
+   if (associated(self%dense_d)) call dev_free(self%dense_d)
    if (associated(self%atol_d)) call dev_free(self%atol_d)
    if (associated(self%rtol_d)) call dev_free(self%rtol_d)
    if (allocated(self%tol_h)) deallocate(self%tol_h)
    if (associated(self%ms_coef_d)) call dev_free(self%ms_coef_d)
    if (associated(self%ms_slot_d)) call dev_free(self%ms_slot_d)
-   nullify(self%regs, self%at_d, self%b_d, self%be_d, self%be2_d, self%atol_d, self%rtol_d, self%ms_coef_d, self%ms_slot_d)
+   nullify(self%regs, self%at_d, self%b_d, self%be_d, self%be2_d, self%dense_d, self%atol_d, self%rtol_d, &
+           self%ms_coef_d, self%ms_slot_d)
    if (allocated(self%ms_n)) deallocate(self%ms_n, self%ms_na, self%ms_c0, self%ms_ref, self%ms_coef, self%ms_c)
    if (allocated(self%st_c)) deallocate(self%st_c)
    if (allocated(self%st_ef)) deallocate(self%st_ef)
@@ -950,6 +958,7 @@ contains
       endif
    endif
    self%fsal_ready = .false.
+   self%dense_ready = .false.
    self%step_open = .true.
    select case(self%form)
    case(FORM_SHU_OSHER_2R, FORM_KETCHESON_2R) ! u^n (two-register) or q2 (Ketcheson) start as the solution
@@ -1105,7 +1114,50 @@ contains
    endif
    self%step_open = .false.
    self%reuse1 = .false.
+   self%dense_ready = self%form == FORM_BUTCHER .and. .not. present(decay) ! the residuals are kept until begin_step
    endsubroutine finish_step_r5
+
+   subroutine dense_output_r5(self, theta, bx, dt, q, u, mask, mask_comp)
+   !< The state at t^n + theta dt of the step just finished, from its continuous extension: u = q^{n+1} + dt sum_i
+   !< (b_i(theta) - b_i) R_i (q is q^{n+1}; the residuals R_i are still in their registers until the next begin_step),
+   !< so u = q^{n+1} at theta = 1 and u = q^n to rounding at theta = 0. One pass of the stage-state kernel, no register
+   !< of its own; theta in [0, 1]. Butcher form, a scheme with b_dense (dopri-54), after finish_step without decay=.
+   class(stepper), intent(inout)        :: self  !< Stepper.
+   real(R_P),      intent(in)           :: theta !< Fraction of the step.
+   type(box),      intent(in)           :: bx    !< Box.
+   real(R_P),      intent(in)           :: dt    !< The step just taken.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution, q^{n+1}.
+   real(R_P),      intent(inout)        :: u(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Output state.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P), allocatable               :: w(:)  !< b(theta) - b.
+
+   if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
+   if (.not. self%dense_ready) error stop 'selah stepper: dense_output comes after finish_step (Butcher form, no decay=)'
+   if (theta < 0._R_P .or. theta > 1._R_P) error stop 'selah stepper: dense_output needs 0 <= theta <= 1'
+   w = dense_weights(self%bt, theta) - self%bt%b
+   call dev_memcpy_to_device(dst=self%dense_d, src=w)
+   call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
+   endsubroutine dense_output_r5
+
+   subroutine dense_output_x(self, theta, bx, dt, ubq, q, u, ubm, mask, mask_comp)
+   !< dense_output through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   real(R_P),      intent(in)           :: theta  !< Fraction of the step.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: dt     !< The step just taken.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q and u.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   real(R_P),      intent(inout)        :: u(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Output state.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%dense_output_r5(theta, bx, dt, q, u, mask, mask_comp)
+   endsubroutine dense_output_x
 
    subroutine multistep_op(self, o, bx, dt, q, mask, mask_comp)
    !< Operation o of the multistep form at the current phase, an update (o = ms_main, the scheme's; o = ms_ops, the
@@ -1723,6 +1775,7 @@ contains
 #define SELAH_END_STAGE end_stage_r1
 #define SELAH_FINISH_STEP finish_step_r1
 #define SELAH_REJECT_STEP reject_step_r1
+#define SELAH_DENSE dense_output_r1
 #define SELAH_STEP_ERROR step_error_r1
 #define SELAH_STEP_ERROR_TOL step_error_tol_r1
 #define SELAH_INIT_NORMS initial_step_norms_r1
@@ -1743,6 +1796,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
+#undef SELAH_DENSE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1762,6 +1816,7 @@ contains
 #define SELAH_END_STAGE end_stage_r2
 #define SELAH_FINISH_STEP finish_step_r2
 #define SELAH_REJECT_STEP reject_step_r2
+#define SELAH_DENSE dense_output_r2
 #define SELAH_STEP_ERROR step_error_r2
 #define SELAH_STEP_ERROR_TOL step_error_tol_r2
 #define SELAH_INIT_NORMS initial_step_norms_r2
@@ -1782,6 +1837,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
+#undef SELAH_DENSE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1801,6 +1857,7 @@ contains
 #define SELAH_END_STAGE end_stage_r3
 #define SELAH_FINISH_STEP finish_step_r3
 #define SELAH_REJECT_STEP reject_step_r3
+#define SELAH_DENSE dense_output_r3
 #define SELAH_STEP_ERROR step_error_r3
 #define SELAH_STEP_ERROR_TOL step_error_tol_r3
 #define SELAH_INIT_NORMS initial_step_norms_r3
@@ -1821,6 +1878,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
+#undef SELAH_DENSE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1840,6 +1898,7 @@ contains
 #define SELAH_END_STAGE end_stage_r4
 #define SELAH_FINISH_STEP finish_step_r4
 #define SELAH_REJECT_STEP reject_step_r4
+#define SELAH_DENSE dense_output_r4
 #define SELAH_STEP_ERROR step_error_r4
 #define SELAH_STEP_ERROR_TOL step_error_tol_r4
 #define SELAH_INIT_NORMS initial_step_norms_r4
@@ -1860,6 +1919,7 @@ contains
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
+#undef SELAH_DENSE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
