@@ -130,6 +130,15 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - L. F. Shampine, I. Gladwell, R. W. Brankin, *Reliable solution of special event location problems for ODEs*, ACM
   Trans. Math. Softw. 17 (1991) 11–25. Locating events on the step's interpolant.
 
+### The Nordsieck form (issue #11)
+
+- A. Nordsieck, *On numerical integration of ordinary differential equations*, Math. Comp. 16 (1962) 22–49. The
+  array of scaled derivatives.
+- C. W. Gear, *Numerical Initial Value Problems in Ordinary Differential Equations*, Prentice-Hall (1971). The
+  Pascal predictor and the corrector vector $l$.
+- G. D. Byrne, A. C. Hindmarsh, *A polyalgorithm for the numerical solution of ordinary differential equations*, ACM
+  Trans. Math. Softw. 1 (1975) 71–96. Fixed coefficients per order, the rescaling at a step change.
+
 ### Stiff and implicit solvers (issue #11)
 
 - H. H. Robertson, *The solution of a set of reaction rate equations*, in J. Walsh (ed.), Numerical Analysis: an

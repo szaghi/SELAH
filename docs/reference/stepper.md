@@ -459,6 +459,9 @@ does (D9 of #10): no callback, the stage contract unchanged.
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 
+The Nordsieck form, variable-step Adams and BDF, is an object of its own, `nordsieck_stepper`, with the same stage
+contract and $q_{max} + 4$ registers ([Schemes: the Nordsieck form](./schemes#the-nordsieck-form)).
+
 ## Verification
 
 | What | Case |

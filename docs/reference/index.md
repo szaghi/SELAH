@@ -66,5 +66,6 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L1 | [`selah_anderson`](/api/src/lib/selah_anderson) | `anderson_mixing`, `ANDERSON_MAX_DEPTH`: Anderson's acceleration of the implicit stage's fixed-point iteration |
 | L1 | [`selah_newton_krylov`](/api/src/lib/selah_newton_krylov) | `newton_krylov`, `NK_MAX_RESTART`, and its requests `NK_RESIDUAL`, `NK_REDUCE`, `NK_PRECONDITION`, `NK_DONE`: matrix-free Newton–GMRES in the implicit stage |
 | L2 | [`selah_stepper`](/api/src/lib/selah_stepper) | `stepper` |
+| L2 | [`selah_nordsieck`](/api/src/lib/selah_nordsieck) | `nordsieck_stepper`, `NORDSIECK_ADAMS`, `NORDSIECK_BDF`, `NORDSIECK_ADAMS_MAX_ORDER`, `NORDSIECK_BDF_MAX_ORDER`: the Nordsieck form, variable-step Adams and BDF |
 | L2 | [`selah_additive_splitting`](/api/src/lib/selah_additive_splitting) | `additive_splitting`, `OPERATOR_FIELD`, `OPERATOR_FLOW`, `SCHEME_LIE`, `ADDITIVE_SCHEMES` |
 | particles | [`selah_pushers`](/api/src/lib/selah_pushers) | `selah_push`, `PUSHER_*` |

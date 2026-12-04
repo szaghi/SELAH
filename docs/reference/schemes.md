@@ -570,6 +570,34 @@ from $U^n$).
   `leapfrog_real_axis_bound` without the filter: the filter makes the leapfrog a map of two levels that is not a linear
   multistep scheme, so `selah_leapfrog` keeps its own analysis.
 
+### The Nordsieck form
+
+`nordsieck_stepper` (`selah_nordsieck`) runs the Adams methods of orders 1 to 12 (`NORDSIECK_ADAMS`,
+`NORDSIECK_ADAMS_MAX_ORDER`) and the BDF of orders 1 to 5 (`NORDSIECK_BDF`, `NORDSIECK_BDF_MAX_ORDER`) at a step
+that changes between steps. It keeps the Nordsieck array of the solution, $z_j = h^j y^{(j)}/j!$, $j = 0 \dots q$
+(Nordsieck 1962; Gear 1971): $z_0$ is `q`, the columns $z_1 \dots z_q$ registers. A step
+
+- predicts by the Pascal matrix, $z_j \leftarrow \sum_{i \ge j} \binom{i}{j} z_i$, in place, in one kernel that also
+  makes the first stage's state $y_p = \sum_i z_i$ and $E = y_p - l_0 z_1$;
+- corrects, $z_j \leftarrow z_j + l_j \Delta$, $\Delta = h R(y) - z_1$, and $q = E + \gamma R(y)$, $\gamma = h l_0$:
+  $y = E + \gamma R(y)$ is an implicit stage like the multistep form's, solved by the fixed-point stages or by a solver
+  of yours in stage 2 (`stage_gamma`, `explicit_part`: [Stiff terms](/cookbook/stiff)).
+
+The coefficients are fixed per order (Byrne & Hindmarsh 1975): $l$ holds the coefficients of
+$\int_{-1}^{x} \prod_{i=1}^{q-1}(s + i)\,ds/(q-1)!$ for Adams, of $\prod_{i=1}^{q}(1 + x/i)$ divided by its $x$
+coefficient for BDF ($l_1 = 1$ in both). `set_step(bx, h)` changes the step by rescaling the columns,
+$z_j \leftarrow \eta^j z_j$: a pass over the registers, no reduction (D5 of #11); `set_order(bx, q)` adds or drops a
+column. `notes/nordsieck-check.py` checks, in exact rationals, that every method reproduces polynomials of degree $q$
+through any step sequence and, at a constant step, is `am-<q-1>` (Adams) or `bdf-<q>` (BDF).
+
+<<< @/examples/snippets/cookbook_nordsieck-orders.F90{fortran}
+
+<<< @/examples/output/nordsieck-orders.txt{text}
+
+**Change the step rarely.** Fixed coefficients interpolate the array to the new step; changed at every step by
+50 %, the Adams orders 7 to 12 lose 3 to 10 digits above (changed by 10 %, they keep them). A step and order
+selection that changes the step only after several steps, by a margin, avoids it.
+
 ## Choose a scheme
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the

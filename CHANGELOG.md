@@ -31,6 +31,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   positive, non-positive, negative per component), the smallest admissible step ratio for the caller to redo the step
   with (#11, 4.4)
 
+- **nordsieck**: The Nordsieck form: `nordsieck_stepper`, variable-step Adams of orders 1 to 12 (the Pascal
+  predictor in one kernel, the step change a rescaling of the columns), the stepper's stage contract (#11, 5.1)
+
 - **verification**: #11's G4: every build of the matrix and the A30 (the heat equation by Newton–GMRES at 100 times
   the explicit bound), the A30 benchmark of the new kernels (the existing steps within 0.43 % of the base), 13 new
   mutants killed (109 of 109) (#11, G4)
