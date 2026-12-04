@@ -41,6 +41,7 @@ read these coefficients.
 | `butcher-6` | 7 | 6 | — | Butcher | — | Butcher (1964) |
 | `ssp-53` | 5 | 3 | 2.650629191 | Shu–Osher | Butcher | Ruuth (2006) |
 | `jiang-shu-4` | 4 | 4 | — | Shu–Osher | Butcher | Jiang & Shu (1996) |
+| `ssp-43` | 4 | 3(2) | 2 | two-register | Butcher, Shu–Osher | Kraaijevanger (1991) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -55,7 +56,8 @@ The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `S
 `SCHEME_LSRK_134`, `SCHEME_LSRK_144`, and the embedded pairs `SCHEME_HEUN_EULER_21`, `SCHEME_CASH_KARP_54`,
 `SCHEME_DOPRI_54`, `SCHEME_CALVO_65` and `SCHEME_FEAGIN_108`, and the tableaux of issue #11 (below): the classical
 fixed-step `SCHEME_RUNGE_2`, `SCHEME_HEUN_2`, `SCHEME_KUTTA_3`, `SCHEME_RALSTON_4`, `SCHEME_SHANKS_4` and
-`SCHEME_BUTCHER_6`, `SCHEME_SSP_53` and `SCHEME_JIANG_SHU_4`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_BUTCHER_6`, `SCHEME_SSP_53` and `SCHEME_JIANG_SHU_4`, the embedded SSP pair `SCHEME_SSP_43`; `RK_SCHEMES` lists
+them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -170,6 +172,13 @@ Two schemes are published in the Shu–Osher form, typed as printed in `shu_oshe
 |---|---|---|
 | `ssp-53` | Ruuth (2006) | the globally optimal SSP(5,3), 15 decimals, SSP coefficient 2.65062919143939 (computed: within $10^{-10}$); its rows use $u^n$, $Y_2$ and $Y_4$, so it runs in the Butcher form (6 registers). Spiteri and Ruuth's 2002 digits of SSP(5,3) meet the order conditions to $3\cdot10^{-10}$ only |
 | `jiang-shu-4` | Jiang & Shu (1996) | the tableau of `rk4`, written with $\alpha_{51} = -1/3$: not SSP (coefficient 0); every stage is needed by the last, so no form saves a register |
+
+The embedded SSP pair runs in the two-register form, the only one so far whose error estimate is not the Butcher
+form's:
+
+| Name | Source | Notes |
+|---|---|---|
+| `ssp-43` | Kraaijevanger (1991); Conde, Fekete & Shadid (2018) | SSP(4,3), $C = 2$, stages at $c = 0, 1/2, 1, 1/2$, with the embedded second-order weights $\hat b = (1/4, 1/4, 1/4, 1/4)$ (SSP themselves); in the two-register form a third register accumulates $\Delta t \sum_k (b_k - \hat b_k) R_k$ during the stages: 3 registers instead of 5 ([An adaptive step](/cookbook/adaptive-step)) |
 
 Shanks's five-stage formula (5-5) is not in: it has order 5 "only for certain values of h"; at order 4 its rows
 cancel terms of $10^4$ ($a_{52} = 11500$ with $c_2 = 1/9000$), and its stages miss 64 ε in double precision.

@@ -26,3 +26,4 @@ shanks-4           4    no           5      butcher
 butcher-6          6    no           8      butcher
 ssp-53             3   yes           6      butcher
 jiang-shu-4        4    no           5      butcher
+ssp-43             3   yes           3      shu-osher-2r

@@ -28,5 +28,6 @@
 | `butcher-6` | 6 | 8.33e-17 | 0.001085 |
 | `ssp-53` | 3 | 4.86e-16 | 0.02228 |
 | `jiang-shu-4` | 4 | 5.55e-17 | 0.0125 |
+| `ssp-43` | 3 | 2.78e-17 | 0.04167 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

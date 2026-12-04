@@ -26,3 +26,4 @@ shanks-4                 T            2.8284
 butcher-6                T            0.0000
 ssp-53                   T            2.6952
 jiang-shu-4              T            2.8284
+ssp-43                   T            2.1562

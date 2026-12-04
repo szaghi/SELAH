@@ -24,6 +24,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **schemes**: SSP(5,3), Ruuth's globally optimal set, and the Jiang–Shu fourth-order scheme, both in their published
   Shu–Osher form (#11, 2.2)
 
+- **stepper**: An embedded SSP pair in low storage: `ssp-43` (Kraaijevanger's SSP(4,3), Conde–Fekete–Shadid's 3(2)
+  estimate) in the two-register form plus an error accumulator; `step_error` in that form, `reject_step`; kernels
+  `selah_shu_osher_2r_stage_err`, `selah_step_error_acc` (#11, 2.3)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

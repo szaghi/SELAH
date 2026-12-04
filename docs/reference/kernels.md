@@ -60,7 +60,9 @@ the rank-5 view: pass a lower-rank field to the stepper, which takes it at its o
 | `selah_stage_state`         | u = q + Σₖ Δt coef(k) regs(k): the state of a stage of a Butcher form (n = 0: a copy); with `masked_q`, u = q in the inactive cells, in the same pass |
 | `selah_step_update`         | q = q + Δt Σₖ coef(k) regs(k), with the step residual dq = Σₖ coef(k) regs(k) when asked |
 | `selah_step_error`          | the scaled error of an embedded pair, Δt Σₖ coef_e(k) regs(k) over atol + rtol max(\|q\|, \|q + Δt Σₖ coef(k) regs(k)\|), reduced to its max and its sum of squares over the box (box only; nothing written); `atol` and `rtol` scalars, or device-resident arrays with one value per component counted from the component dimension's lower bound |
+| `selah_step_error_acc`      | the same reductions of an error e accumulated during the stages (the two-register form of a pair), over atol + rtol max(\|q⁰\|, \|q\|), q⁰ = qⁿ and q = qⁿ⁺¹ both in memory (box only; nothing written); scalar or per-component tolerances |
 | `selah_shu_osher_2r_stage`  | q = a q⁰ + b q + Δt c r: a stage of a two-register Shu–Osher form |
+| `selah_shu_osher_2r_stage_err` | q = a q⁰ + b q + Δt c r and e = e + Δt w r (w = b_k − b̂_k; at the first stage e = Δt w r, e not read): the stage of a two-register form that carries its pair's error estimate, the residual read once (box only) |
 | `selah_williamson_2n_stage` | ΔQ = A ΔQ + Δt r; q = q + B ΔQ: a stage of a Williamson 2N form |
 | `selah_stage_current`       | y = (h − Σₖ<ₙ coef(k) regs(k)) / coef(n): the stage current of a charge-conserving scheme (box only, no mask) |
 | `selah_leapfrog_step`       | w = h + 2Δt r; d = ν/2 (h − 2q + w); h = q + α d; q = w + (α − 1) d: a leapfrog step with its filter, in place (ν = 0: h = q, q = w, bitwise the plain leapfrog) |

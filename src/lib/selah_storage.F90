@@ -11,7 +11,7 @@ module selah_storage
 !<| Form | Buffers | Schemes | What they hold |
 !<|------|---------|---------|----------------|
 !<| `FORM_BUTCHER`       | s + 1 | every RK scheme | the stage state and the s stage residuals |
-!<| `FORM_SHU_OSHER_2R`  | 2     | euler, ssp-22, ssp-33 | u^n and the residual (the current stage is the solution) |
+!<| `FORM_SHU_OSHER_2R`  | 2 (3) | euler, ssp-22, ssp-33 (ssp-43) | u^n and the residual (the current stage is the solution); ssp-43's error accumulator |
 !<| `FORM_WILLIAMSON_2N` | 2     | lsrk-33, lsrk-54, lsrk-64, lsrk-74, lsrk-124, lsrk-134, lsrk-144 | Delta Q and the residual |
 !<| `FORM_KETCHESON_2R`  | 2     | ssp-104 | the second register q2 and the residual |
 !<| `FORM_SPLITTING`     | 1     | every splitting scheme | the residual of the partition being advanced |
@@ -59,6 +59,7 @@ contains
       if (bt%stages > 0) n = bt%stages + 1_I4P
    case(FORM_SHU_OSHER_2R)
       if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33])) n = 2_I4P
+      if (name == SCHEME_SSP_43) n = 3_I4P ! u^n, the residual, the error accumulator of its embedded pair
    case(FORM_WILLIAMSON_2N)
       if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                          SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144])) n = 2_I4P

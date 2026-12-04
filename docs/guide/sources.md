@@ -77,6 +77,10 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   183–207, Table 2. `ssp-53`, the globally optimal SSP(5,3).
 - G.-S. Jiang, C.-W. Shu, *Efficient implementation of weighted ENO schemes*, J. Comput. Phys. 126 (1996) 202–228,
   eq. (1.4). `jiang-shu-4`.
+- J. F. B. M. Kraaijevanger, *Contractivity of Runge–Kutta methods*, BIT 31 (1991) 482–528. SSP(4,3), `ssp-43`.
+- S. Conde, I. Fekete, J. N. Shadid, *Embedded error estimation and adaptive step-size control for optimal explicit
+  strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of
+  `ssp-43`.
 
 ## Leapfrog and its filter
 

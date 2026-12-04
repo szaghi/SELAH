@@ -75,6 +75,7 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_BUTCHER_6` | `'butcher-6'` | 7 | 6 | — | Butcher (8) | Butcher (1964) |
 | `SCHEME_SSP_53` | `'ssp-53'` | 5 | 3 | 2.650629191 | Butcher (6) | Ruuth (2006) |
 | `SCHEME_JIANG_SHU_4` | `'jiang-shu-4'` | 4 | 4 | — | Butcher (5) | Jiang & Shu (1996) |
+| `SCHEME_SSP_43` | `'ssp-43'` | 4 | 3(2) | 2 | Butcher (5), two-register (3) | Kraaijevanger (1991) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

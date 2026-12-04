@@ -49,7 +49,10 @@ public :: stage_state_box
 public :: step_update_box
 public :: step_error_box
 public :: step_error_box_tol
+public :: step_error_acc_box
+public :: step_error_acc_box_tol
 public :: shu_osher_2r_stage_box
+public :: shu_osher_2r_stage_err_box
 public :: williamson_2n_stage_box
 public :: stage_current_box
 public :: leapfrog_box
@@ -375,6 +378,62 @@ contains
    endif
    endsubroutine step_error_box_tol
 
+   subroutine step_error_acc_box(bx, e, q0, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   !< The error estimate of an embedded pair run in a low-storage form, over the box: e, accumulated during the stages
+   !< (dt sum_k (b_k - b_hat_k) R_k, shu_osher_2r_stage_err_box), scaled by atol + rtol max(|q0|, |q|) (q0 = u^n,
+   !< q = u^{n+1}), reduced to its largest magnitude emax and its sum of squares esum over the ncells cells visited.
+   !< Nothing is written.
+   type(box),    intent(in)           :: bx                    !< Box.
+   real(R_P),    intent(in)           :: e(SELAH_BOUNDS)       !< Error accumulator.
+   real(R_P),    intent(in)           :: q0(SELAH_BOUNDS)      !< Solution at the start of the step.
+   real(R_P),    intent(in)           :: q(SELAH_BOUNDS)       !< Solution at the end of the step.
+   real(R_P),    intent(in)           :: atol                  !< Absolute tolerance.
+   real(R_P),    intent(in)           :: rtol                  !< Relative tolerance.
+   real(R_P),    intent(out)          :: emax                  !< max |e| / sc over the box.
+   real(R_P),    intent(out)          :: esum                  !< sum (e / sc)^2 over the box.
+   integer(I8P), intent(out)          :: ncells                !< Cells visited.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
+
+   if (present(mask)) then
+      if (bx%layout == LAYOUT_V_FIRST) then
+         call step_error_acc_box_masked_first(bx, e, q0, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+      else
+         call step_error_acc_box_masked_last(bx, e, q0, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+      endif
+   else
+      call step_error_acc_box_plain(bx, e, q0, q, atol, rtol, emax, esum, ncells)
+   endif
+   endsubroutine step_error_acc_box
+
+   subroutine step_error_acc_box_tol(bx, e, q0, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   !< step_error_acc_box with a tolerance per component, counted as step_error_box_tol's.
+   type(box),    intent(in)           :: bx                    !< Box.
+   real(R_P),    intent(in)           :: e(SELAH_BOUNDS)       !< Error accumulator.
+   real(R_P),    intent(in)           :: q0(SELAH_BOUNDS)      !< Solution at the start of the step.
+   real(R_P),    intent(in)           :: q(SELAH_BOUNDS)       !< Solution at the end of the step.
+   real(R_P),    intent(in)           :: atol(1:)              !< Absolute tolerance of each component.
+   real(R_P),    intent(in)           :: rtol(1:)              !< Relative tolerance of each component.
+   real(R_P),    intent(out)          :: emax                  !< max |e| / sc over the box.
+   real(R_P),    intent(out)          :: esum                  !< sum (e / sc)^2 over the box.
+   integer(I8P), intent(out)          :: ncells                !< Cells visited.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
+   integer(I4P)                       :: nv                    !< Components the tolerances must cover.
+
+   nv = bx%hi(component_dim(bx)) - bx%lb(component_dim(bx)) + 1_I4P
+   if (size(atol) < nv .or. size(rtol) < nv) error stop 'selah step_error: a tolerance per component, up to the box''s last'
+   if (present(mask)) then
+      if (bx%layout == LAYOUT_V_FIRST) then
+         call step_error_acc_box_tol_masked_first(bx, e, q0, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+      else
+         call step_error_acc_box_tol_masked_last(bx, e, q0, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+      endif
+   else
+      call step_error_acc_box_tol_plain(bx, e, q0, q, atol, rtol, emax, esum, ncells)
+   endif
+   endsubroutine step_error_acc_box_tol
+
    subroutine shu_osher_2r_stage_box(bx, dt, a, b, c, q0, r, q, mask, mask_comp)
    !< q = a q0 + b q + dt c r over the box: a stage of a two-register Shu–Osher form (q0 = u^n, r = F(q)).
    type(box),    intent(in)           :: bx                  !< Box.
@@ -396,6 +455,44 @@ contains
       call shu_osher_2r_stage_box_plain(bx, dt, a, b, c, q0, r, q)
    endif
    endsubroutine shu_osher_2r_stage_box
+
+   subroutine shu_osher_2r_stage_err_box(bx, dt, a, b, c, w, first, q0, r, q, e, mask, mask_comp)
+   !< q = a q0 + b q + dt c r and e = e + dt w r over the box (e = dt w r at the first stage, e not read): a stage of a
+   !< two-register Shu–Osher form that accumulates the error estimate of its embedded pair (w = b_k - b_hat_k).
+   type(box),    intent(in)           :: bx                  !< Box.
+   real(R_P),    intent(in)           :: dt                  !< Time step.
+   real(R_P),    intent(in)           :: a, b, c             !< Stage coefficients.
+   real(R_P),    intent(in)           :: w                   !< Error weight of the stage.
+   logical,      intent(in)           :: first               !< The first stage: e is overwritten.
+   real(R_P),    intent(in)           :: q0(SELAH_BOUNDS)    !< Solution at the start of the step.
+   real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual of the current stage.
+   real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< Current stage, advanced.
+   real(R_P),    intent(inout)        :: e(SELAH_BOUNDS)     !< Error accumulator.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
+
+   if (first) then
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call shu_osher_2r_stage_err_box_e0_masked_first(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+         else
+            call shu_osher_2r_stage_err_box_e0_masked_last(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+         endif
+      else
+         call shu_osher_2r_stage_err_box_e0_plain(bx, dt, a, b, c, w, q0, r, q, e)
+      endif
+   else
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call shu_osher_2r_stage_err_box_masked_first(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+         else
+            call shu_osher_2r_stage_err_box_masked_last(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+         endif
+      else
+         call shu_osher_2r_stage_err_box_plain(bx, dt, a, b, c, w, q0, r, q, e)
+      endif
+   endif
+   endsubroutine shu_osher_2r_stage_err_box
 
    subroutine williamson_2n_stage_box(bx, dt, a, b, r, dqr, q, mask, mask_comp)
    !< dqr = a dqr + dt r; q = q + b dqr over the box: a stage of a Williamson 2N form (r = F(q)). With a = 0 dqr is not
@@ -601,9 +698,73 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC step_error_box_tol_plain
 #include "selah_kernel_step_error_proc.INC"
+   ! step_error_acc: masked per layout, unmasked; then with a tolerance per component
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_error_acc_box_tol_masked_first
+#include "selah_kernel_step_error_acc_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_error_acc_box_tol_masked_last
+#include "selah_kernel_step_error_acc_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_error_acc_box_tol_plain
+#include "selah_kernel_step_error_acc_proc.INC"
 #undef SELAH_TOL_ARRAY
 #undef SELAH_TOL_ARG
 #define SELAH_TOL_ARG
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_error_acc_box_masked_first
+#include "selah_kernel_step_error_acc_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_error_acc_box_masked_last
+#include "selah_kernel_step_error_acc_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_error_acc_box_plain
+#include "selah_kernel_step_error_acc_proc.INC"
+
+   ! shu_osher_2r_stage_err: the first stage (e not read) and the others, masked per layout, unmasked
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_E_FIRST
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_err_box_e0_masked_first
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_err_box_e0_masked_last
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC shu_osher_2r_stage_err_box_e0_plain
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_E_FIRST
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_err_box_masked_first
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_err_box_masked_last
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC shu_osher_2r_stage_err_box_plain
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
 
    ! shu_osher_2r_stage: masked per layout, unmasked
 #undef SELAH_MASK_ARG

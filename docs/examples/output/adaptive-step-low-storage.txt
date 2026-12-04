@@ -1,0 +1,4 @@
+$ cookbook_adaptive_low_storage
+registers: two-register form 3, Butcher form 5
+steps accepted  51, rejected   1
+largest error at t = 1:   1.2E-05

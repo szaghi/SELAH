@@ -32,6 +32,7 @@ module selah_schemes
 !<| `butcher-6` | 7 | 6 | 0 | Butcher | — | Butcher (1964) |
 !<| `ssp-53`    | 5 | 3 | 2.651 | Shu–Osher | Butcher | Ruuth (2006) |
 !<| `jiang-shu-4` | 4 | 4 | 0 | Shu–Osher | Butcher | Jiang & Shu (1996) |
+!<| `ssp-43`    | 4 | 3(2) | 2 | two-register (3 with its estimate) | Butcher, Shu–Osher | Kraaijevanger (1991); Conde, Fekete & Shadid (2018) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -68,7 +69,7 @@ public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHE
 public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
 ! the tableaux of #11 (phase 2)
 public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6
-public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4
+public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -103,8 +104,9 @@ character(*), parameter :: SCHEME_SHANKS_4    = 'shanks-4'    !< Shanks (1966): 
 character(*), parameter :: SCHEME_BUTCHER_6   = 'butcher-6'   !< Butcher (1964): 7 stages, order 6.
 character(*), parameter :: SCHEME_SSP_53      = 'ssp-53'      !< Ruuth (2006): 5 stages, order 3.
 character(*), parameter :: SCHEME_JIANG_SHU_4 = 'jiang-shu-4' !< Jiang & Shu (1996): 4 stages, order 4.
+character(*), parameter :: SCHEME_SSP_43      = 'ssp-43'      !< Kraaijevanger (1991): 4 stages, order 3(2).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(26) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(27) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                                                            SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
@@ -112,7 +114,7 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(26) = [character(SCHEME_NAME
                                                            SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108, &
                                                            SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, &
                                                            SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6, &
-                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4] !< Every RK scheme.
+                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
                                                              len(SCHEME_SSP_104), len(SCHEME_RK4), &
@@ -125,7 +127,8 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_RUNGE_2), len(SCHEME_HEUN_2), &
                                                              len(SCHEME_KUTTA_3), len(SCHEME_RALSTON_4), &
                                                              len(SCHEME_SHANKS_4), len(SCHEME_BUTCHER_6), &
-                                                             len(SCHEME_SSP_53), len(SCHEME_JIANG_SHU_4)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_SSP_53), len(SCHEME_JIANG_SHU_4), &
+                                                             len(SCHEME_SSP_43)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -160,6 +163,13 @@ contains
       bt = butcher_from_shu_osher(shu_osher(scheme), order=4_I4P)
    case(SCHEME_SSP_53)
       bt = butcher_from_shu_osher(shu_osher(scheme), order=3_I4P)
+   case(SCHEME_SSP_43)
+      ! Kraaijevanger (1991, BIT 31, 482), SSP(4,3), C = 2, from its two-register form; the embedded second-order
+      ! weights b_hat = 1/4 of Conde, Fekete & Shadid (2018, arXiv:1806.08693, section 2.2, b_hat_2)
+      bt = butcher_from_shu_osher_2r(shu_osher_2r(scheme), order=3_I4P)
+      bt%ssp_coefficient = ssp_coefficient(shu_osher(scheme))
+      allocate(bt%b_hat(4)) ; bt%b_hat = 0.25_R_P
+      bt%embedded_order = 2_I4P
    case(SCHEME_RK4)
       bt = zero_tableau(4_I4P, 4_I4P)
       bt%a(2,1) = 0.5_R_P
@@ -575,13 +585,13 @@ contains
    endfunction lssp_tableau
 
    pure function shu_osher(scheme) result(so)
-   !< Shu–Osher form of a scheme published in it (euler, ssp-22, ssp-33, ssp-53, ssp-54, ssp-104, jiang-shu-4).
+   !< Shu–Osher form of a scheme published in it (euler, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-104, jiang-shu-4).
    character(*), intent(in) :: scheme !< Scheme name.
    type(shu_osher_form)     :: so     !< Shu–Osher form (0 stages if the scheme has none).
    integer(I4P)             :: i      !< Counter.
 
    select case(trim(adjustl(scheme)))
-   case(SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33)
+   case(SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_43)
       so = shu_osher_from_2r(shu_osher_2r(scheme))
    case(SCHEME_SSP_53)
       ! Ruuth (2006, Math. Comp. 75, 183, Table 2, s = 5), the globally optimal SSP(5,3), 15 decimals (his preprint):
@@ -658,7 +668,7 @@ contains
    endfunction shu_osher
 
    pure function shu_osher_2r(scheme) result(r)
-   !< Two-register Shu–Osher form (euler, ssp-22, ssp-33): ADAM's `runge-kutta-1/2/3` ark, brk, crk.
+   !< Two-register Shu–Osher form (euler, ssp-22, ssp-33: ADAM's `runge-kutta-1/2/3` ark, brk, crk; ssp-43).
    character(*), intent(in) :: scheme !< Scheme name.
    type(shu_osher_2r_form)  :: r      !< Two-register form (0 stages if the scheme has none).
 
@@ -670,6 +680,11 @@ contains
    case(SCHEME_SSP_33)
       r = shu_osher_2r_form(stages=3_I4P, a=[1._R_P, 0.75_R_P, 1._R_P/3._R_P], b=[0._R_P, 0.25_R_P, 2._R_P/3._R_P], &
                             c=[1._R_P, 0.25_R_P, 2._R_P/3._R_P])
+   case(SCHEME_SSP_43)
+      ! Kraaijevanger's SSP(4,3): Y2 = Y1 + dt/2 F(Y1), Y3 = Y2 + dt/2 F(Y2), Y4 = 2/3 Y1 + 1/3 Y3 + dt/6 F(Y3),
+      ! Y5 = Y4 + dt/2 F(Y4) (Spiteri & Ruuth 2002, Table A.1)
+      r = shu_osher_2r_form(stages=4_I4P, a=[1._R_P, 0._R_P, 2._R_P/3._R_P, 0._R_P], &
+                            b=[0._R_P, 1._R_P, 1._R_P/3._R_P, 1._R_P], c=[0.5_R_P, 0.5_R_P, 1._R_P/6._R_P, 0.5_R_P])
    endselect
    endfunction shu_osher_2r
 

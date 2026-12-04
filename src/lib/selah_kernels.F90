@@ -10,7 +10,9 @@ module selah_kernels
 !<| `selah_stage_state`         | u = q + sum_k dt coef(k) regs(k)        | masked [, inactive u = q] | unmasked |
 !<| `selah_step_update`         | q = q + dt sum_k coef(k) regs(k) [, dq] | masked, dq = 0 inactive | unmasked |
 !<| `selah_step_error`          | the scaled error of an embedded pair: max and sum of squares over the box | masked | — |
+!<| `selah_step_error_acc`      | the same, of an error accumulated during the stages, scaled by q^n and q^{n+1} | masked | — |
 !<| `selah_shu_osher_2r_stage`  | q = a q0 + b q + dt c r                 | masked | unmasked |
+!<| `selah_shu_osher_2r_stage_err` | q = a q0 + b q + dt c r; e = e + dt w r (e = dt w r first) | masked | — |
 !<| `selah_williamson_2n_stage` | dqr = a dqr + dt r; q = q + b dqr       | masked | unmasked |
 !<| `selah_stage_current`       | y = (h - sum_k coef(k) regs(k)) / coef(n) | unmasked | — |
 !<| `selah_leapfrog_step`       | w = h + 2 dt r; d = nu/2 (h - 2q + w); h = q + alpha d; q = w + (alpha - 1) d | masked | unmasked |
@@ -23,7 +25,8 @@ use selah_kernels_flat
 implicit none
 private
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
-public :: selah_step_error
+public :: selah_step_error, selah_step_error_acc
+public :: selah_shu_osher_2r_stage_err
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 public :: selah_history, selah_history_stage
 
@@ -51,9 +54,17 @@ interface selah_step_error !< The error estimate of an embedded pair, reduced ov
    module procedure step_error_box, step_error_box_tol
 endinterface selah_step_error
 
+interface selah_step_error_acc !< The error estimate of a pair run in a low-storage form, its accumulator reduced (box only).
+   module procedure step_error_acc_box, step_error_acc_box_tol
+endinterface selah_step_error_acc
+
 interface selah_shu_osher_2r_stage !< Two-register Shu–Osher stage: q = a q0 + b q + dt c r.
    module procedure shu_osher_2r_stage_box, shu_osher_2r_stage_flat
 endinterface selah_shu_osher_2r_stage
+
+interface selah_shu_osher_2r_stage_err !< Two-register Shu–Osher stage with the error accumulator (box only).
+   module procedure shu_osher_2r_stage_err_box
+endinterface selah_shu_osher_2r_stage_err
 
 interface selah_williamson_2n_stage !< Williamson 2N stage: dqr = a dqr + dt r; q = q + b dqr.
    module procedure williamson_2n_stage_box, williamson_2n_stage_flat

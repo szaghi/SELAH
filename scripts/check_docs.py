@@ -95,7 +95,7 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   release; "before" only when every mutant is on the previous release's code, "of" only when some are not), "N tests
   and M expected failures", the golden file's values, every vX.Y.Z (the two releases), every GPU (a run record on it
   passed), "N compilers" (the toolchains), SSP(s,p) and LSRK(s,p) (a scheme with those stages and order), the
-  scheme names, Blanes–Moan S6/S10, the forms' names (Williamson 2N), "N registers instead of s + 1" (every RK
+  scheme names, Blanes–Moan S6/S10, the forms' names (Williamson 2N), "N registers instead of s + 1 (M with an error estimate)" (every RK
   scheme), "SSP(s,p) in N registers", "half the residual evaluations of SSP(s,p) per unit time" (at the SSP
   limit, to 5 %), "rank 1 to 5" (the begin_stage specifics), "N layouts" (LAYOUT_*), the license names and files
   (fpm.toml, the root), and the Psalms' count (the About page's: the Hebrew text's count, not the repository's).
@@ -946,29 +946,31 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
             if els:
                 return [consts.get(e.upper(), e) for e in els]
         return []
-    reg_rules: dict[str, tuple[str, list[str]]] = {}  # form value -> (count expression, schemes)
+    reg_rules: dict[str, list[tuple[str, list[str]]]] = {}  # form value -> [(count expression, schemes)], in order
     current = None
     for s in storage:
         m = re.match(r'(?i)case\s*\((FORM_\w+)\)', s)
         if m:
             current = consts.get(m.group(1).upper())
             continue
-        if current and current not in reg_rules:
-            m = re.match(r'(?i)if\s*\((.*)\)\s*n\s*=\s*(.+)$', s)
-            if m:  # the Butcher form's count is every RK scheme's (bt%stages + 1)
+        if current:
+            m = re.match(r'(?i)if\s*\((.*)\)\s*n\s*=\s*([^!]+)', s)
+            if m:  # the Butcher form's count is every RK scheme's (bt%stages + 1); a later rule overrides an earlier
                 expr = m.group(2).strip()
-                reg_rules[current] = (expr, ['*'] if 'bt%stages' in expr.lower() else scheme_names(m.group(1)))
+                reg_rules.setdefault(current, []).append(
+                    (expr, ['*'] if 'bt%stages' in expr.lower() else scheme_names(m.group(1))))
 
     def registers(name: str, stages: int | None) -> dict[str, int]:
         regs = {}
-        for form, (expr, schemes) in reg_rules.items():
-            if '*' in schemes and stages:
-                if re.fullmatch(r'(?i)bt%stages\s*\+\s*1_I4P', expr):
-                    regs[form] = stages + 1
-            elif name in schemes:
-                m = re.fullmatch(r'(\d+)_I4P', expr)
-                if m:
-                    regs[form] = int(m.group(1))
+        for form, rules in reg_rules.items():
+            for expr, schemes in rules:
+                if '*' in schemes and stages:
+                    if re.fullmatch(r'(?i)bt%stages\s*\+\s*1_I4P', expr):
+                        regs[form] = stages + 1
+                elif name in schemes:
+                    m = re.fullmatch(r'(\d+)_I4P', expr)
+                    if m:
+                        regs[form] = int(m.group(1))
         return regs
 
     # the Runge-Kutta schemes: catalogue.txt (the library's own print), cross-checked with tableaux.txt and A5's table
@@ -1473,9 +1475,9 @@ def check_landing(root: Path, fx: dict) -> list[str]:
          lambda m: None if all(f'blanes-moan-s{n}' in schemes for n in m.groups() if n) else 'no such scheme'),
         *[(rf'\b{re.escape(x[k])}\b', lambda m: None) for x in fx.get('forms', []) for k in ('label', 'short')
           if re.search(r'\d', x[k])],  # the forms' names (Williamson 2N), derived from the source
-        (r'\b({N})\s+registers\s+instead\s+of\s+s\s*\+\s*(\d+)',
-         lambda m: None if rk and all(n == number(m.group(1)) for s in rk for k, n in s['registers'].items()
-                                      if k != 'butcher') and
+        (r'\b({N})\s+registers\s+instead\s+of\s+s\s*\+\s*(\d+)(?:\s*\(({N})\s+with\s+an\s+error\s+estimate\))?',
+         lambda m: None if rk and all(n in (number(m.group(1)), number(m.group(3) or m.group(1)))
+                                      for s in rk for k, n in s['registers'].items() if k != 'butcher') and
          all(s['registers'].get('butcher') == s['stages'] + int(m.group(2)) for s in rk) else
          'the registers of the RK schemes: ' + ', '.join(f'{s["name"]} {s["registers"]}' for s in rk)),
         (r'\b(SSP|LSRK)\((\d+),\s*(\d+)\)\s+(?:runs\s+)?in\s+({N})\s+registers\b',
@@ -1636,6 +1638,10 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                            '13 calls the method, and a direct call has no task the method does not cover',
     'selah_step_error': 'the box kernel behind stepper%step_error, which passes it the weights b and b - b_hat; the '
                         'adaptive-step recipe calls the method',
+    'selah_step_error_acc': "the box kernel behind stepper%step_error in the two-register form, which passes it the "
+                            "error accumulator and q^n's register; the adaptive-step recipe's low-storage loop calls it",
+    'selah_shu_osher_2r_stage_err': "the box kernel behind end_stage in the two-register form of a pair, which passes it "
+                                    "the stage's coefficients and b_k - b_hat_k; the low-storage loop runs the form",
     'selah_history': "the box kernel behind the multistep form's steps, which passes it the weights and the ring "
                      'slots of each level; the checkpoint recipe runs the form',
     'selah_history_stage': "the box kernel behind the multistep form's stage states (the start-up's), which passes it "

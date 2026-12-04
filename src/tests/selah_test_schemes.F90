@@ -94,6 +94,11 @@ contains
       call check(abs(bt%ssp_coefficient - 1._R_P) <= TOL_COEF, name//': SSP coefficient 1')
       call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
       call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
+   case(SCHEME_SSP_43) ! Kraaijevanger's SSP(4,3), from its two-register form
+      call check(abs(bt%ssp_coefficient - 2._R_P) <= max(1.e-12_R_P, real(TOL_COEF, R_P)), &
+                 name//': SSP coefficient 2 (within 1e-12)')
+      call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
+      call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
    case(SCHEME_SSP_53, SCHEME_SSP_54, SCHEME_SSP_104)
    case(SCHEME_JIANG_SHU_4) ! published in a Shu-Osher form with a negative coefficient: rk4, not SSP
       call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (alpha(5,1) = -1/3)')

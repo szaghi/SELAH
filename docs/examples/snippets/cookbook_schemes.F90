@@ -76,9 +76,9 @@ contains
 
    subroutine pairs
    !< The embedded pairs: the order they advance at, the order of their embedded weights, and what a step costs.
-   character(SCHEME_NAME_LEN), parameter :: PAIRS_(5) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+   character(SCHEME_NAME_LEN), parameter :: PAIRS_(6) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
                                                          SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
-                                                         SCHEME_FEAGIN_108]
+                                                         SCHEME_FEAGIN_108, SCHEME_SSP_43]
    type(butcher_tableau) :: bt
    type(stepper)         :: st
    integer(I4P)          :: s

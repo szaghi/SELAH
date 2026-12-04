@@ -162,6 +162,12 @@ module selah_stepper
 !< the parts of ||F^1 - F^0|| / h0. Every norm is scaled by atol + rtol |q^0| and reduced by the caller (max, sums, as
 !< step_error's). The step is then begun again with the step chosen: F^0 is still stage 1's (stage_needs_residual).
 !<
+!< **An error estimate in low storage.** A pair with a two-register form (`ssp-43`) runs in it with a third register,
+!< which accumulates dt sum_k (b_k - b_hat_k) R_k stage by stage (the stage and the accumulation fused, the residual
+!< read once); `step_error` reduces it, scaled by q^n (register 1) and q^{n+1} (q: this form advances q in place).
+!< A rejected step calls `reject_step(bx, q)`, which puts q^n back; in the Butcher form, which never writes q before
+!< finish_step, reject_step does nothing.
+!<
 !< **Storage.** `registers_needed(scheme, form)` field-sized buffers, allocated through FUNDAL (device memory in a
 !< device build) or passed by the caller (`registers`, a contiguous rank-6 array with the field's bounds and enough
 !< slots; rank-5 fields only).
@@ -221,6 +227,7 @@ type :: stepper
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
    real(R_P), allocatable      :: tol_h(:,:)              !< Host copies of atol_d and rtol_d (columns 1 and 2).
    real(R_P), allocatable      :: lssp_a(:)               !< The linear-SSP weights alpha of the chain's states.
+   real(R_P), allocatable      :: be_lo(:)                !< Error weights b - b_hat of a pair in a low-storage form.
    real(R_P)                   :: lssp_theta = 1._R_P     !< The linear-SSP Euler step's fraction of dt.
    integer(I4P)                :: k_last = 0_I4P          !< The last stage closed in this step (0 after begin_step).
    logical                     :: step_open = .false.     !< A step is begun and not finished.
@@ -280,6 +287,7 @@ type :: stepper
       procedure, pass(self), private :: begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       procedure, pass(self), private :: end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       procedure, pass(self), private :: finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
+      procedure, pass(self), private :: reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
       procedure, pass(self), private :: step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
       procedure, pass(self), private :: step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                         step_error_tol_r5
@@ -303,6 +311,7 @@ type :: stepper
       generic :: begin_stage => begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
       generic :: finish_step => finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
+      generic :: reject_step => reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
       generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5, &
                                step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                step_error_tol_r5
@@ -418,6 +427,7 @@ contains
    case(FORM_SHU_OSHER_2R)
       self%r2 = shu_osher_2r(self%scheme)
       self%nstages = self%r2%stages
+      if (allocated(self%bt%b_hat)) self%be_lo = self%bt%b - self%bt%b_hat ! the third register accumulates the estimate
    case(FORM_WILLIAMSON_2N)
       self%w2n = williamson_2n(self%scheme)
       self%nstages = self%w2n%stages
@@ -904,6 +914,7 @@ contains
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
+   if (allocated(self%be_lo)) deallocate(self%be_lo)
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
    self%step_open = .false. ; self%fsal = .false. ; self%fsal_ready = .false. ; self%reuse1 = .false.
@@ -1004,9 +1015,15 @@ contains
 
    associate(r1=>self%regs(:,:,:,:,:,1))
    select case(self%form)
-   case(FORM_SHU_OSHER_2R) ! q = a_k u^n + b_k q + dt c_k R
-      call selah_shu_osher_2r_stage(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), r1, self%regs(:,:,:,:,:,2), q, &
-                                    mask, mask_comp)
+   case(FORM_SHU_OSHER_2R) ! q = a_k u^n + b_k q + dt c_k R [, and the error accumulator E = E + dt (b_k - b_hat_k) R]
+      if (allocated(self%be_lo)) then
+         call selah_shu_osher_2r_stage_err(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), self%be_lo(k), &
+                                           k == 1_I4P, r1, self%regs(:,:,:,:,:,2), q, self%regs(:,:,:,:,:,3), mask, &
+                                           mask_comp)
+      else
+         call selah_shu_osher_2r_stage(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), r1, self%regs(:,:,:,:,:,2), &
+                                       q, mask, mask_comp)
+      endif
    case(FORM_WILLIAMSON_2N) ! dQ = A_k dQ + dt R; q = q + B_k dQ
       call selah_williamson_2n_stage(bx, dt, self%w2n%a(k), self%w2n%b(k), self%regs(:,:,:,:,:,2), r1, q, mask, mask_comp)
    case(FORM_KETCHESON_2R) ! Ketcheson (2008): Euler steps of dt/6, the mid-step combination, the last stage
@@ -1206,11 +1223,14 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
-   if (self%form /= FORM_BUTCHER) error stop 'selah stepper: step_error is the Butcher form''s'
-   if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
-   if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
-   call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
-                         esum, ncells, mask, mask_comp)
+   call check_step_error(self)
+   if (self%form == FORM_SHU_OSHER_2R) then ! q is q^{n+1} already, u^n in register 1, the estimate in register 3
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
+                                mask, mask_comp)
+   else
+      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
+                            esum, ncells, mask, mask_comp)
+   endif
    endsubroutine step_error_r5
 
    subroutine step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp)
@@ -1251,9 +1271,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P), allocatable               :: tol(:)  !< A contiguous copy for the device.
 
-   if (self%form /= FORM_BUTCHER) error stop 'selah stepper: step_error is the Butcher form''s'
-   if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
-   if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
+   call check_step_error(self)
    if (size(atol) /= size(rtol)) error stop 'selah stepper: step_error needs atol and rtol of the same size'
    if (allocated(self%tol_h)) then
       if (size(self%tol_h, 1) /= size(atol)) deallocate(self%tol_h)
@@ -1268,9 +1286,59 @@ contains
       tol = atol ; call dev_memcpy_to_device(dst=self%atol_d, src=tol)
       tol = rtol ; call dev_memcpy_to_device(dst=self%rtol_d, src=tol)
    endif
-   call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
-                         self%rtol_d, emax, esum, ncells, mask, mask_comp)
+   if (self%form == FORM_SHU_OSHER_2R) then
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
+                                esum, ncells, mask, mask_comp)
+   else
+      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
+                            self%rtol_d, emax, esum, ncells, mask, mask_comp)
+   endif
    endsubroutine step_error_tol_r5
+
+   subroutine check_step_error(self)
+   !< step_error's preconditions: an embedded pair in the Butcher form, or in the two-register form with its
+   !< accumulator, after the last end_stage of the step.
+   class(stepper), intent(in) :: self !< Stepper.
+
+   select case(self%form)
+   case(FORM_BUTCHER)
+      if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
+   case(FORM_SHU_OSHER_2R)
+      if (.not. allocated(self%be_lo)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
+   case default
+      error stop 'selah stepper: step_error is the Butcher and the two-register Shu-Osher forms'''
+   endselect
+   if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
+   endsubroutine check_step_error
+
+   subroutine reject_step_r5(self, bx, q, mask, mask_comp)
+   !< A step rejected by its error estimate, before it starts again with a smaller dt: the two-register form, which
+   !< advanced q in place, puts q^n back from register 1; the Butcher form never wrote q (nothing to do). Any other form
+   !< has no error estimate to reject a step by.
+   class(stepper), intent(inout)        :: self !< Stepper.
+   type(box),      intent(in)           :: bx   !< Box.
+   real(R_P),      intent(inout)        :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution, q^n again.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call check_step_error(self)
+   if (self%form == FORM_SHU_OSHER_2R) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)
+   endsubroutine reject_step_r5
+
+   subroutine reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
+   !< reject_step through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   type(box),      intent(in)           :: bx     !< Box.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q.
+   real(R_P),      intent(inout)        :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%reject_step_r5(bx, q, mask, mask_comp)
+   endsubroutine reject_step_x
 
    subroutine initial_step_norms_r5(self, bx, q, atol, rtol, parts, ncells, mask, mask_comp)
    !< The parts of the starting step's first two norms, after stage 1 of the first step: parts(1:2) the largest and the
@@ -1625,6 +1693,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r1
 #define SELAH_END_STAGE end_stage_r1
 #define SELAH_FINISH_STEP finish_step_r1
+#define SELAH_REJECT_STEP reject_step_r1
 #define SELAH_STEP_ERROR step_error_r1
 #define SELAH_STEP_ERROR_TOL step_error_tol_r1
 #define SELAH_INIT_NORMS initial_step_norms_r1
@@ -1644,6 +1713,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_REJECT_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1662,6 +1732,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r2
 #define SELAH_END_STAGE end_stage_r2
 #define SELAH_FINISH_STEP finish_step_r2
+#define SELAH_REJECT_STEP reject_step_r2
 #define SELAH_STEP_ERROR step_error_r2
 #define SELAH_STEP_ERROR_TOL step_error_tol_r2
 #define SELAH_INIT_NORMS initial_step_norms_r2
@@ -1681,6 +1752,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_REJECT_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1699,6 +1771,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r3
 #define SELAH_END_STAGE end_stage_r3
 #define SELAH_FINISH_STEP finish_step_r3
+#define SELAH_REJECT_STEP reject_step_r3
 #define SELAH_STEP_ERROR step_error_r3
 #define SELAH_STEP_ERROR_TOL step_error_tol_r3
 #define SELAH_INIT_NORMS initial_step_norms_r3
@@ -1718,6 +1791,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_REJECT_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1736,6 +1810,7 @@ contains
 #define SELAH_BEGIN_STAGE begin_stage_r4
 #define SELAH_END_STAGE end_stage_r4
 #define SELAH_FINISH_STEP finish_step_r4
+#define SELAH_REJECT_STEP reject_step_r4
 #define SELAH_STEP_ERROR step_error_r4
 #define SELAH_STEP_ERROR_TOL step_error_tol_r4
 #define SELAH_INIT_NORMS initial_step_norms_r4
@@ -1755,6 +1830,7 @@ contains
 #undef SELAH_BEGIN_STAGE
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
+#undef SELAH_REJECT_STEP
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS

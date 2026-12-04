@@ -79,6 +79,21 @@
    call finish_step_x(self, bx, dt, ubq, q, dq, ubm, mask, mask_comp, decay)
    endsubroutine SELAH_FINISH_STEP
 
+   subroutine SELAH_REJECT_STEP(self, bx, q, mask, mask_comp)
+   !< reject_step for a field of rank k < 5.
+   class(stepper), intent(inout)        :: self                    !< Stepper.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(inout)        :: q(SELAH_FRONT_DIMS)     !< Solution, q^n again.
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   ubm = ubq
+   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   call reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
+   endsubroutine SELAH_REJECT_STEP
+
    subroutine SELAH_STEP_ERROR(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
    !< step_error for a field of rank k < 5.
    class(stepper), intent(in)           :: self                    !< Stepper.

@@ -349,6 +349,18 @@
    "real": 2.785294,
    "registers": {"butcher": 5}
   },
+  {
+   "name": "ssp-43",
+   "constant": "SCHEME_SSP_43",
+   "family": "rk",
+   "stages": 4,
+   "evaluations": 4,
+   "order": 3,
+   "ssp": 2.0,
+   "imag": 2.15618,
+   "real": 5.149486,
+   "registers": {"butcher": 5, "shu-osher-2r": 3}
+  },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
   {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},

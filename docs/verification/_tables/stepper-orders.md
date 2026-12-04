@@ -65,3 +65,6 @@
 | `ssp-53` | Butcher, stages on q | 3 | 3.001 | 3.001 | 3.000 | 2.95e-08 |
 | `jiang-shu-4` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
 | `jiang-shu-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `ssp-43` | Butcher | 3 | 3.000 | 3.001 | 3.000 | 6.00e-08 |
+| `ssp-43` | Butcher, stages on q | 3 | 3.000 | 3.001 | 3.000 | 6.00e-08 |
+| `ssp-43` | two-register | 3 | 3.000 | 3.001 | 3.000 | 6.00e-08 |

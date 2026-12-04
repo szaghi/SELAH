@@ -4,7 +4,8 @@ title: An adaptive step
 
 # An adaptive step
 
-An embedded pair (`heun-euler-21`, `cash-karp-54`, `dopri-54`, `calvo-65`, `feagin-108`: [Schemes](./schemes#the-embedded-pairs))
+An embedded pair (`heun-euler-21`, `cash-karp-54`, `dopri-54`, `calvo-65`, `feagin-108`, `ssp-43` and the pairs of
+issue #11: [Schemes](./schemes#the-embedded-pairs))
 estimates the error of each step from the difference of its two sets of weights. SELAH computes the estimate; the
 decision stays yours, as the time loop does ([the stepper](/reference/stepper)): after the last `end_stage`,
 `step_error` gives the largest scaled error of the box and the sum of their squares, and you accept the step
@@ -34,6 +35,17 @@ decision and the next step from your norm of the error. A rejected step costs no
 - **No residual twice.** With `fsal=.true.`, `dopri-54`'s last residual is the next step's first, and a step done again
   after a rejection keeps its first: `stage_needs_residual(k)` says which to skip ([Stepper: residuals already in their
   register](/reference/stepper#residuals-already-in-their-register)): here 133 residuals of 154.
+- **A pair in two registers plus one.** `ssp-43`, Kraaijevanger's SSP(4,3) with the embedded second-order weights of
+  Conde, Fekete and Shadid, runs in the two-register form with a third register that accumulates
+  $\Delta t \sum_k (b_k - \hat b_k) R_k$ stage by stage: 3 registers instead of the Butcher form's 5, and the
+  estimate of the Butcher form to its rounding. That form advances `q` in place: after `step_error`, `q` is
+  $q^{n+1}$, and a rejected step calls `reject_step(bx, q)` to put $q^n$ back before it starts again (in the Butcher
+  form `reject_step` does nothing, so one loop serves both):
+
+<<< @/examples/snippets/cookbook_adaptive_low_storage-loop.F90{fortran}
+
+<<< @/examples/output/adaptive-step-low-storage.txt{text}
+
 - **FOODIE's rule.** `embedded_step_size(dt, err, tol, embedded_order)` is FOODIE's: $0.9\,\Delta t\,
   (\mathrm{tol}/\mathrm{err})^{1/(\hat p + 1)}$ when the error exceeds the tolerance, $\Delta t$ otherwise. It only
   shrinks the step.

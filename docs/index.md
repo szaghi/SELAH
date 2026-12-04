@@ -30,7 +30,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Twenty-six Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
+    details: Twenty-seven Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
     link: /reference/schemes
     linkText: Schemes
   - icon:
@@ -57,7 +57,7 @@ features:
       width: 44
       height: 44
     title: Low storage, same answer
-    details: Two-register, Williamson 2N and Ketcheson forms in 2 registers instead of s + 1, equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit.
+    details: Two-register, Williamson 2N and Ketcheson forms in 2 registers instead of s + 1 (3 with an error estimate), equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit.
     link: /guide/concepts#storage-forms
     linkText: Storage forms
   - icon:

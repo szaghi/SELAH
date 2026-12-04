@@ -58,7 +58,8 @@ Niegemann, Diehl and Busch's (2012).
 
 An embedded pair carries a second set of weights, `b_hat`, of a lower order, `embedded_order`: the difference of the
 two steps estimates the error of the step. Each pair advances with its higher-order weights, and runs in the Butcher
-form only (every stage residual is kept).
+form (every stage residual is kept); `ssp-43` also in the two-register form, with a third register for its estimate
+([An adaptive step](./adaptive-step)).
 
 <<< @/examples/snippets/cookbook_schemes-pairs.F90{fortran}
 
