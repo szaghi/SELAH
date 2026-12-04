@@ -34,6 +34,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **nordsieck**: The Nordsieck form: `nordsieck_stepper`, variable-step Adams of orders 1 to 12 (the Pascal
   predictor in one kernel, the step change a rescaling of the columns), the stepper's stage contract (#11, 5.1)
 
+- **nordsieck**: Variable-step BDF of orders 1 to 5 in the Nordsieck form, its implicit stage taken by the solvers of
+  phase 4 (#11, 5.2)
+
 - **verification**: #11's G4: every build of the matrix and the A30 (the heat equation by Newton–GMRES at 100 times
   the explicit bound), the A30 benchmark of the new kernels (the existing steps within 0.43 % of the base), 13 new
   mutants killed (109 of 109) (#11, G4)

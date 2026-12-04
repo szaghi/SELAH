@@ -588,7 +588,8 @@ $\int_{-1}^{x} \prod_{i=1}^{q-1}(s + i)\,ds/(q-1)!$ for Adams, of $\prod_{i=1}^{
 coefficient for BDF ($l_1 = 1$ in both). `set_step(bx, h)` changes the step by rescaling the columns,
 $z_j \leftarrow \eta^j z_j$: a pass over the registers, no reduction (D5 of #11); `set_order(bx, q)` adds or drops a
 column. `notes/nordsieck-check.py` checks, in exact rationals, that every method reproduces polynomials of degree $q$
-through any step sequence and, at a constant step, is `am-<q-1>` (Adams) or `bdf-<q>` (BDF).
+through any step sequence and, at a constant step, is `am-<q-1>` (Adams) or `bdf-<q>` (BDF); `selah_test_nordsieck`
+checks the same in the build, and the BDF's implicit stage takes the solvers of [Stiff terms](/cookbook/stiff).
 
 <<< @/examples/snippets/cookbook_nordsieck-orders.F90{fortran}
 

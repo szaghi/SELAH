@@ -11,6 +11,8 @@ program selah_test_newton_krylov
 !<+ **The dense direct solve.** U^5 at 16 points and its 2-norm match notes/heat-bdf2-reference.py (numpy, each
 !<  step by a dense LU of I - 2/3 dt A) within 1e-8, unpreconditioned and with a Jacobi preconditioner of the
 !<  caller's (M = 1 + 4 gamma / h^2).
+!<+ **The Nordsieck form** (#11, 5.2): the same 5 steps by `nordsieck_stepper`'s BDF of order 2 (its array from the
+!<  same history), newton_krylov in its implicit stage: the same reference within 1e-8.
 !<+ **One reduction per Krylov iteration.** Unpreconditioned, the reductions asked in the Krylov iterations equal the
 !<  iterations plus the reorthogonalisations, and these are at most 1 in 10 iterations (printed).
 use penf, only : I4P, R8P
@@ -38,6 +40,7 @@ call dev_init(require_device=.true.)
 #if !defined _R_P_IS_R4P
 call heat(.false.)
 call heat(.true.)
+call heat_nordsieck
 #else
 print '(A)', '  skip  newton-krylov: the dense solve matched to 1e-8, beyond R4P'
 #endif
@@ -135,6 +138,77 @@ contains
    call st%destroy
    call dev_free(q)
    endsubroutine heat
+
+   subroutine heat_nordsieck
+   !< The same 5 steps by the Nordsieck form's BDF of order 2 (its array from the history U^{-1} = u^0: z_1 = z_2 = 0),
+   !< newton_krylov in its implicit stage: the same discrete solution as the stepper's bdf-2.
+   type(nordsieck_stepper) :: nord                           !< Nordsieck form.
+   type(newton_krylov)     :: nk                            !< Newton–GMRES.
+   type(box)               :: bx                            !< Box.
+   real(R_P), pointer      :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), us(:,:,:,:,:), r(:,:,:,:,:)
+   real(R_P), allocatable  :: hq(:,:,:,:,:)                 !< Host copy.
+   real(R_P)               :: err, nrm, x, y
+   integer(I4P)            :: istep, k, i, j, l, ierr, nkry
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, N, 1_I4P, 1_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=[1_I4P, N+1, N+1, 2_I4P, 1_I4P], lbounds=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], &
+                  ierr=ierr)
+   call dev_alloc(fptr_dev=hf, ubounds=[1_I4P, N+1, N+1, 2_I4P, 1_I4P], lbounds=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], &
+                  init_value=0._R_P, ierr=ierr)
+   allocate(hq(1:1,0:N+1,0:N+1,0:2,1:1))
+   hq = 0._R_P
+   do j=1, N
+      do i=1, N
+         x = i * H ; y = j * H
+         hq(1,i,j,1,1) = 16._R_P * x * (1._R_P - x) * y * (1._R_P - y) * exp(x - y) + &
+                         sin(5._R_P * PI * x) * sin(3._R_P * PI * y) / 10._R_P
+      enddo
+   enddo
+   call dev_memcpy_to_device(dst=q, src=hq)
+   call nord%initialize(NORDSIECK_BDF, lb=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], ub=[1_I4P, N+1, N+1, 2_I4P, 1_I4P], qmax=2_I4P)
+   call nord%start(bx, DT, hf, order=2_I4P)                    ! z_1 = 0, z_2 = 0: the history U^{-1} = U^0
+   call nk%initialize(m=16_I4P, rtol=1.e-12_R_P)
+   nkry = 0
+   do istep=1, NS
+      call nord%begin_step(bx, q)
+      do k=1, nord%stages()
+         call nord%begin_stage(k, bx)
+         if (nord%stage_gamma(k) > 0._R_P) then                ! the implicit stage: Newton–GMRES from E + gamma R(y_p)
+            call nk%start(DT * nord%stage_gamma(k), nord%explicit_part(), nord%stage_state(), nord%rhs_register())
+            do while (nk%request() /= NK_DONE)
+               if (nk%request() == NK_RESIDUAL) then
+                  us => nk%state_view() ; r => nk%residual_view()
+                  call fill_ghosts(us)
+                  call residual(us, r)
+               endif
+               call nk%advance(bx)
+            enddo
+            nkry = nkry + nk%krylov
+         else
+            us => nord%stage_state() ; r => nord%rhs_register()
+            call fill_ghosts(us)
+            call residual(us, r)
+         endif
+         call nord%end_stage(k)
+      enddo
+      call nord%finish_step(bx, q)
+   enddo
+   call dev_memcpy_from_device(dst=hq, src=q)
+   err = 0._R_P ; l = 0
+   do j=1, 4
+      do i=1, 4
+         l = l + 1
+         err = max(err, abs(hq(1,PTS(i),PTS(j),1,1) - REF(l)))
+      enddo
+   enddo
+   nrm = sqrt(sum(hq(1,1:N,1:N,1,1)**2))
+   print '(A,ES10.2,A,ES10.2,A,I5,A)', '        heat, Nordsieck BDF-2 + Newton-GMRES: largest point error', err, &
+         ', norm error', abs(nrm - REF_NORM), ' (', nkry, ' Krylov iterations)'
+   call check(err <= 1.e-8_R_P .and. abs(nrm - REF_NORM) <= 1.e-8_R_P * REF_NORM, &
+              'heat, the Nordsieck form''s BDF-2: the dense direct solve within 1e-8')
+   call nk%destroy ; call nord%destroy
+   call dev_free(q) ; call dev_free(hf)
+   endsubroutine heat_nordsieck
 
    subroutine fill_ghosts(u)
    !< u = 0 on the boundary: the ghost cells around the plane k = 1.
