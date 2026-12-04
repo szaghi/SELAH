@@ -265,6 +265,28 @@ MUTANTS = [
      'hmax = 1.9_R_P * self%beta(p) / self%rho'),
     ('nordsieck-detection', L + 'selah_nordsieck.F90', 'function stability_limited(',
      'yes = yes .and. self%zq_norm(k) > self%zq_norm(k-1)', 'yes = yes .and. self%zq_norm(k) < self%zq_norm(k-1)'),
+    # #11 phase 6: the Nystrom form, Stormer and Cowell
+    ('nystrom-stage', L + 'selah_nystrom.F90', 'subroutine k_stage(',
+     'q(i1,i2,i3,i4,i5) + ch * p(i1,i2,i3,i4,i5) + h2 * d', 'q(i1,i2,i3,i4,i5) + ch * p(i1,i2,i3,i4,i5) - h2 * d'),
+    ('nystrom-update-q', L + 'selah_nystrom.F90', 'subroutine k_update(',
+     'h * p(i1,i2,i3,i4,i5) + h * h * dq', 'h * p(i1,i2,i3,i4,i5) + h * dq'),
+    ('nystrom-update-p', L + 'selah_nystrom.F90', 'subroutine k_update(',
+     'p(i1,i2,i3,i4,i5) = p(i1,i2,i3,i4,i5) + h * dp', 'p(i1,i2,i3,i4,i5) = p(i1,i2,i3,i4,i5) + h * h * dp'),
+    ('nystrom-error', L + 'selah_nystrom.F90', 'subroutine k_error(',
+     'xq = h * h * eq / (atol', 'xq = h * eq / (atol'),
+    ('nystrom-coefficient', L + 'selah_nystrom.F90', "   case('rkn-4')\n      nt%c(2)",
+     'nt%abar(2,1) = 0.125_R_P', 'nt%abar(2,1) = 0.25_R_P'),
+    ('stormer-two-step', L + 'selah_nystrom.F90', 'subroutine k_two_step(',
+     "q(i1,i2,i3,i4,i5) = 2._R_P * y - regs(i1,i2,i3,i4,i5,1) + h2 * d",
+     "q(i1,i2,i3,i4,i5) = 2._R_P * y - regs(i1,i2,i3,i4,i5,1) - h2 * d"),
+    ('stormer-history', L + 'selah_nystrom.F90', 'subroutine k_two_step(',
+     'regs(i1,i2,i3,i4,i5,1) = y\n', 'regs(i1,i2,i3,i4,i5,1) = q(i1,i2,i3,i4,i5)\n'),
+    ('stormer-ring', L + 'selah_nystrom.F90', 'subroutine s_finish_step(',
+     'self%head = mod(self%head - 2_I4P + self%k, self%k) + 1_I4P', 'self%head = mod(self%head, self%k) + 1_I4P'),
+    ('stormer-weight', L + 'selah_nystrom.F90', "   case('stormer-4')",
+     'w(2) = 3.3333333333333333333333333333333333333333e-1_R_P', 'w(2) = 3.3333333333333333333333333333333333333333e-2_R_P'),
+    ('cowell-gamma', L + 'selah_nystrom.F90', 'subroutine s_finish_step(',
+     'call k_axpby(bx, h * h * self%w(0), self%regs(:,:,:,:,:,self%k+3)', 'call k_axpby(bx, h * self%w(0), self%regs(:,:,:,:,:,self%k+3)'),
 ]
 
 

@@ -45,6 +45,9 @@ program selah_bench_stepper
 !<| nordsieck_stepper, Adams 5, a step: the same at q = 5 (13 + 3 + 14) | 30 |
 !<| nordsieck_stepper, error_sums at q = 5 (#11 5.3): R, z_1, E, z_5 and Delta read, five reductions | 5 |
 !<| nordsieck_stepper, set_step at q = 12: 12 columns and Delta read and written | 26 |
+!<| nystrom_stepper rkn-64, a step (#11 6.1): stage k's state from q, p and k - 1 forces (k + 2, 33 over 6), the update (6 forces, q, p read; q, p written: 10) | 43 |
+!<| stormer_stepper stormer-8, a step (#11 6.2): 8 forces, q and y_{n-1} read, q and y_{n-1} written | 12 |
+!<| stormer_stepper cowell-4, a step (2 stages): E from 4 forces, q, y_{n-1} (7), the stage state (3), y_{n-1} = q (2), q = E + gamma R (3) | 15 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
@@ -61,7 +64,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=32
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=35
 real(R8P),    parameter :: DT=1.e-3_R8P
 character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'ADAM SSP(5,4) step',                               &
@@ -95,9 +98,13 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'nordsieck Adams 12, a step',                      &
                            'nordsieck Adams 5, a step',                       &
                            'nordsieck error_sums, q = 5',                     &
-                           'nordsieck set_step, q = 12']
+                           'nordsieck set_step, q = 12',                      &
+                           'nystrom rkn-64, a step',                          &
+                           'stormer-8, a step',                               &
+                           'cowell-4, a step (2 stages)']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
-                                               28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26]
+                                               28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
+                                               43, 12, 15]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -115,6 +122,9 @@ type(newton_solver)     :: nwb, nwd
 type(anderson_mixing)   :: aa
 type(newton_krylov)     :: gm
 type(nordsieck_stepper) :: nd12, nd5
+type(nystrom_stepper)   :: ny64
+type(stormer_stepper)   :: sm8, cw4
+real(R8P), pointer      :: pv_d(:,:,:,:,:)=>null()
 real(R8P)               :: nsums(5)
 real(R8P)               :: dmax, ratio_c
 real(R8P), pointer      :: pu(:,:,:,:,:), pr(:,:,:,:,:)
@@ -187,6 +197,11 @@ call rates(lam_d)
 call gm%initialize(m=NK_CYCLE, rtol=1.e-30_R8P, forcing=1.e-30_R8P, max_newton=huge(1_I4P))
 call nd12%initialize(NORDSIECK_ADAMS, lb=lbound(q_d), ub=ubound(q_d)) ; call nd12%start(bx, DT, r_d, order=12_I4P)
 call nd5%initialize(NORDSIECK_ADAMS, lb=lbound(q_d), ub=ubound(q_d), qmax=5_I4P) ; call nd5%start(bx, DT, r_d, order=5_I4P)
+! #11 phase 6: the second-order steppers (their forces left as the registers hold them: the caller's work)
+call field(pv_d, 0.5_R8P)
+call ny64%initialize('rkn-64', lb=lbound(q_d), ub=ubound(q_d))
+call sm8%initialize('stormer-8', lb=lbound(q_d), ub=ubound(q_d)) ; call sm8%resume
+call cw4%initialize('cowell-4', lb=lbound(q_d), ub=ubound(q_d)) ; call cw4%resume
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
@@ -272,6 +287,29 @@ contains
    enddo
    call nd%finish_step(bx, q_d)
    endsubroutine nordsieck_step
+
+   subroutine nystrom_step
+   !< One rkn-64 step on (q, p), the forces left in the registers (the caller's work).
+   integer(I4P) :: k
+
+   call ny64%begin_step
+   do k=1, ny64%stages()
+      call ny64%begin_stage(k, bx, DT, u_d, pv_d) ; call ny64%end_stage(k)
+   enddo
+   call ny64%finish_step(bx, DT, u_d, pv_d)
+   endsubroutine nystrom_step
+
+   subroutine stormer_step(sm)
+   !< One step of a Stormer or Cowell scheme, the forces left in the ring (the caller's work).
+   type(stormer_stepper), intent(inout) :: sm
+   integer(I4P)                         :: k
+
+   call sm%begin_step
+   do k=1, sm%stages()
+      call sm%begin_stage(k, bx, DT, u_d) ; call sm%end_stage(k)
+   enddo
+   call sm%finish_step(bx, DT, u_d)
+   endsubroutine stormer_step
 
    subroutine rates(lam)
    !< lambda = 1 + mod(i + j + k + b, 97): 97 distinct rates over the cells (GMRES needs its whole cycle).
@@ -403,6 +441,9 @@ contains
       endif
       call nd5%error_sums(bx, q_d, 1.e-6_R8P, 1.e-3_R8P, nsums)
    case(32) ; call nd12%set_step(bx, merge(DT, 2._R8P * DT, nd12%h > DT)) ! alternately twice and half
+   case(33) ; call nystrom_step
+   case(34) ; call stormer_step(sm8)
+   case(35) ; call stormer_step(cw4)
    case(28) ! one GMRES(16) cycle on R(U) = -lambda U (lambda from 1 to 97 over the cells), the forcing unreachable
       call gm%start(100._R8P, dq_d, yk_d, rk_d)
       do while (gm%krylov < NK_CYCLE .or. gm%request() /= NK_RESIDUAL)

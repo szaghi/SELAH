@@ -56,6 +56,18 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-04, v9 (10592 values), optimised builds (#11's G6, the tree 496847c8d3a3):
+
+| Build | Bitwise equal | Worst relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P; with OpenMP | 10592 / 10592 | 0 |
+| ifx 2026.2 | 10248 / 10592 | $4.4\cdot10^{-16}$ |
+| nvfortran 26.9 | 8116 / 10592 | $5.6\cdot10^{-15}$ |
+| ifx 2026.2, R4P | 10218 / 10592 | $2.7\cdot10^{-7}$ |
+| nvfortran 26.9, R4P | 8181 / 10592 | $3.9\cdot10^{-6}$ |
+
+The 38 second-order cases v9 adds bring no larger difference: each worst value is v8's.
+
 Measured on 2026-12-04, v8 (9376 values), optimised builds (#11's G5, the tree 61bbc27aef77):
 
 | Build | Bitwise equal | Worst relative difference |

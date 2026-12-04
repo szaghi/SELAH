@@ -1,0 +1,26 @@
+# #11 G6: the 10 phase-6 mutants (scripts/mutation_test.py --only ..., tests-gnu), 2026-12-04
+# Tree: the night's working tree after 09 (the Nystrom form, Stormer and Cowell, golden v9), three processes.
+
+## process 1
+baseline green in <workdir>
+nystrom-stage                killed by selah_test_golden, selah_test_nystrom
+nystrom-update-q             killed by selah_test_golden, selah_test_nystrom
+nystrom-update-p             killed by selah_test_golden, selah_test_nystrom
+nystrom-error                killed by selah_test_nystrom
+4 of 4 mutants killed
+
+## process 2
+baseline green in <workdir>
+nystrom-coefficient          killed by selah_test_golden, selah_test_nystrom
+stormer-two-step             killed by selah_test_golden, selah_test_nystrom
+stormer-history              killed by selah_test_golden, selah_test_nystrom
+3 of 3 mutants killed
+
+## process 3
+baseline green in <workdir>
+stormer-ring                 killed by selah_test_golden, selah_test_nystrom
+stormer-weight               killed by selah_test_golden, selah_test_nystrom
+cowell-gamma                 killed by selah_test_golden, selah_test_nystrom
+3 of 3 mutants killed
+
+## result: 10 of 10 killed (nystrom-stage, -update-q, -update-p, -error, -coefficient, stormer-two-step, -history, -ring, -weight, cowell-gamma)

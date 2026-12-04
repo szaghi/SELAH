@@ -56,6 +56,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **test**: Golden v8: v7's 276 cases unchanged and first, then the Nordsieck form's Adams 1 to 12 and BDF 1 to 5
   on a scripted step sequence (9376 values) (#11, 5.5)
 
+- **verification**: #11's G6: every build of the matrix and the A30, the A30 benchmark of the second-order
+  steppers (the existing steps within 0.87 % of the base), 10 new mutants killed (129 of 129); golden v9 on every
+  host build; the wave equation in the Nyström form at fewer evaluations than its first-order form (#11, G6)
+
 - **verification**: #11's G5: every build of the matrix and the A30, the A30 benchmark of the Nordsieck kernels
   (the existing steps within 0.43 % of the base), 10 new mutants killed (119 of 119); golden v8 on every build (#11, G5)
 

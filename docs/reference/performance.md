@@ -189,3 +189,22 @@ gnode01, started together, the median of three passes (`notes/methods-bench-phas
 - **A change of step is cheap.** The rescaling streams the columns once at 730 GB/s, near the triad, and needs no
   reduction: the step can change between any two steps.
 - **Nothing else moved.** Every existing operation within 0.43 % of the base.
+
+## Second-order systems
+
+#11's phase 6. Jobs 1371560 (the base, `60c67ec`) and 1371561 (the phase's tree, three benchmark operations added),
+gnode01, started together, the median of three passes (`notes/methods-bench-phase56/`); the forces are the caller's
+work and left out:
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| `nystrom_stepper` `rkn-64`, a step: six stage states from $q$, $p$ and the forces before them, then $q$ and $p$ | 43 | 3.631 | 497 |
+| `stormer_stepper` `stormer-8`, a step: eight forces, $q$ and $y_{n-1}$ read, $q$ and $y_{n-1}$ written | 12 | 0.715 | 704 |
+| `stormer_stepper` `cowell-4`, a step of two stages: $E$, the stage state, $y_{n-1}$, $q = E + \gamma R$ | 15 | 1.028 | 612 |
+
+- **One field, not two.** A Nyström step holds $q$, $p$ and one force per stage; the first-order form of the same
+  system holds a state twice as large in every register. `rkn-64` streams its 43 field accesses at 497 GB/s, the
+  rate of the stepper's Butcher steps.
+- **A multistep step is one pass.** `stormer-8` reads its ring and writes $q$ and $y_{n-1}$ in one kernel, at 704
+  GB/s, near the triad; Cowell's implicit stage adds three short passes.
+- **Nothing else moved.** Every existing operation within 0.87 % of the base.

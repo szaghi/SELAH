@@ -69,6 +69,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371513 (2026-12-04) | 5b108d37064b, single precision (`tests-nvf-oac-r4`) | 44/44: 37 passed, 7 expected failures |
 | 1371518 (2026-12-04) | 61bbc27aef77, the Nordsieck form (#11, G5) | 47/47: 40 passed, 7 expected failures |
 | 1371519 (2026-12-04) | 61bbc27aef77, single precision (`tests-nvf-oac-r4`) | 45/45: 38 passed, 7 expected failures |
+| 1371558 (2026-12-04) | 9f4daf5127e7, second-order systems (#11, G6) | 48/48: 41 passed, 7 expected failures |
+| 1371559 (2026-12-04) | 9f4daf5127e7, single precision (`tests-nvf-oac-r4`) | 46/46: 39 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -146,10 +148,16 @@ min reduction. Jobs 1371512 and 1371513 ran the night's G4 tree on gnode01 (NVID
 #11's phase 5 added `selah_test_nordsieck`, and the Nordsieck form's BDF to `selah_test_newton_krylov`: the Pascal
 prediction and the correction with every column in a cell's private storage, the rescaling, the error sums and the
 order selection's runs, the stability cap on an advection and the stability-limit detection on a damped
-oscillator, all on the device. Jobs 1371518 and 1371519 ran the night's last tree on gnode01 (NVIDIA A30, driver
+oscillator, all on the device. Jobs 1371518 and 1371519 ran the night's G5 tree on gnode01 (NVIDIA A30, driver
 575.51.03) on 2026-12-04: 47/47 and, in single precision, 45/45; the RTX 4070 passed 47/47 and 45/45 the same day.
 The polynomials of degree 11 and 12 come out within 24 and 102 eps on the RTX (2.4 on the host with gfortran): the
 13-term Pascal sums round the device's way through 30 rescalings.
+
+#11's phase 6 added `selah_test_nystrom`: the Runge–Kutta–Nyström stages and update, the embedded estimate, the
+Störmer and Cowell two-step sums over their ring of forces, all on the device. Jobs 1371558 and 1371559 ran the
+night's last tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 48/48 and, in single precision, 46/46;
+the RTX 4070 passed 48/48 and 46/46 the same day. The A30's tree, 9f4daf5127e7, differs from the snapshot
+496847c8d3a3 the RTX ran in comments only.
 
 ## Findings
 

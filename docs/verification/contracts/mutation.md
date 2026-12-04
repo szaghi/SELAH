@@ -84,7 +84,10 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**119 of 119 mutants killed** (2026-12-04: the 10 of #11's phase 5, on the Nordsieck form's Pascal prediction,
+**129 of 129 mutants killed** (2026-12-04: the 10 of #11's phase 6, on the Runge–Kutta–Nyström stage, the updates of $q$
+and $p$, the embedded estimate, a coefficient of `rkn-4`, the Störmer two-step sum, the history $y_{n-1}$, the ring's
+advance, a weight of `stormer-4` and Cowell's $\gamma$, 10 of 10 by `--only` (`notes/mutation-run-2026-12-04-phase6.txt`).
+Then the 10 of #11's phase 5, on the Nordsieck form's Pascal prediction,
 its correction, the rescaling, the inverse Pascal of a rejection, the Adams and BDF vectors $l$, the order rise's
 new column, the error estimate, the stability cap and the stability-limit detection: 8 of 10 at first; the
 order rise's new column and the cap's magnitude survived (a wrong column costs accuracy the next corrections repair,
