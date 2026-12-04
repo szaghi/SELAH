@@ -1,0 +1,77 @@
+{
+ "name": "stepanov-54",
+ "title": "Stepanov 5(4) pair of type A-prime, 7 stages FSAL",
+ "source": "M. Stepanov (2022), Calcolo 59, article 41, \"Embedded (4, 5) pairs of explicit 7-stage Runge-Kutta methods with FSAL property\", doi 10.1007/s10092-022-00486-1; the type A-prime pair (table \"method_similar_to_Tsit5\", the close analogue of Tsitouras 2011)",
+ "provenance": "arXiv:2108.12590v2 (author accepted version, 26 Sep 2022), LaTeX source fsal.tex, table labelled method_similar_to_Tsit5 (\"An embedded pair of type A-prime ...\"), https://arxiv.org/e-print/2108.12590",
+ "exact": true,
+ "digits": null,
+ "stages": 7,
+ "order": 5,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "1/5",
+  "21/65",
+  "9/10",
+  "39/40",
+  "1",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/5"
+  ],
+  [
+   "21/338",
+   "441/1690"
+  ],
+  [
+   "639/392",
+   "-729/140",
+   "1755/392"
+  ],
+  [
+   "4878991/1693440",
+   "-16601/1792",
+   "210067/28224",
+   "-1469/17280"
+  ],
+  [
+   "13759919/4230954",
+   "-2995/287",
+   "507312091/61294590",
+   "-22/405",
+   "-7040/180687"
+  ],
+  [
+   "1441/14742",
+   "0",
+   "114244/234927",
+   "118/81",
+   "-12800/4407",
+   "41/22"
+  ]
+ ],
+ "b": [
+  "1441/14742",
+  "0",
+  "114244/234927",
+  "118/81",
+  "-12800/4407",
+  "41/22",
+  "0"
+ ],
+ "b_hat": [
+  "1387/14742",
+  "0",
+  "213109/427140",
+  "482/405",
+  "-8960/4407",
+  "5863/4792",
+  "127/4792"
+ ],
+ "fsal": true,
+ "note": "The paper also gives a 4th-order continuous interpolant (omitted) and four further pairs (types B, B-prime). The paper prints the difference vector d (4th-order weights minus b; d = [-1/273, 0, 2197/174020, -4/15, 1280/1469, -33743/52712, 127/4792]); b_hat = b + d computed exactly.",
+ "cite": "Stepanov (2022)"
+}

@@ -15,7 +15,8 @@ program selah_test_stage_current
 !<  J_k, the field's residual -J_k. D + sin x is constant to round-off in every stage state and after every step.
 !<+ **The look-ahead is the next stage's state.** lookahead(k) equals the state of stage k+1 bit for bit, and at the
 !<  last stage the step's result to round-off (8 eps times max(1, sum |b_k|): lsrk-144's b_14 is 5.5).
-!<+ **Admissibility.** Every catalogue scheme is admissible; a tableau with a(3,2) = 0 is not; a splitting is not.
+!<+ **Admissibility.** A catalogue scheme is admissible exactly when b_s and every a(k+1,k) are non-zero; a tableau with
+!<  a(3,2) = 0 is not; a splitting is not.
 !<
 !< Report mode (SELAH_VV_DIR set, selah_vv_cases), for the figure of C9 (docs/scripts/make_doc_figures.py):
 !< stage-currents.dat holds |D + sin x - (D + sin x)^0| in every stage state and after every step, with the stage
@@ -43,7 +44,7 @@ print '(A)', 'Gauss''s law (D + sin x) at every stage and step:'
 if (vv_report()) call vv_open('stage-currents.dat', u_rep, 'scheme current(stage, direct) step stage(0: the '// &
                               'step''s result) stages |D + sin x - (D + sin x)^0|')
 do s=1, size(RK_SCHEMES)
-   if (.not. admissible(trim(RK_SCHEMES(s)))) then ! b_s = 0 (dopri-54, calvo-65): no stage currents
+   if (.not. admissible(trim(RK_SCHEMES(s)))) then ! b_s = 0 (dopri-54, calvo-65) or a zero a(k+1,k): no stage currents
       print '(A)', '  skip  '//trim(RK_SCHEMES(s))//': no stage currents (a zero a(k+1,k) or b_s)'
       cycle
    endif
@@ -213,19 +214,26 @@ contains
    endsubroutine minus
 
    subroutine admissibility
-   !< Every catalogue scheme admissible but the pairs whose last weight is 0 (dopri-54, calvo-65: first same as last,
-   !< b_s = 0); a(3,2) = 0 not; a splitting not.
+   !< A catalogue scheme is admissible exactly when b_s /= 0 and every a(k+1,k) /= 0: not the pairs whose last weight is
+   !< 0 (first same as last: dopri-54, calvo-65, ...), nor the tableaux of issue #11 with a zero below the diagonal
+   !< (their stage k+1 does not use stage k); a(3,2) = 0 not; a splitting not.
    type(stepper) :: st
-   integer(I4P)  :: k
-   logical       :: all_ok
+   integer(I4P)  :: k, j, n_no
+   logical       :: all_ok, expected
 
-   all_ok = .true.
+   all_ok = .true. ; n_no = 0_I4P
    do k=1, size(RK_SCHEMES)
       call st%initialize(trim(RK_SCHEMES(k)), FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
-      all_ok = all_ok .and. (st%stage_current_admissible() .neqv. (st%bt%b(st%bt%stages) == 0._R_P))
+      expected = st%bt%b(st%bt%stages) /= 0._R_P
+      do j=1, st%bt%stages-1
+         expected = expected .and. st%bt%a(j+1,j) /= 0._R_P
+      enddo
+      all_ok = all_ok .and. (st%stage_current_admissible() .eqv. expected)
+      if (.not. expected) n_no = n_no + 1_I4P
       call st%destroy
    enddo
-   call check(all_ok, 'every catalogue scheme admits stage currents, but those with b_s = 0')
+   print '(A,I3,A,I3)', '        catalogue schemes without stage currents:', n_no, ' of', size(RK_SCHEMES)
+   call check(all_ok, 'every catalogue scheme admits stage currents exactly when b_s and every a(k+1,k) are non-zero')
    call st%initialize(SCHEME_SSP_33, FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
    st%bt%a(3,2) = 0._R_P
    call check(.not. st%stage_current_admissible(), 'a(3,2) = 0: no stage currents')

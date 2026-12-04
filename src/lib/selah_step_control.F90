@@ -90,7 +90,7 @@ contains
    !< Choose the controller, the order and the limits; the history is reset. Unknown names stop with an error.
    class(step_controller), intent(inout)        :: self           !< The controller.
    character(*),           intent(in)           :: name           !< CONTROL_*.
-   integer(I4P),           intent(in)           :: embedded_order !< p_hat, butcher_tableau%embedded_order.
+   integer(I4P),           intent(in)           :: embedded_order !< p_hat: min(bt%order, bt%embedded_order).
    real(R_P),              intent(in), optional :: safety         !< Safety factor (default 0.9).
    real(R_P),              intent(in), optional :: fac_min        !< Smallest ratio of two steps (default 0.2).
    real(R_P),              intent(in), optional :: fac_max        !< Largest ratio of two steps (default 5).

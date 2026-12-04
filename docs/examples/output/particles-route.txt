@@ -34,3 +34,13 @@ cooper-verner-8          T            3.0018
 tmy-7s                   T            2.4708
 stepanov-10              T            0.0000
 zhang-10                 T            0.0000
+bs-32                    F            1.7321
+fehlberg-45              F            0.0000
+tsitouras-54             F            0.4780
+stepanov-54              F            0.5256
+pp-54a                   F            0.3720
+pp-54b                   T            0.0000
+dopri-65                 F            1.7644
+tsit-pap-64              T            1.7644
+verner-65a               F            1.3068
+verner-65r               F            0.0000

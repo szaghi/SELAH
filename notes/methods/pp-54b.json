@@ -1,0 +1,66 @@
+{
+ "name": "pp-54b",
+ "title": "Papakostas-Papageorgiou NEW5(4) pair, 6 stages",
+ "source": "S. N. Papakostas and G. Papageorgiou (1996), Math. Comp. 65(215), 1165-1181, \"A family of fifth-order Runge-Kutta pairs\"; pair NEW5(4): free parameters (c2, c3, c5, c6) = (33/133, 23/81, 77/94, 15/17) (Section 3 and Table 1), b_hat_6 = 1/20 (Table 1 legend), coefficients by the Appendix algorithm, case (b)",
+ "provenance": "AMS journal PDF https://www.ams.org/journals/mcom/1996-65-215/S0025-5718-96-00718-1/S0025-5718-96-00718-1.pdf (via Wayback Machine web.archive.org/web/2020id_/...), pages 1175 (parameters, Table 1) and 1179-1180 (Appendix algorithm); the paper prints no explicit tableau for this pair: every coefficient was evaluated here in exact rational arithmetic from the Appendix formulas (the same code reproduces Table 2, NEW5(4)F, entry for entry apart from the sign misprint of b_6 there)",
+ "exact": true,
+ "digits": null,
+ "stages": 6,
+ "order": 5,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "33/133",
+  "23/81",
+  "1863/3508",
+  "77/94",
+  "15/17"
+ ],
+ "a": [
+  [],
+  [
+   "33/133"
+  ],
+  [
+   "52601/433026",
+   "70357/433026"
+  ],
+  [
+   "10394118531/118716599408",
+   "-199878115941/474866397632",
+   "37317255579/43169672512"
+  ],
+  [
+   "20181080800097/93138228716472",
+   "-305841879/2173638328",
+   "172350444645225/1755253162169068",
+   "22925229936913150/35543876533923627"
+  ],
+  [
+   "626421009840305/20459538334342338",
+   "70617015/282861062",
+   "31003720427540451312/110189006462811544805",
+   "1021705361451785354720/19264959165512245191177",
+   "25522579701825768/95347425935289605"
+  ]
+ ],
+ "b": [
+  "12974209/134974350",
+  "0",
+  "9573203329911/27114856193000",
+  "440139137370300512/1952487358366650615",
+  "76620751062/684200222125",
+  "83714017031/392278404600"
+ ],
+ "b_hat": [
+  "38197665559/486294586470",
+  "0",
+  "56687658065883/129335231530300",
+  "7435328545104320/91580222365319151",
+  "77312283464578/219660787748325",
+  "1/20"
+ ],
+ "fsal": false,
+ "note": "Six-stage non-FSAL pair, c4 = c3/(2(5c3^2-4c3+1)) = 1863/3508 from the algorithm; the paper calls it the absolute minimum of ||T(6)||_2 among six-stage pairs (8.69e-4). Coefficients computed from the published algorithm, not printed in the paper.",
+ "cite": "Papakostas & Papageorgiou (1996)"
+}

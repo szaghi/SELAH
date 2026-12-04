@@ -1,0 +1,102 @@
+{
+ "name": "verner-65r",
+ "title": "Verner 6(5) robust pair, 9 stages FSAL",
+ "source": "J. H. Verner (2010), Numer. Algorithms 53, 383-396, Numerically optimal Runge-Kutta pairs with interpolants; the robust 9-stage 6(5) pair (IIIXb)",
+ "provenance": "Verner author page, file RKV65.IIIXb.Robust.00010102836.081204.CoeffsOnlyRAT, via Wayback Machine https://web.archive.org/web/2023id_/http://people.math.sfu.ca/~jverner/RKV65.IIIXb.Robust.00010102836.081204.CoeffsOnlyRAT (live SFU page returns 404); stages 1-9 (interpolant stages omitted)",
+ "exact": true,
+ "digits": null,
+ "stages": 9,
+ "order": 6,
+ "embedded_order": 5,
+ "c": [
+  "0",
+  "9/50",
+  "1/6",
+  "1/4",
+  "53/100",
+  "3/5",
+  "4/5",
+  "1",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "9/50"
+  ],
+  [
+   "29/324",
+   "25/324"
+  ],
+  [
+   "1/16",
+   "0",
+   "3/16"
+  ],
+  [
+   "79129/250000",
+   "0",
+   "-261237/250000",
+   "19663/15625"
+  ],
+  [
+   "1336883/4909125",
+   "0",
+   "-25476/30875",
+   "194159/185250",
+   "8225/78546"
+  ],
+  [
+   "-2459386/14727375",
+   "0",
+   "19504/30875",
+   "2377474/13615875",
+   "-6157250/5773131",
+   "902/735"
+  ],
+  [
+   "2699/7410",
+   "0",
+   "-252/1235",
+   "-1393253/3993990",
+   "236875/72618",
+   "-135/49",
+   "15/22"
+  ],
+  [
+   "11/144",
+   "0",
+   "0",
+   "256/693",
+   "0",
+   "125/504",
+   "125/528",
+   "5/72"
+  ]
+ ],
+ "b": [
+  "11/144",
+  "0",
+  "0",
+  "256/693",
+  "0",
+  "125/504",
+  "125/528",
+  "5/72",
+  "0"
+ ],
+ "b_hat": [
+  "28/477",
+  "0",
+  "0",
+  "212/441",
+  "-312500/366177",
+  "2125/1764",
+  "0",
+  "-2105/35532",
+  "2995/17766"
+ ],
+ "fsal": true,
+ "note": "FSAL: stage 9 is the advancing step; interpolant stages omitted",
+ "cite": "Verner (2010)"
+}

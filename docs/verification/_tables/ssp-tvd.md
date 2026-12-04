@@ -36,6 +36,16 @@
 | `tmy-7s` | — (not SSP) | -1.000 | — |
 | `stepanov-10` | — (not SSP) | 0.300 | — |
 | `zhang-10` | — (not SSP) | 0.400 | — |
+| `bs-32` | — (not SSP) | 1.050 | — |
+| `fehlberg-45` | — (not SSP) | 0.900 | — |
+| `tsitouras-54` | — (not SSP) | 1.000 | — |
+| `stepanov-54` | — (not SSP) | 1.000 | — |
+| `pp-54a` | — (not SSP) | 1.000 | — |
+| `pp-54b` | — (not SSP) | 1.100 | — |
+| `dopri-65` | — (not SSP) | 1.050 | — |
+| `tsit-pap-64` | — (not SSP) | 1.050 | — |
+| `verner-65a` | — (not SSP) | 1.100 | — |
+| `verner-65r` | — (not SSP) | 1.150 | — |
 | `lmm-ssp-32` | 0.5000 | 0.525 | 1.050 |
 | `lmm-ssp-43` | 0.3333 | 0.417 | 1.250 |
 | `lmm-ssp-53` | 0.5000 | 0.550 | 1.100 |

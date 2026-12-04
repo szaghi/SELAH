@@ -2028,8 +2028,8 @@ contains
    endsubroutine stage_current
 
    pure function stage_current_admissible(self) result(yes)
-   !< Every a(k+1,k), k < s, and b(s) is non-zero: the stage currents exist (every Runge–Kutta scheme of the
-   !< catalogue); false for a splitting.
+   !< Every a(k+1,k), k < s, and b(s) is non-zero: the stage currents exist (not for a pair whose b(s) = 0, first same
+   !< as last, nor for a tableau with a zero below the diagonal); false for a splitting.
    class(stepper), intent(in) :: self !< Stepper.
    logical                    :: yes  !< Admissible.
    integer(I4P)               :: k    !< Stage.

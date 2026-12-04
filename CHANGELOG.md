@@ -31,6 +31,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **schemes**: High-order fixed-step schemes: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`,
   `stepanov-10`, `zhang-10` (#11, 2.4)
 
+- **schemes**: Embedded pairs of orders 3(2) to 6(5): `bs-32`, `fehlberg-45` (advancing at order 4, #11 D4),
+  `tsitouras-54`, `stepanov-54`, `pp-54a`, `pp-54b`, `dopri-65`, `tsit-pap-64`, `verner-65a`, `verner-65r`;
+  `selah_schemes_pairs` (#11, 2.5)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

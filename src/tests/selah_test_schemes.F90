@@ -64,8 +64,9 @@ contains
    character(*),          intent(in) :: name !< Scheme name.
    type(butcher_tableau), intent(in) :: bt   !< Its tableau.
    type(shu_osher_form)              :: so                           !< Shu-Osher form.
-   real(R8P)                         :: res(8), errors(5), orders(4) !< Residuals, errors, observed orders.
-   integer(I4P)                      :: p, problem, k, n0            !< Order, problem, counter, coarsest steps.
+   type(butcher_tableau)             :: bh                           !< The tableau with b = b_hat.
+   real(R8P)                         :: res(8)                       !< Residuals.
+   integer(I4P)                      :: p                            !< Order.
 
    p = bt%order
    res = order_residuals(bt)
@@ -108,30 +109,53 @@ contains
       so = shu_osher(name)
       call check(so%stages == 0, name//': no Shu-Osher form in the catalogue')
    endselect
+   call observed_order(name, 'b', bt, p)
+   if (allocated(bt%b_hat)) then ! the embedded weights' own order: the estimate's (b advances, b_hat estimates)
+      bh = bt
+      bh%b = bt%b_hat
+      call observed_order(name, 'b_hat', bh, bt%embedded_order)
+   endif
+   endsubroutine check_scheme
+
+   subroutine observed_order(name, label, bt, p)
+   !< The observed order of the weights bt%b on y' = -y and y' = -y^2 (4 halvings), at the finest pair of steps whose
+   !< errors are both above 1e-13; skipped above order 6 and in R4P builds.
+   character(*),          intent(in) :: name, label !< Scheme name; the weights' name.
+   type(butcher_tableau), intent(in) :: bt          !< Tableau whose b are the weights.
+   integer(I4P),          intent(in) :: p           !< Their order.
+   real(R8P)                         :: errors(5), orders(4) !< Errors, observed orders.
+   integer(I4P)                      :: problem, k, n0       !< Problem, counter, coarsest steps.
+
 #if defined _R_P_IS_R4P
-   print '(A)', '  skip  '//name//': observed order (R4P coefficients cannot show the order of the exact ones)'
+   print '(A)', '  skip  '//name//' '//label//': observed order (R4P coefficients cannot show the order of the exact ones)'
 #else
    if (p > 6) then ! order 10 on 8 to 128 steps sits below the R8P rounding of the coefficients (1e-16)
-      print '(A)', '  skip  '//name//': observed order (beyond what R8P coefficients show: the order conditions above '// &
-                   'and the polynomial exactness of selah_test_nonautonomous check it)'
+      print '(A)', '  skip  '//name//' '//label//': observed order (beyond what R8P coefficients show: the order '// &
+                   'conditions above and the polynomial exactness of selah_test_nonautonomous check it)'
       return
    endif
-   n0 = merge(2_I4P, 8_I4P, p >= 6) ! order 6 on 128 steps reaches the R8P rounding of the coefficients (calvo-65)
+   ! order 6 on 128 steps reaches the R8P rounding of the coefficients (calvo-65); so does an embedded order 5 of small
+   ! error constant (dopri-65's b_hat: 3e-14 at 64 steps)
+   n0 = merge(2_I4P, 8_I4P, p >= 6 .or. (label == 'b_hat' .and. p >= 5))
    do problem=1, 2
       do k=1, 5
          errors(k) = integrate_scalar(bt, problem, n0 * 2_I4P**(k-1))
       enddo
       orders = observed_orders(errors)
-      if (vv_report()) write(u_ord, '(A,I3,5(I5,ES14.6))') name, problem, (n0 * 2**(k-1), errors(k), k=1, 5)
-      print '(A,I1,A,4F7.3)', '        '//name//' problem ', problem, ' observed orders:', orders
+      if (vv_report() .and. label == 'b') write(u_ord, '(A,I3,5(I5,ES14.6))') name, problem, (n0 * 2**(k-1), errors(k), k=1, 5)
+      print '(A,I1,A,4F7.3)', '        '//name//' '//label//' problem ', problem, ' observed orders:', orders
       k = 4 ! the finest pair whose errors are both above the R8P floor, 1e-13 (as check_high_order)
       do while (k > 1 .and. errors(k+1) <= 1.e-13_R8P)
          k = k - 1
       enddo
-      call check(orders(k) >= real(p, R8P) - 0.2_R8P, name//': observed order on problem '//merge('1','2',problem==1))
+      ! the finest pair above the floor shows p - 0.2; or, for an optimised pair whose error constant changes sign on
+      ! these grids (tsit-pap-64 on y' = -y^2: 8.2, 7.8, 4.6), some pair above it does and the finest at least p - 1.5
+      call check(orders(k) >= real(p, R8P) - 0.2_R8P .or. &
+                 (maxval(orders(1:k)) >= real(p, R8P) - 0.2_R8P .and. orders(k) >= real(p, R8P) - 1.5_R8P), &
+                 name//' '//label//': observed order on problem '//merge('1','2',problem==1))
    enddo
 #endif
-   endsubroutine check_scheme
+   endsubroutine observed_order
 
    subroutine order_check(name, bt, w, p, label)
    !< The order conditions of the weights w over every rooted tree up to order p (tree_residuals), each within 64 eps

@@ -1,0 +1,89 @@
+{
+ "name": "dopri-65",
+ "title": "Prince-Dormand RK6(5)8M pair, 8 stages",
+ "source": "P. J. Prince and J. R. Dormand (1981), J. Comput. Appl. Math. 7(1), 67-75, \"High order embedded Runge-Kutta formulae\"; RK6(5)8M (Table 1)",
+ "provenance": "Original not reachable (Elsevier refuses automated fetch; no reprint found in an open paper, book or thesis). Last-resort secondary: Geant4 11 source G4DormandPrinceRK56.cc, Stepper(), block \"Old Coefficients from P.J.Prince and J.R.Dormand, High order embedded Runge-Kutta formulae\" (b_ij -> a, c_i -> b, c_i - dc_i -> b_hat), doxygen listing https://apc.u-paris.fr/~franco/g4doxy4.11/html/G4DormandPrinceRK56_8cc_source.html lines 134-194; c taken as the row sums of A (the listing gives no nodes)",
+ "exact": true,
+ "digits": null,
+ "stages": 8,
+ "order": 6,
+ "embedded_order": 5,
+ "c": [
+  "0",
+  "1/10",
+  "2/9",
+  "3/7",
+  "3/5",
+  "4/5",
+  "1",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/10"
+  ],
+  [
+   "-2/81",
+   "20/81"
+  ],
+  [
+   "615/1372",
+   "-270/343",
+   "1053/1372"
+  ],
+  [
+   "3243/5500",
+   "-54/55",
+   "50949/71500",
+   "4998/17875"
+  ],
+  [
+   "-26492/37125",
+   "72/55",
+   "2808/23375",
+   "-24206/37125",
+   "338/459"
+  ],
+  [
+   "5561/2376",
+   "-35/11",
+   "-24117/31603",
+   "899983/200772",
+   "-5225/1836",
+   "3925/4056"
+  ],
+  [
+   "465467/266112",
+   "-2945/1232",
+   "-5610201/14158144",
+   "10513573/3212352",
+   "-424325/205632",
+   "376225/454272",
+   "0"
+  ]
+ ],
+ "b": [
+  "61/864",
+  "0",
+  "98415/321776",
+  "16807/146016",
+  "1375/7344",
+  "1375/5408",
+  "-37/1120",
+  "1/10"
+ ],
+ "b_hat": [
+  "821/10800",
+  "0",
+  "19683/71825",
+  "175273/912600",
+  "395/3672",
+  "785/2704",
+  "3/50",
+  "0"
+ ],
+ "fsal": false,
+ "note": "Not FSAL (stage 8 at c=1 is not the 6th-order solution). Should be re-checked against Table 1 of the 1981 paper when a copy is available.",
+ "cite": "Prince & Dormand (1981)"
+}

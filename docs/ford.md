@@ -83,6 +83,16 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_TMY_7S` | `'tmy-7s'` | 9 | 7 | — | Butcher (10) | Tanaka, Muramatsu & Yamashita (1992) |
 | `SCHEME_STEPANOV_10` | `'stepanov-10'` | 15 | 10 | — | Butcher (16) | Stepanov (2025) |
 | `SCHEME_ZHANG_10` | `'zhang-10'` | 16 | 10 | — | Butcher (17) | Zhang (2019) |
+| `SCHEME_BS_32` | `'bs-32'` | 4 | 3(2) | — | Butcher (5) | Bogacki & Shampine (1989) |
+| `SCHEME_FEHLBERG_45` | `'fehlberg-45'` | 6 | 4(5) | — | Butcher (7) | Fehlberg (1969) |
+| `SCHEME_TSITOURAS_54` | `'tsitouras-54'` | 7 | 5(4) | — | Butcher (8) | Tsitouras (2011) |
+| `SCHEME_STEPANOV_54` | `'stepanov-54'` | 7 | 5(4) | — | Butcher (8) | Stepanov (2022) |
+| `SCHEME_PP_54A` | `'pp-54a'` | 7 | 5(4) | — | Butcher (8) | Papakostas & Papageorgiou (1996) |
+| `SCHEME_PP_54B` | `'pp-54b'` | 6 | 5(4) | — | Butcher (7) | Papakostas & Papageorgiou (1996) |
+| `SCHEME_DOPRI_65` | `'dopri-65'` | 8 | 6(5) | — | Butcher (9) | Prince & Dormand (1981) |
+| `SCHEME_TSIT_PAP_64` | `'tsit-pap-64'` | 7 | 6(4) | — | Butcher (8) | Tsitouras & Papakostas (1999) |
+| `SCHEME_VERNER_65A` | `'verner-65a'` | 8 | 6(5) | — | Butcher (9) | Verner (1978) |
+| `SCHEME_VERNER_65R` | `'verner-65r'` | 9 | 6(5) | — | Butcher (10) | Verner (2010) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

@@ -99,7 +99,7 @@ within `dt_min` and `dt_max`. The stepper measures the norms in the Butcher form
 
 | Procedure | What it does |
 |---|---|
-| `initialize(name, embedded_order [, safety] [, fac_min] [, fac_max] [, dt_min] [, dt_max] [, beta] [, alpha])` | chooses the controller and its limits; resets the history and the counters |
+| `initialize(name, embedded_order [, safety] [, fac_min] [, fac_max] [, dt_min] [, dt_max] [, beta] [, alpha])` | chooses the controller and its limits; resets the history and the counters. `embedded_order` is the order $\hat p$ of the estimate's lower-order solution: `min(bt%order, bt%embedded_order)`, which is `bt%embedded_order` except for a pair that advances with its lower-order weights (`fehlberg-45`: 4) |
 | `propose(dt, err, dt_next, accept)` | `accept = err <= 1`; `dt_next` the step to try next (to redo the step with, after a rejection) |
 | `reset()` | forgets the history |
 | `initial_probe(d0, d1)` | the starting step's probe step $h_0$ |

@@ -34,3 +34,13 @@ cooper-verner-8      8    no          12      butcher
 tmy-7s               7    no          10      butcher
 stepanov-10         10    no          16      butcher
 zhang-10            10    no          17      butcher
+bs-32                3    no           5      butcher
+fehlberg-45          4    no           7      butcher
+tsitouras-54         5    no           8      butcher
+stepanov-54          5    no           8      butcher
+pp-54a               5    no           8      butcher
+pp-54b               5    no           7      butcher
+dopri-65             6    no           9      butcher
+tsit-pap-64          6    no           8      butcher
+verner-65a           6    no           9      butcher
+verner-65r           6    no          10      butcher

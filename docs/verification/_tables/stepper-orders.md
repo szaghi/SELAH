@@ -82,3 +82,23 @@
 | `stepanov-10` | Butcher, stages on q | 10 | 5.678 | 0.000 | -0.263 | 6.66e-16 |
 | `zhang-10` | Butcher | 10 | 3.322 | -0.170 | 0.170 | 8.88e-16 |
 | `zhang-10` | Butcher, stages on q | 10 | 3.322 | -0.170 | 0.170 | 8.88e-16 |
+| `bs-32` | Butcher | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `bs-32` | Butcher, stages on q | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `fehlberg-45` | Butcher | 4 | 4.030 | 4.008 | 4.001 | 7.25e-10 |
+| `fehlberg-45` | Butcher, stages on q | 4 | 4.030 | 4.008 | 4.001 | 7.25e-10 |
+| `tsitouras-54` | Butcher | 5 | 5.305 | 5.102 | 5.027 | 6.04e-13 |
+| `tsitouras-54` | Butcher, stages on q | 5 | 5.305 | 5.102 | 5.027 | 6.04e-13 |
+| `stepanov-54` | Butcher | 5 | 5.228 | 5.070 | 5.019 | 7.43e-13 |
+| `stepanov-54` | Butcher, stages on q | 5 | 5.228 | 5.070 | 5.019 | 7.43e-13 |
+| `pp-54a` | Butcher | 5 | 5.546 | 5.241 | 5.075 | 3.57e-13 |
+| `pp-54a` | Butcher, stages on q | 5 | 5.546 | 5.241 | 5.075 | 3.57e-13 |
+| `pp-54b` | Butcher | 5 | 5.061 | 5.015 | 5.005 | 1.45e-12 |
+| `pp-54b` | Butcher, stages on q | 5 | 5.061 | 5.015 | 5.005 | 1.45e-12 |
+| `dopri-65` | Butcher | 6 | 7.000 | 6.974 | 5.112 | 7.77e-16 |
+| `dopri-65` | Butcher, stages on q | 6 | 7.000 | 6.974 | 5.112 | 7.77e-16 |
+| `tsit-pap-64` | Butcher | 6 | 7.000 | 6.992 | 4.579 | 1.11e-15 |
+| `tsit-pap-64` | Butcher, stages on q | 6 | 7.000 | 6.992 | 4.579 | 1.11e-15 |
+| `verner-65a` | Butcher | 6 | 6.061 | 6.016 | 5.916 | 4.77e-15 |
+| `verner-65a` | Butcher, stages on q | 6 | 6.061 | 6.016 | 5.916 | 4.77e-15 |
+| `verner-65r` | Butcher | 6 | 5.996 | 5.997 | 5.928 | 7.24e-15 |
+| `verner-65r` | Butcher, stages on q | 6 | 5.996 | 5.997 | 5.928 | 7.24e-15 |

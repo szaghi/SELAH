@@ -1,0 +1,66 @@
+{
+ "name": "fehlberg-45",
+ "title": "Fehlberg RK4(5) pair (formula 2), 6 stages",
+ "source": "E. Fehlberg (1969), NASA TR R-315, \"Low-order classical Runge-Kutta formulas with stepsize control and their application to some heat transfer problems\"; Table III, RK4(5) formula 2 (also Computing 6 (1970) 61-71)",
+ "provenance": "NASA Technical Reports Server scan, https://ntrs.nasa.gov/api/citations/19690021375/downloads/19690021375.pdf, PDF page 18 (report page 13), Table III; alpha_k -> c, beta_k,lambda -> a, c_k -> b (4th order), c-hat_k -> b_hat (5th order); read from the rendered page",
+ "exact": true,
+ "digits": null,
+ "stages": 6,
+ "order": 4,
+ "embedded_order": 5,
+ "c": [
+  "0",
+  "1/4",
+  "3/8",
+  "12/13",
+  "1",
+  "1/2"
+ ],
+ "a": [
+  [],
+  [
+   "1/4"
+  ],
+  [
+   "3/32",
+   "9/32"
+  ],
+  [
+   "1932/2197",
+   "-7200/2197",
+   "7296/2197"
+  ],
+  [
+   "439/216",
+   "-8",
+   "3680/513",
+   "-845/4104"
+  ],
+  [
+   "-8/27",
+   "2",
+   "-3544/2565",
+   "1859/4104",
+   "-11/40"
+  ]
+ ],
+ "b": [
+  "25/216",
+  "0",
+  "1408/2565",
+  "2197/4104",
+  "-1/5",
+  "0"
+ ],
+ "b_hat": [
+  "16/135",
+  "0",
+  "6656/12825",
+  "28561/56430",
+  "-9/50",
+  "2/55"
+ ],
+ "fsal": false,
+ "note": "Advances with the 4th-order weights as Fehlberg published (no local extrapolation); b_hat are the 5th-order weights used for the error estimate. Not FSAL.",
+ "cite": "Fehlberg (1969)"
+}

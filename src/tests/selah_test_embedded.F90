@@ -4,8 +4,8 @@
 program selah_test_embedded
 !< SELAH test: the error estimate of an embedded pair through the stepper, on the host or the device.
 !<
-!< One step of the Riccati equation u' = t u² (a rank-1 field of M cells, one ghost cell each side) for each of the five
-!< embedded pairs, then stepper%step_error after the last end_stage:
+!< One step of the Riccati equation u' = t u² (a rank-1 field of M cells, one ghost cell each side) for each embedded
+!< pair of the Butcher form (the five ported from FOODIE and those of issue #11), then stepper%step_error after the last end_stage:
 !<+ **The partials against a host reference.** The caller's stage residuals are kept, and the scaled error
 !<  w = dt sum_k (b_k - b_hat_k) R_k / (atol + rtol max(|q^n|, |q^n + dt sum_k b_k R_k|)) is formed on the host in the
 !<  kernel's order: with gfortran and ifx on the host emax = max |w| bitwise and esum = sum w² within 64 eps (an OpenMP
@@ -35,9 +35,12 @@ use selah_test_tools, only : check, failures
 implicit none
 integer(I4P), parameter :: M = 8                   !< Interior cells.
 real(R_P),    parameter :: ATOL = 1.e-6_R_P, RTOL = 1.e-3_R_P
-character(SCHEME_NAME_LEN), parameter :: PAIRS(5) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
-                                                     SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
-                                                     SCHEME_FEAGIN_108]
+character(SCHEME_NAME_LEN), parameter :: PAIRS(15) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+                                                      SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
+                                                      SCHEME_FEAGIN_108, SCHEME_BS_32, SCHEME_FEHLBERG_45, &
+                                                      SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, SCHEME_PP_54A, &
+                                                      SCHEME_PP_54B, SCHEME_DOPRI_65, SCHEME_TSIT_PAP_64, &
+                                                      SCHEME_VERNER_65A, SCHEME_VERNER_65R]
 integer(I4P) :: s
 
 #if defined DEV_OAC || defined DEV_OMP

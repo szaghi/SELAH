@@ -49,6 +49,16 @@ read these coefficients.
 | `tmy-7s` | 9 | 7 | — | Butcher | — | Tanaka, Muramatsu & Yamashita (1992) |
 | `stepanov-10` | 15 | 10 | — | Butcher | — | Stepanov (2025) |
 | `zhang-10` | 16 | 10 | — | Butcher | — | Zhang (2019) |
+| `bs-32` | 4 | 3(2) | — | Butcher | — | Bogacki & Shampine (1989) |
+| `fehlberg-45` | 6 | 4(5) | — | Butcher | — | Fehlberg (1969) |
+| `tsitouras-54` | 7 | 5(4) | — | Butcher | — | Tsitouras (2011) |
+| `stepanov-54` | 7 | 5(4) | — | Butcher | — | Stepanov (2022) |
+| `pp-54a` | 7 | 5(4) | — | Butcher | — | Papakostas & Papageorgiou (1996) |
+| `pp-54b` | 6 | 5(4) | — | Butcher | — | Papakostas & Papageorgiou (1996) |
+| `dopri-65` | 8 | 6(5) | — | Butcher | — | Prince & Dormand (1981) |
+| `tsit-pap-64` | 7 | 6(4) | — | Butcher | — | Tsitouras & Papakostas (1999) |
+| `verner-65a` | 8 | 6(5) | — | Butcher | — | Verner (1978) |
+| `verner-65r` | 9 | 6(5) | — | Butcher | — | Verner (2010) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -65,7 +75,9 @@ The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `S
 fixed-step `SCHEME_RUNGE_2`, `SCHEME_HEUN_2`, `SCHEME_KUTTA_3`, `SCHEME_RALSTON_4`, `SCHEME_SHANKS_4` and
 `SCHEME_BUTCHER_6`, `SCHEME_SSP_53` and `SCHEME_JIANG_SHU_4`, the embedded SSP pair `SCHEME_SSP_43`, the high-order
 fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COOPER_VERNER_8`, `SCHEME_TMY_7S`,
-`SCHEME_STEPANOV_10` and `SCHEME_ZHANG_10`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_STEPANOV_10` and `SCHEME_ZHANG_10`, the embedded pairs `SCHEME_BS_32`, `SCHEME_FEHLBERG_45`,
+`SCHEME_TSITOURAS_54`, `SCHEME_STEPANOV_54`, `SCHEME_PP_54A`, `SCHEME_PP_54B`, `SCHEME_DOPRI_65`, `SCHEME_TSIT_PAP_64`,
+`SCHEME_VERNER_65A` and `SCHEME_VERNER_65R`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -198,6 +210,25 @@ Two schemes are published in the Shu–Osher form, typed as printed in `shu_oshe
 | `ssp-53` | Ruuth (2006) | the globally optimal SSP(5,3), 15 decimals, SSP coefficient 2.65062919143939 (computed: within $10^{-10}$); its rows use $u^n$, $Y_2$ and $Y_4$, so it runs in the Butcher form (6 registers). Spiteri and Ruuth's 2002 digits of SSP(5,3) meet the order conditions to $3\cdot10^{-10}$ only |
 | `jiang-shu-4` | Jiang & Shu (1996) | the tableau of `rk4`, written with $\alpha_{51} = -1/3$: not SSP (coefficient 0); every stage is needed by the last, so no form saves a register |
 
+The embedded pairs of orders 3(2) to 6(5), in the Butcher form (`fsal`: first same as last, $a_{s,:} = b$, $c_s = 1$):
+
+| Name | Source | Notes |
+|---|---|---|
+| `bs-32` | Bogacki & Shampine (1989) | 4 stages, fsal; digits read from a later reprint of the 1989 table |
+| `fehlberg-45` | Fehlberg (1969) | 6 stages, NASA TR R-315 Table III; **advances with its fourth-order weights** as published (#11 D4): `order` 4, `embedded_order` 5. Its estimate is the error of the fourth-order step, of order 5: give a controller `min(order, embedded_order)` |
+| `tsitouras-54` | Tsitouras (2011) | 7 stages, fsal, 16 digits (the author's preprint; its column of $\hat b$ prints $b - \hat b$) |
+| `stepanov-54` | Stepanov (2022) | 7 stages, fsal, exact rationals |
+| `pp-54a` | Papakostas & Papageorgiou (1996) | NEW5(4)F, 7 stages, fsal: Table 2 prints $b_6 = a_{76} = -4389/430$, a misprint: $+4389/430$ is the only value that meets the quadrature conditions, and the paper's own algorithm gives it |
+| `pp-54b` | Papakostas & Papageorgiou (1996) | NEW5(4), 6 stages, from the paper's algorithm and its Table 1 parameters (no tableau printed) |
+| `dopri-65` | Prince & Dormand (1981) | RK6(5)8M, 8 stages (digits from a code that carries them, the paper being out of reach) |
+| `tsit-pap-64` | Tsitouras & Papakostas (1999) | NEW6(4), 7 stages: the author's copy has four one-digit misprints ($b_3$, $a_{42}$, $a_{63}$, $a_{75}$), corrected because only the corrected digits meet the conditions exactly |
+| `verner-65a` | Verner (1978) | 8 stages, the 1978 6(5) pair (the coefficients of the DVERK code built on it) |
+| `verner-65r` | Verner (2010) | 9 stages, fsal, the "robust" pair of the author's coefficient file |
+
+Verner's "efficient" 6(5) pair (2010) is not in: its entries reach 208 and cancel in each row ($b_7 = -176$,
+$b_8 = 172$), so in double precision its conditions and stage contracts miss 64 ε. Not found: Sharp and Smart's 5(4)
+(1993), a second 1978 Verner 6(5) set, a Tsitouras–Famelis 6(5) pair.
+
 The embedded SSP pair runs in the two-register form, the only one so far whose error estimate is not the Butcher
 form's:
 
@@ -215,8 +246,10 @@ Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated w
 <<< @/examples/output/tableaux.txt{text}
 
 `butcher_tableau%b_hat` holds the embedded weights of a pair and `butcher_tableau%embedded_order` their order: the five
-embedded pairs ported from FOODIE (#10) have them; every other scheme leaves `b_hat` unallocated and
-`embedded_order` 0. A pair advances with b, its higher-order weights; `b - b_hat` gives the error estimate.
+embedded pairs ported from FOODIE (#10) and those of issue #11 have them; every other scheme leaves `b_hat`
+unallocated and `embedded_order` 0. A pair advances with b, its higher-order weights, but for Fehlberg's, which
+advance with their lower-order ones as published (`embedded_order` above `order`); `b - b_hat` gives the error
+estimate.
 
 ## Splitting schemes
 

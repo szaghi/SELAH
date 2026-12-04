@@ -46,8 +46,12 @@ do s=1, size(RK_SCHEMES)
    ! the library decides "no interval" from the lowest coefficient of |R(iy)|^2 - 1 that the order leaves (the
    ! bisection's 1 + TOL_AXIS opens one of width (TOL_AXIS / c)^(1/2m): 0.59 for cash-karp-54 in R4P), and it ends the
    ! interval at |R| = 1, the bisection at 1 + TOL_AXIS: TOL_AXIS / (d|R|/dy) apart, 0.014 for dopri-54 in R4P
-   call check(abs(real(imag_axis_bound(bt), QP) - merge(0._QP, yi, no_interval(coef, bt%order) .or. yi < 0.1_QP)) < &
-              max(1.e-6_QP, 1.e3_QP*TOL_AXIS, 4._QP*TOL_AXIS/imag_slope(coef, yi)) .and. &
+   ! a pair whose |R(iy)| stays within the coefficients' rounding of 1 over a stretch of the axis (pp-54a, tsit-pap-86,
+   ! enright-ver-87, verner-89 in R4P: |R| - 1 below 64 eps up to y ~ 1 to 3) has no limit that rounding resolves: there
+   ! the two agree when |R(iy)| - 1 stays within 1e3 TOL_AXIS between them
+   call check((abs(real(imag_axis_bound(bt), QP) - merge(0._QP, yi, no_interval(coef, bt%order) .or. yi < 0.1_QP)) < &
+               max(1.e-6_QP, 1.e3_QP*TOL_AXIS, 4._QP*TOL_AXIS/imag_slope(coef, yi)) .or. &
+               flat_between(coef, real(imag_axis_bound(bt), QP), yi, 1.e3_QP*TOL_AXIS)) .and. &
               abs(real(real_axis_bound(bt), QP) + xr) < max(1.e-6_QP, 1.e3_QP*TOL_AXIS), &
               name//': imag_axis_bound and real_axis_bound agree with the bisection')
    select case(name)
@@ -142,6 +146,20 @@ contains
       if (w(m) < 0._QP) return
    enddo
    endfunction no_interval
+
+   pure function flat_between(c, y1, y2, band) result(flat)
+   !< |R(iy)| - 1 <= band at 400 points of [min(y1, y2), max(y1, y2)]: the axis there is within the rounding of 1.
+   real(QP), intent(in) :: c(:), y1, y2, band
+   logical              :: flat
+   integer              :: j
+   real(QP)             :: y
+
+   flat = .true.
+   do j=0, 400
+      y = min(y1, y2) + (max(y1, y2) - min(y1, y2)) * j / 400._QP
+      flat = flat .and. absr(c, cmplx(0._QP, y, QP)) - 1._QP <= band
+   enddo
+   endfunction flat_between
 
    pure function imag_slope(c, y) result(d)
    !< d|R(iy)|/dy at y (central difference), at least tiny: the rate at which |R| leaves 1 at the limit.

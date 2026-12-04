@@ -6,3 +6,13 @@ dopri-54            5         4       7          8                   T
 calvo-65            6         5       9         10                   T
 feagin-108         10         8      17         18                   F
 ssp-43              3         2       4          5                   F
+bs-32               3         2       4          5                   T
+fehlberg-45         4         5       6          7                   F
+tsitouras-54        5         4       7          8                   T
+stepanov-54         5         4       7          8                   T
+pp-54a              5         4       7          8                   T
+pp-54b              5         4       6          7                   F
+dopri-65            6         5       8          9                   F
+tsit-pap-64         6         4       7          8                   F
+verner-65a          6         5       8          9                   F
+verner-65r          6         5       9         10                   T

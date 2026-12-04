@@ -56,11 +56,13 @@ module selah_schemes
 !<
 !< The tableaux of issue #11 (from `runge-2` on) are re-implemented from their papers: `notes/methods/<name>.json` holds
 !< each as published, notes/methods-check.py checks it against every order condition in 100-digit arithmetic and writes
-!< its literals into selah_schemes_fixed (fixed step), which `butcher` reaches for these names.
+!< its literals into selah_schemes_fixed (fixed step) and selah_schemes_pairs (embedded pairs), which `butcher` reaches
+!< for these names.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
 use selah_schemes_fixed, only : butcher_fixed
+use selah_schemes_pairs, only : butcher_pairs
 implicit none
 private
 public :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104
@@ -70,7 +72,9 @@ public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CAL
 ! the tableaux of #11 (phase 2)
 public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6
 public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43, SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8
-public :: SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, SCHEME_ZHANG_10
+public :: SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, SCHEME_ZHANG_10, SCHEME_BS_32, SCHEME_FEHLBERG_45
+public :: SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, SCHEME_PP_54A, SCHEME_PP_54B, SCHEME_DOPRI_65, SCHEME_TSIT_PAP_64
+public :: SCHEME_VERNER_65A, SCHEME_VERNER_65R
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -110,39 +114,90 @@ character(*), parameter :: SCHEME_SHANKS_7        = 'shanks-7'        !< Shanks 
 character(*), parameter :: SCHEME_SHANKS_7B       = 'shanks-7b'       !< Shanks (1966): 10 stages, order 7.
 character(*), parameter :: SCHEME_SHANKS_8        = 'shanks-8'        !< Shanks (1966): 12 stages, order 8.
 character(*), parameter :: SCHEME_COOPER_VERNER_8 = 'cooper-verner-8' !< Cooper & Verner (1972): 11 stages, order 8.
-character(*), parameter :: SCHEME_TMY_7S          = 'tmy-7s'          !< Tanaka, Muramatsu & Yamashita (1992), "Area 97": 9 stages, order 7.
+character(*), parameter :: SCHEME_TMY_7S          = 'tmy-7s'          !< Tanaka, Muramatsu & Yamashita (1992): 9 stages, order 7.
 character(*), parameter :: SCHEME_STEPANOV_10     = 'stepanov-10'     !< Stepanov (2025): 15 stages, order 10.
 character(*), parameter :: SCHEME_ZHANG_10        = 'zhang-10'        !< Zhang (2019): 16 stages, order 10.
+character(*), parameter :: SCHEME_BS_32           = 'bs-32'           !< Bogacki & Shampine (1989): 4 stages, order 3(2).
+character(*), parameter :: SCHEME_FEHLBERG_45     = 'fehlberg-45'     !< Fehlberg (1969): 6 stages, order 4(5).
+character(*), parameter :: SCHEME_TSITOURAS_54    = 'tsitouras-54'    !< Tsitouras (2011): 7 stages, order 5(4).
+character(*), parameter :: SCHEME_STEPANOV_54     = 'stepanov-54'     !< Stepanov (2022): 7 stages, order 5(4).
+character(*), parameter :: SCHEME_PP_54A          = 'pp-54a'          !< Papakostas & Papageorgiou (1996): 7 stages, order 5(4).
+character(*), parameter :: SCHEME_PP_54B          = 'pp-54b'          !< Papakostas & Papageorgiou (1996): 6 stages, order 5(4).
+character(*), parameter :: SCHEME_DOPRI_65        = 'dopri-65'        !< Prince & Dormand (1981): 8 stages, order 6(5).
+character(*), parameter :: SCHEME_TSIT_PAP_64     = 'tsit-pap-64'     !< Tsitouras & Papakostas (1999): 7 stages, order 6(4).
+character(*), parameter :: SCHEME_VERNER_65A      = 'verner-65a'      !< Verner (1978): 8 stages, order 6(5).
+character(*), parameter :: SCHEME_VERNER_65R      = 'verner-65r'      !< Verner (2010): 9 stages, order 6(5).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(34) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
-                                                           SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
-                                                           SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
-                                                           SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
-                                                           SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, &
-                                                           SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108, &
-                                                           SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, &
-                                                           SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6, &
-                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4, SCHEME_SSP_43, &
-                                                           SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8, &
-                                                           SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, &
-                                                           SCHEME_ZHANG_10] !< Every RK scheme.
-integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
-                                                             len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
-                                                             len(SCHEME_SSP_104), len(SCHEME_RK4), &
-                                                             len(SCHEME_LSRK_33), len(SCHEME_LSRK_54), &
-                                                             len(SCHEME_LSRK_64), len(SCHEME_LSRK_74), &
-                                                             len(SCHEME_LSRK_124), len(SCHEME_LSRK_134), &
-                                                             len(SCHEME_LSRK_144), len(SCHEME_HEUN_EULER_21), &
-                                                             len(SCHEME_CASH_KARP_54), len(SCHEME_DOPRI_54), &
-                                                             len(SCHEME_CALVO_65), len(SCHEME_FEAGIN_108), &
-                                                             len(SCHEME_RUNGE_2), len(SCHEME_HEUN_2), &
-                                                             len(SCHEME_KUTTA_3), len(SCHEME_RALSTON_4), &
-                                                             len(SCHEME_SHANKS_4), len(SCHEME_BUTCHER_6), &
-                                                             len(SCHEME_SSP_53), len(SCHEME_JIANG_SHU_4), &
-                                                             len(SCHEME_SSP_43), len(SCHEME_SHANKS_7), &
-                                                             len(SCHEME_SHANKS_7B), len(SCHEME_SHANKS_8), &
-                                                             len(SCHEME_COOPER_VERNER_8), len(SCHEME_TMY_7S), &
-                                                             len(SCHEME_STEPANOV_10), len(SCHEME_ZHANG_10)]) < SCHEME_NAME_LEN)
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(44) = [character(SCHEME_NAME_LEN) :: &
+                                                           SCHEME_EULER, SCHEME_SSP_22, &
+                                                           SCHEME_SSP_33, SCHEME_SSP_54, &
+                                                           SCHEME_SSP_104, SCHEME_RK4, &
+                                                           SCHEME_LSRK_33, SCHEME_LSRK_54, &
+                                                           SCHEME_LSRK_64, SCHEME_LSRK_74, &
+                                                           SCHEME_LSRK_124, SCHEME_LSRK_134, &
+                                                           SCHEME_LSRK_144, &
+                                                           SCHEME_HEUN_EULER_21, &
+                                                           SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, &
+                                                           SCHEME_CALVO_65, SCHEME_FEAGIN_108, &
+                                                           SCHEME_RUNGE_2, SCHEME_HEUN_2, &
+                                                           SCHEME_KUTTA_3, SCHEME_RALSTON_4, &
+                                                           SCHEME_SHANKS_4, SCHEME_BUTCHER_6, &
+                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4, &
+                                                           SCHEME_SSP_43, SCHEME_SHANKS_7, &
+                                                           SCHEME_SHANKS_7B, SCHEME_SHANKS_8, &
+                                                           SCHEME_COOPER_VERNER_8, &
+                                                           SCHEME_TMY_7S, SCHEME_STEPANOV_10, &
+                                                           SCHEME_ZHANG_10, SCHEME_BS_32, &
+                                                           SCHEME_FEHLBERG_45, &
+                                                           SCHEME_TSITOURAS_54, &
+                                                           SCHEME_STEPANOV_54, SCHEME_PP_54A, &
+                                                           SCHEME_PP_54B, SCHEME_DOPRI_65, &
+                                                           SCHEME_TSIT_PAP_64, &
+                                                           SCHEME_VERNER_65A, SCHEME_VERNER_65R] !< Every RK scheme.
+integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), &
+                                                             len(SCHEME_SSP_22), &
+                                                             len(SCHEME_SSP_33), &
+                                                             len(SCHEME_SSP_54), &
+                                                             len(SCHEME_SSP_104), &
+                                                             len(SCHEME_RK4), &
+                                                             len(SCHEME_LSRK_33), &
+                                                             len(SCHEME_LSRK_54), &
+                                                             len(SCHEME_LSRK_64), &
+                                                             len(SCHEME_LSRK_74), &
+                                                             len(SCHEME_LSRK_124), &
+                                                             len(SCHEME_LSRK_134), &
+                                                             len(SCHEME_LSRK_144), &
+                                                             len(SCHEME_HEUN_EULER_21), &
+                                                             len(SCHEME_CASH_KARP_54), &
+                                                             len(SCHEME_DOPRI_54), &
+                                                             len(SCHEME_CALVO_65), &
+                                                             len(SCHEME_FEAGIN_108), &
+                                                             len(SCHEME_RUNGE_2), &
+                                                             len(SCHEME_HEUN_2), &
+                                                             len(SCHEME_KUTTA_3), &
+                                                             len(SCHEME_RALSTON_4), &
+                                                             len(SCHEME_SHANKS_4), &
+                                                             len(SCHEME_BUTCHER_6), &
+                                                             len(SCHEME_SSP_53), &
+                                                             len(SCHEME_JIANG_SHU_4), &
+                                                             len(SCHEME_SSP_43), &
+                                                             len(SCHEME_SHANKS_7), &
+                                                             len(SCHEME_SHANKS_7B), &
+                                                             len(SCHEME_SHANKS_8), &
+                                                             len(SCHEME_COOPER_VERNER_8), &
+                                                             len(SCHEME_TMY_7S), &
+                                                             len(SCHEME_STEPANOV_10), &
+                                                             len(SCHEME_ZHANG_10), &
+                                                             len(SCHEME_BS_32), &
+                                                             len(SCHEME_FEHLBERG_45), &
+                                                             len(SCHEME_TSITOURAS_54), &
+                                                             len(SCHEME_STEPANOV_54), &
+                                                             len(SCHEME_PP_54A), &
+                                                             len(SCHEME_PP_54B), &
+                                                             len(SCHEME_DOPRI_65), &
+                                                             len(SCHEME_TSIT_PAP_64), &
+                                                             len(SCHEME_VERNER_65A), &
+                                                             len(SCHEME_VERNER_65R)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -490,6 +545,7 @@ contains
             bt%ssp_coefficient = ssp_coefficient(shu_osher(scheme))
          else ! the tableaux of #11, generated from their papers' coefficients (notes/methods-check.py)
             bt = butcher_fixed(scheme)
+            if (bt%stages == 0_I4P) bt = butcher_pairs(scheme)
          endif
       endblock
    endselect

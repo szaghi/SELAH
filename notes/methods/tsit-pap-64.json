@@ -1,0 +1,78 @@
+{
+ "name": "tsit-pap-64",
+ "title": "Tsitouras-Papakostas NEW6(4) pair, 7 stages",
+ "source": "Ch. Tsitouras and S. N. Papakostas (1999), SIAM J. Sci. Comput. 20, 2067-2088, \"Cheap error estimation for Runge-Kutta methods\"; Table 2.3 (NEW6(4), exact rationals)",
+ "provenance": "Author copy on Tsitouras own page, http://users.uoa.gr/~tsitourasc/cheap.pdf, page 8, Table 2.3 \"Coefficients of NEW6(4) (exact rationals)\" (signs read from the rendered page)",
+ "exact": true,
+ "digits": null,
+ "stages": 7,
+ "order": 6,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "4/27",
+  "2/9",
+  "3/7",
+  "11/16",
+  "10/13",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "4/27"
+  ],
+  [
+   "1/18",
+   "1/6"
+  ],
+  [
+   "66/343",
+   "-729/1372",
+   "1053/1372"
+  ],
+  [
+   "13339/49152",
+   "-4617/16384",
+   "5427/53248",
+   "95207/159744"
+  ],
+  [
+   "-6935/57122",
+   "23085/48334",
+   "33363360/273642941",
+   "972160/118442467",
+   "172687360/610434253"
+  ],
+  [
+   "611/1891",
+   "-4617/7564",
+   "6041007/13176488",
+   "12708836/22100117",
+   "-35840000/62461621",
+   "6597591/7972456"
+  ]
+ ],
+ "b": [
+  "131/1800",
+  "0",
+  "1121931/3902080",
+  "319333/1682928",
+  "262144/2477325",
+  "4084223/15177600",
+  "1891/25200"
+ ],
+ "b_hat": [
+  "2694253/26100360",
+  "0",
+  "83647323/535804360",
+  "691202281/1789061040",
+  "-1275547648/10565208225",
+  "2/5",
+  "1891/25200"
+ ],
+ "fsal": false,
+ "note": "AS PUBLISHED IN THE AUTHOR COPY, WHICH FAILS (c = A 1 and orders 1-6): it carries four misprints. Four one-character corrections make every condition hold exactly (checked in 100-digit arithmetic, order 6 and embedded 4, next order missed by 3.2e-4): b_3 = 1121931/3902080 (printed 1121931/392080; also the unique solution of the quadrature conditions), a_42 = -729/1372 (printed -727/1372; the alternative a_43 = 1051/1372 fixes the row sum but not the conditions), a_63 = 33363360/273642941 (printed 333633360/273642941), a_75 = -35840000/62461621 (printed -3584000/62461621). The SIAM journal version (doi 10.1137/S1064827596302230, paywalled) was not reachable to confirm. Not FSAL. b_7 = b_hat_7, so the error estimate does not need stage 7 (the cheap estimate of the paper). Page numbers in the journal: SIAM J. Sci. Comput. 20(6), 2067-2088 (the brief cites 2175).",
+ "misprints": "The author copy prints b3 = 1121931/392080, a42 = -727/1372, a63 = 333633360/273642941, a75 = -3584000/62461621; one digit each is a misprint: 1121931/3902080, -729/1372, 33363360/273642941, -35840000/62461621 make every condition of b (order 6) and b_hat (order 4) hold exactly (printed: c = A 1 off by 1.1, order-6 residuals up to 0.72).",
+ "cite": "Tsitouras & Papakostas (1999)"
+}

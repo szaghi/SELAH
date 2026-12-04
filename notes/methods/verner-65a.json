@@ -1,0 +1,89 @@
+{
+ "name": "verner-65a",
+ "title": "Verner 6(5) pair, 8 stages (the DVERK coefficient set)",
+ "source": "J. H. Verner (1978), SIAM J. Numer. Anal. 15(4), 772-790, \"Explicit Runge-Kutta methods with estimates of the local truncation error\"; the 8-stage 6(5) pair implemented in DVERK (T. E. Hull, W. H. Enright, K. R. Jackson, Univ. Toronto TR 100, 1976)",
+ "provenance": "Original not reachable (SIAM paywall, not on Verner page). Last-resort secondary: netlib DVERK, https://www.netlib.org/ode/dverk.f, stage 2 (loops 200-235: A rows and nodes c(18)*{1/6, 4/15, 2/3, 5/6, 1, 1/15, 1}, extrapolated 6th-order weights) and stage 3 (loop 300: error vector e = 5th-order minus 6th-order weights); all integers over 1398169080000; b_hat = b + e",
+ "exact": true,
+ "digits": null,
+ "stages": 8,
+ "order": 6,
+ "embedded_order": 5,
+ "c": [
+  "0",
+  "1/6",
+  "4/15",
+  "2/3",
+  "5/6",
+  "1",
+  "1/15",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/6"
+  ],
+  [
+   "4/75",
+   "16/75"
+  ],
+  [
+   "5/6",
+   "-8/3",
+   "5/2"
+  ],
+  [
+   "-165/64",
+   "55/6",
+   "-425/64",
+   "85/96"
+  ],
+  [
+   "12/5",
+   "-8",
+   "4015/612",
+   "-11/36",
+   "88/255"
+  ],
+  [
+   "-8263/15000",
+   "124/75",
+   "-643/680",
+   "-81/250",
+   "2484/10625",
+   "0"
+  ],
+  [
+   "3501/1720",
+   "-300/43",
+   "297275/52632",
+   "-319/2322",
+   "24068/84065",
+   "0",
+   "3850/26703"
+  ]
+ ],
+ "b": [
+  "3/40",
+  "0",
+  "875/2244",
+  "23/72",
+  "264/1955",
+  "0",
+  "125/11592",
+  "43/616"
+ ],
+ "b_hat": [
+  "13/160",
+  "0",
+  "2375/5984",
+  "5/16",
+  "12/85",
+  "3/44",
+  "0",
+  "0"
+ ],
+ "fsal": false,
+ "note": "DVERK advances with the 6th-order weights (local extrapolation). The identification of this set with the 1978 paper rests on the DVERK header (\"based on Verner fifth and sixth order pair\"); not compared with the paper itself. Not FSAL.",
+ "cite": "Verner (1978)"
+}

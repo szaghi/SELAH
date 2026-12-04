@@ -26,7 +26,7 @@
 <div>
 <table>
 <tr>
-<td><b>🧮 A verified catalogue</b><br><sub>Thirty-four Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, the low-storage LSRK(3,3), LSRK(5,4), LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4) and LSRK(14,4), the last five with optimised stability regions, and the embedded pairs of Heun and Euler, Cash and Karp, Dormand and Prince, Calvo et al. and Feagin; the optimised and the embedded ones ported from FOODIE; the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher, Ruuth's SSP(5,3), Jiang and Shu's fourth-order scheme, and Kraaijevanger's SSP(4,3) with the embedded estimate of Conde, Fekete and Shadid, in two registers plus one, and the high-order fixed-step schemes of Shanks, Cooper and Verner, Tanaka et al., Stepanov and Zhang, from their papers) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), two leapfrog schemes, with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/reference/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
+<td><b>🧮 A verified catalogue</b><br><sub>Forty-four Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, the low-storage LSRK(3,3), LSRK(5,4), LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4) and LSRK(14,4), the last five with optimised stability regions, and the embedded pairs of Heun and Euler, Cash and Karp, Dormand and Prince, Calvo et al. and Feagin; the optimised and the embedded ones ported from FOODIE; the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher, Ruuth's SSP(5,3), Jiang and Shu's fourth-order scheme, and Kraaijevanger's SSP(4,3) with the embedded estimate of Conde, Fekete and Shadid, in two registers plus one, the high-order fixed-step schemes of Shanks, Cooper and Verner, Tanaka et al., Stepanov and Zhang, and the embedded pairs of Bogacki and Shampine, Fehlberg, Tsitouras, Stepanov, Papakostas and Papageorgiou, Prince and Dormand, Tsitouras and Papakostas, and Verner, from their papers) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), two leapfrog schemes, with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/reference/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
 <td><b>⚡ Kernels over your arrays</b><br><sub>Stage and update operations on block-structured fields with ghost cells, in two layouts, masked or not: they write the cells of the box and nothing else. One source for the host, OpenMP and OpenACC; on an A30 the stepper costs nothing over its kernels. <a href="https://szaghi.github.io/SELAH/reference/kernels">Kernels</a> · <a href="https://szaghi.github.io/SELAH/reference/performance">Performance</a></sub></td>
 </tr>
 <tr>
@@ -87,6 +87,16 @@ Every scheme the public API exports: pass the constant to `stepper%initialize` w
 | `SCHEME_TMY_7S` | `tmy-7s` | 9 | 7 | — | Butcher (10) | Tanaka, Muramatsu & Yamashita (1992) |
 | `SCHEME_STEPANOV_10` | `stepanov-10` | 15 | 10 | — | Butcher (16) | Stepanov (2025) |
 | `SCHEME_ZHANG_10` | `zhang-10` | 16 | 10 | — | Butcher (17) | Zhang (2019) |
+| `SCHEME_BS_32` | `bs-32` | 4 | 3(2) | — | Butcher (5) | Bogacki & Shampine (1989) |
+| `SCHEME_FEHLBERG_45` | `fehlberg-45` | 6 | 4(5) | — | Butcher (7) | Fehlberg (1969) |
+| `SCHEME_TSITOURAS_54` | `tsitouras-54` | 7 | 5(4) | — | Butcher (8) | Tsitouras (2011) |
+| `SCHEME_STEPANOV_54` | `stepanov-54` | 7 | 5(4) | — | Butcher (8) | Stepanov (2022) |
+| `SCHEME_PP_54A` | `pp-54a` | 7 | 5(4) | — | Butcher (8) | Papakostas & Papageorgiou (1996) |
+| `SCHEME_PP_54B` | `pp-54b` | 6 | 5(4) | — | Butcher (7) | Papakostas & Papageorgiou (1996) |
+| `SCHEME_DOPRI_65` | `dopri-65` | 8 | 6(5) | — | Butcher (9) | Prince & Dormand (1981) |
+| `SCHEME_TSIT_PAP_64` | `tsit-pap-64` | 7 | 6(4) | — | Butcher (8) | Tsitouras & Papakostas (1999) |
+| `SCHEME_VERNER_65A` | `verner-65a` | 8 | 6(5) | — | Butcher (9) | Verner (1978) |
+| `SCHEME_VERNER_65R` | `verner-65r` | 9 | 6(5) | — | Butcher (10) | Verner (2010) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|

@@ -1,0 +1,78 @@
+{
+ "name": "pp-54a",
+ "title": "Papakostas-Papageorgiou NEW5(4)F pair, 7 stages FSAL",
+ "source": "S. N. Papakostas and G. Papageorgiou (1996), Math. Comp. 65(215), 1165-1181, \"A family of fifth-order Runge-Kutta pairs\"; Table 2 (NEW5(4)F, exact rationals)",
+ "provenance": "AMS journal PDF https://www.ams.org/journals/mcom/1996-65-215/S0025-5718-96-00718-1/S0025-5718-96-00718-1.pdf (fetched via Wayback Machine, web.archive.org/web/2020id_/...; ams.org refuses direct automated fetch), page 1176, Table 2, read from the rendered page",
+ "exact": true,
+ "digits": null,
+ "stages": 7,
+ "order": 5,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "9/40",
+  "21/64",
+  "17/18",
+  "90/91",
+  "1",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "9/40"
+  ],
+  [
+   "91/1024",
+   "245/1024"
+  ],
+  [
+   "2512481/1928934",
+   "-752845/137781",
+   "1641520/321489"
+  ],
+  [
+   "167600779485/95414145736",
+   "-1480997775/200449886",
+   "17446962744/2621673509",
+   "-4711141359/138253149944"
+  ],
+  [
+   "502734007/269217270",
+   "-6511090/829521",
+   "977303027168/139196025045",
+   "-31502187/1289063930",
+   "-18516316/1251752535"
+  ],
+  [
+   "47641/481950",
+   "0",
+   "9183428608/18507820275",
+   "8673642/2202775",
+   "-2605848518/189659475",
+   "4389/430"
+  ]
+ ],
+ "b": [
+  "47641/481950",
+  "0",
+  "9183428608/18507820275",
+  "8673642/2202775",
+  "-2605848518/189659475",
+  "4389/430",
+  "0"
+ ],
+ "b_hat": [
+  "41590501/460262250",
+  "0",
+  "9282227273728/17674968362625",
+  "4486060422/2103650125",
+  "-1016614753973/181124798625",
+  "3133053/821300",
+  "1/20"
+ ],
+ "fsal": true,
+ "note": "AS PUBLISHED, WHICH FAILS: Table 2 prints b_6 = a_76 = -4389/430; the unique solution of the quadrature conditions, and the paper own Appendix algorithm run with the Table 1 parameters (c2, c3, c4, c5, b_hat_7) = (9/40, 21/64, 17/18, 90/91, 1/20), give b_6 = a_76 = +4389/430 and reproduce every other entry of Table 2 exactly; with that single sign corrected every condition holds exactly (order 5, embedded 4). Advances with the 5th-order weights (local extrapolation, as the paper intends).",
+ "misprints": "Table 2 prints b6 = a76 = -4389/430; +4389/430 is the unique solution of the quadrature conditions and what the paper's Appendix algorithm gives with its parameters (c = A 1 and order 1 fail by 20.4 with the printed sign).",
+ "cite": "Papakostas & Papageorgiou (1996)"
+}

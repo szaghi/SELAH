@@ -36,5 +36,15 @@
 | `tmy-7s` | 7 | 1.82e-16 | 2.31e-04 |
 | `stepanov-10` | 10 | 3.59e-17 | 2.48e-06 |
 | `zhang-10` | 10 | 1.92e-16 | 1.43e-06 |
+| `bs-32` | 3 | 5.55e-17 | 0.04167 |
+| `fehlberg-45` | 4 | 3.25e-17 | 0.001282 |
+| `tsitouras-54` | 5 | 1.22e-15 | 2.20e-04 |
+| `stepanov-54` | 5 | 3.60e-15 | 2.15e-04 |
+| `pp-54a` | 5 | 2.55e-14 | 1.21e-04 |
+| `pp-54b` | 5 | 1.39e-17 | 0.001055 |
+| `dopri-65` | 6 | 3.47e-17 | 2.43e-04 |
+| `tsit-pap-64` | 6 | 1.50e-17 | 3.17e-04 |
+| `verner-65a` | 6 | 2.86e-17 | 0.003861 |
+| `verner-65r` | 6 | 9.70e-17 | 3.09e-04 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

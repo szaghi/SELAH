@@ -85,6 +85,23 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - M. Stepanov, *On Runge–Kutta methods of order 10*, Electron. Trans. Numer. Anal. 63 (2025) 609–626. `stepanov-10`.
 - D. K. Zhang, *Discovering new Runge–Kutta methods using unstructured numerical search*, arXiv:1911.00318 (2019).
   `zhang-10`.
+- P. Bogacki, L. F. Shampine, *A 3(2) pair of Runge–Kutta formulas*, Appl. Math. Lett. 2 (1989) 321–325. `bs-32`.
+- E. Fehlberg, *Low-order classical Runge–Kutta formulas with stepsize control and their application to some heat
+  transfer problems*, NASA TR R-315 (1969). `fehlberg-45`.
+- Ch. Tsitouras, *Runge–Kutta pairs of order 5(4) satisfying only the first column simplifying assumption*, Comput.
+  Math. Appl. 62 (2011) 770–775. `tsitouras-54`.
+- M. Stepanov, *Embedded (4, 5) pairs of explicit 7-stage Runge–Kutta methods with FSAL property*, Calcolo 59 (2022)
+  41. `stepanov-54`.
+- S. N. Papakostas, G. Papageorgiou, *A family of fifth-order Runge–Kutta pairs*, Math. Comp. 65 (1996) 1165–1181.
+  `pp-54a`, `pp-54b`.
+- P. J. Prince, J. R. Dormand, *High order embedded Runge–Kutta formulae*, J. Comput. Appl. Math. 7 (1981) 67–75.
+  `dopri-65` (RK6(5)8M).
+- Ch. Tsitouras, S. N. Papakostas, *Cheap error estimation for Runge–Kutta methods*, SIAM J. Sci. Comput. 20 (1999)
+  2067–2088. `tsit-pap-64`.
+- J. H. Verner, *Explicit Runge–Kutta methods with estimates of the local truncation error*, SIAM J. Numer. Anal. 15
+  (1978) 772–790. `verner-65a`.
+- J. H. Verner, *Numerically optimal Runge–Kutta pairs with interpolants*, Numer. Algorithms 53 (2010) 383–396.
+  `verner-65r`.
 - J. F. B. M. Kraaijevanger, *Contractivity of Runge–Kutta methods*, BIT 31 (1991) 482–528. SSP(4,3), `ssp-43`.
 - S. Conde, I. Fekete, J. N. Shadid, *Embedded error estimation and adaptive step-size control for optimal explicit
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of
