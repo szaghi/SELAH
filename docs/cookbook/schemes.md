@@ -64,8 +64,10 @@ form only (every stage residual is kept).
 
 <<< @/examples/output/schemes-pairs.txt{text}
 
-`dopri-54` and `calvo-65` are "first same as last": their last stage is the next step's first. SELAH evaluates it again
-at the next step (one residual more per step than the minimum): the stage contract has no stage carried across steps.
+`dopri-54` and `calvo-65` are "first same as last": their last stage is the next step's first. With `fsal=.true.` the
+stepper carries that residual into the next step, and `stage_needs_residual(1)` tells you to skip it (six residuals per
+step for `dopri-54`, eight for `calvo-65`); without, it is evaluated again ([Stepper: residuals already in their
+register](/reference/stepper#residuals-already-in-their-register)).
 
 ## The linear-SSP family
 

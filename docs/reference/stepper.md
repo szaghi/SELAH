@@ -40,7 +40,7 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 
 | Procedure | What it does | Preconditions and notes |
 |---|---|---|
-| `initialize(scheme, form, lb, ub [, partitions] [, registers] [, stages_on_q] [, components] [, masked_q] [, nu, alpha] [, iterations])` | sets the scheme and form for a field of rank `size(lb)` (1 to 5); allocates `registers_needed(scheme, form)` registers with the bounds `lb:ub` through FUNDAL (device memory in a device build), or takes the caller's | stops if the scheme has no such form, or a splitting comes without `partitions`. `partitions(:,p)` = `(v1, v2)`, the components of partition `p`. `components` is required below rank 5 ([fields of rank 1 to 4](#fields-of-rank-1-to-4)). `registers` (see below), for rank 5 only. `masked_q`: the [mask policy](#masks). `nu`, `alpha`: the [leapfrog](#leapfrog)'s filter, that form only. `iterations`: an implicit multistep scheme's [fixed-point stages](#fixed-point-stages), that family only. Calls `destroy` first, so a stepper can be re-initialised |
+| `initialize(scheme, form, lb, ub [, partitions] [, registers] [, stages_on_q] [, components] [, masked_q] [, nu, alpha] [, iterations] [, fsal])` | sets the scheme and form for a field of rank `size(lb)` (1 to 5); allocates `registers_needed(scheme, form)` registers with the bounds `lb:ub` through FUNDAL (device memory in a device build), or takes the caller's | stops if the scheme has no such form, or a splitting comes without `partitions`. `partitions(:,p)` = `(v1, v2)`, the components of partition `p`. `components` is required below rank 5 ([fields of rank 1 to 4](#fields-of-rank-1-to-4)). `registers` (see below), for rank 5 only. `masked_q`: the [mask policy](#masks). `nu`, `alpha`: the [leapfrog](#leapfrog)'s filter, that form only. `iterations`: an implicit multistep scheme's [fixed-point stages](#fixed-point-stages), that family only. `fsal`: [residuals already in their register](#residuals-already-in-their-register), a first-same-as-last scheme in the Butcher form only. Calls `destroy` first, so a stepper can be re-initialised |
 | `begin_step(bx, q [, mask, mask_comp])` | opens a step: the two-register and Ketcheson forms keep a copy of $q^n$ | |
 | `begin_stage(k, bx, dt, q [, mask, mask_comp] [, decay])` | opens stage `k`: the Butcher form builds its state into its register (unless `stage_state_is_q(k)`) | `k` from 1 to `stages()`, in order; `decay`: [a decay integrated exactly](#a-decay-integrated-exactly) |
 | `stage_state()` | pointer to the stage state, with the field's bounds | Butcher form only; **null** on a stage evaluated on `q`, and always null in the other forms (their state is `q`). **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
@@ -50,6 +50,9 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `step_error(bx, dt, q, atol, rtol, emax, esum, ncells [, mask, mask_comp])` | after the last `end_stage` and before `finish_step`, for an embedded pair: the scaled error $\Delta t \sum_k (b_k - \hat b_k) R_k / (\mathrm{atol} + \mathrm{rtol}\max(|q^n|, |q^{n+1}|))$, its largest magnitude `emax` and sum of squares `esum` over the `ncells` cells visited; nothing written. `atol` and `rtol` are scalars, or arrays with one value per component (counted from the field's first component, one for a scalar field), copied to the device when they change; uniform arrays give the scalars' result bitwise | Butcher form and a scheme with `b_hat`, after the last stage, else the program stops; see [An adaptive step](/cookbook/adaptive-step) |
 | `finish_step(bx, dt, q [, dq] [, mask, mask_comp] [, decay])` | closes the step: the Butcher form computes $q^{n+1}$, and `dq` $= \sum_k b_k F_k$ in the same pass if asked | `dq` with any form other than Butcher stops the program; `dq` is 0 where the mask is inactive |
 | `stage_state_is_q(k)` | the state of stage `k` is `q` itself: evaluate its residual on `q` | true for every stage of the forms other than Butcher; for the zero rows of A with `stages_on_q` |
+| `stage_needs_residual(k)` | the residual of stage `k` must be evaluated: false when it is already in its register | stage 1 of the Butcher form only: a step begun again, and with `fsal` the step after an accepted one ([residuals already in their register](#residuals-already-in-their-register)); writing it anyway gives the same step |
+| `first_same_as_last()` | the scheme's last stage is the next step's first: explicit, $a_{s,:} = b$, $c_s = 1$ | `dopri-54`, `calvo-65` |
+| `invalidate_residuals()` | forget the residuals kept for the next step | after changing `q` between steps, or abandoning a step |
 | `stages()` | the stages of a step (the flows of a splitting) | |
 | `stage_time(k)` | the fraction of the step at which the residual of stage `k` is evaluated: the abscissa $c_k$ | for a splitting, the fractions of the other partition's flows before flow `k`: see [Time-dependent residuals](#time-dependent-residuals) |
 | `stage_weight(k)` | the effective Butcher weight $b_k$; for a splitting, the fraction of the step of flow `k` | in every Runge–Kutta form, the low-storage ones included |
@@ -142,6 +145,37 @@ During such a stage `stage_state()` is null, so a caller that does not ask `stag
 instead of reading a stale register. The caller then writes the ghost cells of `q` at stage 1 (contract clause 3),
 which the plain Butcher form leaves alone. The solution is bitwise that of the plain Butcher form. On the A30 the option
 takes 6% off the integrator's SSP(5,4) step ([Performance](./performance)).
+
+## Residuals already in their register
+
+Two of the Butcher form's stage-1 residuals are known before their stage, and `stage_needs_residual(k)` says so:
+
+- **A step begun again.** After a rejected step (its stages and `step_error` done, no `finish_step`), `begin_step`
+  opens the step again on the same `q`. Stage 1, whose row of A is zero, has the same state and time whatever the new
+  `dt`: its residual is still in its register. Every scheme, no option.
+- **First same as last** (`fsal=.true.`, `first_same_as_last()` schemes: `dopri-54`, `calvo-65`). The last stage's
+  state is $q^{n+1}$ and its time $t^{n+1}$: its residual is the next step's first, and `begin_step` copies it into
+  stage 1's register. Without the option the stepper keeps nothing across steps.
+
+```fortran
+call st%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lbound(q), ub=ubound(q), fsal=.true.)
+! ...
+do k=1, st%stages()
+   call st%begin_stage(k, bx, dt, q)
+   if (st%stage_needs_residual(k)) then
+      ! ... ghost fill and residual of the stage state into st%rhs_register()
+   endif
+   call st%end_stage(k, bx, dt, q)
+enddo
+```
+
+The stepper cannot see `q` change between steps. A caller that changes it (a limiter after the step, a regrid, another
+flow of a splitting, a step abandoned) calls `invalidate_residuals()` first, and stage 1 is evaluated again. A caller
+that does not ask `stage_needs_residual` writes the residual anyway and gets the same step: bitwise for a step begun
+again, and to rounding for the first-same-as-last stage, whose state and $q^{n+1}$ the kernels sum in the same order
+(bitwise with gfortran). Not with `decay=`. `selah_test_fsal`: 6 and 8 evaluations per step for `dopri-54` and `calvo-65` instead of
+7 and 9, the solution after 100 steps bitwise that of the run evaluating every stage; $s - 1$ evaluations for a step
+begun again, bitwise a fresh step.
 
 ## Companion states
 

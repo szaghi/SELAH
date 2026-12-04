@@ -1,7 +1,7 @@
 $ cookbook_schemes pairs
-pair            order  embedded  stages  registers (Butcher)
-heun-euler-21       2         1       2          3
-cash-karp-54        5         4       6          7
-dopri-54            5         4       7          8
-calvo-65            6         5       9         10
-feagin-108         10         8      17         18
+pair            order  embedded  stages  registers (Butcher)  first same as last
+heun-euler-21       2         1       2          3                   F
+cash-karp-54        5         4       6          7                   F
+dopri-54            5         4       7          8                   T
+calvo-65            6         5       9         10                   T
+feagin-108         10         8      17         18                   F

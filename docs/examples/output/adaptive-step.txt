@@ -1,4 +1,5 @@
 $ cookbook_adaptive_step
 steps accepted  21, rejected   1
 steps from  1.0E-03 to  8.1E-02
+residuals evaluated  133 of  154
 largest error at t = 1:   9.2E-09

@@ -31,6 +31,9 @@ decision and the next step from your norm of the error. A rejected step costs no
   elementary, H211b, PI.4.2 and your own filters, their limits and when to choose which: [Step
   control](/reference/step-control). The step cut to end at $t = 1$ is one the controller did not propose: it takes the
   ratio of the steps you took.
+- **No residual twice.** With `fsal=.true.`, `dopri-54`'s last residual is the next step's first, and a step done again
+  after a rejection keeps its first: `stage_needs_residual(k)` says which to skip ([Stepper: residuals already in their
+  register](/reference/stepper#residuals-already-in-their-register)): here 133 residuals of 154.
 - **FOODIE's rule.** `embedded_step_size(dt, err, tol, embedded_order)` is FOODIE's: $0.9\,\Delta t\,
   (\mathrm{tol}/\mathrm{err})^{1/(\hat p + 1)}$ when the error exceeds the tolerance, $\Delta t$ otherwise. It only
   shrinks the step.

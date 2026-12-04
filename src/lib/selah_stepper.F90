@@ -147,6 +147,14 @@ module selah_stepper
 !< ask `stage_state_is_q(k)` fails at once instead of reading a stale register. Default `.false.`: every stage of the
 !< Butcher form has its register (v0.1.0 behaviour).
 !<
+!< **Residuals already in their register.** `stage_needs_residual(k)` is false when the residual of stage k is in its
+!< register before the stage: the caller skips its evaluation (writing it anyway gives the same result). Two cases, both
+!< stage 1 of the Butcher form: a step begun again without finish_step (a rejected step: q is still q^n, and stage 1,
+!< whose row of A is zero, has the same state and time whatever dt), and, with `fsal=.true.` at initialize, a step that
+!< follows an accepted one of a first-same-as-last scheme (a(s,:) = b, c_s = 1: the last stage's state is q^{n+1}, its
+!< residual is the next step's first, copied into stage 1's register by begin_step). A caller that changes q between
+!< steps (a limiter, a regrid, another flow of a splitting) calls `invalidate_residuals()` first. Not with `decay=`.
+!<
 !< **Storage.** `registers_needed(scheme, form)` field-sized buffers, allocated through FUNDAL (device memory in a
 !< device build) or passed by the caller (`registers`, a contiguous rank-6 array with the field's bounds and enough
 !< slots; rank-5 fields only).
@@ -208,6 +216,10 @@ type :: stepper
    real(R_P), allocatable      :: lssp_a(:)               !< The linear-SSP weights alpha of the chain's states.
    real(R_P)                   :: lssp_theta = 1._R_P     !< The linear-SSP Euler step's fraction of dt.
    integer(I4P)                :: k_last = 0_I4P          !< The last stage closed in this step (0 after begin_step).
+   logical                     :: step_open = .false.     !< A step is begun and not finished.
+   logical                     :: fsal = .false.          !< First-same-as-last reuse asked (fsal=.true., Butcher form).
+   logical                     :: fsal_ready = .false.    !< The last stage's residual is the next step's first.
+   logical                     :: reuse1 = .false.        !< Stage 1's residual is in its register for this step.
    logical                     :: owned = .false.         !< The registers are the stepper's.
    logical, allocatable        :: on_q(:)                 !< Stage k's state is q itself.
    real(R_P), allocatable      :: ef(:)                   !< Forward-Euler fraction of each stage (Shu–Osher form).
@@ -311,11 +323,14 @@ type :: stepper
       procedure, pass(self) :: real_axis_bound => stepper_real_axis_bound
       procedure, pass(self) :: state_aliases_q
       procedure, pass(self) :: stage_state_is_q
+      procedure, pass(self) :: stage_needs_residual
+      procedure, pass(self) :: first_same_as_last
+      procedure, pass(self) :: invalidate_residuals
 endtype stepper
 
 contains
    subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
-                         alpha, iterations)
+                         alpha, iterations, fsal)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
    character(*),       intent(in)                     :: scheme        !< Scheme name (selah_schemes, selah_splittings).
@@ -336,6 +351,9 @@ contains
    integer(I4P),       intent(in), optional           :: iterations    !< An implicit multistep scheme's fixed-point
                                                                        !< iterations, >= 1 (default: the scheme's,
                                                                        !< selah_lmm multistep_iterations).
+   logical,            intent(in), optional           :: fsal          !< Butcher form, a first-same-as-last scheme:
+                                                                       !< the last stage's residual becomes the next
+                                                                       !< step's first (default .false.).
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
@@ -431,6 +449,13 @@ contains
       endif
    else
       self%on_q = .true.
+   endif
+   if (present(fsal)) then
+      if (fsal) then
+         if (self%form /= FORM_BUTCHER) error stop 'selah stepper: fsal= is the Butcher form''s'
+         if (.not. self%first_same_as_last()) error stop 'selah stepper: fsal= needs a first-same-as-last scheme'
+         self%fsal = .true.
+      endif
    endif
    if (present(registers)) then
       if (self%rank /= 5_I4P) error stop 'selah stepper: the caller passes registers for rank-5 fields only'
@@ -860,6 +885,7 @@ contains
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
+   self%step_open = .false. ; self%fsal = .false. ; self%fsal_ready = .false. ; self%reuse1 = .false.
    self%rank = 5_I4P ; self%components = .true. ; self%masked_q = .false.
    self%lf = leapfrog_filter()
    self%lf_imag = 0._R_P ; self%lf_real = 0._R_P
@@ -876,6 +902,17 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
 
+   self%reuse1 = .false.
+   if (self%form == FORM_BUTCHER) then
+      if (self%step_open .and. self%k_last >= 1_I4P) then ! begun again (rejected): stage 1's residual is still R(q^n)
+         self%reuse1 = .true.
+      elseif (self%fsal_ready) then ! the last stage's residual of the accepted step is R(q^n) at t^n
+         call selah_copy(bx, self%regs(:,:,:,:,:,self%nstages+1), self%regs(:,:,:,:,:,2), mask, mask_comp)
+         self%reuse1 = .true.
+      endif
+   endif
+   self%fsal_ready = .false.
+   self%step_open = .true.
    select case(self%form)
    case(FORM_SHU_OSHER_2R, FORM_KETCHESON_2R) ! u^n (two-register) or q2 (Ketcheson) start as the solution
       call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
@@ -1000,6 +1037,7 @@ contains
       call step_update_exp_box(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), decay, q)
    elseif (self%form == FORM_BUTCHER) then
       call selah_step_update(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
+      self%fsal_ready = self%fsal .and. self%k_last == self%nstages
    elseif (present(dq)) then
       error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
    endif
@@ -1021,6 +1059,8 @@ contains
          self%hs_dts(1) = dt
       endif
    endif
+   self%step_open = .false.
+   self%reuse1 = .false.
    endsubroutine finish_step_r5
 
    subroutine multistep_op(self, o, bx, dt, q, mask, mask_comp)
@@ -1895,4 +1935,39 @@ contains
 
    yes = self%on_q(k)
    endfunction stage_state_is_q
+
+   pure function stage_needs_residual(self, k) result(yes)
+   !< The caller must evaluate the residual of stage k: false when it is already in its register (stage 1 of the Butcher
+   !< form in a step begun again after a rejection, or after an accepted step with fsal=.true.). Writing it anyway gives
+   !< the same result.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   logical                    :: yes  !< The residual of stage k must be evaluated.
+
+   yes = .not. (k == 1_I4P .and. self%reuse1)
+   endfunction stage_needs_residual
+
+   pure function first_same_as_last(self) result(yes)
+   !< The scheme is first-same-as-last: explicit, a(s,1:s-1) = b(1:s-1), b_s = 0 and c_s = 1 (dopri-54, calvo-65).
+   class(stepper), intent(in) :: self !< Stepper.
+   logical                    :: yes  !< The last stage's state is q^{n+1}.
+   integer(I4P)               :: s    !< Stages.
+
+   yes = .false.
+   if (.not. allocated(self%bt%b)) return
+   s = self%bt%stages
+   if (s < 2_I4P) return
+   yes = is_explicit(self%bt) .and. all(self%bt%a(s,1:s-1) == self%bt%b(1:s-1)) .and. self%bt%b(s) == 0._R_P .and. &
+         self%bt%c(s) == 1._R_P
+   endfunction first_same_as_last
+
+   pure subroutine invalidate_residuals(self)
+   !< Forget the residuals kept for the next step: call it after changing q between steps (a limiter, a regrid, another
+   !< flow of a splitting) or after abandoning a step; stage 1 is then evaluated again.
+   class(stepper), intent(inout) :: self !< Stepper.
+
+   self%fsal_ready = .false.
+   self%step_open = .false.
+   self%reuse1 = .false.
+   endsubroutine invalidate_residuals
 endmodule selah_stepper

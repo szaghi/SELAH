@@ -27,6 +27,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | evaluate a time-dependent residual at the stage's time | [Stepper: time-dependent residuals](./stepper#time-dependent-residuals) | `stage_time(k)` |
 | leave the cells of a solid (an immersed boundary) untouched | [Stepper: masks](./stepper#masks) | `mask`, `mask_comp`; `masked_q=` |
 | give the stepper your own memory for its registers | [Stepper: the caller's registers](./stepper#the-caller-s-registers) | `registers=` |
+| skip the residuals already in their register: a step begun again, first-same-as-last | [Stepper: residuals already in their register](./stepper#residuals-already-in-their-register) | `stage_needs_residual(k)`, `fsal=`, `first_same_as_last()`, `invalidate_residuals()` |
 | evaluate the first stage on the solution, without its copy | [Stepper: stages on q](./stepper#stages-on-q) | `stages_on_q=`, `stage_state_is_q(k)` |
 | get the step residual, or the weights that telescope stage fluxes into a flux register | [Stepper: procedures](./stepper#procedures) | `finish_step(..., dq=)` (Butcher form), `stage_weight(k)` |
 | limit each stage for positivity, and bound the time step | [Stepper: limiters and forward-Euler steps](./stepper#limiters-and-forward-euler-steps) | `stage_euler_fraction(k)`, `ssp_coefficient()`, `imag_axis_bound()`, `real_axis_bound()` |
