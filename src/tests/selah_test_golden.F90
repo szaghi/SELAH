@@ -35,7 +35,12 @@ program selah_test_golden
 !< RK_SCHEMES after v4's 18), 3 steps of the linear system in every form each has (ssp-43 also in the two-register
 !< form, its error accumulator not in the result).
 !<
-!< The golden file is src/tests/golden/selah_golden_v7.txt (R8P) or selah_golden_r4_v7.txt (R4P), looked up from the
+!< v8 (2026-12-04, #11 phase 5): v7's 276 lines unchanged and first, then the Nordsieck form (nordsieck_stepper):
+!< Adams of orders 1 to 12 and BDF of orders 1 to 5 on the same linear system, each started at its order from the
+!< exact Taylor columns (z_j = h^j L^j y0 / j!), then 4 steps of the scripted sequence 1/16, 3/32, 1/16, 1/32 (the
+!< columns rescaled between steps), the implicit stage by the default fixed-point stages.
+!<
+!< The golden file is src/tests/golden/selah_golden_v8.txt (R8P) or selah_golden_r4_v7.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -46,8 +51,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v7.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v7.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v8.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v8.txt'
 integer,      parameter   :: MAXREC=320
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
@@ -181,7 +186,66 @@ contains
          call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS(f))))
       enddo
    enddo
+   ! v8: the Nordsieck form (#11, phase 5), Adams 1 .. 12 and BDF 1 .. 5 on a scripted step sequence
+   do s=1, NORDSIECK_ADAMS_MAX_ORDER
+      call record('nordsieck adams '//trim(str(s)), nordsieck_run(NORDSIECK_ADAMS, int(s, I4P)))
+   enddo
+   do s=1, NORDSIECK_BDF_MAX_ORDER
+      call record('nordsieck bdf '//trim(str(s)), nordsieck_run(NORDSIECK_BDF, int(s, I4P)))
+   enddo
    endsubroutine compute_all
+
+   pure function str(i) result(c)
+   !< An integer's digits.
+   integer, intent(in) :: i
+   character(8)        :: c
+
+   write(c, '(I0)') i
+   endfunction str
+
+   function nordsieck_run(family, nq) result(v)
+   !< y' = L y as rk_run, the Nordsieck form at order nq: z_j = h^j L^j y0 / j! at h = 1/16, then 4 steps of
+   !< 1/16, 3/32, 1/16, 1/32 (set_step between them), the default stages (the fixed-point iteration).
+   character(*), intent(in)       :: family
+   integer(I4P), intent(in)       :: nq
+   real(R_P)                      :: v(N)
+   real(R_P), parameter           :: HS(4) = [0.0625_R_P, 0.09375_R_P, 0.0625_R_P, 0.03125_R_P]
+   real(R_P), allocatable, target :: y(:,:,:,:,:), w(:,:,:,:,:), hf(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:), z(:,:,:,:,:)
+   type(nordsieck_stepper)        :: ns
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i, j
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1), w(1:1, 0:N+1, 0:2, 0:2, 1:1), hf(1:1, 0:N+1, 0:2, 0:2, 1:1))
+   y = 0._R_P ; w = 0._R_P ; hf = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call ns%initialize(family, lb=lbound(y), ub=ubound(y), qmax=nq)
+   w = y
+   call linear_residual(w, hf)                       ! L y0
+   hf = HS(1) * hf
+   call ns%start(bx, HS(1), hf, order=nq)
+   w = hf
+   do j=2, nq                                        ! z_j = (h L)^j y0 / j! = h L z_{j-1} / j
+      z => ns%column(j)
+      call linear_residual(w, z)
+      z = HS(1) * z / j
+      w = z
+   enddo
+   do step=1, 4
+      call ns%set_step(bx, HS(step))
+      call ns%begin_step(bx, y)
+      do k=1, ns%stages()
+         call ns%begin_stage(k, bx)
+         u => ns%stage_state() ; r => ns%rhs_register()
+         call linear_residual(u, r)
+         call ns%end_stage(k)
+      enddo
+      call ns%finish_step(bx, y)
+   enddo
+   v = y(1,1:N,1,1,1)
+   call ns%destroy
+   endfunction nordsieck_run
 
    function multistep_run(name, varying) result(v)
    !< y' = L y as rk_run, FORM_MULTISTEP: the start-up (or, without one, the history written: every residual level

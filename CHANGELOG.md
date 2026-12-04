@@ -43,6 +43,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **nordsieck**: BDF stability-limit detection at orders 3 to 5 and the order reduction it triggers
   (`stability_detection`, `detections`); `error_sums` gives a fifth sum (#11, 5.4)
 
+- **test**: Golden v8: v7's 276 cases unchanged and first, then the Nordsieck form's Adams 1 to 12 and BDF 1 to 5
+  on a scripted step sequence (9376 values) (#11, 5.5)
+
 - **verification**: #11's G4: every build of the matrix and the A30 (the heat equation by Newton–GMRES at 100 times
   the explicit bound), the A30 benchmark of the new kernels (the existing steps within 0.43 % of the base), 13 new
   mutants killed (109 of 109) (#11, G4)
