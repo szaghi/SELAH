@@ -321,7 +321,8 @@ contains
 
    subroutine integrate(name, f, y0, t_end, atol, rtol, dt0, y, rejected, exact, gmax)
    !< dopri-54 from t = 0 to t_end with the controller `name`, scaled error |e| / (atol + rtol max(|y|, |y_new|));
-   !< with `exact`, gmax is the largest global error over the accepted steps.
+   !< gmax is the largest global error against `exact` over the accepted steps. (No optional dummy procedure:
+   !< nvfortran 26.9 then passes the hidden length of `name` wrong when it is absent, and initialize segfaults.)
    character(*), intent(in) :: name
    interface
       pure function f(t, y) result(dy)
@@ -340,15 +341,14 @@ contains
       real(R_P)             :: u
       endfunction exact
    endinterface
-   optional                  :: exact
-   real(R_P),    intent(out), optional :: gmax
+   real(R_P),    intent(out) :: gmax
    type(step_controller)     :: ctl
    real(R_P)                 :: t, dt, h, ynew, e, err
    logical                   :: accept
 
    call ctl%initialize(name, 4_I4P)
    t = 0._R_P ; y = y0 ; dt = dt0
-   if (present(gmax)) gmax = 0._R_P
+   gmax = 0._R_P
    do while (t < t_end)
       h = min(dt, t_end - t)
       call dopri_step(f, t, y, h, ynew, e)
@@ -356,7 +356,7 @@ contains
       call ctl%propose(h, err, dt, accept)
       if (accept) then
          t = t + h ; y = ynew
-         if (present(exact) .and. present(gmax)) gmax = max(gmax, abs(y - exact(t)))
+         gmax = max(gmax, abs(y - exact(t)))
       endif
       if (ctl%accepted + ctl%rejected > 1000000) exit
    enddo
@@ -370,6 +370,14 @@ contains
 
    dy = -500._R_P * (y - cos(t)) - sin(t)
    endfunction stiff
+
+   pure function stiff_exact(t) result(u)
+   !< y = cos t.
+   real(R_P), intent(in) :: t
+   real(R_P)             :: u
+
+   u = cos(t)
+   endfunction stiff_exact
 
    pure function logistic(t, y) result(dy)
    !< u' = u (1 - u).
@@ -389,16 +397,16 @@ contains
 
    subroutine stability_boundary
    !< PI against elementary at the stability boundary.
-   real(R_P)    :: y
+   real(R_P)    :: y, g
    integer(I4P) :: rej_i, rej_pi, rej(4), c
 
-   call integrate(CONTROL_ELEMENTARY, stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej_i)
-   call integrate(CONTROL_PI, stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej_pi)
+   call integrate(CONTROL_ELEMENTARY, stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej_i, stiff_exact, g)
+   call integrate(CONTROL_PI, stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej_pi, stiff_exact, g)
    print '(A,I6,A,I6)', 'stability boundary, rejected steps: elementary', rej_i, ', PI', rej_pi
    call check(2 * rej_pi <= rej_i, 'stability boundary: PI rejects at most half the steps elementary does')
    call check(abs(y - cos(2._R_P)) < 1.e-2_R_P, 'stability boundary: the solution stays y = cos t')
    do c=1, 4
-      call integrate(trim(CONTROLLERS(c)), stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej(c))
+      call integrate(trim(CONTROLLERS(c)), stiff, 1._R_P, 2._R_P, 1.e-4_R_P, 1.e-4_R_P, 1.e-3_R_P, y, rej(c), stiff_exact, g)
    enddo
    print '(A,4I6)', 'stability boundary, rejected steps (elementary, pi, h211b, pi42):', rej
    endsubroutine stability_boundary

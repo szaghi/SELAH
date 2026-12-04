@@ -108,3 +108,22 @@ phase 2), both on gnode01 and started 3 s apart; pass 2:
   residual read, written), the update ($q$, $E$, the residual read, $U^n$ saved, $q$ written): 15 accesses, 1.245 ms,
   505 GB/s, the speed of `ab-3`; an iteration past the first costs 3 accesses. Every other operation within 0.82 % of
   the base over the three passes (the largest, Ketcheson SSP(10,4), 1.008 in pass 2).
+
+## The error estimate
+
+#11's phase 1 gave `step_error` a tolerance per component (a second variant of its kernel, the scalar one unchanged).
+Jobs 1371468 (the base, `30756de`) and 1371469 (the night's tree, with two benchmark operations added), gnode01,
+started together; `dopri-54`'s `step_error` after the stages of one step, the 7 residuals and $q$ read, nothing
+written:
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| `step_error`, scalar tolerances | 8 | 1.438 | 233 |
+| `step_error`, a tolerance per component | 8 | 1.438 | 233 |
+
+- **The component costs nothing.** The cell's component, $i_1 + (i_5 - i_1) v_l + o$, and two reads of five-entry
+  arrays add no time on the A30 (on the host CPU, 0.345 against 0.305 ms).
+- **A reduction, not a stream.** Three reductions (a max, two sums) over a read-only pass run at 233 GB/s, half the
+  update's 433: the kernel waits for its reductions. It runs once per step attempt.
+- **Nothing else moved.** Every other operation within 1.04 % of the base over the three passes (Ketcheson SSP(10,4)
+  and `ab-3`, 1.010 in pass 2).

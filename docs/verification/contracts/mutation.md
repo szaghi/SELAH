@@ -77,7 +77,7 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**72 of 72 mutants killed** (2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and 21
+**85 of 85 mutants killed** (2026-12-04: the 13 of #11's phase 1, on the step controllers' coefficients, their limits after a rejection, their history and the error floor, the starting step's rules and measures, the per-component kernel's layout map, the first-same-as-last copy and the reuse after a rejection, 13 of 13 by `--only` (`notes/mutation-run-2026-12-04-control.txt`): `selah_test_step_control` kills eleven, `selah_test_embedded` and `selah_test_fsal` the others. 2026-12-03: 51 in the run of 2026-12-01, `notes/mutation-run-2026-12-01.txt`, and 21
 added by #10, each set killed in its own run with `--only`: `foodie-name-ssp33`, on the FOODIE name map, by
 `selah_test_foodie_names` (`notes/mutation-run-2026-12-03-foodie-names.txt`); `lsrk64-B` and `lsrk124-A`, on the 2N
 coefficients of HALE-RK 6 and Niegemann–Diehl–Busch 12, by six and eight programs

@@ -1,0 +1,15 @@
+baseline green in <workdir> (python3 scripts/mutation_test.py --only <the 13 names below>, tests-gnu, 2026-12-04)
+pi-beta2                     killed by selah_test_step_control
+h211b-alpha                  killed by selah_test_step_control
+control-growth-after-reject  killed by selah_test_step_control
+control-ratio-proposal       killed by selah_test_step_control
+control-reject-exponent      killed by selah_test_step_control
+control-error-floor          killed by selah_test_step_control
+initial-probe-factor         killed by selah_test_step_control
+initial-step-cap             killed by selah_test_step_control
+tol-array-layout             killed by selah_test_embedded
+fsal-copy-slot               killed by selah_test_fsal
+reuse-on-rejection           killed by selah_test_fsal, selah_test_step_control
+initial-difference-sign      killed by selah_test_step_control
+initial-norms-register       killed by selah_test_step_control
+13 of 13 mutants killed

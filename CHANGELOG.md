@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+### Added
+- **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
+  filters and a custom one, with their limits; `step_controller` (#11, 1.1)
+
+- **stepper**: Per-component tolerances of the error estimate: `step_error` takes `atol` and `rtol` arrays (#11, 1.2)
+
+- **stepper**: Stage residuals reused across a rejection and first-same-as-last: `stage_needs_residual`, `fsal=`,
+  `first_same_as_last`, `invalidate_residuals` (#11, 1.3)
+
+- **control**: The initial step size: `initial_step_norms`, `initial_step_probe`, `initial_step_difference` and the
+  controller's `initial_probe`, `initial_step` (#11, 1.4)
+
+
 ## [0.4.2] — 2026-12-03
 ### Documentation
 - **facts**: The release facts of v0.4.1

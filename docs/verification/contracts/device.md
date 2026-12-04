@@ -99,6 +99,16 @@ a caller's Newton step through `stage_gamma`) on the device, its state in device
 and 1371455 ran it on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-03: 39/39 and, in single precision, 37/37;
 the RTX 4070 passed 39/39 and 37/37 the same day.
 
+#11's phase 1 added `selah_test_step_control` and `selah_test_fsal`, and the per-component tolerances of
+`selah_test_embedded` and `selah_test_stepper_ranks`: the controllers, the starting step's probe through the stepper,
+the residuals reused across steps and the error estimate's second kernel on the device. Jobs 1371466 and 1371467 ran
+them on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 41/41 and, in single precision, 39/39; the RTX 4070
+passed 41/41 and 39/39 the same day. The first-same-as-last run is bitwise the run evaluating every stage on the device
+too. The host matrix of that night found what the device had not: nvfortran passes the hidden length of a character
+argument wrong when an optional dummy procedure is absent (the test's integrator no longer has one), and the two
+kernels of the error estimate round its cancelling sum each its own way with nvfortran and under OpenMP (the tests
+compare them to that rounding).
+
 ## Findings
 
 - Every device check passes. The kernels agree with ADAM's FNL kernels bitwise on the device too.

@@ -402,8 +402,9 @@ program selah_test_stepper_ranks
 !<  solid cells keep their values bit for bit, the fluid ones are bitwise those of the unmasked run.
 !<+ **Splittings** (the shapes with components): the oscillator q' = p, p' = -q cell by cell reaches each splitting's
 !<  order (R8P builds).
-!<+ **Tolerances per component** (each embedded pair, Butcher form): step_error with uniform arrays of tolerances gives
-!<  bitwise the scalar tolerances' emax, esum and ncells, and the rank-k values are bitwise the rank-5 twin's.
+!<+ **Tolerances per component** (three embedded pairs, Butcher form): step_error with uniform arrays of tolerances gives
+!<  the scalar tolerances' emax, esum and ncells, and the rank-k values the rank-5 twin's: ncells exact, emax bitwise on a
+!<  serial host build, esum within 64 eps (OpenMP's reduction order), both within 1e6 eps with nvfortran and on a GPU.
 use selah_test_ranks_support
 use selah_test_tools, only : check, failures, check_high_order
 #if defined DEV_OAC || defined DEV_OMP
@@ -520,11 +521,33 @@ contains
    call init_stepper(st, f, name, FORM_BUTCHER) ; call init_stepper(sg, g, name, FORM_BUTCHER)
    call step(st, f, 0.125_R_P, RES_RICCATI, 0_I4P, errs=ef)
    call step(sg, g, 0.125_R_P, RES_RICCATI, 0_I4P, errs=eg)
-   call check(all(ef(1:3) == ef(4:6)), shape_tag(c)//' '//name//': uniform tolerance arrays = scalars, bitwise')
-   call check(all(ef == eg), shape_tag(c)//' '//name//': step_error at rank k = rank 5, bitwise')
+   call check(same_partials(ef(1:3), ef(4:6)), shape_tag(c)//' '//name//': uniform tolerance arrays = scalars')
+   call check(same_partials(ef(1:3), eg(1:3)) .and. same_partials(ef(4:6), eg(4:6)), &
+              shape_tag(c)//' '//name//': step_error at rank k = rank 5')
    call check(ef(3) > 0._R_P .and. ef(1) == ef(1), shape_tag(c)//' '//name//': cells visited, finite')
    call st%destroy ; call sg%destroy ; call unmake(f) ; call unmake(g)
    endsubroutine tol_case
+
+   logical function same_partials(a, b)
+   !< (emax, esum, ncells) of two calls: ncells exact; emax bitwise on a serial host build, esum within 64 eps (an OpenMP
+   !< reduction adds in an order that depends on the loop's shape); with nvfortran and on a GPU, whose loop bodies
+   !< contract their products into FMAs each its own way while e's terms cancel, both within 1e6 eps.
+   use, intrinsic :: iso_fortran_env, only : compiler_version
+   real(R_P), intent(in) :: a(3), b(3)
+   logical               :: serial
+
+#if defined DEV_OAC || defined DEV_OMP
+   serial = .false.
+#else
+   serial = index(compiler_version(), 'nvfortran') == 0
+#endif
+   if (serial) then
+      same_partials = a(1) == b(1) .and. abs(a(2) - b(2)) <= 64._R_P * epsilon(1._R_P) * abs(b(2)) .and. a(3) == b(3)
+   else
+      same_partials = abs(a(1) - b(1)) <= 1.e6_R_P * epsilon(1._R_P) * abs(b(1)) .and. &
+                      abs(a(2) - b(2)) <= 1.e6_R_P * epsilon(1._R_P) * abs(b(2)) .and. a(3) == b(3)
+   endif
+   endfunction same_partials
 
    subroutine fill(f, h)
    !< Interior values 1 + 0.01 n (n the cell's position), the sentinel elsewhere.

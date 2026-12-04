@@ -19,7 +19,8 @@ program selah_test_embedded
 !<+ **Tolerances per component.** A rank-5 field of three components (both layouts) holding the same Riccati problem
 !<  scaled by 1, 2^10 and 2^-10 (about 1e3 and 1e-3; powers of two make the scaling exact), with atol scaled alike and
 !<  rtol uniform: each component's emax and esum (step_error on box_components) equal the first's within 4 eps, the
-!<  whole box's emax is their max, and component 1 equals the scalar tolerances' result bitwise.
+!<  whole box's emax is their max, and component 1 equals the scalar tolerances' result (same_partials: bitwise emax on a
+!<  serial host build).
 use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -125,7 +126,7 @@ contains
    call one_step(st, bx, dt, u, rk, mk, .true.)
    call st%step_error(bx, dt, u, ATOL, RTOL, emax, esum, ncells, mask=mk)
    call st%step_error(bx, dt, u, [ATOL], [RTOL], ea, wa, rcells, mask=mk)
-   call check(ea == emax .and. wa == esum .and. rcells == ncells, tag//': uniform tolerance arrays = scalars, bitwise')
+   call check(same_partials(ea, emax, wa, esum) .and. rcells == ncells, tag//': uniform tolerance arrays = scalars')
    ! the host reference, in the kernel's order
    rmax = 0._R_P ; rsum = 0._R_P ; rcells = 0_I8P ; rabs = 0._R_P
    do j=1, M
@@ -239,7 +240,7 @@ contains
    call dev_alloc(fptr_dev=mk, ubounds=ub, lbounds=lb, ierr=ierr)
    call dev_memcpy_to_device(dst=mk, src=h)
    call st%step_error(bx, dt, u, ATOL * SC, [RTOL, RTOL, RTOL], em(1), es(1), nc(2), mask=mk)
-   call check(em(1) == emax .and. es(1) == esum .and. nc(2) == ncells, tag//': masked, every cell fluid = unmasked')
+   call check(same_partials(em(1), emax, es(1), esum) .and. nc(2) == ncells, tag//': masked, every cell fluid = unmasked')
    call dev_free(mk)
    do v=1, 3
       call st%step_error(box_components(bx, v, v), dt, u, ATOL * SC, [RTOL, RTOL, RTOL], em(v), es(v), nc(v))
@@ -249,7 +250,7 @@ contains
               tag//': emax per component equal within 4 eps')
    call check(all(abs(es - es(1)) <= 4._R_P * epsilon(1._R_P) * es(1)), tag//': esum per component equal within 4 eps')
    call check(emax == maxval(em) .and. ncells == 3 * M, tag//': the whole box: the max of the components, 3 M cells')
-   call check(e1 == em(1) .and. s1 == es(1), tag//': component 1 = the scalar tolerances, bitwise')
+   call check(same_partials(e1, em(1), s1, es(1)), tag//': component 1 = the scalar tolerances')
    call st%destroy
    call dev_free(u)
    endsubroutine components
@@ -310,6 +311,21 @@ contains
    real(R_P) :: x
    x = ieee_value(1._R_P, ieee_quiet_nan)
    endfunction ieee_nan
+   logical function same_partials(ea, eb, sa, sb)
+   !< Two variants of the error kernel (scalar and per-component tolerances, masked and not) on the same data: emax
+   !< bitwise on a serial host build, esum within 64 eps (an OpenMP reduction adds in its own order). With nvfortran
+   !< and on a GPU each loop body contracts its products into FMAs its own way, and e's terms cancel (here e is about
+   !< 1e-6 of them): both within 1e6 eps (measured 3.8e-11 with nvfortran 26.9 in R8P).
+   real(R_P), intent(in) :: ea, eb, sa, sb !< emax and esum of each variant.
+
+   if (serial_host()) then
+      same_partials = ea == eb .and. abs(sa - sb) <= 64._R_P * epsilon(1._R_P) * abs(sb)
+   else
+      same_partials = abs(ea - eb) <= 1.e6_R_P * epsilon(1._R_P) * abs(eb) .and. &
+                      abs(sa - sb) <= 1.e6_R_P * epsilon(1._R_P) * abs(sb)
+   endif
+   endfunction same_partials
+
    logical function serial_host()
    !< A host build of gfortran or ifx: the kernel and this test's reference round alike, so emax is bitwise. On a GPU,
    !< and with nvfortran (it contracts products into FMAs in its own way), only to rounding.

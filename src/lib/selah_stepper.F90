@@ -1236,7 +1236,8 @@ contains
    !< step_error with a tolerance per component: the cells of component v are scaled by atol(v) + rtol(v) max(|q^n|,
    !< |q^{n+1}|), v counted from the field's first component (a scalar field has one). atol and rtol have the same size,
    !< at least the components up to the box's last; they reach the device when their values change (a step with the
-   !< same tolerances copies nothing). Uniform arrays give the scalar form's result bitwise.
+   !< same tolerances copies nothing). Uniform arrays give the scalar form's result: emax bitwise on the host with gfortran
+   !< and ifx, otherwise to the rounding of e's cancelling sum.
    class(stepper), intent(inout)        :: self    !< Stepper.
    type(box),      intent(in)           :: bx      !< Box.
    real(R_P),      intent(in)           :: dt      !< Time step.

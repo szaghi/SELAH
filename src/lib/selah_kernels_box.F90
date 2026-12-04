@@ -342,7 +342,8 @@ contains
    !< step_error_box with a tolerance per component: the cell of component v is scaled by atol(v') + rtol(v') max(|q|,
    !< |q + dt sum_k coef(k) regs(k)|), v' = v - lb + 1 counted from the lower bound lb of the field's component dimension
    !< (bx%lb(component_dim(bx))): atol and rtol hold at least every component up to the box's last. A scalar field has
-   !< one. Uniform arrays give step_error_box's result bitwise.
+   !< one. Uniform arrays give step_error_box's result: emax bitwise on the host with gfortran and ifx, otherwise to the
+   !< rounding of e's cancelling sum (each loop body may contract its products differently).
    type(box),    intent(in)           :: bx                    !< Box.
    integer(I4P), intent(in)           :: n                     !< Registers summed.
    real(R_P),    intent(in)           :: dt                    !< Time step.
