@@ -1,0 +1,5 @@
+$ cookbook_nordsieck adaptive
+   tol      error at t = 10   steps  rejected  highest order
+ 1.0E-04      1.13E-03         36        0           6
+ 1.0E-06      2.61E-06         53        0           8
+ 1.0E-08      9.46E-08         75        0           9

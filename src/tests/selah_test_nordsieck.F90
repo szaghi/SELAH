@@ -24,6 +24,7 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures
+use gideon, only : gideon_fd_d1_c2
 implicit none
 integer(I4P), parameter :: NC = 3_I4P                      !< Cells.
 real(R_P),    parameter :: HSTEP(12) = [0.05_R_P, 0.05_R_P, 0.05_R_P, 0.05_R_P, 0.1_R_P, 0.1_R_P, 0.1_R_P, 0.08_R_P, &
@@ -37,6 +38,12 @@ qtop = merge(12_I4P, 2_I4P, R_P == R8P)
 call polynomials(NORDSIECK_ADAMS) ; call polynomials(NORDSIECK_BDF)
 call orders(NORDSIECK_ADAMS) ; call orders(NORDSIECK_BDF)
 call constant_step(NORDSIECK_ADAMS) ; call constant_step(NORDSIECK_BDF)
+#if !defined _R_P_IS_R4P
+call proportionality
+call advection
+#else
+print '(A)', '  skip  the order and step selection: tolerances down to 1e-10, beyond R4P'
+#endif
 if (failures > 0) error stop 'selah_test_nordsieck: failed'
 print '(A)', 'selah_test_nordsieck: ok'
 
@@ -234,6 +241,188 @@ contains
               trim(merge('am-(q-1)', 'bdf-q   ', family == NORDSIECK_ADAMS))//' from the same history')
    call dev_free(q) ; call dev_free(qa) ; call dev_free(hf)
    endsubroutine constant_step
+
+   subroutine proportionality
+   !< Variable step and order, Adams: y'' = -y as (y, v) on 3 cells over [0, 10] at tolerances 1e-4 .. 1e-10.
+   real(R_P)    :: tol(4), err(4), slope, mx, my, sxx, sxy
+   integer(I4P) :: k, qused(4), nacc(4), nrej(4)
+
+   tol = [1.e-4_R_P, 1.e-6_R_P, 1.e-8_R_P, 1.e-10_R_P]
+   do k=1, 4
+      call oscillator(tol(k), err(k), qused(k), nacc(k), nrej(k))
+      print '(A,ES8.1,A,ES10.2,A,I3,A,I5,A,I4)', '        oscillator, tol', tol(k), ': error at t = 10', err(k), &
+            ', highest order', qused(k), ', steps', nacc(k), ', rejected', nrej(k)
+   enddo
+   mx = sum(log10(tol)) / 4 ; my = sum(log10(err)) / 4
+   sxx = sum((log10(tol) - mx)**2) ; sxy = sum((log10(tol) - mx) * (log10(err) - my))
+   slope = sxy / sxx
+   print '(A,F6.3)', '        tolerance proportionality: slope of log(error) on log(tol)', slope
+   call check(abs(slope - 1._R_P) <= 0.15_R_P, 'variable order: the error proportional to the tolerance (slope 1 +- 0.15)')
+   call check(qused(4) >= 8_I4P, 'variable order: the order reaches 8 or more at 1e-10')
+   endsubroutine proportionality
+
+   subroutine oscillator(tol, err, qused, nacc, nrej)
+   !< One adaptive run of Adams on y' = v, v' = -y from (1, 0) to t = 10, starting at order 1, h = 1e-4.
+   real(R_P),    intent(in)  :: tol
+   real(R_P),    intent(out) :: err
+   integer(I4P), intent(out) :: qused, nacc, nrej
+   type(nordsieck_stepper)   :: ns
+   type(box)                 :: bx
+   real(R_P), pointer        :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), us(:,:,:,:,:), r(:,:,:,:,:)
+   real(R_P)                 :: hq(2,NC,1,1,1), t, sums(4), hn
+   integer(I4P)              :: k, qn, ierr
+   logical                   :: accept
+
+   bx = box_interior(LAYOUT_V_FIRST, 2_I4P, NC, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=bx%hi, lbounds=bx%lb, ierr=ierr)
+   call dev_alloc(fptr_dev=hf, ubounds=bx%hi, lbounds=bx%lb, ierr=ierr)
+   hq(1,:,:,:,:) = 1._R_P ; hq(2,:,:,:,:) = 0._R_P ; call dev_memcpy_to_device(dst=q, src=hq)
+   hq(1,:,:,:,:) = 0._R_P ; hq(2,:,:,:,:) = -1.e-4_R_P ; call dev_memcpy_to_device(dst=hf, src=hq) ! h (v, -y)
+   call ns%initialize(NORDSIECK_ADAMS, lb=bx%lb, ub=bx%hi)
+   call ns%start(bx, 1.e-4_R_P, hf)
+   t = 0._R_P ; qused = 1
+   do while (t < 10._R_P - 1.e-12_R_P)
+      if (t + ns%h > 10._R_P) call ns%set_step(bx, 10._R_P - t)
+      call ns%begin_step(bx, q)
+      do k=1, ns%stages()
+         call ns%begin_stage(k, bx)
+         us => ns%stage_state() ; r => ns%rhs_register()
+         call swing(us, r)
+         call ns%end_stage(k)
+      enddo
+      call ns%error_sums(bx, q, tol, tol, sums)              ! with MPI: sums reduced over the ranks first
+      call ns%select(sums, accept, hn, qn)
+      if (accept) then
+         t = t + ns%h
+         call ns%finish_step(bx, q)
+         qused = max(qused, ns%q)
+      else
+         call ns%reject_step(bx)
+      endif
+      if (qn /= ns%q) call ns%set_order(bx, qn)
+      call ns%set_step(bx, hn)
+   enddo
+   call dev_memcpy_from_device(dst=hq, src=q)
+   err = max(maxval(abs(hq(1,:,:,:,:) - cos(t))), maxval(abs(hq(2,:,:,:,:) + sin(t))))
+   nacc = ns%accepted ; nrej = ns%rejected
+   call ns%destroy
+   call dev_free(q) ; call dev_free(hf)
+   endsubroutine oscillator
+
+   subroutine advection
+   !< u_t + u_x = 0, periodic, 64 cells, GIDEON's centred first derivative (eigenvalues on the imaginary axis up to
+   !< 1/dx), Adams at a loose tolerance (1e-3) for 1000 steps: with the spectral radius 1/dx given, the steps stay
+   !< within the stability bounds; without it, they grow past them and the rejections come from instability.
+   integer(I4P) :: nrej(2), nacc(2), qhi(2)
+   real(R_P)    :: umax(2)
+
+   call cfl_run(.true., nacc(1), nrej(1), qhi(1), umax(1))
+   call cfl_run(.false., nacc(2), nrej(2), qhi(2), umax(2))
+   print '(A,I5,A,I4,A,I3,A,F8.4)', '        advection, the cap: steps', nacc(1), ', rejected', nrej(1), ', highest order', &
+         qhi(1), ', max |u|', umax(1)
+   print '(A,I5,A,I4,A,I3,A,F8.4)', '        advection, no cap:  steps', nacc(2), ', rejected', nrej(2), ', highest order', &
+         qhi(2), ', max |u|', umax(2)
+   call check(nrej(1) <= nacc(1) / 100, 'advection with the stability cap: rejections <= 1 % over 1000 steps')
+   endsubroutine advection
+
+   subroutine cfl_run(capped, nacc, nrej, qhi, umax)
+   !< 1000 accepted steps (or 3000 attempts) of the advection.
+   logical,      intent(in)  :: capped
+   integer(I4P), intent(out) :: nacc, nrej, qhi
+   real(R_P),    intent(out) :: umax
+   integer(I4P), parameter   :: NX = 64
+   real(R_P),    parameter   :: DX = 1._R_P / NX
+   type(nordsieck_stepper)   :: ns
+   type(box)                 :: bx
+   real(R_P), pointer        :: q(:,:,:,:,:) => null(), hf(:,:,:,:,:) => null(), us(:,:,:,:,:), r(:,:,:,:,:)
+   real(R_P), allocatable    :: hq(:,:,:,:,:)
+   real(R_P)                 :: sums(4), hn
+   integer(I4P)              :: k, i, qn, ierr, tries
+   logical                   :: accept
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NX, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=bx%hi + [0_I4P, 1_I4P, 1_I4P, 1_I4P, 0_I4P], lbounds=bx%lb, ierr=ierr)
+   call dev_alloc(fptr_dev=hf, ubounds=bx%hi + [0_I4P, 1_I4P, 1_I4P, 1_I4P, 0_I4P], lbounds=bx%lb, &
+                  init_value=0._R_P, ierr=ierr)
+   allocate(hq(1:1,0:NX+1,0:2,0:2,1:1)) ; hq = 0._R_P
+   do i=1, NX
+      hq(1,i,1,1,1) = sin(2._R_P * acos(-1._R_P) * (i - 0.5_R_P) * DX)
+   enddo
+   call dev_memcpy_to_device(dst=q, src=hq)
+   call ns%initialize(NORDSIECK_ADAMS, lb=bx%lb, ub=bx%hi + [0_I4P, 1_I4P, 1_I4P, 1_I4P, 0_I4P])
+   if (capped) call ns%set_spectral_radius(1._R_P / DX)
+   call fill_periodic(q, NX) ; r => hf ; call transport(q, r, NX, DX)
+   hq = 0._R_P ; call dev_memcpy_from_device(dst=hq, src=hf) ; hq = 1.e-4_R_P * hq
+   call dev_memcpy_to_device(dst=hf, src=hq)
+   call ns%start(bx, 1.e-4_R_P, hf)
+   qhi = 1 ; tries = 0
+   do while (ns%accepted < 1000 .and. tries < 3000)
+      tries = tries + 1
+      call ns%begin_step(bx, q)
+      do k=1, ns%stages()
+         call ns%begin_stage(k, bx)
+         us => ns%stage_state() ; r => ns%rhs_register()
+         call fill_periodic(us, NX)
+         call transport(us, r, NX, DX)
+         call ns%end_stage(k)
+      enddo
+      call ns%error_sums(bx, q, 1.e-3_R_P, 1.e-3_R_P, sums)
+      call ns%select(sums, accept, hn, qn)
+      if (accept) then
+         call ns%finish_step(bx, q)
+         qhi = max(qhi, ns%q)
+      else
+         call ns%reject_step(bx)
+      endif
+      if (qn /= ns%q) call ns%set_order(bx, qn)
+      call ns%set_step(bx, hn)
+   enddo
+   call dev_memcpy_from_device(dst=hq, src=q)
+   umax = maxval(abs(hq(1,1:NX,1,1,1)))
+   nacc = ns%accepted ; nrej = ns%rejected
+   call ns%destroy
+   call dev_free(q) ; call dev_free(hf)
+   endsubroutine cfl_run
+
+   subroutine fill_periodic(u, nx)
+   !< The periodic ghost cells of the advection's field.
+   real(R_P),    intent(inout) :: u(1:,0:,0:,0:,1:)
+   integer(I4P), intent(in)    :: nx
+
+   !$acc serial DEVICEVAR(u)
+   u(1,0,1,1,1) = u(1,nx,1,1,1) ; u(1,nx+1,1,1,1) = u(1,1,1,1,1)
+   !$acc end serial
+   endsubroutine fill_periodic
+
+   subroutine transport(u, r, nx, dx)
+   !< r = -u_x, GIDEON's centred first derivative.
+   real(R_P),    intent(in)    :: u(1:,0:,0:,0:,1:)
+   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)
+   integer(I4P), intent(in)    :: nx
+   real(R_P),    intent(in)    :: dx
+   real(R_P)                   :: w(-1:1), d
+   integer(I4P)                :: i
+
+   !$acc parallel loop independent DEVICEVAR(u, r) private(w, d)
+   !$omp OMPLOOP DEVICEPTR(u, r) private(w, d)
+   do i=1, nx
+      w = [u(1,i-1,1,1,1), u(1,i,1,1,1), u(1,i+1,1,1,1)] ; call gideon_fd_d1_c2(w, dx, d)
+      r(1,i,1,1,1) = -d
+   enddo
+   endsubroutine transport
+
+   subroutine swing(u, r)
+   !< y' = v, v' = -y on every cell.
+   real(R_P), intent(in)    :: u(1:,1:,1:,1:,1:)
+   real(R_P), intent(inout) :: r(1:,1:,1:,1:,1:)
+   integer(I4P)             :: i
+
+   !$acc parallel loop independent DEVICEVAR(u, r)
+   !$omp OMPLOOP DEVICEPTR(u, r)
+   do i=1, NC
+      r(1,i,1,1,1) = u(2,i,1,1,1) ; r(2,i,1,1,1) = -u(1,i,1,1,1)
+   enddo
+   endsubroutine swing
 
    pure function top(family) result(qq)
    !< The family's highest order.

@@ -37,6 +37,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **nordsieck**: Variable-step BDF of orders 1 to 5 in the Nordsieck form, its implicit stage taken by the solvers of
   phase 4 (#11, 5.2)
 
+- **nordsieck**: Order and step selection: `error_sums` (the estimates at q - 1, q, q + 1, one reduction), `select`,
+  and a stability cap from the caller's spectral radius (`set_spectral_radius`, `stability_bound`) (#11, 5.3)
+
 - **verification**: #11's G4: every build of the matrix and the A30 (the heat equation by Newton–GMRES at 100 times
   the explicit bound), the A30 benchmark of the new kernels (the existing steps within 0.43 % of the base), 13 new
   mutants killed (109 of 109) (#11, G4)

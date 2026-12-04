@@ -41,7 +41,8 @@ module selah_nordsieck
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
 use selah_box, only : box
-use selah_lmm, only : lmm_coefficients, lmm, am_name, bdf_name
+use selah_lmm, only : lmm_coefficients, lmm, am_name, bdf_name, ab_name, fixed_point_imag_axis_bound, &
+                      lmm_imag_axis_bound
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
 implicit none
 private
@@ -69,6 +70,12 @@ type :: nordsieck_stepper
    integer(I4P)           :: k_active = 0_I4P       !< The active stage (0 outside a step).
    logical                :: started = .false.      !< The array holds a solution (start called).
    logical                :: in_step = .false.      !< Between begin_step and finish_step / reject_step.
+   real(R_P), allocatable :: beta(:)                !< The imaginary-axis bound of each order's step (stability cap).
+   real(R_P)              :: rho = 0._R_P           !< The caller's spectral-radius estimate (0: no cap).
+   integer(I4P)           :: since = 0_I4P          !< Steps accepted since the last change of order.
+   integer(I4P)           :: failures = 0_I4P       !< Consecutive rejections.
+   integer(I4P)           :: accepted = 0_I4P       !< Steps accepted (statistics).
+   integer(I4P)           :: rejected = 0_I4P       !< Steps rejected (statistics).
    contains
       procedure, pass(self) :: initialize    !< Family, highest order, field bounds, stages.
       procedure, pass(self) :: destroy       !< Free the registers.
@@ -87,6 +94,10 @@ type :: nordsieck_stepper
       procedure, pass(self) :: stage_gamma   !< l_0 for the implicit stages (k >= 2), 0 for stage 1.
       procedure, pass(self) :: column        !< z_j, j = 1 .. q (rank-5 view).
       procedure, pass(self) :: error_constant !< C_{p+1} of order p.
+      procedure, pass(self) :: error_sums    !< The local error estimates at q - 1, q, q + 1: the box's sums.
+      procedure, pass(self) :: select        !< Accept or reject; the next step and order (host).
+      procedure, pass(self) :: set_spectral_radius !< The caller's spectral-radius estimate: the stability cap.
+      procedure, pass(self) :: stability_bound !< The imaginary-axis bound of order p's step.
 endtype nordsieck_stepper
 
 contains
@@ -115,13 +126,20 @@ contains
    self%m = 2_I4P ; if (present(stages)) self%m = stages
    if (self%m < 1_I4P) error stop 'selah_nordsieck: at least one stage'
    self%lb = lb ; self%ub = ub
-   allocate(self%l(0:self%qmax+1,self%qmax+1), self%cerr(self%qmax+2))
-   self%l = 0._R_P ; self%cerr = 0._R_P
+   allocate(self%l(0:self%qmax+1,self%qmax+1), self%cerr(self%qmax+2), self%beta(self%qmax+1))
+   self%l = 0._R_P ; self%cerr = 0._R_P ; self%beta = 0._R_P
    do p=1, self%qmax + 1                     ! one order beyond: the estimate at q + 1
       self%l(0:p,p) = l_vector(family, p)
    enddo
    do p=1, self%qmax + 2                     ! C_{p+1}; 0 where the family has no such scheme (bdf-7)
       self%cerr(p) = lmm_error_constant(family, p)
+   enddo
+   do p=1, self%qmax + 1                     ! the stability cap's bounds: Adams, the P(EC)^m step from ab-p;
+      if (family == NORDSIECK_ADAMS) then    ! BDF, the scheme's own (its implicit stage solved)
+         self%beta(p) = fixed_point_imag_axis_bound(lmm(trim(am_name(p - 1_I4P))), lmm(trim(ab_name(p))), self%m)
+      elseif (p <= 6_I4P) then
+         self%beta(p) = lmm_imag_axis_bound(lmm(trim(bdf_name(p))))
+      endif
    enddo
    call dev_alloc(fptr_dev=self%regs, ubounds=[ub, self%qmax + 4_I4P], lbounds=[lb, 1_I4P], init_value=0._R_P, ierr=ierr)
    if (ierr /= 0_I4P) error stop 'selah_nordsieck: the registers could not be allocated'
@@ -136,7 +154,8 @@ contains
    if (associated(self%regs)) call dev_free(self%regs)
    if (associated(self%l_d)) call dev_free(self%l_d)
    self%regs => null() ; self%l_d => null()
-   if (allocated(self%l)) deallocate(self%l, self%cerr)
+   if (allocated(self%l)) deallocate(self%l, self%cerr, self%beta)
+   self%rho = 0._R_P ; self%since = 0_I4P ; self%failures = 0_I4P ; self%accepted = 0_I4P ; self%rejected = 0_I4P
    self%family = '' ; self%qmax = 0_I4P ; self%started = .false.
    endsubroutine destroy
 
@@ -154,6 +173,7 @@ contains
    self%q = 1_I4P ; if (present(order)) self%q = order
    if (self%q < 1_I4P .or. self%q > self%qmax) error stop 'selah_nordsieck: start: order out of 1 .. qmax'
    self%h = h
+   self%since = 0_I4P ; self%failures = 0_I4P
    call k_start(bx, self%qmax, hf0, self%regs)
    call load_l(self)
    self%started = .true. ; self%in_step = .false.
@@ -304,6 +324,118 @@ contains
    c = self%cerr(p)
    endfunction error_constant
 
+   subroutine error_sums(self, bx, q, atol, rtol, sums)
+   !< After the last stage, before finish_step: the local error estimates of the step at the orders q - 1, q and
+   !< q + 1, scaled by atol + rtol |y| (y the corrected value), summed over the box: sums(1:3) their squares,
+   !< sums(4) the values counted. The caller sums them over its boxes and ranks, then calls `select`.
+   !< With h^{q+1} y^(q+1) = q! l_q Delta (z_q's correction) and C_{p+1} the error constant of order p:
+   !< e_{q-1} = C_q q! z_q, e_q = C_{q+1} q! l_q Delta, e_{q+1} = C_{q+2} q! l_q (Delta - Delta_{n-1}).
+   class(nordsieck_stepper), intent(inout) :: self            !< Stepper.
+   type(box),                intent(in)    :: bx              !< Box.
+   real(R_P),                intent(in)    :: q(SELAH_BOUNDS) !< Solution (q^n: unused but for the bounds).
+   real(R_P),                intent(in)    :: atol, rtol      !< Tolerances.
+   real(R_P),                intent(out)   :: sums(4)         !< Sums of squares at q - 1, q, q + 1; count.
+   real(R_P)                               :: fq, c(3)        !< q!, the three factors.
+   integer(I4P)                            :: j               !< Counter.
+
+   if (.not. self%in_step .or. self%k_active /= self%m) error stop 'selah_nordsieck: error_sums after the last stage'
+   fq = product([(real(j, R_P), j=1, self%q)])
+   c = 0._R_P
+   if (self%q > 1_I4P) c(1) = abs(self%cerr(self%q - 1_I4P)) * fq
+   c(2) = abs(self%cerr(self%q)) * fq * self%l(self%q,self%q)
+   if (self%q < self%qmax) c(3) = abs(self%cerr(self%q + 1_I4P)) * fq * self%l(self%q,self%q)
+   call k_error(bx, self%q, self%qmax, self%h, self%l(0,self%q), self%l(self%q,self%q), c, atol, rtol, self%regs, sums)
+   endsubroutine error_sums
+
+   subroutine select(self, sums, accept, h_next, q_next)
+   !< From the reduced sums: the step is accepted when the RMS estimate at q is <= 1; the next step and order. After
+   !< q + 1 accepted steps at an order, the order of the largest step among q - 1, q, q + 1 is chosen (biases 1.3,
+   !< 1.2, 1.4 on the estimates), and the step changes only when it grows by 10 % or shrinks; in between the step
+   !< stays. Each candidate is capped at 0.9 beta(p) / rho when the caller gave a spectral radius rho, and an order
+   !< whose step has no imaginary-axis interval (beta = 0: Adams 3, 4, 7, 8, 11, 12 with 2 stages) is then never
+   !< moved to. A rejection
+   !< shrinks the step (0.2 to 0.9 of it), and the order too from the third in a row.
+   class(nordsieck_stepper), intent(inout) :: self    !< Stepper.
+   real(R_P),                intent(in)    :: sums(4) !< Reduced sums.
+   logical,                  intent(out)   :: accept  !< The step is accepted.
+   real(R_P),                intent(out)   :: h_next  !< The next step.
+   integer(I4P),             intent(out)   :: q_next  !< The next order.
+   real(R_P)                               :: e(3), eta(3), hc(3), best !< RMS estimates, ratios, candidates.
+   integer(I4P)                            :: k, p                      !< Candidate, its order.
+
+   e = sqrt(sums(1:3) / max(sums(4), 1._R_P))
+   accept = e(2) <= 1._R_P
+   q_next = self%q
+   if (.not. accept) then
+      self%rejected = self%rejected + 1_I4P ; self%failures = self%failures + 1_I4P ; self%since = 0_I4P
+      h_next = self%h * min(0.9_R_P, max(0.2_R_P, 1._R_P / (1.2_R_P * e(2)**(1._R_P / (self%q + 1)) + 1.2e-6_R_P)))
+      if (self%failures >= 3_I4P .and. self%q > 1_I4P) q_next = self%q - 1_I4P
+      h_next = min(h_next, cap(self, q_next, h_next))
+      return
+   endif
+   self%accepted = self%accepted + 1_I4P ; self%failures = 0_I4P ; self%since = self%since + 1_I4P
+   h_next = self%h
+   if (self%since > self%q) then             ! q + 1 steps at this order: choose the order and the step
+      eta(1) = 0._R_P ; eta(3) = 0._R_P
+      if (self%q > 1_I4P) eta(1) = 1._R_P / (1.3_R_P * e(1)**(1._R_P / self%q) + 1.3e-6_R_P)
+      eta(2) = 1._R_P / (1.2_R_P * e(2)**(1._R_P / (self%q + 1)) + 1.2e-6_R_P)
+      if (self%q < self%qmax) eta(3) = 1._R_P / (1.4_R_P * e(3)**(1._R_P / (self%q + 2)) + 1.4e-6_R_P)
+      hc = 0._R_P
+      do k=1, 3
+         p = self%q + k - 2_I4P
+         if (eta(k) <= 0._R_P) cycle
+         if (k /= 2_I4P .and. self%rho > 0._R_P .and. self%beta(p) <= 0._R_P) cycle ! no interval: never moved to
+         hc(k) = min(self%h * min(eta(k), 10._R_P), cap(self, p, self%h * eta(k)))
+      enddo
+      best = hc(2)                           ! the current order, unless another order's step is larger
+      if (hc(1) > best) then
+         best = hc(1) ; q_next = self%q - 1_I4P
+      endif
+      if (hc(3) > best) then
+         best = hc(3) ; q_next = self%q + 1_I4P
+      endif
+      if (q_next /= self%q) then
+         self%since = 0_I4P
+         h_next = best
+      elseif (best > 1.1_R_P * self%h .or. best < self%h) then
+         h_next = best
+      endif
+   endif
+   h_next = min(h_next, cap(self, q_next, h_next))
+   endsubroutine select
+
+   pure function cap(self, p, h) result(hmax)
+   !< The stability cap of order p: 0.9 beta(p) / rho, or h itself without a spectral radius.
+   class(nordsieck_stepper), intent(in) :: self !< Stepper.
+   integer(I4P),             intent(in) :: p    !< Order.
+   real(R_P),                intent(in) :: h    !< The uncapped step.
+   real(R_P)                            :: hmax !< Capped.
+
+   hmax = h                                  ! beta 100: the scan's end (unbounded); 0: no interval (left as it is)
+   if (self%rho > 0._R_P .and. self%beta(p) > 0._R_P .and. self%beta(p) < 99._R_P) &
+      hmax = 0.9_R_P * self%beta(p) / self%rho
+   endfunction cap
+
+   subroutine set_spectral_radius(self, rho)
+   !< The caller's estimate of the largest |lambda| of its residual's Jacobian, on the imaginary axis (an advection's
+   !< a / dx): each order's step is capped at 0.9 beta(p) / rho (`stability_bound`), and `select` prefers the order
+   !< with the largest capped step. 0 removes the cap.
+   class(nordsieck_stepper), intent(inout) :: self !< Stepper.
+   real(R_P),                intent(in)    :: rho  !< Spectral radius.
+
+   self%rho = rho
+   endsubroutine set_spectral_radius
+
+   pure function stability_bound(self, p) result(b)
+   !< The imaginary-axis bound of order p's step (in h |lambda|): Adams, the P(EC)^m step from ab-p's prediction
+   !< (selah_lmm fixed_point_imag_axis_bound, m the stages); BDF, the scheme's own (100: the scan's end, unbounded).
+   class(nordsieck_stepper), intent(in) :: self !< Stepper.
+   integer(I4P),             intent(in) :: p    !< Order.
+   real(R_P)                            :: b    !< Bound.
+
+   b = self%beta(p)
+   endfunction stability_bound
+
    subroutine load_l(self)
    !< The current order's l to the device.
    class(nordsieck_stepper), intent(inout) :: self !< Stepper.
@@ -374,6 +506,45 @@ contains
    endfunction lmm_error_constant
 
    ! ---- kernels: every array device resident; the cells of the box, each with its columns in private registers
+
+   subroutine k_error(bx, nq, qmax, h, l0, lq, c, atol, rtol, regs, sums)
+   !< The three scaled estimates' sums of squares, and the count (see error_sums).
+   type(box),    intent(in)  :: bx                    !< Box.
+   integer(I4P), intent(in)  :: nq, qmax              !< Order, highest order.
+   real(R_P),    intent(in)  :: h, l0, lq             !< Step, l_0, l_q.
+   real(R_P),    intent(in)  :: c(3)                  !< The estimates' factors.
+   real(R_P),    intent(in)  :: atol, rtol            !< Tolerances.
+   real(R_P),    intent(in)  :: regs(SELAH_BOUNDS,1:) !< Registers.
+   real(R_P),    intent(out) :: sums(4)               !< Sums.
+   real(R_P)                 :: d, w, y, rr, s1, s2, s3, s4, c1, c2, c3 !< Delta, weight, y, R, sums, factors.
+#include "selah_kernel_decl.INC"
+
+   lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
+   hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
+   c1 = c(1) ; c2 = c(2) ; c3 = c(3)
+   s1 = 0._R_P ; s2 = 0._R_P ; s3 = 0._R_P ; s4 = 0._R_P
+   !$acc parallel loop collapse(5) DEVICEVAR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4)
+   do i5=lo5, hi5
+      do i4=lo4, hi4
+         do i3=lo3, hi3
+            do i2=lo2, hi2
+               do i1=lo1, hi1
+                  rr = regs(i1,i2,i3,i4,i5,qmax+3)
+                  d = h * rr - regs(i1,i2,i3,i4,i5,1)
+                  y = regs(i1,i2,i3,i4,i5,qmax+4) + h * l0 * rr
+                  w = 1._R_P / (atol + rtol * abs(y))
+                  s1 = s1 + (c1 * w * (regs(i1,i2,i3,i4,i5,nq) + lq * d))**2
+                  s2 = s2 + (c2 * w * d)**2
+                  s3 = s3 + (c3 * w * (d - regs(i1,i2,i3,i4,i5,qmax+1)))**2
+                  s4 = s4 + 1._R_P
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   sums = [s1, s2, s3, s4]
+   endsubroutine k_error
 
    subroutine k_start(bx, qmax, hf0, regs)
    !< z_1 = hf0, z_2 .. z_qmax and Delta = 0.

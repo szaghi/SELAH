@@ -95,6 +95,41 @@ within `dt_min` and `dt_max`. The stepper measures the norms in the Butcher form
   the step it gives is 10 to 20 times below the largest first step accepted (`selah_test_step_control`); the controller
   grows it in the next steps.
 
+## Order and step in the Nordsieck form
+
+The Nordsieck form (`nordsieck_stepper`, [Schemes](./schemes#the-nordsieck-form)) chooses its order as well as its
+step. After the stages of a step, `error_sums(bx, q, atol, rtol, sums)` returns the box's sums of the squared local
+error estimates at the orders $q - 1$, $q$ and $q + 1$, each scaled by $\mathrm{atol} + \mathrm{rtol}\,|y|$
+($y$ the corrected value), and the count: one reduction for the caller. With $C_{p+1}$ the error constant of the
+order-$p$ method (its `am-<p-1>` or `bdf-<p>`, computed from SELAH's own coefficients) and
+$h^{q+1}y^{(q+1)} \approx q!\,l_q\Delta$, the estimates are
+
+$$e_{q-1} = C_q\,q!\,z_q,\qquad e_q = C_{q+1}\,q!\,l_q\,\Delta,\qquad e_{q+1} = C_{q+2}\,q!\,l_q\,(\Delta - \Delta_{n-1}).$$
+
+`select(sums, accept, h_next, q_next)` turns the reduced sums into RMS norms. The step is accepted when $e_q \le 1$.
+After $q + 1$ accepted steps at an order it compares the steps each order allows, $\eta_p = 1/(b_p e_p^{1/(p+1)})$
+with the biases $b$ = 1.3, 1.2, 1.4 (at most 10 times the step), keeps the largest, and changes the step only when it
+grows by 10 % or must shrink: the fixed coefficients interpolate the array at every change, and frequent changes cost
+the high orders their digits ([the Nordsieck form](./schemes#the-nordsieck-form)). A rejection shrinks the step by
+0.2 to 0.9, and the order after three in a row. The caller applies the choice between steps: `finish_step` or
+`reject_step`, then `set_order` and `set_step`.
+
+**The stability cap.** Given the largest $|\lambda|$ of the residual's Jacobian on the imaginary axis,
+`set_spectral_radius(rho)` (an advection's $a/\Delta x$) caps the step of each order at $0.9\,\beta_p/\rho$, with
+$\beta_p$ = `stability_bound(p)` the imaginary-axis bound of the order-$p$ step: for Adams, the step its stages make
+from the predictor, as `fixed_point_imag_axis_bound` of [Schemes](./schemes) computes it; for BDF, the scheme's own.
+The order with the largest capped step wins, so a CFL-limited run stays at the orders that allow the largest stable
+step, and an order with no interval on the imaginary axis (Adams 3, 4, 7, 8, 11, 12 with two stages) is never chosen.
+Without the cap the error estimate alone lets the step grow past the bound, and instability drives the rejections:
+
+<<< @/examples/snippets/cookbook_nordsieck-adaptive.F90{fortran}
+
+<<< @/examples/output/nordsieck-adaptive.txt{text}
+
+`selah_test_nordsieck`: the oscillator's error at $t = 10$ follows the tolerance with a slope of 0.94 over $10^{-4}$
+to $10^{-10}$, and the order reaches 9; the advection of 64 cells at a tolerance of $10^{-3}$ takes 1000 steps with 1
+rejection with the cap, 18 without it, where its maximum grows to 1.0067.
+
 ## Procedures
 
 | Procedure | What it does |

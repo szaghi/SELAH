@@ -56,6 +56,9 @@ decision and the next step from your norm of the error. A rejected step costs no
 
 <<< @/examples/output/adaptive-step-two-estimates.txt{text}
 
+- <a id="variable-order"></a>**Variable order.** The Nordsieck form chooses its order too: `error_sums` and
+  `select` replace `step_error` and the controller, and `set_spectral_radius` caps the step at the stability bound of
+  each order ([Step control: order and step in the Nordsieck form](/reference/step-control#order-and-step-in-the-nordsieck-form)).
 - <a id="constraints"></a>**Inequality constraints.** A concentration, a density, a temperature must not cross 0, and
   a step the error estimate accepts can still take it there: once a decay is below the tolerance the controller grows
   the step to the scheme's stability bound, where the stability function is negative. After the stages,
