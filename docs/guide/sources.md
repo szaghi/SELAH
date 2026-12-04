@@ -121,6 +121,15 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of
   `ssp-43`.
 
+### Dense output and events (issue #11)
+
+- J. R. Dormand, P. J. Prince, *Runge–Kutta triples*, Comput. Math. Appl. 12 (1986) 1007–1017. The continuous
+  extension of `dopri-54`, as Hairer's DOPRI5 code forms it.
+- M. Dowell, P. Jarratt, *A modified regula falsi method for computing the root of an equation*, BIT 11 (1971)
+  168–174. The Illinois iteration of `event_locator`.
+- L. F. Shampine, I. Gladwell, R. W. Brankin, *Reliable solution of special event location problems for ODEs*, ACM
+  Trans. Math. Softw. 17 (1991) 11–25. Locating events on the step's interpolant.
+
 ## Leapfrog and its filter
 
 - A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.

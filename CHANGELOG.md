@@ -12,6 +12,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **stepper**: Hermite and multistep dense output: `hermite_output` for any scheme of the Butcher form, and
   `dense_output` of `ab-k` from its residual history (#11, 3.2)
 
+- **events**: Event location: `event_locator` (directions, terminal events, several zeros in one step), on the step's
+  dense output (#11, 3.3)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

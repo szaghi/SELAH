@@ -19,6 +19,7 @@ use selah_lmm
 use selah_storage
 use selah_foodie_names
 use selah_step_control
+use selah_events
 use selah_box
 use selah_kernels
 use selah_stepper
@@ -34,6 +35,7 @@ public :: butcher_from_shu_osher, butcher_from_shu_osher_2r, butcher_from_willia
 public :: is_explicit, ssp_coefficient, euler_step_fractions, stability_polynomial, imag_axis_bound, real_axis_bound
 public :: embedded_step_size, dense_weights
 ! step-size control
+public :: event_locator
 public :: step_controller, CONTROL_NAME_LEN, CONTROL_ELEMENTARY, CONTROL_PI, CONTROL_H211B, CONTROL_PI42, CONTROL_CUSTOM
 public :: CONTROLLERS, dop853_error
 ! Runge–Kutta catalogue

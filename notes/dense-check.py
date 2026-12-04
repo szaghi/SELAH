@@ -7,7 +7,7 @@ this script builds the d_ij from each source's published formula, checks that b_
 has its order: sum_i b_i(theta) Phi_i(t) = theta^|t| / gamma(t) for every rooted tree t up to that order and every
 theta (as polynomials in theta), the next order failing. Then it prints the Fortran literals.
 
-dopri-54: Dormand & Prince's continuous extension of order 4 (Dormand & Prince 1986, J. Comput. Appl. Math. 15, 203;
+dopri-54: Dormand & Prince's continuous extension of order 4 (Dormand & Prince 1986, Comput. Math. Appl. 12A, 1007;
 "Runge-Kutta triples"), in the form of Hairer's DOPRI5 code (Hairer, Norsett & Wanner, Solving ODEs I, II.6):
 y(theta) = y0 + theta (r2 + (1 - theta) (r3 + theta (r4 + (1 - theta) r5))), r2 = y1 - y0 = h sum b_i k_i,
 r3 = h k1 - r2, r4 = r2 - h k7 - r3, r5 = h sum d_i k_i, with k7 = f(y1) the first-same-as-last stage.
