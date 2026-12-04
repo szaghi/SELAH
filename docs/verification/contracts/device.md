@@ -59,6 +59,10 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371424 (2026-12-03) | d865e0647b84, single precision (`tests-nvf-oac-r4`) | 36/36: 29 passed, 7 expected failures |
 | 1371454 (2026-12-03) | 3de0e6bf2100, the implicit multistep schemes (#10, G4) | 39/39: 32 passed, 7 expected failures |
 | 1371455 (2026-12-03) | 3de0e6bf2100, single precision (`tests-nvf-oac-r4`) | 37/37: 30 passed, 7 expected failures |
+| 1371466 (2026-12-04) | #11's phase 1 (G1) | 41/41: 34 passed, 7 expected failures |
+| 1371467 (2026-12-04) | #11's phase 1, single precision | 39/39: 32 passed, 7 expected failures |
+| 1371497 (2026-12-04) | ad274c3b976b, the tableaux of #11's phase 2 (G2) | 41/41: 34 passed, 7 expected failures |
+| 1371498 (2026-12-04) | ad274c3b976b, single precision (`tests-nvf-oac-r4`) | 39/39: 32 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
