@@ -1,0 +1,7 @@
+$ cookbook_dense_output hermite
+   t      largest error of rk4's Hermite output
+  0.10        2.66E-03
+  0.30        1.99E-04
+  0.35        4.37E-04
+  0.60        7.80E-05
+  0.90        1.57E-05

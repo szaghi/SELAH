@@ -113,6 +113,29 @@
    call dense_output_x(self, theta, bx, dt, ubq, q, u, ubm, mask, mask_comp)
    endsubroutine SELAH_DENSE
 
+   subroutine SELAH_HERMITE(self, theta, bx, dt, q, u, r_end, mask, mask_comp)
+   !< hermite_output for a field of rank k < 5.
+   class(stepper), intent(inout)        :: self                    !< Stepper.
+   real(R_P),      intent(in)           :: theta                   !< Fraction of the step.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(in)           :: dt                      !< The step just taken.
+   real(R_P),      intent(in)           :: q(SELAH_FRONT_DIMS)     !< Solution, q^{n+1}.
+   real(R_P),      intent(inout)        :: u(SELAH_FRONT_DIMS)     !< Output state (q's shape).
+   real(R_P),      intent(in), optional :: r_end(SELAH_FRONT_DIMS) !< F at t^{n+1} (q's shape).
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   if (any(shape(u) /= shape(q))) error stop 'selah stepper: u must have the shape of q'
+   if (present(r_end)) then
+      if (any(shape(r_end) /= shape(q))) error stop 'selah stepper: r_end must have the shape of q'
+   endif
+   ubm = ubq
+   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   call hermite_output_x(self, theta, bx, dt, ubq, q, u, r_end, ubm, mask, mask_comp)
+   endsubroutine SELAH_HERMITE
+
    subroutine SELAH_STEP_ERROR(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
    !< step_error for a field of rank k < 5.
    class(stepper), intent(in)           :: self                    !< Stepper.

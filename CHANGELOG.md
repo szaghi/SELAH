@@ -9,6 +9,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **stepper**: Dense output: `dense_output(theta, ...)` after `finish_step`, `butcher_tableau%b_dense` and
   `dense_order`, `dense_weights`; `dopri-54`'s continuous extension of order 4 (#11, 3.1)
 
+- **stepper**: Hermite and multistep dense output: `hermite_output` for any scheme of the Butcher form, and
+  `dense_output` of `ab-k` from its residual history (#11, 3.2)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

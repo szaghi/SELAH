@@ -293,6 +293,8 @@ type :: stepper
       procedure, pass(self), private :: reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
       procedure, pass(self), private :: dense_output_r1, dense_output_r2, dense_output_r3, dense_output_r4, &
                                         dense_output_r5
+      procedure, pass(self), private :: hermite_output_r1, hermite_output_r2, hermite_output_r3, hermite_output_r4, &
+                                        hermite_output_r5
       procedure, pass(self), private :: step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5
       procedure, pass(self), private :: step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                         step_error_tol_r5
@@ -318,6 +320,8 @@ type :: stepper
       generic :: finish_step => finish_step_r1, finish_step_r2, finish_step_r3, finish_step_r4, finish_step_r5
       generic :: reject_step => reject_step_r1, reject_step_r2, reject_step_r3, reject_step_r4, reject_step_r5
       generic :: dense_output => dense_output_r1, dense_output_r2, dense_output_r3, dense_output_r4, dense_output_r5
+      generic :: hermite_output => hermite_output_r1, hermite_output_r2, hermite_output_r3, hermite_output_r4, &
+                                   hermite_output_r5
       generic :: step_error => step_error_r1, step_error_r2, step_error_r3, step_error_r4, step_error_r5, &
                                step_error_tol_r1, step_error_tol_r2, step_error_tol_r3, step_error_tol_r4, &
                                step_error_tol_r5
@@ -1114,7 +1118,8 @@ contains
    endif
    self%step_open = .false.
    self%reuse1 = .false.
-   self%dense_ready = self%form == FORM_BUTCHER .and. .not. present(decay) ! the residuals are kept until begin_step
+   ! the residuals are kept until begin_step: the Butcher form's stages, the multistep form's history
+   self%dense_ready = (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP) .and. .not. present(decay)
    endsubroutine finish_step_r5
 
    subroutine dense_output_r5(self, theta, bx, dt, q, u, mask, mask_comp)
@@ -1122,6 +1127,9 @@ contains
    !< (b_i(theta) - b_i) R_i (q is q^{n+1}; the residuals R_i are still in their registers until the next begin_step),
    !< so u = q^{n+1} at theta = 1 and u = q^n to rounding at theta = 0. One pass of the stage-state kernel, no register
    !< of its own; theta in [0, 1]. Butcher form, a scheme with b_dense (dopri-54), after finish_step without decay=.
+   !< In the multistep form, ab-k's interpolant of its residual history (once the history is ready, at a fixed step):
+   !< u = q^{n+1} + dt sum_j (beta_j(theta) - beta_j(1)) R^{n-j}, beta_j(theta) the integral from 0 to theta of the
+   !< Lagrange polynomial of the node -j over the nodes 0, -1, .., -(k-1) (units of dt): of order k.
    class(stepper), intent(inout)        :: self  !< Stepper.
    real(R_P),      intent(in)           :: theta !< Fraction of the step.
    type(box),      intent(in)           :: bx    !< Box.
@@ -1131,14 +1139,108 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P), allocatable               :: w(:)  !< b(theta) - b.
+   integer(I4P)                         :: j, k  !< Counter, steps.
 
-   if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
-   if (.not. self%dense_ready) error stop 'selah stepper: dense_output comes after finish_step (Butcher form, no decay=)'
+   if (.not. self%dense_ready) error stop 'selah stepper: dense_output comes after finish_step (no decay=)'
    if (theta < 0._R_P .or. theta > 1._R_P) error stop 'selah stepper: dense_output needs 0 <= theta <= 1'
+   if (self%form == FORM_MULTISTEP) then
+      k = ab_steps(self%scheme)
+      if (k < 1_I4P) error stop 'selah stepper: dense_output in the multistep form is ab-k''s'
+      if (.not. history_ready(self)) error stop 'selah stepper: dense_output needs the history of ab-k (after its start-up)'
+      if (self%hs_mr + 1_I4P /= k) error stop 'selah stepper: dense_output: ab-k keeps k residual slots'
+      w = ab_output_weights(k, theta) - ab_output_weights(k, 1._R_P)
+      call selah_copy(bx, q, u, mask, mask_comp)
+      do j=1, k ! R^{n+1-j}: logical j of the residual ring, the oldest (j = k) in the head slot until the next stage 1
+         call selah_axpy(bx, dt * w(j), self%regs(:,:,:,:,:,ref_slot(self, REF_RESIDUAL * REF_BASE + j, self%hs_phase)), &
+                         u, mask, mask_comp)
+      enddo
+      return
+   endif
+   if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
    w = dense_weights(self%bt, theta) - self%bt%b
    call dev_memcpy_to_device(dst=self%dense_d, src=w)
    call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
    endsubroutine dense_output_r5
+
+   pure function ab_output_weights(k, theta) result(beta)
+   !< beta_j(theta), j = 1..k: the integral from 0 to theta of the Lagrange polynomial of the node -(j-1) over the nodes
+   !< 0, -1, .., -(k-1) (units of the step): ab-k's interpolant u(theta) = U^n + dt sum_j beta_j(theta) R^{n-j+1}.
+   integer(I4P), intent(in) :: k        !< Steps.
+   real(R_P),    intent(in) :: theta    !< Fraction of the step.
+   real(R_P)                :: beta(k)  !< Weights.
+   real(R_P)                :: pc(k)    !< Coefficients of the Lagrange polynomial, pc(i) of s^(i-1).
+   integer(I4P)             :: j, m, i  !< Counters.
+
+   do j=1, k
+      pc = 0._R_P ; pc(1) = 1._R_P
+      do m=1, k
+         if (m == j) cycle
+         ! times (s - x_m) / (x_j - x_m), x_m = -(m-1)
+         do i=k, 2, -1
+            pc(i) = (pc(i-1) + pc(i) * real(m - 1, R_P)) / real(m - j, R_P)
+         enddo
+         pc(1) = pc(1) * real(m - 1, R_P) / real(m - j, R_P)
+      enddo
+      beta(j) = sum([(pc(i) * theta**i / real(i, R_P), i=1, k)])
+   enddo
+   endfunction ab_output_weights
+
+   subroutine hermite_output_r5(self, theta, bx, dt, q, u, r_end, mask, mask_comp)
+   !< The cubic Hermite interpolant of the step just finished at t^n + theta dt, for any scheme of the Butcher form:
+   !< from q^{n+1} (q), q^n = q^{n+1} - dt sum_i b_i R_i, the residual at t^n (stage 1's: c_1 = 0) and the one at
+   !< t^{n+1}: the last stage's for a first-same-as-last scheme, otherwise r_end, the caller's F(t^{n+1}, q^{n+1}).
+   !< u = q^{n+1} + dt (sum_i (-h00 b_i) R_i + h10 R_1 + h11 R_end), h00 = 2 theta^3 - 3 theta^2 + 1, h10 = theta^3 -
+   !< 2 theta^2 + theta, h11 = theta^3 - theta^2. Of order 3 (its local error order 4). Butcher form, after finish_step.
+   class(stepper), intent(inout)        :: self  !< Stepper.
+   real(R_P),      intent(in)           :: theta !< Fraction of the step.
+   type(box),      intent(in)           :: bx    !< Box.
+   real(R_P),      intent(in)           :: dt    !< The step just taken.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution, q^{n+1}.
+   real(R_P),      intent(inout)        :: u(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Output state.
+   real(R_P),      intent(in), optional :: r_end(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< F at t^{n+1}.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P), allocatable               :: w(:)  !< The weights of the residual registers.
+   real(R_P)                            :: h00, h10, h11 !< Hermite's basis at theta.
+   logical                              :: fsal  !< The last stage is at t^{n+1}, q^{n+1}.
+
+   if (self%form /= FORM_BUTCHER .or. .not. self%dense_ready) &
+      error stop 'selah stepper: hermite_output comes after finish_step, Butcher form (no decay=)'
+   if (theta < 0._R_P .or. theta > 1._R_P) error stop 'selah stepper: hermite_output needs 0 <= theta <= 1'
+   fsal = self%first_same_as_last()
+   if (.not. fsal .and. .not. present(r_end)) &
+      error stop 'selah stepper: hermite_output needs r_end = F(t^{n+1}, q^{n+1}) (the scheme is not first-same-as-last)'
+   h00 = (2._R_P * theta - 3._R_P) * theta**2 + 1._R_P
+   h10 = ((theta - 2._R_P) * theta + 1._R_P) * theta
+   h11 = (theta - 1._R_P) * theta**2
+   w = -h00 * self%bt%b
+   w(1) = w(1) + h10
+   if (fsal) w(self%nstages) = w(self%nstages) + h11
+   call dev_memcpy_to_device(dst=self%dense_d, src=w)
+   call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
+   if (.not. fsal) call selah_axpy(bx, dt * h11, r_end, u, mask, mask_comp)
+   endsubroutine hermite_output_r5
+
+   subroutine hermite_output_x(self, theta, bx, dt, ubq, q, u, r_end, ubm, mask, mask_comp)
+   !< hermite_output through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self   !< Stepper.
+   real(R_P),      intent(in)           :: theta  !< Fraction of the step.
+   type(box),      intent(in)           :: bx     !< Box.
+   real(R_P),      intent(in)           :: dt     !< The step just taken.
+   integer(I4P),   intent(in)           :: ubq(5) !< Upper bounds of q, u and r_end.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   real(R_P),      intent(inout)        :: u(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Output state.
+   real(R_P),      intent(in), optional :: r_end(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                                 bx%lb(5):ubq(5)) !< F at t^{n+1}.
+   integer(I4P),   intent(in)           :: ubm(5) !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%hermite_output_r5(theta, bx, dt, q, u, r_end, mask, mask_comp)
+   endsubroutine hermite_output_x
 
    subroutine dense_output_x(self, theta, bx, dt, ubq, q, u, ubm, mask, mask_comp)
    !< dense_output through an explicit-shape rank-5 view.
@@ -1776,6 +1878,7 @@ contains
 #define SELAH_FINISH_STEP finish_step_r1
 #define SELAH_REJECT_STEP reject_step_r1
 #define SELAH_DENSE dense_output_r1
+#define SELAH_HERMITE hermite_output_r1
 #define SELAH_STEP_ERROR step_error_r1
 #define SELAH_STEP_ERROR_TOL step_error_tol_r1
 #define SELAH_INIT_NORMS initial_step_norms_r1
@@ -1797,6 +1900,7 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
 #undef SELAH_DENSE
+#undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1817,6 +1921,7 @@ contains
 #define SELAH_FINISH_STEP finish_step_r2
 #define SELAH_REJECT_STEP reject_step_r2
 #define SELAH_DENSE dense_output_r2
+#define SELAH_HERMITE hermite_output_r2
 #define SELAH_STEP_ERROR step_error_r2
 #define SELAH_STEP_ERROR_TOL step_error_tol_r2
 #define SELAH_INIT_NORMS initial_step_norms_r2
@@ -1838,6 +1943,7 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
 #undef SELAH_DENSE
+#undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1858,6 +1964,7 @@ contains
 #define SELAH_FINISH_STEP finish_step_r3
 #define SELAH_REJECT_STEP reject_step_r3
 #define SELAH_DENSE dense_output_r3
+#define SELAH_HERMITE hermite_output_r3
 #define SELAH_STEP_ERROR step_error_r3
 #define SELAH_STEP_ERROR_TOL step_error_tol_r3
 #define SELAH_INIT_NORMS initial_step_norms_r3
@@ -1879,6 +1986,7 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
 #undef SELAH_DENSE
+#undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS
@@ -1899,6 +2007,7 @@ contains
 #define SELAH_FINISH_STEP finish_step_r4
 #define SELAH_REJECT_STEP reject_step_r4
 #define SELAH_DENSE dense_output_r4
+#define SELAH_HERMITE hermite_output_r4
 #define SELAH_STEP_ERROR step_error_r4
 #define SELAH_STEP_ERROR_TOL step_error_tol_r4
 #define SELAH_INIT_NORMS initial_step_norms_r4
@@ -1920,6 +2029,7 @@ contains
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
 #undef SELAH_DENSE
+#undef SELAH_HERMITE
 #undef SELAH_STEP_ERROR
 #undef SELAH_STEP_ERROR_TOL
 #undef SELAH_INIT_NORMS

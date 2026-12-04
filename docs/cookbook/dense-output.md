@@ -24,3 +24,25 @@ shortening the step.
 - **Its accuracy.** The output's error is the step's, plus the extension's local error, of order `dense_order` + 1
   (`selah_test_dense`: 4.9 observed for `dopri-54`).
 - **Butcher form only.** The low-storage forms keep no residuals.
+
+## Hermite's cubic, for any scheme
+
+`hermite_output(theta, bx, dt, q, u [, r_end])` interpolates the step of any scheme of the Butcher form by the cubic
+through $q^n$, $q^{n+1}$ and the residuals at both ends. $q^n = q^{n+1} - \Delta t \sum_i b_i R_i$ and $R(t^n,
+q^n)$, stage 1's, come from the registers. The residual at $t^{n+1}$ is the last stage's for a first-same-as-last
+scheme (`dopri-54`, `calvo-65`, the FSAL pairs of #11). For any other scheme you pass it as `r_end`: you need it
+anyway, as the next step's first residual. Its order is 3, its local error of order 4 (`selah_test_dense`: every
+scheme of order 3 or more):
+
+<<< @/examples/snippets/cookbook_dense_output-hermite.F90{fortran}
+
+<<< @/examples/output/dense-output-hermite.txt{text}
+
+## The multistep form
+
+In the multistep form, `dense_output` of `ab-k` interpolates the residual history the scheme already keeps:
+$u(\theta) = q^{n+1} + \Delta t \sum_j (\beta_j(\theta) - \beta_j(1)) R^{n+1-j}$, $\beta_j(\theta)$ the integral
+from 0 to $\theta$ of the Lagrange polynomial of the node $1 - j$ over $0, -1, \dots, 1 - k$, so that
+$\beta_j(1)$ are ab-k's own weights. Its order is k; it reproduces $u = t^k$ to rounding. A subcycled level's ghost
+cells at an intermediate time ([Adaptive mesh refinement](./amr)) take it, or Hermite's cubic, instead of a linear
+interpolation in time.

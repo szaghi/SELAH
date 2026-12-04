@@ -32,6 +32,14 @@ time derivative of the solution, so it takes the same interpolation. A regrid th
 `restart_history()` instead. `selah_test_history` regrids `ab-1` to `ab-6` by injection: each fine cell is then its
 coarse cell's run, bitwise.
 
+## A coarse level at an intermediate time
+
+A subcycled fine level needs the coarse solution at its own times, inside the coarse step, for its ghost cells. After
+the coarse `finish_step`, `dense_output(theta, ...)` (a scheme with a continuous extension, or `ab-k`) or
+`hermite_output(theta, ...)` (any scheme of the Butcher form) gives it at $t^n + \theta\,\Delta t$ to the scheme's
+accuracy, from residuals the step already has, instead of a linear interpolation between $q^n$ and $q^{n+1}$, which
+is first order in time ([Dense output](./dense-output)).
+
 ## Fill the ghost cells from the stage state
 
 The ghost cells of a stage are a function of the neighbours' **stage state**. Filling them from the neighbours' $q^n$
