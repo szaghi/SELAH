@@ -58,8 +58,10 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L0 | [`selah_storage`](/api/src/lib/selah_storage) | `FORM_*`, `registers_needed` |
 | L0 | [`selah_foodie_names`](/api/src/lib/selah_foodie_names) | `selah_scheme_name`: FOODIE's scheme names in SELAH's |
 | L0 | [`selah_step_control`](/api/src/lib/selah_step_control) | `step_controller`, `CONTROL_*`, `CONTROLLERS`, `CONTROL_NAME_LEN` |
+| L0 | [`selah_events`](/api/src/lib/selah_events) | `event_locator`: the zeros of the caller's event functions inside a step |
 | L1 | [`selah_box`](/api/src/lib/selah_box) | `box`, its constructors and queries, the layouts |
 | L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the nine generic stage operations: a box form each, a flat form for all but `selah_stage_current` |
+| L1 | [`selah_newton`](/api/src/lib/selah_newton) | `newton_solver`, `NEWTON_DIAGONAL`, `NEWTON_BLOCK`, `NEWTON_MAX_BLOCK`: the implicit stage by Newton's method, cell by cell |
 | L2 | [`selah_stepper`](/api/src/lib/selah_stepper) | `stepper` |
 | L2 | [`selah_additive_splitting`](/api/src/lib/selah_additive_splitting) | `additive_splitting`, `OPERATOR_FIELD`, `OPERATOR_FLOW`, `SCHEME_LIE`, `ADDITIVE_SCHEMES` |
 | particles | [`selah_pushers`](/api/src/lib/selah_pushers) | `selah_push`, `PUSHER_*` |

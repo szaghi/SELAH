@@ -115,6 +115,7 @@ export default withMermaid({
           { text: 'An adaptive step',  link: '/cookbook/adaptive-step' },
           { text: 'Dense output',  link: '/cookbook/dense-output' },
           { text: 'Events',  link: '/cookbook/events' },
+          { text: 'Stiff terms',       link: '/cookbook/stiff' },
           { text: 'Limiters',          link: '/cookbook/limiters' },
           { text: 'Coefficient forms', link: '/cookbook/forms' },
           { text: 'A step of your own', link: '/cookbook/own-step' },

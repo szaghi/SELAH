@@ -130,6 +130,16 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - L. F. Shampine, I. Gladwell, R. W. Brankin, *Reliable solution of special event location problems for ODEs*, ACM
   Trans. Math. Softw. 17 (1991) 11–25. Locating events on the step's interpolant.
 
+### Stiff and implicit solvers (issue #11)
+
+- H. H. Robertson, *The solution of a set of reaction rate equations*, in J. Walsh (ed.), Numerical Analysis: an
+  Introduction, Academic Press (1966) 178–182. The stiff kinetics of the [Stiff terms](/cookbook/stiff) recipe.
+- E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer (1996). Robertson's
+  reference solution; Newton's method in the implicit stage (IV.8).
+- A. Prothero, A. Robinson, *On the stability and accuracy of one-step methods for solving stiff systems of
+  ordinary differential equations*, Math. Comp. 28 (1974) 145–162. The test problem of `selah_test_newton`'s
+  diagonal form.
+
 ## Leapfrog and its filter
 
 - A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.

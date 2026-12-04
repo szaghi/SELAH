@@ -18,6 +18,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **stepper**: `dense_output` and `hermite_output` take a theta within 64 eps past 0 or 1 as that end: an output time
   `(t_out - t)/dt` rounds past 1 with nvfortran (G3's adaptive run with 100 output times, its steps unchanged) (#11, G3)
 
+- **newton**: Block-diagonal Newton for pointwise stiff terms: `newton_solver` in the implicit stage, the caller's
+  ncomp x ncomp block per cell (an LU per cell on the device) or a diagonal by difference quotient (#11, 4.1)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

@@ -59,7 +59,8 @@ equation is linear here (one Newton step), and runs the stepper's own two iterat
 
 - The Newton step keeps the trapezoid rule's A-stability: the error at $t = 1$ is that of the scheme. The fixed-point
   iterations, $\lvert\gamma\lambda\rvert = 50$, diverge within a few steps, as FOODIE's do.
-- A nonlinear residual needs your Newton or Krylov iterations, with your Jacobian (P2: the solver is yours); SELAH
-  gives $E$ and $\gamma$ and evaluates nothing itself.
+- A nonlinear residual needs Newton or Krylov iterations. SELAH gives $E$ and $\gamma$ and evaluates nothing itself
+  (P2: the residual is yours); when the stiff part couples the components of a cell only, `newton_solver` makes the
+  Newton iterations cell by cell, on your residual and Jacobian ([Stiff terms](./stiff)).
 - Any implicit multistep scheme works the same way; `bdf-<k>` is the usual choice for stiff problems
   ([the implicit multistep schemes](/reference/schemes#the-implicit-multistep-schemes)).
