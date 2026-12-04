@@ -43,6 +43,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **nordsieck**: BDF stability-limit detection at orders 3 to 5 and the order reduction it triggers
   (`stability_detection`, `detections`); `error_sums` gives a fifth sum (#11, 5.4)
 
+- **nystrom**: Störmer and Cowell schemes: `stormer_stepper`, `stormer-<k>` (explicit, order k; 2 for Verlet's k = 1)
+  and `cowell-<k>` (implicit, order k + 1; 4 for Numerov's k = 2), k = 1 to 16, the weights in exact rationals (#11, 6.2)
+
 - **nystrom**: The Nyström form: `nystrom_stepper` and the Runge–Kutta–Nyström schemes `rkn-4`, `rkn-64`
   (Dormand, El-Mikkawy & Prince 6(4)6FM) and `rkn-1210` (their 12(10)17M), every order condition checked in 60
   digits (#11, 6.1)

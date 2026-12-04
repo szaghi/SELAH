@@ -153,6 +153,11 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   Anal. 7 (1987) 423–430. `rkn-1210` (RKN12(10)17M); its 30 digits as Brankin, Gladwell, Dormand, Prince and Lu,
   ACM TOMS Algorithm 670 (1989), give them.
 
+- C. Störmer, *Sur les trajectoires des corpuscules électrisés dans l'espace*, Arch. Sci. Phys. Nat. Genève 24
+  (1907). The explicit two-step scheme of the second difference; P. H. Cowell, A. C. D. Crommelin, *Investigation
+  of the motion of Halley's comet from 1759 to 1910*, Greenwich Observations (1910), and B. V. Numerov (1924), the
+  implicit ones. SELAH's weights are derived, not copied: `notes/stormer-check.py`.
+
 ### Stiff and implicit solvers (issue #11)
 
 - H. H. Robertson, *The solution of a set of reaction rate equations*, in J. Walsh (ed.), Numerical Analysis: an

@@ -1,0 +1,27 @@
+$ cookbook_second_order stormer
+ k-step schemes available: k = 1 .. 16
+ scheme     order   steps   evaluations   error to t = 1
+ stormer-2     2      64            64         1.97E-03
+ stormer-2     2     128           128         4.87E-04
+ stormer-2     2     192           192         2.16E-04
+ stormer-2     2     256           256         1.21E-04
+ stormer-4     4      64            64         unstable
+ stormer-4     4     128           128         1.14E-06
+ stormer-4     4     192           192         2.22E-07
+ stormer-4     4     256           256         7.00E-08
+ stormer-8     8      64            64         unstable
+ stormer-8     8     128           128         unstable
+ stormer-8     8     192           192         unstable
+ stormer-8     8     256           256         4.84E-11
+ cowell-2      4      64           192         9.54E-07
+ cowell-2      4     128           384         5.88E-08
+ cowell-2      4     192           576         1.16E-08
+ cowell-2      4     256           768         3.65E-09
+ cowell-4      5      64           192         1.05E-07
+ cowell-4      5     128           384         3.27E-09
+ cowell-4      5     192           576         4.31E-10
+ cowell-4      5     256           768         1.02E-10
+ cowell-8      9      64           192         unstable
+ cowell-8      9     128           384         2.51E-10
+ cowell-8      9     192           576         3.30E-11
+ cowell-8      9     256           768         7.84E-12

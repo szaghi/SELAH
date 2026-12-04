@@ -1,5 +1,6 @@
 !run second-order-kepler cookbook_second_order kepler
 !run second-order-wave cookbook_second_order wave
+!run second-order-stormer cookbook_second_order stormer
 program cookbook_second_order
 !< Cookbook: second-order systems y'' = f(t, y) in the Nystrom form, against their first-order form.
 use selah
@@ -13,7 +14,8 @@ call get_command_argument(1, recipe)
 select case(trim(recipe))
 case('kepler') ; call kepler
 case('wave')   ; call wave
-case default   ; error stop 'usage: cookbook_second_order kepler|wave'
+case('stormer'); call stormer
+case default   ; error stop 'usage: cookbook_second_order kepler|wave|stormer'
 endselect
 
 contains
@@ -203,6 +205,85 @@ contains
    enddo
    call st%destroy
    endfunction wave_first_order
+
+   subroutine stormer
+   !< The wave of the previous recipe by Stormer's (explicit) and Cowell's (implicit, 3 stages: the force at q and two
+   !< fixed-point stages) multistep schemes, from the exact history: the largest error to t = 1, and the force
+   !< evaluations.
+   !region stormer
+   character(9), parameter :: NAMES(6) = [character(9) :: 'stormer-2', 'stormer-4', 'stormer-8', &
+                                                          'cowell-2', 'cowell-4', 'cowell-8']
+   real(R_P), allocatable  :: wt(:)
+   real(R_P)               :: w
+   integer(I4P)            :: s, n, order
+
+   w = 2._R_P / DX * sin(PI2 / 2._R_P * DX)
+   print '(A,I3)', ' k-step schemes available: k = 1 ..', STORMER_MAX_STEPS
+   print '(A)', ' scheme     order   steps   evaluations   error to t = 1'
+   do s=1, size(NAMES)
+      call stormer_weights(trim(NAMES(s)), wt, order)               ! the weights and the order
+      do n=64, 256, 64
+         call stormer_row(NAMES(s), order, n, wave_stormer(trim(NAMES(s)), n, w))
+      enddo
+   enddo
+   !endregion stormer
+   endsubroutine stormer
+
+   subroutine stormer_row(name, order, n, err)
+   !< A row of the multistep table (beyond the step's stability, or at round-off, printed so).
+   character(*), intent(in) :: name
+   integer(I4P), intent(in) :: order, n
+   real(R_P),    intent(in) :: err
+   integer(I4P)             :: evals
+
+   evals = merge(3_I4P, 1_I4P, name(1:6) == 'cowell') * n
+   if (.not. err < 1._R_P) then
+      print '(A10,I6,I8,I14,A)', name, order, n, evals, '         unstable'
+   elseif (err < 1.e-12_R_P) then
+      print '(A10,I6,I8,I14,A)', name, order, n, evals, '      below 1e-12'
+   else
+      print '(A10,I6,I8,I14,ES17.2)', name, order, n, evals, err
+   endif
+   endsubroutine stormer_row
+
+   function wave_stormer(name, n, w) result(err)
+   !< stormer-<k> or cowell-<k>, n steps to t = 1 from the exact history y_{-1}, f_{-j}: the largest error.
+   character(*), intent(in) :: name
+   integer(I4P), intent(in) :: n
+   real(R_P),    intent(in) :: w
+   real(R_P)                :: err
+   type(stormer_stepper)    :: ss
+   type(box)                :: bx
+   real(R_P), allocatable, target :: q(:,:,:,:,:)
+   real(R_P), pointer       :: y(:,:,:,:,:), f(:,:,:,:,:), lev(:,:,:,:,:)
+   real(R_P)                :: h, mode(NX)
+   integer(I4P)             :: istep, k, i, j
+
+   mode = [(sin(PI2 * (i - 0.5_R_P) * DX), i=1, NX)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NX, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   allocate(q(1,0:NX+1,0:2,0:2,1)) ; q = 0._R_P
+   call ss%initialize(name, lb=lbound(q), ub=ubound(q), stages=3_I4P)
+   h = 1._R_P / n ; err = 0._R_P
+   lev => ss%history(0_I4P) ; lev = 0._R_P ; lev(1,1:NX,1,1,1) = cos(w * h) * mode           ! y_{-1}
+   do j=1, ss%k - 1                                                                         ! f_{-j} = -w^2 y_{-j}
+      lev => ss%history(j) ; lev = 0._R_P ; lev(1,1:NX,1,1,1) = -w**2 * cos(w * j * h) * mode
+   enddo
+   call ss%resume
+   q(1,1:NX,1,1,1) = mode
+   do istep=1, n
+      call ss%begin_step
+      do k=1, ss%stages()
+         call ss%begin_stage(k, bx, h, q)
+         if (ss%stage_state_is_q(k)) then ; y => q ; else ; y => ss%stage_state() ; endif
+         f => ss%rhs_register()
+         call laplacian(y(1,:,1,1,1), f(1,:,1,1,1))
+         call ss%end_stage(k)
+      enddo
+      call ss%finish_step(bx, h, q)
+      err = max(err, maxval(abs(q(1,1:NX,1,1,1) - cos(w * istep * h) * mode)))
+   enddo
+   call ss%destroy
+   endfunction wave_stormer
 
    subroutine laplacian(y, f)
    !< f = y_xx, periodic (the ghost cells filled here), GIDEON's centred second derivative.

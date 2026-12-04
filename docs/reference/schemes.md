@@ -622,6 +622,16 @@ coefficients, their secondary sources: the 1987 papers were not reachable, and `
 30 digits Dormand and Prince supplied to TOMS Algorithm 670). [Second-order systems](/cookbook/second-order) shows
 them against the first-order form.
 
+**Störmer and Cowell.** The k-step schemes for $y'' = f(t, y)$ at a constant step, run by `stormer_stepper`:
+`stormer-<k>`, $y_{n+1} - 2y_n + y_{n-1} = h^2\sum_{j=0}^{k-1} w_j f_{n-j}$ (explicit, order $k$; `stormer-1`,
+Verlet's, has order 2 by symmetry), and `cowell-<k>`, $h^2\sum_{j=0}^{k} w_j f_{n+1-j}$ (implicit, order $k + 1$; `cowell-2` is Numerov's,
+order 4 by symmetry), $k$ = 1 to 16 (`STORMER_MAX_STEPS`). `stormer_weights(name, w, order)` gives the weights,
+exact rationals from `notes/stormer-check.py` (exactness on $t^m$; `stormer-2` and `cowell-3` repeat `stormer-1` and
+`cowell-2` with a zero weight, the symmetric schemes having one order more). The history, $y_{n-1}$ and the forces
+$f_{n-1} \dots f_{n-k+1}$, is yours (`history(level)`, then `resume`); a step evaluates $f_n$ at `q` (stage 1)
+into its ring of forces; Cowell's implicit stage, $y = E + \gamma f(y)$, $\gamma = h^2 w_0$, is a fixed-point stage,
+or a solver of yours in stage 2 (`stage_gamma`, `explicit_part`), as for the implicit multistep schemes.
+
 ## Choose a scheme
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the

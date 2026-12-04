@@ -52,3 +52,21 @@ squared):
 The Nyström form is stable at 32 steps ($h\,\omega_{max} = 4$), where `butcher-6` on the first-order form is not;
 both converge at order 6, and the Nyström form reaches $10^{-11}$ in 384 evaluations, where the first-order form is
 at $2.5\cdot10^{-10}$ after 672.
+
+## Störmer and Cowell
+
+A multistep scheme for the same systems spends one force evaluation a step: `stormer_stepper` runs `stormer-<k>`
+(explicit) and `cowell-<k>` (implicit), $k$ = 1 to `STORMER_MAX_STEPS` (16), at a constant step, from a history you
+write ([Schemes: the Nyström form](/reference/schemes#the-nystrom-form)); `stormer_weights` gives a scheme's weights
+and order. The same wave, from the exact history, Cowell's with 3 stages (the force at $q$, two fixed-point stages):
+
+<<< @/examples/snippets/cookbook_second_order-stormer.F90{fortran}
+
+<<< @/examples/output/second-order-stormer.txt{text}
+
+Per evaluation, the explicit schemes are the cheapest at a step their stability allows, and that interval shrinks
+as $k$ grows: `stormer-8` needs 256 steps on this grid ($h\,\omega_{max} = 0.5$), where it is at
+$4.8\cdot10^{-11}$ for 256 evaluations, against `rkn-64`'s $1.7\cdot10^{-12}$ for 480. Cowell's implicit schemes
+are stable at larger steps (`cowell-8` from 128) and pay for it in the fixed-point stages. `selah_test_nystrom`
+checks each scheme against polynomials of degree order + 1 (exact) and the next (not), and its observed order on
+the oscillator.

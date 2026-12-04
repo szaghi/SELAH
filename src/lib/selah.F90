@@ -50,6 +50,7 @@ public :: newton_krylov, NK_MAX_RESTART, NK_DONE, NK_RESIDUAL, NK_REDUCE, NK_PRE
 public :: nordsieck_stepper, NORDSIECK_ADAMS, NORDSIECK_BDF, NORDSIECK_ADAMS_MAX_ORDER, NORDSIECK_BDF_MAX_ORDER
 ! second-order systems: the Nystrom form
 public :: nystrom_tableau, nystrom, nystrom_stepper, NYSTROM_SCHEMES
+public :: stormer_stepper, stormer_weights, STORMER_MAX_STEPS
 ! inequality constraints on a step's result
 public :: CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, CONSTRAINT_NEGATIVE
 ! step-size control
