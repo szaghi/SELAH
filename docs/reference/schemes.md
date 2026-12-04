@@ -39,6 +39,8 @@ read these coefficients.
 | `ralston-4` | 4 | 4 | — | Butcher | — | Ralston (1962) |
 | `shanks-4` | 4 | 4 | — | Butcher | — | Shanks (1966) |
 | `butcher-6` | 7 | 6 | — | Butcher | — | Butcher (1964) |
+| `ssp-53` | 5 | 3 | 2.650629191 | Shu–Osher | Butcher | Ruuth (2006) |
+| `jiang-shu-4` | 4 | 4 | — | Shu–Osher | Butcher | Jiang & Shu (1996) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -53,7 +55,7 @@ The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `S
 `SCHEME_LSRK_134`, `SCHEME_LSRK_144`, and the embedded pairs `SCHEME_HEUN_EULER_21`, `SCHEME_CASH_KARP_54`,
 `SCHEME_DOPRI_54`, `SCHEME_CALVO_65` and `SCHEME_FEAGIN_108`, and the tableaux of issue #11 (below): the classical
 fixed-step `SCHEME_RUNGE_2`, `SCHEME_HEUN_2`, `SCHEME_KUTTA_3`, `SCHEME_RALSTON_4`, `SCHEME_SHANKS_4` and
-`SCHEME_BUTCHER_6`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_BUTCHER_6`, `SCHEME_SSP_53` and `SCHEME_JIANG_SHU_4`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -161,6 +163,13 @@ The classical fixed-step schemes:
 | `ralston-4` | Ralston (1962) | minimum error bound; exact surds in √5 from his formula (5.1) at his optimum (he prints 8 places) |
 | `shanks-4` | Shanks (1966) | formula (4-4) |
 | `butcher-6` | Butcher (1964) | seven stages, order 6 (no six-stage order-6 scheme exists) |
+
+Two schemes are published in the Shu–Osher form, typed as printed in `shu_osher` and converted at run time, as `ssp-54`:
+
+| Name | Source | Notes |
+|---|---|---|
+| `ssp-53` | Ruuth (2006) | the globally optimal SSP(5,3), 15 decimals, SSP coefficient 2.65062919143939 (computed: within $10^{-10}$); its rows use $u^n$, $Y_2$ and $Y_4$, so it runs in the Butcher form (6 registers). Spiteri and Ruuth's 2002 digits of SSP(5,3) meet the order conditions to $3\cdot10^{-10}$ only |
+| `jiang-shu-4` | Jiang & Shu (1996) | the tableau of `rk4`, written with $\alpha_{51} = -1/3$: not SSP (coefficient 0); every stage is needed by the last, so no form saves a register |
 
 Shanks's five-stage formula (5-5) is not in: it has order 5 "only for certain values of h"; at order 4 its rows
 cancel terms of $10^4$ ($a_{52} = 11500$ with $c_2 = 1/9000$), and its stages miss 64 ε in double precision.

@@ -24,3 +24,5 @@ kutta-3                  T            1.7321
 ralston-4                T            2.8284
 shanks-4                 T            2.8284
 butcher-6                T            0.0000
+ssp-53                   T            2.6952
+jiang-shu-4              T            2.8284

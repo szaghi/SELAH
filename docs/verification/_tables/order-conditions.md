@@ -26,5 +26,7 @@
 | `ralston-4` | 4 | 5.55e-17 | 0.009071 |
 | `shanks-4` | 4 | 4.77e-16 | 0.01625 |
 | `butcher-6` | 6 | 8.33e-17 | 0.001085 |
+| `ssp-53` | 3 | 4.86e-16 | 0.02228 |
+| `jiang-shu-4` | 4 | 5.55e-17 | 0.0125 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

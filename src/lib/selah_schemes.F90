@@ -30,6 +30,8 @@ module selah_schemes
 !<| `ralston-4` | 4 | 4 | 0 | Butcher | — | Ralston (1962) |
 !<| `shanks-4`  | 4 | 4 | 0 | Butcher | — | Shanks (1966) |
 !<| `butcher-6` | 7 | 6 | 0 | Butcher | — | Butcher (1964) |
+!<| `ssp-53`    | 5 | 3 | 2.651 | Shu–Osher | Butcher | Ruuth (2006) |
+!<| `jiang-shu-4` | 4 | 4 | 0 | Shu–Osher | Butcher | Jiang & Shu (1996) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -66,6 +68,7 @@ public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHE
 public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
 ! the tableaux of #11 (phase 2)
 public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6
+public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: butcher
@@ -92,21 +95,24 @@ character(*), parameter :: SCHEME_DOPRI_54      = 'dopri-54'      !< Embedded pa
 character(*), parameter :: SCHEME_CALVO_65      = 'calvo-65'      !< Embedded pair 6(5), 9 stages (first same as last).
 character(*), parameter :: SCHEME_FEAGIN_108    = 'feagin-108'    !< Embedded pair 10(8), 17 stages.
 ! the tableaux of #11 (phase 2): notes/methods/<name>.json, checked by notes/methods-check.py
-character(*), parameter :: SCHEME_RUNGE_2   = 'runge-2'   !< Runge (1895): 2 stages, order 2.
-character(*), parameter :: SCHEME_HEUN_2    = 'heun-2'    !< Heun (1900): 2 stages, order 2.
-character(*), parameter :: SCHEME_KUTTA_3   = 'kutta-3'   !< Kutta (1901): 3 stages, order 3.
-character(*), parameter :: SCHEME_RALSTON_4 = 'ralston-4' !< Ralston (1962): 4 stages, order 4.
-character(*), parameter :: SCHEME_SHANKS_4  = 'shanks-4'  !< Shanks (1966): 4 stages, order 4.
-character(*), parameter :: SCHEME_BUTCHER_6 = 'butcher-6' !< Butcher (1964): 7 stages, order 6.
+character(*), parameter :: SCHEME_RUNGE_2     = 'runge-2'     !< Runge (1895): 2 stages, order 2.
+character(*), parameter :: SCHEME_HEUN_2      = 'heun-2'      !< Heun (1900): 2 stages, order 2.
+character(*), parameter :: SCHEME_KUTTA_3     = 'kutta-3'     !< Kutta (1901): 3 stages, order 3.
+character(*), parameter :: SCHEME_RALSTON_4   = 'ralston-4'   !< Ralston (1962): 4 stages, order 4.
+character(*), parameter :: SCHEME_SHANKS_4    = 'shanks-4'    !< Shanks (1966): 4 stages, order 4.
+character(*), parameter :: SCHEME_BUTCHER_6   = 'butcher-6'   !< Butcher (1964): 7 stages, order 6.
+character(*), parameter :: SCHEME_SSP_53      = 'ssp-53'      !< Ruuth (2006): 5 stages, order 3.
+character(*), parameter :: SCHEME_JIANG_SHU_4 = 'jiang-shu-4' !< Jiang & Shu (1996): 4 stages, order 4.
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(24) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(26) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
                                                            SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                                                            SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, &
                                                            SCHEME_LSRK_144, SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, &
                                                            SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108, &
                                                            SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, &
-                                                           SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6] !< Every RK scheme.
+                                                           SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6, &
+                                                           SCHEME_SSP_53, SCHEME_JIANG_SHU_4] !< Every RK scheme.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), len(SCHEME_SSP_22), &
                                                              len(SCHEME_SSP_33), len(SCHEME_SSP_54), &
                                                              len(SCHEME_SSP_104), len(SCHEME_RK4), &
@@ -118,7 +124,8 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_CALVO_65), len(SCHEME_FEAGIN_108), &
                                                              len(SCHEME_RUNGE_2), len(SCHEME_HEUN_2), &
                                                              len(SCHEME_KUTTA_3), len(SCHEME_RALSTON_4), &
-                                                             len(SCHEME_SHANKS_4), len(SCHEME_BUTCHER_6)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_SHANKS_4), len(SCHEME_BUTCHER_6), &
+                                                             len(SCHEME_SSP_53), len(SCHEME_JIANG_SHU_4)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -149,8 +156,10 @@ contains
       bt%c(2) = 1._R_P
       bt%c(3) = 0.5_R_P
       bt%ssp_coefficient = ssp_coefficient(shu_osher(scheme))
-   case(SCHEME_SSP_54, SCHEME_SSP_104)
+   case(SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_JIANG_SHU_4)
       bt = butcher_from_shu_osher(shu_osher(scheme), order=4_I4P)
+   case(SCHEME_SSP_53)
+      bt = butcher_from_shu_osher(shu_osher(scheme), order=3_I4P)
    case(SCHEME_RK4)
       bt = zero_tableau(4_I4P, 4_I4P)
       bt%a(2,1) = 0.5_R_P
@@ -566,7 +575,7 @@ contains
    endfunction lssp_tableau
 
    pure function shu_osher(scheme) result(so)
-   !< Shu–Osher form of an SSP scheme (euler, ssp-22, ssp-33, ssp-54, ssp-104).
+   !< Shu–Osher form of a scheme published in it (euler, ssp-22, ssp-33, ssp-53, ssp-54, ssp-104, jiang-shu-4).
    character(*), intent(in) :: scheme !< Scheme name.
    type(shu_osher_form)     :: so     !< Shu–Osher form (0 stages if the scheme has none).
    integer(I4P)             :: i      !< Counter.
@@ -574,6 +583,28 @@ contains
    select case(trim(adjustl(scheme)))
    case(SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33)
       so = shu_osher_from_2r(shu_osher_2r(scheme))
+   case(SCHEME_SSP_53)
+      ! Ruuth (2006, Math. Comp. 75, 183, Table 2, s = 5), the globally optimal SSP(5,3), 15 decimals (his preprint):
+      ! SSP coefficient 2.65062919143939, order conditions met to 5e-16 (notes/methods/ssp-53.json). Spiteri & Ruuth's
+      ! 2002 digits of SSP(5,3) meet them to 3e-10 only (notes/methods/rejected/).
+      so = zero_shu_osher(5_I4P)
+      so%alpha(2,1) = 1._R_P ; so%beta(2,1) = 0.377268915331368_R_P
+      so%alpha(3,2) = 1._R_P ; so%beta(3,2) = 0.377268915331368_R_P
+      so%alpha(4,1) = 0.355909775063327_R_P ; so%alpha(4,3) = 0.644090224936674_R_P
+      so%beta(4,3) = 0.242995220537396_R_P
+      so%alpha(5,1) = 0.367933791638137_R_P ; so%alpha(5,4) = 0.632066208361863_R_P
+      so%beta(5,4) = 0.23845893284629_R_P
+      so%alpha(6,3) = 0.237593836598569_R_P ; so%alpha(6,5) = 0.762406163401431_R_P
+      so%beta(6,5) = 0.287632146308408_R_P
+   case(SCHEME_JIANG_SHU_4)
+      ! Jiang & Shu (1996, J. Comput. Phys. 126, 202, eq. 1.4): the classical rk4 written in Shu-Osher form, alpha(5,1) =
+      ! -1/3 < 0, hence not SSP (coefficient 0); it needs every stage (no form with fewer registers than Butcher's)
+      so = zero_shu_osher(4_I4P)
+      so%alpha(2,1) = 1._R_P ; so%beta(2,1) = 1._R_P/2._R_P
+      so%alpha(3,1) = 1._R_P ; so%beta(3,2) = 1._R_P/2._R_P
+      so%alpha(4,1) = 1._R_P ; so%beta(4,3) = 1._R_P
+      so%alpha(5,1) = -1._R_P/3._R_P ; so%alpha(5,2) = 1._R_P/3._R_P ; so%alpha(5,3) = 2._R_P/3._R_P
+      so%alpha(5,4) = 1._R_P/3._R_P ; so%beta(5,4) = 1._R_P/6._R_P
    case(SCHEME_SSP_54)
       ! Spiteri & Ruuth (2002, SIAM J. Numer. Anal. 40, 469), SSP coefficient 1.508; the 15 digits printed by
       ! Isherwood, Grant & Gottlieb (2018, arXiv:1810.04800, section 4), as in ADAM's ssp_tableau. Every coefficient is

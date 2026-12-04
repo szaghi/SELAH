@@ -1,0 +1,104 @@
+{
+ "name": "ssp-53",
+ "title": "Ruuth's globally optimal SSP(5,3) (2006): 5 stages order 3, SSP coefficient 2.65062919143939",
+ "source": "S. J. Ruuth (2006), Global optimization of explicit strong-stability-preserving Runge-Kutta methods, Math. Comp. 75, 183-207; Sec. 4.1 and Table 2, 'Stages s = 5'",
+ "provenance": "the author's preprint on his SFU page, http://www.math.sfu.ca/~sruuth/global.pdf (via the Wayback Machine, https://web.archive.org/web/2010/http://www.math.sfu.ca/~sruuth/global.pdf), Table 2, s = 5: optimal alpha-beta form to 15 decimal places, CFL number 2.65062919143939. The Butcher c, a, b are NOT printed in the source: computed from alpha, beta in 50-digit arithmetic and rounded to 20 digits. The Math. Comp. version was not compared",
+ "exact": false,
+ "digits": 15,
+ "stages": 5,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "0.377268915331368",
+  "0.754537830662736",
+  "0.72898566161218766669",
+  "0.69922613593166956354"
+ ],
+ "a": [
+  [],
+  [
+   "0.377268915331368"
+  ],
+  [
+   "0.377268915331368",
+   "0.377268915331368"
+  ],
+  [
+   "0.24299522053739583335",
+   "0.24299522053739583335",
+   "0.242995220537396"
+  ],
+  [
+   "0.15358906769512648607",
+   "0.15358906769512648607",
+   "0.1535890676951265914",
+   "0.23845893284629"
+  ]
+ ],
+ "b": [
+  "0.2067340208648044627",
+  "0.2067340208648044627",
+  "0.11709725184184413139",
+  "0.18180256012013943556",
+  "0.287632146308408"
+ ],
+ "shu_osher": {
+  "alpha": [
+   [
+    "1.000000000000000"
+   ],
+   [
+    "0.000000000000000",
+    "1.000000000000000"
+   ],
+   [
+    "0.355909775063327",
+    "0.000000000000000",
+    "0.644090224936674"
+   ],
+   [
+    "0.367933791638137",
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.632066208361863"
+   ],
+   [
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.237593836598569",
+    "0.000000000000000",
+    "0.762406163401431"
+   ]
+  ],
+  "beta": [
+   [
+    "0.377268915331368"
+   ],
+   [
+    "0.000000000000000",
+    "0.377268915331368"
+   ],
+   [
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.242995220537396"
+   ],
+   [
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.238458932846290"
+   ],
+   [
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.000000000000000",
+    "0.287632146308408"
+   ]
+  ],
+  "rows": "Ruuth (2006) Table 2: row i (i = 1..5) gives u(i) = sum_k alpha(i,k) u(k-1) + dt sum_k beta(i,k) L(u(k-1)), k = 1..i, u(0) = u^n, u(5) = u^(n+1)"
+ },
+ "note": "'digits' = 15 counts DECIMAL PLACES of Table 2. Same stage count, order and (to 9 digits) SSP coefficient as Spiteri-Ruuth's SSP(5,3), but a different tableau (c4, c5, b differ): the 2002 point is either a different optimum or an under-converged one (its CFL 2.65062919294 exceeds Ruuth's certified 2.65062919144 while its order conditions miss by 3e-10). Ruuth reports BARON certifies its optimality. Meets the order conditions to 5e-16, unlike the 2002 table (3e-10)"
+}

@@ -43,6 +43,7 @@ public :: SCHEME_LSRK_64, SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHE
 public :: SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, SCHEME_FEAGIN_108
 ! the tableaux of #11 (phase 2)
 public :: SCHEME_RUNGE_2, SCHEME_HEUN_2, SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, SCHEME_BUTCHER_6
+public :: SCHEME_SSP_53, SCHEME_JIANG_SHU_4
 public :: butcher, shu_osher, shu_osher_2r, williamson_2n
 ! splittings
 public :: splitting_composition, palindrome, splitting

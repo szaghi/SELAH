@@ -21,6 +21,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   `butcher-6`; `notes/methods-check.py` checks every tableau in 100-digit arithmetic and generates
   `selah_schemes_fixed` (#11, 2.1)
 
+- **schemes**: SSP(5,3), Ruuth's globally optimal set, and the Jiang–Shu fourth-order scheme, both in their published
+  Shu–Osher form (#11, 2.2)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

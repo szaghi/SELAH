@@ -73,6 +73,10 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - E. B. Shanks, *Solutions of differential equations by evaluations of functions*, Math. Comp. 20 (1966) 21–38;
   also NASA TN D-2920 (1965). `shanks-4` (formula 4-4).
 - J. C. Butcher, *On Runge–Kutta processes of high order*, J. Austral. Math. Soc. 4 (1964) 179–194. `butcher-6`.
+- S. J. Ruuth, *Global optimization of explicit strong-stability-preserving Runge–Kutta methods*, Math. Comp. 75 (2006)
+  183–207, Table 2. `ssp-53`, the globally optimal SSP(5,3).
+- G.-S. Jiang, C.-W. Shu, *Efficient implementation of weighted ENO schemes*, J. Comput. Phys. 126 (1996) 202–228,
+  eq. (1.4). `jiang-shu-4`.
 
 ## Leapfrog and its filter
 

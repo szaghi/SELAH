@@ -325,6 +325,30 @@
    "real": 2.856109,
    "registers": {"butcher": 8}
   },
+  {
+   "name": "ssp-53",
+   "constant": "SCHEME_SSP_53",
+   "family": "rk",
+   "stages": 5,
+   "evaluations": 5,
+   "order": 3,
+   "ssp": 2.6506,
+   "imag": 2.695173,
+   "real": 6.213612,
+   "registers": {"butcher": 6}
+  },
+  {
+   "name": "jiang-shu-4",
+   "constant": "SCHEME_JIANG_SHU_4",
+   "family": "rk",
+   "stages": 4,
+   "evaluations": 4,
+   "order": 4,
+   "ssp": 0.0,
+   "imag": 2.828427,
+   "real": 2.785294,
+   "registers": {"butcher": 5}
+  },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
   {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},

@@ -1,6 +1,6 @@
-character(SCHEME_NAME_LEN), parameter :: FIXED(6) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
+character(SCHEME_NAME_LEN), parameter :: FIXED(8) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
                                                      SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, &
-                                                     SCHEME_BUTCHER_6]
+                                                     SCHEME_BUTCHER_6, SCHEME_SSP_53, SCHEME_JIANG_SHU_4]
 type(butcher_tableau) :: bt
 integer(I4P)          :: s
 

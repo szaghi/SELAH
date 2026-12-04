@@ -24,3 +24,5 @@ kutta-3            3    no           4      butcher
 ralston-4          4    no           5      butcher
 shanks-4           4    no           5      butcher
 butcher-6          6    no           8      butcher
+ssp-53             3   yes           6      butcher
+jiang-shu-4        4    no           5      butcher

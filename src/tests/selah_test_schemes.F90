@@ -36,6 +36,10 @@ print '(A)', 'published values:'
 bt = butcher(SCHEME_SSP_54)
 call check(abs(bt%ssp_coefficient - 1.508_R_P) < 5.e-4_R_P, 'ssp-54: SSP coefficient 1.508 (Spiteri & Ruuth)')
 print '(A,F12.9)', '        ssp-54 SSP coefficient = ', bt%ssp_coefficient
+bt = butcher(SCHEME_SSP_53)
+call check(abs(bt%ssp_coefficient - 2.65062919143939_R_P) < max(1.e-10_R_P, 64._R_P * epsilon(1._R_P) * 2.7_R_P), &
+           'ssp-53: SSP coefficient 2.65062919143939 (Ruuth 2006; within 1e-10, 64 eps in R4P)')
+print '(A,F18.14)', '        ssp-53 SSP coefficient = ', bt%ssp_coefficient
 bt = butcher(SCHEME_SSP_104)
 call check(abs(bt%ssp_coefficient - 6._R_P) <= TOL_COEF * 6._R_P, 'ssp-104: SSP coefficient 6 (Ketcheson)')
 call check(maxval(abs(bt%b - 0.1_R_P)) <= TOL_COEF, 'ssp-104: every weight 1/10 (Ketcheson)')
@@ -90,7 +94,10 @@ contains
       call check(abs(bt%ssp_coefficient - 1._R_P) <= TOL_COEF, name//': SSP coefficient 1')
       call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
       call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
-   case(SCHEME_SSP_54, SCHEME_SSP_104)
+   case(SCHEME_SSP_53, SCHEME_SSP_54, SCHEME_SSP_104)
+   case(SCHEME_JIANG_SHU_4) ! published in a Shu-Osher form with a negative coefficient: rk4, not SSP
+      call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (alpha(5,1) = -1/3)')
+      call check(same(bt, butcher(SCHEME_RK4)), name//': Shu-Osher form -> the tableau of rk4')
    case default ! every scheme without a Shu-Osher form
       call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (coefficient 0)')
       so = shu_osher(name)

@@ -204,7 +204,9 @@ class Tableau:
         return worst
 
     def row_sum_defect(self):
-        return max(abs(to_mp(self.c[i]) - sum(self.am[i])) for i in range(self.s))
+        """Largest |c_i - sum_j a_ij| / max(1, sum_j |a_ij|): scaled as the conditions are (rows of large entries)."""
+        return max(abs(to_mp(self.c[i]) - sum(self.am[i])) / max(mp.mpf(1), sum(abs(x) for x in self.am[i]))
+                   for i in range(self.s))
 
 
 def check(data: dict) -> tuple[bool, list[str]]:
@@ -223,7 +225,7 @@ def check(data: dict) -> tuple[bool, list[str]]:
     d = tb.row_sum_defect()
     if d > tol:
         ok = False
-    lines.append(f'{name}: {tb.s} stages, c = A 1 within {mp.nstr(d, 3)}')
+    lines.append(f'{name}: {tb.s} stages, c = A 1 within {mp.nstr(d, 3)} (scaled)')
     orders = {'b': int(data['order'])}
     if 'b_hat' in tb.weights:
         orders['b_hat'] = int(data['embedded_order'])

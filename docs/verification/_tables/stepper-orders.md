@@ -61,3 +61,7 @@
 | `shanks-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
 | `butcher-6` | Butcher | 6 | 6.000 | 5.998 | 5.998 | 2.25e-13 |
 | `butcher-6` | Butcher, stages on q | 6 | 6.000 | 5.998 | 5.998 | 2.25e-13 |
+| `ssp-53` | Butcher | 3 | 3.001 | 3.001 | 3.000 | 2.95e-08 |
+| `ssp-53` | Butcher, stages on q | 3 | 3.001 | 3.001 | 3.000 | 2.95e-08 |
+| `jiang-shu-4` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `jiang-shu-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
