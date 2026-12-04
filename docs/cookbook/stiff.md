@@ -9,8 +9,8 @@ b_0$. Their own fixed-point iterations converge only where $\lvert\gamma\lambda\
 $\lambda$ of the residual's Jacobian ([Fixed-point stages](/reference/stepper#fixed-point-stages)). A stiff term
 is past that bound by construction. With `iterations=2`, stage 2 is the scheme's only implicit stage: you solve
 $U = E + \gamma R(U)$ in it, write the solution into the stage state, and evaluate the residual there; the
-stepper's update $E + \gamma R(U)$ returns $U$ to your solver's tolerance. SELAH gives that stage a solver: the
-stage contract is unchanged, and the solver is an object you drive inside the stage
+stepper's update $E + \gamma R(U)$ returns $U$ to your solver's tolerance. SELAH gives that stage solvers: the
+stage contract is unchanged, and each solver is an object you drive inside the stage
 (decision D1 of [#11](https://github.com/szaghi/SELAH/issues/11)).
 
 ## Newton, cell by cell
@@ -60,3 +60,30 @@ Jacobian. Radiative cooling, $u' = -s(u^4 - 1)$, from $u$ = 2 to 16, $s\,\Delta 
 The first step starts Newton from $U^n$ = 16 for a solution near 1.25: far from the root each Newton step on $u^4$
 shrinks the iterate by about a quarter (its tangent's zero), and only near it does the convergence turn quadratic, so
 14 iterations. The later steps start close and take 3 to 6.
+
+## Anderson's acceleration, no Jacobian
+
+When the stiff part couples the cells and you have no Jacobian, `anderson_mixing` accelerates the stage's own
+iteration $U \leftarrow G(U) = E + \gamma R(U)$ (Anderson 1965; Walker & Ni 2011): each iterate is $G$ of the
+last one minus a combination of the last $m$ differences of $G$, with the coefficients that make the same
+combination of the last $m$ differences of the residual $G(U) - U$ closest to the residual itself. On a linear residual it is GMRES in disguise, so it converges where
+the plain iteration diverges. The 1-D heat equation at 10 times forward Euler's bound ($\gamma\lambda_{max} = 20$):
+
+<<< @/examples/snippets/cookbook_stiff-anderson.F90{fortran}
+
+<<< @/examples/output/stiff-anderson.txt{text}
+
+- **The loop.** With the stage state $x$ and $R(x)$ in the stage's register, `residual` makes $G(x)$, the residual
+  $f = G(x) - x$ and the newest differences, and returns `sums_size()` partial sums (the norms and the inner
+  products of the differences); you sum them over your boxes and ranks, one reduction per iteration, and
+  `converged(sums)` is $\lVert f\rVert \le$ `atol` + `rtol` $\lVert G(x)\rVert$. Otherwise `mix` writes the next
+  iterate into the stage state, from the least-squares solve on the host (the $m \times m$ normal equations).
+- **The stage's residual** is already there when it converges: $R(x)$ of the last iterate, and the stepper's
+  update $E + \gamma R(x)$ is $G(x)$, one more plain iteration.
+- **The depth** must cover the spectrum. Depth 4 diverges on this problem (32 modes, $\gamma\lambda$ up to 20):
+  Anderson converges for a contractive map, and beyond it only as a Krylov method with memory enough. 8 to 16 here;
+  `ANDERSON_MAX_DEPTH` is 16, at $2m + 2$ registers of the field's size.
+- **Its accuracy.** `selah_test_fixed_point`: `am-1` at $\gamma\lambda$ = -2, -5, -20 (the plain iteration
+  diverges) and a spectrum from -0.5 to -20 give the implicit step within $10^{-12}$ in 3 to 11 residuals; at
+  $\gamma\lambda$ = -0.5 and -0.9 3 residuals against the plain iteration's 45 and 318.
+

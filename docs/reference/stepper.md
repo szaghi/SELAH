@@ -435,6 +435,10 @@ does (D9 of #10): no callback, the stage contract unchanged.
   writes the solution into `stage_state()` of a fixed-point stage before evaluating the residual there; with
   `iterations=2`, stage 2 is the last one, and the update $E + \gamma R(U)$ returns $U$ to its rounding. The solver
   stays the caller's (P2): [A step of your own](/cookbook/own-step#an-implicit-step-with-your-own-solver).
+- **Solvers for that stage** (#11, D1: objects the caller drives inside the stage, the stage contract unchanged):
+  `newton_solver` (Newton cell by cell, for terms that couple the components of one cell),
+  `anderson_mixing` (Anderson's acceleration of the iterations $U \leftarrow E + \gamma R(U)$: no Jacobian, one
+  residual and one reduction per iteration, converging where they diverge) ([Stiff terms](/cookbook/stiff)).
 - **Registers.** Two stage registers and $E$ on top of the rings: `am-1`, 4 (`registers_needed`). The start-up, the
   history, checkpoints and a change of `dt` are those of [the history](#the-history).
 

@@ -47,6 +47,11 @@ call converged
 call newton
 call bounds
 call bdf_stiff
+#if !defined _R_P_IS_R4P
+call anderson
+#else
+print '(A)', '  skip  anderson: converged to 1e-12, beyond R4P'
+#endif
 if (failures > 0) error stop 'selah_test_fixed_point: failed'
 print '(A)', 'selah_test_fixed_point: ok'
 
@@ -267,6 +272,115 @@ contains
    enddo
    call dev_free(q)
    endsubroutine bdf_stiff
+
+   subroutine anderson
+   !< am-1, iterations=2, one step of u' = lambda u: stage 2 solved by Anderson's acceleration (depth 8, rtol 1e-13)
+   !< against the plain iteration U <- E + gamma R(U), the caller's loop in that stage either way.
+   integer(I4P), parameter :: NCASE = 6           !< Cases.
+   real(R_P),    parameter :: GL(NCASE) = [-0.5_R_P, -0.9_R_P, -2._R_P, -5._R_P, -20._R_P, 0._R_P] !< gamma lambda.
+   type(stepper)           :: st                  !< Stepper.
+   type(anderson_mixing)   :: aa                  !< Anderson.
+   type(box)               :: bx                  !< Box.
+   real(R_P)               :: u0(M), qh(1-NG:M+NG), ustar(M), lam(M), gl_cell(M), sums(18), err, gam, gl0, ratio
+   real(R_P), pointer      :: q(:) => null(), r(:), us(:), e(:)
+   integer(I4P)            :: kk, i, ic, how, it(2), ierr
+   character(32)           :: label
+
+   u0 = [(0.5_R_P + 0.0625_R_P * (i - 1), i=1, M)]
+   call dev_alloc(fptr_dev=q, ubounds=[M+NG], lbounds=[1_I4P-NG], ierr=ierr)
+   bx = box_interior(lb=[1_I4P-NG], ub=[M+NG], ngc=NG, components=.false.)
+   call aa%initialize(8_I4P, rtol=1.e-13_R_P, max_iterations=2000_I4P)
+   do ic=1, NCASE
+      if (ic < NCASE) then                         ! one gamma lambda in every cell
+         gl0 = GL(ic) ; ratio = 1._R_P
+         write(label, '(A,F6.1)') 'gamma lambda =', GL(ic)
+      else                                         ! a spectrum: gamma lambda from -0.5 to -20 over the cells
+         gl0 = -0.5_R_P ; ratio = 40._R_P
+         label = 'gamma lambda = -0.5 .. -20'
+      endif
+      gl_cell = [(gl0 * ratio**(real(i - 1, R_P) / (M - 1)), i=1, M)]
+      lam = gl_cell / (0.5_R_P * DT)
+      ustar = (1._R_P + 0.5_R_P * lam * DT) / (1._R_P - 0.5_R_P * lam * DT) * u0
+      it = 0
+      do how=1, 2                                  ! 1: Anderson; 2: the plain iteration (where it converges)
+         if (how == 2 .and. any(abs(gl_cell) >= 1._R_P)) cycle
+         call st%initialize('am-1', FORM_MULTISTEP, lb=[1_I4P-NG], ub=[M+NG], components=.false., iterations=2_I4P)
+         qh = SQ ; qh(1:M) = u0
+         call dev_memcpy_to_device(dst=q, src=qh)
+         call st%begin_step(bx, q)
+         do kk=1, st%stages()
+            call st%begin_stage(kk, bx, DT, q)
+            call st%rhs_register_view(r)
+            if (st%stage_state_is_q(kk)) then
+               us => q
+            else
+               call st%stage_state_view(us)
+               call st%explicit_part_view(e)
+               gam = DT * st%stage_gamma(kk)
+               call aa%start
+               do
+                  call cell_residual(M, gl0, ratio, us, r)
+                  call aa%residual(bx, gam, st%explicit_part(), st%rhs_register(), st%stage_state(), sums)
+                  if (aa%converged(sums)) exit     ! with MPI: sums reduced (summed) over the ranks first
+                  if (how == 1) then
+                     call aa%mix(bx, st%stage_state(), sums)
+                  else
+                     call plain(M, gam, e, r, us)
+                  endif
+               enddo
+               it(how) = aa%iterations
+            endif
+            call cell_residual(M, gl0, ratio, us, r)
+            call st%end_stage(kk, bx, DT, q)
+         enddo
+         call st%finish_step(bx, DT, q)
+         call dev_memcpy_from_device(dst=qh, src=q)
+         err = maxval(abs(qh(1:M) - ustar)) / maxval(abs(ustar))
+         if (how == 1) then
+            print '(A,ES10.2,A,I4)', '        Anderson, '//label//': error', err, ', residuals', it(1)
+            call check(err <= 1.e-12_R_P, 'anderson, '//trim(label)//': the implicit step within 1e-12')
+         endif
+         call st%destroy
+      enddo
+      if (it(2) > 0) then
+         print '(A,I4)', '        plain iteration, '//label//': residuals', it(2)
+         call check(2 * it(1) <= it(2), 'anderson, '//trim(label)//': at most half the plain iteration''s residuals')
+      endif
+   enddo
+   call aa%destroy
+   call dev_free(q)
+   endsubroutine anderson
+
+   subroutine cell_residual(n, gl0, ratio, q, r)
+   !< R = lambda_j q per cell, lambda_j dt / 2 = gl0 ratio^((j - 1)/(n - 1)).
+   integer(I4P), intent(in)    :: n           !< Cells.
+   real(R_P),    intent(in)    :: gl0, ratio  !< gamma lambda of cell 1, the ratio over the cells.
+   real(R_P),    intent(in)    :: q(1-NG:)    !< State.
+   real(R_P),    intent(inout) :: r(1-NG:)    !< Residual.
+   integer(I4P)                :: j           !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(q, r)
+   !$omp OMPLOOP DEVICEPTR(q, r)
+   do j=1, n
+      r(j) = gl0 * ratio**((j - 1._R_P) / (n - 1)) / (0.5_R_P * DT) * q(j)
+   enddo
+   endsubroutine cell_residual
+
+   subroutine plain(n, gam, e, r, us)
+   !< The plain fixed-point iteration: us = e + gam r.
+   integer(I4P), intent(in)    :: n           !< Cells.
+   real(R_P),    intent(in)    :: gam         !< gamma.
+   real(R_P),    intent(in)    :: e(1-NG:)    !< E.
+   real(R_P),    intent(in)    :: r(1-NG:)    !< R(us).
+   real(R_P),    intent(inout) :: us(1-NG:)   !< Iterate.
+   integer(I4P)                :: j           !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(e, r, us)
+   !$omp OMPLOOP DEVICEPTR(e, r, us)
+   do j=1, n
+      us(j) = e(j) + gam * r(j)
+   enddo
+   endsubroutine plain
 
    subroutine stiff_residual(n, ls, q, r)
    !< R = ls q over the cells.

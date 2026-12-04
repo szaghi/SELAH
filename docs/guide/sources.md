@@ -139,6 +139,10 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - A. Prothero, A. Robinson, *On the stability and accuracy of one-step methods for solving stiff systems of
   ordinary differential equations*, Math. Comp. 28 (1974) 145–162. The test problem of `selah_test_newton`'s
   diagonal form.
+- D. G. Anderson, *Iterative procedures for nonlinear integral equations*, J. ACM 12 (1965) 547–560. The
+  acceleration of `anderson_mixing`.
+- H. F. Walker, P. Ni, *Anderson acceleration for fixed-point iterations*, SIAM J. Numer. Anal. 49 (2011)
+  1715–1735. Its form (Algorithm AA) and its equivalence to GMRES on a linear problem.
 
 ## Leapfrog and its filter
 

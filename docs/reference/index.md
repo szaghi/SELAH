@@ -62,6 +62,7 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L1 | [`selah_box`](/api/src/lib/selah_box) | `box`, its constructors and queries, the layouts |
 | L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the nine generic stage operations: a box form each, a flat form for all but `selah_stage_current` |
 | L1 | [`selah_newton`](/api/src/lib/selah_newton) | `newton_solver`, `NEWTON_DIAGONAL`, `NEWTON_BLOCK`, `NEWTON_MAX_BLOCK`: the implicit stage by Newton's method, cell by cell |
+| L1 | [`selah_anderson`](/api/src/lib/selah_anderson) | `anderson_mixing`, `ANDERSON_MAX_DEPTH`: Anderson's acceleration of the implicit stage's fixed-point iteration |
 | L2 | [`selah_stepper`](/api/src/lib/selah_stepper) | `stepper` |
 | L2 | [`selah_additive_splitting`](/api/src/lib/selah_additive_splitting) | `additive_splitting`, `OPERATOR_FIELD`, `OPERATOR_FLOW`, `SCHEME_LIE`, `ADDITIVE_SCHEMES` |
 | particles | [`selah_pushers`](/api/src/lib/selah_pushers) | `selah_push`, `PUSHER_*` |

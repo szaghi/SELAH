@@ -21,6 +21,7 @@ use selah_foodie_names
 use selah_step_control
 use selah_events
 use selah_newton
+use selah_anderson
 use selah_box
 use selah_kernels
 use selah_stepper
@@ -38,6 +39,7 @@ public :: embedded_step_size, dense_weights
 ! event location, implicit-stage solvers
 public :: event_locator
 public :: newton_solver, NEWTON_DIAGONAL, NEWTON_BLOCK, NEWTON_MAX_BLOCK
+public :: anderson_mixing, ANDERSON_MAX_DEPTH
 ! step-size control
 public :: step_controller, CONTROL_NAME_LEN, CONTROL_ELEMENTARY, CONTROL_PI, CONTROL_H211B, CONTROL_PI42, CONTROL_CUSTOM
 public :: CONTROLLERS, dop853_error

@@ -1,0 +1,5 @@
+$ cookbook_stiff anderson
+ depth  residuals per step (5 steps)   u(1/2) at t = 5 dt
+     8      9   18   19   18   20     0.7989169545
+    12      9   15   15   16   14     0.7989169545
+    16      9   15   15   16   14     0.7989169545
