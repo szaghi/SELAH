@@ -50,6 +50,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   (Dormand, El-Mikkawy & Prince 6(4)6FM) and `rkn-1210` (their 12(10)17M), every order condition checked in 60
   digits (#11, 6.1)
 
+- **test**: Golden v9: v8's 293 cases unchanged and first, then the Runge–Kutta–Nyström schemes (q and p) and the
+  Störmer and Cowell schemes, k = 1 to 16 (10592 values) (#11, 6.3)
+
 - **test**: Golden v8: v7's 276 cases unchanged and first, then the Nordsieck form's Adams 1 to 12 and BDF 1 to 5
   on a scripted step sequence (9376 values) (#11, 5.5)
 

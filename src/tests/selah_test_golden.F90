@@ -40,7 +40,12 @@ program selah_test_golden
 !< exact Taylor columns (z_j = h^j L^j y0 / j!), then 4 steps of the scripted sequence 1/16, 3/32, 1/16, 1/32 (the
 !< columns rescaled between steps), the implicit stage by the default fixed-point stages.
 !<
-!< The golden file is src/tests/golden/selah_golden_v8.txt (R8P) or selah_golden_r4_v7.txt (R4P), looked up from the
+!< v9 (2026-12-04, #11 phase 6): v8's 293 lines unchanged and first, then the second-order systems on q'' = L q (the
+!< same operator): each Runge-Kutta-Nystrom scheme of NYSTROM_SCHEMES, 3 steps of 1/16 from q0 and p0 = q0 / 2 (both
+!< dyadic), its q and its p; each stormer-k and cowell-k, k = 1 .. 16, 4 steps of 1/16 from the history
+!< y_{-1} = q0, f_{-j} = L q0, the implicit stage by the default fixed-point stages.
+!<
+!< The golden file is src/tests/golden/selah_golden_v9.txt (R8P) or selah_golden_r4_v7.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -51,9 +56,9 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v8.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v8.txt'
-integer,      parameter   :: MAXREC=320
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v9.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v9.txt'
+integer,      parameter   :: MAXREC=360
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -193,7 +198,79 @@ contains
    do s=1, NORDSIECK_BDF_MAX_ORDER
       call record('nordsieck bdf '//trim(str(s)), nordsieck_run(NORDSIECK_BDF, int(s, I4P)))
    enddo
+   ! v9: second-order systems (#11, phase 6)
+   do s=1, size(NYSTROM_SCHEMES)
+      call nystrom_run(trim(NYSTROM_SCHEMES(s)))
+   enddo
+   do s=1, STORMER_MAX_STEPS
+      call record('stormer stormer-'//trim(str(s)), stormer_run('stormer-'//trim(str(s))))
+   enddo
+   do s=1, STORMER_MAX_STEPS
+      call record('stormer cowell-'//trim(str(s)), stormer_run('cowell-'//trim(str(s))))
+   enddo
    endsubroutine compute_all
+
+   subroutine nystrom_run(name)
+   !< q'' = L q by the RKN scheme name, 3 steps of 1/16 from q0 and p0 = q0 / 2: records q and p.
+   character(*), intent(in)       :: name
+   real(R_P), allocatable, target :: q(:,:,:,:,:), p(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:)
+   type(nystrom_stepper)          :: ns
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i
+
+   allocate(q(1:1, 0:N+1, 0:2, 0:2, 1:1), p(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; q = 0._R_P ; p = 0._R_P
+   q(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)] ; p = 0.5_R_P * q
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call ns%initialize(name, lb=lbound(q), ub=ubound(q))
+   do step=1, 3
+      call ns%begin_step
+      do k=1, ns%stages()
+         call ns%begin_stage(k, bx, 0.0625_R_P, q, p)
+         u => ns%stage_state() ; r => ns%rhs_register()
+         call linear_residual(u, r)
+         call ns%end_stage(k)
+      enddo
+      call ns%finish_step(bx, 0.0625_R_P, q, p)
+   enddo
+   call record('nystrom '//name//' q', q(1,1:N,1,1,1))
+   call record('nystrom '//name//' p', p(1,1:N,1,1,1))
+   call ns%destroy
+   endsubroutine nystrom_run
+
+   function stormer_run(name) result(v)
+   !< q'' = L q by stormer-k or cowell-k, 4 steps of 1/16 from the history y_{-1} = q0, f_{-j} = L q0.
+   character(*), intent(in)       :: name
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: q(:,:,:,:,:), w(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:), h(:,:,:,:,:)
+   type(stormer_stepper)          :: ss
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k, i, j
+
+   allocate(q(1:1, 0:N+1, 0:2, 0:2, 1:1), w(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; q = 0._R_P ; w = 0._R_P
+   q(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call ss%initialize(name, lb=lbound(q), ub=ubound(q))
+   h => ss%history(0_I4P) ; h = q
+   do j=1, ss%k - 1
+      h => ss%history(j) ; w = q ; call linear_residual(w, h)
+   enddo
+   call ss%resume
+   do step=1, 4
+      call ss%begin_step
+      do k=1, ss%stages()
+         call ss%begin_stage(k, bx, 0.0625_R_P, q)
+         if (ss%stage_state_is_q(k)) then ; u => q ; else ; u => ss%stage_state() ; endif
+         r => ss%rhs_register()
+         call linear_residual(u, r)
+         call ss%end_stage(k)
+      enddo
+      call ss%finish_step(bx, 0.0625_R_P, q)
+   enddo
+   v = q(1,1:N,1,1,1)
+   call ss%destroy
+   endfunction stormer_run
 
    pure function str(i) result(c)
    !< An integer's digits.

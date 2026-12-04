@@ -996,11 +996,24 @@
  ],
  "mutants": {"count": 119, "killed": 119, "date": "2026-12-04", "onPreviousRelease": 72},
  "golden": {
-  "file": "selah_golden_v8.txt",
-  "version": 8,
-  "cases": 293,
-  "values": 9376,
-  "kinds": {"rk": 79, "split": 4, "box": 28, "flat": 9, "leapfrog": 6, "decay": 20, "current": 36, "push": 24, "multistep": 70, "nordsieck": 17}
+  "file": "selah_golden_v9.txt",
+  "version": 9,
+  "cases": 331,
+  "values": 10592,
+  "kinds": {
+   "rk": 79,
+   "split": 4,
+   "box": 28,
+   "flat": 9,
+   "leapfrog": 6,
+   "decay": 20,
+   "current": 36,
+   "push": 24,
+   "multistep": 70,
+   "nordsieck": 17,
+   "nystrom": 6,
+   "stormer": 32
+  }
  },
  "goldenMissing": [],
  "followUp": {"issue": 7, "decision": "D4"},
