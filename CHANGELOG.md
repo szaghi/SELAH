@@ -4,110 +4,63 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.5.0] — 2026-12-04
 ### Added
-- **stepper**: Dense output: `dense_output(theta, ...)` after `finish_step`, `butcher_tableau%b_dense` and
-  `dense_order`, `dense_weights`; `dopri-54`'s continuous extension of order 4 (#11, 3.1)
+- **control**: Step-size controllers
 
-- **stepper**: Hermite and multistep dense output: `hermite_output` for any scheme of the Butcher form, and
-  `dense_output` of `ab-k` from its residual history (#11, 3.2)
+- **stepper**: Per-component tolerances of the error estimate
 
-- **events**: Event location: `event_locator` (directions, terminal events, several zeros in one step), on the step's
-  dense output (#11, 3.3)
+- **stepper**: Stage residuals reused across a rejection and first-same-as-last
 
-- **stepper**: `dense_output` and `hermite_output` take a theta within 64 eps past 0 or 1 as that end: an output time
-  `(t_out - t)/dt` rounds past 1 with nvfortran (G3's adaptive run with 100 output times, its steps unchanged) (#11, G3)
+- **control**: The initial step size
 
-- **newton**: Block-diagonal Newton for pointwise stiff terms: `newton_solver` in the implicit stage, the caller's
-  ncomp x ncomp block per cell (an LU per cell on the device) or a diagonal by difference quotient (#11, 4.1)
+- **schemes**: Classical fixed-step schemes of orders 2 to 6
 
-- **anderson**: Anderson acceleration of the implicit stage's fixed-point iteration: `anderson_mixing`, depth up to
-  16, one reduction per iteration, the least-squares solve on the host (#11, 4.2)
+- **schemes**: SSP(5,3) and the Jiang–Shu fourth-order scheme
 
-- **newton**: Matrix-free Newton–GMRES: `newton_krylov`, restarted GMRES (m up to 16) on difference-quotient
-  products, one fused reduction per Krylov iteration, a right preconditioner of the caller's (#11, 4.3)
+- **stepper**: An embedded SSP pair in low storage
 
-- **stepper**: Inequality constraints on a step's result: `step_constraint` and `CONSTRAINT_*` (non-negative,
-  positive, non-positive, negative per component), the smallest admissible step ratio for the caller to redo the step
-  with (#11, 4.4)
+- **schemes**: High-order fixed-step schemes
 
-- **nordsieck**: The Nordsieck form: `nordsieck_stepper`, variable-step Adams of orders 1 to 12 (the Pascal
-  predictor in one kernel, the step change a rescaling of the columns), the stepper's stage contract (#11, 5.1)
+- **schemes**: Embedded pairs of orders 3 to 6
 
-- **nordsieck**: Variable-step BDF of orders 1 to 5 in the Nordsieck form, its implicit stage taken by the solvers of
-  phase 4 (#11, 5.2)
+- **schemes**: Embedded pairs of orders 7 to 9
 
-- **nordsieck**: Order and step selection: `error_sums` (the estimates at q - 1, q, q + 1, one reduction), `select`,
-  and a stability cap from the caller's spectral radius (`set_spectral_radius`, `stability_bound`) (#11, 5.3)
+- **stepper**: Pairs with two error estimates
 
-- **nordsieck**: BDF stability-limit detection at orders 3 to 5 and the order reduction it triggers
-  (`stability_detection`, `detections`); `error_sums` gives a fifth sum (#11, 5.4)
+- **stepper**: Continuous extensions
 
-- **nystrom**: Störmer and Cowell schemes: `stormer_stepper`, `stormer-<k>` (explicit, order k; 2 for Verlet's k = 1)
-  and `cowell-<k>` (implicit, order k + 1; 4 for Numerov's k = 2), k = 1 to 16, the weights in exact rationals (#11, 6.2)
+- **stepper**: Hermite and multistep dense output
 
-- **nystrom**: The Nyström form: `nystrom_stepper` and the Runge–Kutta–Nyström schemes `rkn-4`, `rkn-64`
-  (Dormand, El-Mikkawy & Prince 6(4)6FM) and `rkn-1210` (their 12(10)17M), every order condition checked in 60
-  digits (#11, 6.1)
+- **events**: Event location
 
-- **test**: Golden v9: v8's 293 cases unchanged and first, then the Runge–Kutta–Nyström schemes (q and p) and the
-  Störmer and Cowell schemes, k = 1 to 16 (10592 values) (#11, 6.3)
+- **newton**: Block-diagonal Newton
 
-- **test**: Golden v8: v7's 276 cases unchanged and first, then the Nordsieck form's Adams 1 to 12 and BDF 1 to 5
-  on a scripted step sequence (9376 values) (#11, 5.5)
+- **anderson**: Anderson acceleration of the fixed-point stages
 
-- **verification**: #11's G6: every build of the matrix and the A30, the A30 benchmark of the second-order
-  steppers (the existing steps within 0.87 % of the base), 10 new mutants killed (129 of 129); golden v9 on every
-  host build; the wave equation in the Nyström form at fewer evaluations than its first-order form (#11, G6)
+- **newton**: Matrix-free Newton–GMRES
 
-- **verification**: #11's G5: every build of the matrix and the A30, the A30 benchmark of the Nordsieck kernels
-  (the existing steps within 0.43 % of the base), 10 new mutants killed (119 of 119); golden v8 on every build (#11, G5)
+- **stepper**: Inequality constraints
 
-- **verification**: #11's G4: every build of the matrix and the A30 (the heat equation by Newton–GMRES at 100 times
-  the explicit bound), the A30 benchmark of the new kernels (the existing steps within 0.43 % of the base), 13 new
-  mutants killed (109 of 109) (#11, G4)
+- **nordsieck**: The Nordsieck form and variable-step Adams
 
-- **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
-  filters and a custom one, with their limits; `step_controller` (#11, 1.1)
+- **nordsieck**: Variable-step BDF
 
-- **stepper**: Per-component tolerances of the error estimate: `step_error` takes `atol` and `rtol` arrays (#11, 1.2)
+- **nordsieck**: Order and step selection
 
-- **stepper**: Stage residuals reused across a rejection and first-same-as-last: `stage_needs_residual`, `fsal=`,
-  `first_same_as_last`, `invalidate_residuals` (#11, 1.3)
+- **nordsieck**: BDF stability-limit detection
 
-- **control**: The initial step size: `initial_step_norms`, `initial_step_probe`, `initial_step_difference` and the
-  controller's `initial_probe`, `initial_step` (#11, 1.4)
+- **nystrom**: The Nyström form and its Runge–Kutta–Nyström schemes
 
-- **schemes**: Classical fixed-step schemes from their papers: `runge-2`, `heun-2`, `kutta-3`, `ralston-4`, `shanks-4`,
-  `butcher-6`; `notes/methods-check.py` checks every tableau in 100-digit arithmetic and generates
-  `selah_schemes_fixed` (#11, 2.1)
+- **nystrom**: Störmer and Cowell schemes, k = 1 to 16
 
-- **schemes**: SSP(5,3), Ruuth's globally optimal set, and the Jiang–Shu fourth-order scheme, both in their published
-  Shu–Osher form (#11, 2.2)
 
-- **stepper**: An embedded SSP pair in low storage: `ssp-43` (Kraaijevanger's SSP(4,3), Conde–Fekete–Shadid's 3(2)
-  estimate) in the two-register form plus an error accumulator; `step_error` in that form, `reject_step`; kernels
-  `selah_shu_osher_2r_stage_err`, `selah_step_error_acc` (#11, 2.3)
+### Documentation
+- **facts**: The run records of #11's phases 1 and 2
 
-- **schemes**: High-order fixed-step schemes: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`,
-  `stepanov-10`, `zhang-10` (#11, 2.4)
 
-- **schemes**: Embedded pairs of orders 3(2) to 6(5): `bs-32`, `fehlberg-45` (advancing at order 4, #11 D4),
-  `tsitouras-54`, `stepanov-54`, `pp-54a`, `pp-54b`, `dopri-65`, `tsit-pap-64`, `verner-65a`, `verner-65r`;
-  `selah_schemes_pairs` (#11, 2.5)
-
-- **schemes**: Embedded pairs of orders 7 to 9: `tsit-pap-75`, `verner-76e`, `verner-76r`, `sharp-smart-76`,
-  `fehlberg-78`, `verner-78a`, `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`,
-  `verner-89`, `tsitouras-98`, `verner-98e`, `verner-98r`, `sharp-98` (#11, 2.6)
-
-- **stepper**: Pairs with two error estimates: `dopri-853` (Dormand–Prince 8(5,3)) and `bs-54` (Bogacki–Shampine 5(4));
-  `butcher_tableau%b_hat2`, `embedded_order2`; `step_error(..., second=.true.)`; `dop853_error` (#11, 2.7)
-
-- **test**: Golden v7: v6's 230 cases unchanged and first, then the 46 cases of the tableaux of #11 (8832 values)
-  (#11, 2.8)
-
-- **tableaux**: `imag_axis_bound` no longer lets rounding decide the sign of a coefficient of |R(iy)|^2 - 1 that is 0
-  beyond the order (`shanks-7b` had no interval with nvfortran) (#11, G2)
+### Fixed
+- **tableaux**: Imag_axis_bound decided by rounding when R agrees with e^z beyond the order
 
 
 ## [0.4.2] — 2026-12-03
