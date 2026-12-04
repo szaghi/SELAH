@@ -42,6 +42,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **stepper**: Pairs with two error estimates: `dopri-853` (Dormand–Prince 8(5,3)) and `bs-54` (Bogacki–Shampine 5(4));
   `butcher_tableau%b_hat2`, `embedded_order2`; `step_error(..., second=.true.)`; `dop853_error` (#11, 2.7)
 
+- **test**: Golden v7: v6's 230 cases unchanged and first, then the 46 cases of the tableaux of #11 (8832 values)
+  (#11, 2.8)
+
 
 ## [0.4.2] — 2026-12-03
 ### Documentation

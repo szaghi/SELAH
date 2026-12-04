@@ -31,7 +31,11 @@ program selah_test_golden
 !< stages with their default iterations: am-0 .. am-15, abm-1 .. abm-16, bdf-1 .. bdf-6, as v5's (the start-up, or the
 !< history written: am-12 .. am-15 and abm-12 .. abm-16 have no starter; dt inside the bounds of the iterated step).
 !<
-!< The golden file is src/tests/golden/selah_golden_v6.txt (R8P) or selah_golden_r4_v6.txt (R4P), looked up from the
+!< v7 (2026-12-04, #11 phase 2): v6's 230 lines unchanged and first, then the explicit Runge-Kutta tableaux of #11 (the
+!< RK_SCHEMES after v4's 18), 3 steps of the linear system in every form each has (ssp-43 also in the two-register
+!< form, its error accumulator not in the result).
+!<
+!< The golden file is src/tests/golden/selah_golden_v7.txt (R8P) or selah_golden_r4_v7.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -42,9 +46,9 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v6.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v6.txt'
-integer,      parameter   :: MAXREC=256
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v7.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v7.txt'
+integer,      parameter   :: MAXREC=320
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -169,6 +173,13 @@ contains
    enddo
    do s=1, BDF_MAX_STEPS
       call record('multistep '//bdf_name(int(s, I4P)), multistep_run(bdf_name(int(s, I4P)), .false.))
+   enddo
+   ! v7: the explicit Runge-Kutta tableaux of #11 (phase 2), the RK_SCHEMES after the 18 of v4, in every form each has
+   do s=19, size(RK_SCHEMES)
+      do f=1, size(FORMS)
+         if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS(f))) < 0) cycle
+         call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS(f))))
+      enddo
    enddo
    endsubroutine compute_all
 
