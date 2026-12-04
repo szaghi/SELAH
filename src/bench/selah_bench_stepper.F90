@@ -29,6 +29,8 @@ program selah_bench_stepper
 !<| SELAH stepper, leapfrog-raw: the same, the filter in the same pass | 5 |
 !<| SELAH stepper, ab-3 (multistep form): q and the 3 residual levels read, q written | 5 |
 !<| SELAH stepper, bdf-2 by 3 fixed-point iterations: E (q, U^{n-1} read, E written), the first iterate (q, E, R^n read, written), one iteration in place (E, R read, written), the update (q, E, R read, U^n saved, q written) | 15 |
+!<| SELAH stepper, dopri-54 step_error, scalar tolerances: the 7 residuals and q read, nothing written | 8 |
+!<| SELAH stepper, dopri-54 step_error, a tolerance per component (#11 1.2): the same reads | 8 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
@@ -44,7 +46,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=15
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=17
 real(R8P),    parameter :: DT=1.e-3_R8P
 character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'ADAM SSP(5,4) step',                               &
@@ -61,18 +63,22 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper leapfrog',                           &
                            'SELAH stepper leapfrog-raw',                       &
                            'SELAH stepper ab-3 multistep',                     &
-                           'SELAH stepper bdf-2, 3 fixed-point iterations']
-integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15]
+                           'SELAH stepper bdf-2, 3 fixed-point iterations',    &
+                           'SELAH stepper dopri-54 step_error, scalar tol',    &
+                           'SELAH stepper dopri-54 step_error, tol per comp']
+integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8]
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
 real(R8P), pointer      :: u_d(:,:,:,:,:)=>null()
 real(R8P), pointer      :: q_rk_d(:,:,:,:,:,:)=>null(), reg54_d(:,:,:,:,:,:)=>null(), reg104_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: reg2_d(:,:,:,:,:,:)=>null(), regl_d(:,:,:,:,:,:)=>null(), regr_d(:,:,:,:,:,:)=>null()
-real(R8P), pointer      :: regab_d(:,:,:,:,:,:)=>null(), regbd_d(:,:,:,:,:,:)=>null()
+real(R8P), pointer      :: regab_d(:,:,:,:,:,:)=>null(), regbd_d(:,:,:,:,:,:)=>null(), regdp_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: alph_d(:,:)=>null(), beta_d(:)=>null(), at_d(:,:)=>null()
 type(butcher_tableau)   :: bt54, bt104
 type(box)               :: bx
-type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd
+type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd, stdp
+real(R8P)               :: e_max, e_sum
+integer(I8P)            :: e_cells
 real(R8P)               :: cells, t(NOPS), ratio
 character(32)           :: arg
 integer(I4P)            :: ierr, passes, pass, op
@@ -106,6 +112,12 @@ call registers(regab_d, registers_needed('ab-3', FORM_MULTISTEP))
 call stab%initialize('ab-3', FORM_MULTISTEP, lb=lbound(q_d), ub=ubound(q_d), registers=regab_d)
 call registers(regbd_d, registers_needed('bdf-2', FORM_MULTISTEP))
 call stbd%initialize('bdf-2', FORM_MULTISTEP, lb=lbound(q_d), ub=ubound(q_d), registers=regbd_d, iterations=3_I4P)
+call registers(regdp_d, registers_needed(SCHEME_DOPRI_54, FORM_BUTCHER))
+call stdp%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regdp_d)
+call stdp%begin_step(bx, q_d) ! the stages of one step, the residuals left in the registers: step_error reads them
+do op=1, stdp%stages()
+   call stdp%begin_stage(op, bx, DT, q_d) ; call stdp%end_stage(op, bx, DT, q_d)
+enddo
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
@@ -227,6 +239,8 @@ contains
    case(13); call drive(str, .false.)
    case(14); call drive(stab, .false.)  ! the first two launches are the start-up (ssp-22)
    case(15); call drive(stbd, .false.)  ! the first launch is the start-up (euler)
+   case(16); call stdp%step_error(bx, DT, q_d, 1.e-6_R8P, 1.e-3_R8P, e_max, e_sum, e_cells)
+   case(17); call stdp%step_error(bx, DT, q_d, [(1.e-6_R8P, s=1, NV)], [(1.e-3_R8P, s=1, NV)], e_max, e_sum, e_cells)
    case(8) ! op 4 without the stepper: stage states 1..5 from q, then the update with dq
       do s=1, 5
          call selah_stage_state(bx, s-1, DT, at_d(:,s), q_d, reg54_d(:,:,:,:,:,2:), u_d)
