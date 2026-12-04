@@ -24,6 +24,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **anderson**: Anderson acceleration of the implicit stage's fixed-point iteration: `anderson_mixing`, depth up to
   16, one reduction per iteration, the least-squares solve on the host (#11, 4.2)
 
+- **newton**: Matrix-free Newton–GMRES: `newton_krylov`, restarted GMRES (m up to 16) on difference-quotient
+  products, one fused reduction per Krylov iteration, a right preconditioner of the caller's (#11, 4.3)
+
 - **control**: Step-size controllers: the elementary, PI (Gustafsson, Lundh & Söderlind), H211b and PI.4.2 (Söderlind)
   filters and a custom one, with their limits; `step_controller` (#11, 1.1)
 

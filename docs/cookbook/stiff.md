@@ -87,3 +87,43 @@ the plain iteration diverges. The 1-D heat equation at 10 times forward Euler's 
   diverges) and a spectrum from -0.5 to -20 give the implicit step within $10^{-12}$ in 3 to 11 residuals; at
   $\gamma\lambda$ = -0.5 and -0.9 3 residuals against the plain iteration's 45 and 318.
 
+## Newton–Krylov, matrix-free
+
+Far beyond the explicit bound a coupled stiff term needs Newton's method on the whole field. `newton_krylov` solves
+Newton's step $J\delta = -F$, $F(U) = U - E - \gamma R(U)$, by restarted GMRES (Saad & Schultz 1986), each
+product $Jz = z - \gamma\,(R(U + \varepsilon z) - R(U))/\varepsilon$ one residual of yours (Knoll & Keyes 2004):
+no Jacobian, no matrix. Each GMRES cycle (at most $m$ = `NK_MAX_RESTART` = 16 iterations) is one Newton step, and a
+cycle stops early when its residual estimate falls below `forcing` (default $10^{-4}$) times $\lVert F\rVert$. The
+same heat equation at 100 times forward Euler's bound:
+
+<<< @/examples/snippets/cookbook_stiff-krylov.F90{fortran}
+
+<<< @/examples/output/stiff-krylov.txt{text}
+
+- **The requests.** The solver asks; you answer, then `advance(bx)`. `NK_RESIDUAL`: $R$ at `state_view()` into
+  `residual_view()` (the stage state and its register for $F$, or the perturbed state $U + \varepsilon z$ and the
+  solver's own register). `NK_REDUCE`: sum `sums(1:nsums)` over your boxes and ranks. `NK_PRECONDITION`:
+  `precondition_out()` $= M^{-1}$ `precondition_in()` for a right preconditioner of yours
+  (`initialize(preconditioned=.true.)`; its vector's norm costs one more reduction per iteration). `NK_DONE`:
+  $\lVert F\rVert \le$ `atol` + `rtol` $\lVert U\rVert$; the stage state is $U$ and its register $R(U)$.
+- **One reduction per Krylov iteration.** Classical Gram–Schmidt fuses the $j + 1$ inner products of the new vector
+  with the basis and its own norm into one reduction; the new vector's norm then follows from Pythagoras. Where the
+  new vector keeps less than a tenth of its norm, Pythagoras loses two digits, and a second pass (one more reduction)
+  reorthogonalises it: 2 iterations in 816 in `selah_test_newton_krylov`; above, the reductions less the Krylov
+  iterations.
+- **The memory.** $m + 4$ registers of the field's size: the basis, the preconditioned vector, the perturbed state
+  and its residual. A Krylov iteration streams the residual's inputs, $2 + j$ registers for the inner products and
+  $j + 1$ for the orthogonalisation.
+- **Its accuracy.** `selah_test_newton_krylov`: the 2-D heat equation, $64^2$ cells, `bdf-2` at 100 times the
+  explicit bound, 5 steps: within $6\cdot 10^{-13}$ of a dense direct solve (numpy's LU of the $4096 \times 4096$
+  system, `notes/heat-bdf2-reference.py`), unpreconditioned and with a Jacobi preconditioner of the caller's.
+
+## Which solver
+
+| The stiff term | Solver | Per iteration |
+|---|---|---|
+| couples the components of a cell only, Jacobian at hand | `newton_solver`, `NEWTON_BLOCK` | one residual, your blocks, an LU per cell |
+| each component on its own | `newton_solver`, `NEWTON_DIAGONAL` | two residuals |
+| couples the cells, moderately stiff ($\gamma\lambda$ up to tens) | `anderson_mixing` | one residual, one reduction |
+| couples the cells, far beyond the explicit bound | `newton_krylov` | one residual, one reduction |
+

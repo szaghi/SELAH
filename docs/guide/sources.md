@@ -143,6 +143,10 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   acceleration of `anderson_mixing`.
 - H. F. Walker, P. Ni, *Anderson acceleration for fixed-point iterations*, SIAM J. Numer. Anal. 49 (2011)
   1715–1735. Its form (Algorithm AA) and its equivalence to GMRES on a linear problem.
+- Y. Saad, M. H. Schultz, *GMRES: a generalized minimal residual algorithm for solving nonsymmetric linear
+  systems*, SIAM J. Sci. Stat. Comput. 7 (1986) 856–869. The Krylov solver of `newton_krylov`.
+- D. A. Knoll, D. E. Keyes, *Jacobian-free Newton–Krylov methods: a survey of approaches and applications*, J.
+  Comput. Phys. 193 (2004) 357–397. The difference-quotient product and its step.
 
 ## Leapfrog and its filter
 
