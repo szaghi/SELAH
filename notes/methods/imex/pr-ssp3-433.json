@@ -1,0 +1,83 @@
+{
+ "name": "pr-ssp3-433",
+ "title": "Pareschi-Russo IMEX-SSP3(4,3,3), L-stable",
+ "source": "L. Pareschi, G. Russo (2005), Implicit-explicit Runge-Kutta schemes and applications to hyperbolic systems with relaxation, Journal of Scientific Computing 25, 129-155, Table 6 (arXiv p. 8)",
+ "provenance": "arXiv:1009.2757v1 (14 Sep 2010) https://arxiv.org/pdf/1009.2757, Sec. 3, pp. 7-8; the published Springer PDF was not accessible (paywall), so the arXiv copy is the one read",
+ "exact": false,
+ "digits": 13,
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 0,
+ "type": "I",
+ "c_ex": [
+  "0",
+  "0",
+  "1",
+  "1/2"
+ ],
+ "a_ex": [
+  [],
+  [
+   "0"
+  ],
+  [
+   "0",
+   "1"
+  ],
+  [
+   "0",
+   "1/4",
+   "1/4"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "1/6",
+  "1/6",
+  "2/3"
+ ],
+ "c_im": [
+  "0.24169426078821",
+  "0",
+  "1",
+  "1/2"
+ ],
+ "a_im": [
+  [
+   "0.24169426078821"
+  ],
+  [
+   "-0.24169426078821",
+   "0.24169426078821"
+  ],
+  [
+   "0",
+   "1-0.24169426078821",
+   "0.24169426078821"
+  ],
+  [
+   "0.06042356519705",
+   "0.12915286960590",
+   "1/2-0.06042356519705-0.12915286960590-0.24169426078821",
+   "0.24169426078821"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "1/6",
+  "1/6",
+  "2/3"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": null,
+  "L_stable": true,
+  "R_inf": "0",
+  "ssp_order_ex": 3,
+  "ssp_coefficient": null
+ },
+ "note": "Paper notation SSPk(s,sigma,p): s implicit stages, sigma explicit stages, p IMEX order; explicit tableau is SSPk. Text (Sec. 3, p. 7): 'In all these schemes the implicit tableau corresponds to an L-stable scheme, that is w^T A^-1 e = 1' (R_inf = 0). The SSP coefficient of the explicit part is NOT stated for any scheme (only the general definition c = min alpha_ik/beta_ik). Printed: alpha = 0.24169426078821, beta = 0.06042356519705, eta = 0.12915286960590 (14 decimals; beta has 13 significant digits, hence digits = 13). Entries printed as expressions in them (-alpha, 1-alpha, 1/2-beta-eta-alpha) are kept as such with the decimals inlined. Caption: 'L-stable scheme'. sigma = 3: explicit printed 4x4 with zero first row and column (Shu-Osher SSP3 on stages 2-4).",
+ "cite": "Pareschi & Russo (2005)"
+}

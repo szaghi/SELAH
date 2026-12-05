@@ -66,3 +66,27 @@ order (grey).*
   FOODIE's 21 digits, to about $10^{-16}$ once rounded to R8P (`notes/foodie-port-check.txt`).
 - The same program also checks the SSP coefficients ([P2](../properties/ssp-coefficients)), the equivalence of the
   coefficient forms, the consistency of the Shu–Osher forms (each row of α sums to 1) and the published values.
+
+## Implicit and additive tableaux (#13)
+
+The diagonally implicit and IMEX tableaux of issue #13 are checked before they reach the library by
+`notes/dirk-imex-check.py`, in 100-digit arithmetic, each as its source prints it (`notes/methods/dirk/`,
+`notes/methods/imex/`; the method and the sources are in `notes/dirk-imex.md`):
+
+- **a DIRK** against the rooted trees, as above, its diagonal included;
+- **an IMEX pair** against the two-coloured trees: every vertex takes the explicit or the implicit tableau, the condition
+  is $b^{[\text{root}]} \cdot \Phi(t) = 1/\gamma(t)$. There are 2, 4, 14, 52, 214, 916 such trees at orders 1 to 6;
+  with the weights and the abscissae shared, 2, 13, 63 and 272 of them couple the two tableaux at orders 4 to 7, the
+  counts of Kennedy and Carpenter (2003, Table 4), which the checker reproduces (`--trees`);
+- **what decides the stiff behaviour**: the stage order, the weak stage order, stiff accuracy, $R(-\infty)$,
+  A-stability by the E-polynomial, the stages' internal stability at $-\infty$, and for a pair $R(z_E, -\infty)$ and
+  the type-II limit $R_\infty$; each against what the source states.
+
+Three printed tableaux are kept as their sources print them, with `"expect": "fail"`: the checker must reject them,
+and does. Orlando and Bonaventura (2025, Table 1) print one entry of Kennedy and Carpenter's third-order pair with the
+wrong sign (a row sum of 0.787 instead of 3/5); Nurkhametova et al. (2026) print embedded weights of SDIRK32 that sum
+to about 0.379; and the checker found a third: Kennedy and Carpenter's review (2016, §7.1.3) prints the SDIRK4M entry
+$a_{42} = +201/2990$, with which the method is not even of order 3, while $-201/2990$ gives order 4 exactly (the
+corrected tableau is the one SELAH uses, `notes/dirk-imex.md` §5). The checker's report is `notes/dirk-imex-check.txt`; the library's own test of these tableaux, in
+quadruple precision as above, comes with each scheme (#13, phase 2).
+

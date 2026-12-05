@@ -1,0 +1,72 @@
+{
+ "name": "wso-643",
+ "title": "Ketcheson-Seibold-Shirokoff-Zhou DIRK, 6 stages, order 4, weak stage order 3, stiffly accurate, L-stable",
+ "source": "D. I. Ketcheson, B. Seibold, D. Shirokoff, D. Zhou (2020), DIRK schemes with high weak stage order, in: Spectral and High Order Methods for Partial Differential Equations ICOSAHOM 2018, Lecture Notes in Computational Science and Engineering, Springer; arXiv:1811.01285, Sec. 3 'DIRK Schemes With High Weak Stage Order', an order 4 scheme with WSO 3 (third display of Sec. 3, footnotesize)",
+ "provenance": "LaTeX source https://arxiv.org/e-print/1811.01285 (arXiv v2, file kssz_dirk_wso_icosahom_revision_arxiv.tex, Sec. 3, an order 4 scheme with WSO 3 (third display of Sec. 3, footnotesize)); cross-checked against https://arxiv.org/pdf/1811.01285v2 (pp. 5-6): the PDF prints the same digits as the LaTeX.",
+ "exact": false,
+ "digits": 14,
+ "stages": 6,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "0.079672377876931",
+  "0.464364648310935",
+  "1.348559241946724",
+  "1.312664210308764",
+  "0.989469293495897",
+  "1"
+ ],
+ "a": [
+  [
+   "0.079672377876931"
+  ],
+  [
+   "0.328355391763968",
+   "0.136009256546967"
+  ],
+  [
+   "-0.650772774016417",
+   "1.742859063495349",
+   "0.256472952467792"
+  ],
+  [
+   "-0.714580550967259",
+   "1.793745752775934",
+   "-0.078254785672497",
+   "0.311753794172585"
+  ],
+  [
+   "-1.120092779092918",
+   "1.983452339867353",
+   "3.117393885836001",
+   "-3.761930177913743",
+   "0.770646024799205"
+  ],
+  [
+   "0.214823667785537",
+   "0.536367363903245",
+   "0.154488125726409",
+   "-0.217748592703941",
+   "0.072226422925896",
+   "0.239843012362853"
+  ]
+ ],
+ "b": [
+  "0.214823667785537",
+  "0.536367363903245",
+  "0.154488125726409",
+  "-0.217748592703941",
+  "0.072226422925896",
+  "0.239843012362853"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": 3,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "Paper text: 'an order 4 scheme with WSO 3'. All diagonal entries non-zero (paper: 'DIRK schemes (with all diagonal entries non-zero)'). Printed decimals carry 14-16 significant digits; integer entries '1' (c_s) are exact as printed. Stage order: not stated per scheme; Theorem 1 of the paper states that a DIRK with non-singular A has stage order at most 1. Weak stage order is the paper's 'WSO eigenvector criterion' order (Def. 3), which implies WSO of at least that value. Stiff accuracy and A-stability were imposed in the construction (A-stability verified by evaluating R along the imaginary axis); the paper states that together these imply L-stability. Transcription checks (not corrections): max |sum_j a_ij - c_i| = 1.0e-15; last row of A equals b exactly as printed: True; sum(b) - 1 = -1.0e-15. The printed b row carries '1' in the c column (it repeats c_s); it is not a coefficient and is omitted here. The display prints the upper triangle as explicit zeros.",
+ "cite": "Ketcheson, Seibold, Shirokoff & Zhou (2020)"
+}

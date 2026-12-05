@@ -1,0 +1,99 @@
+{
+ "name": "ars-443",
+ "title": "Ascher-Ruuth-Spiteri IMEX (4,4,3), four-stage third-order L-stable DIRK + four-stage ERK",
+ "source": "U. M. Ascher, S. J. Ruuth, R. J. Spiteri (1997), Implicit-explicit Runge-Kutta methods for time-dependent partial differential equations, Applied Numerical Mathematics 25, 151-167, Sec. 2.8 (preprint p. 10)",
+ "provenance": "author preprint dated March 13, 1997, linked from https://www.cs.ubc.ca/~ascher/publications.html as http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf (direct link returns 403; read the Wayback copy https://web.archive.org/web/2015id_/http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf, 19 pp.; Type-3 fonts, so read from page images, not text extraction)",
+ "exact": true,
+ "digits": null,
+ "stages": 5,
+ "order": 3,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "1/2",
+  "2/3",
+  "1/2",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "1/2"
+  ],
+  [
+   "11/18",
+   "1/18"
+  ],
+  [
+   "5/6",
+   "-5/6",
+   "1/2"
+  ],
+  [
+   "1/4",
+   "7/4",
+   "3/4",
+   "-7/4"
+  ]
+ ],
+ "b_ex": [
+  "1/4",
+  "7/4",
+  "3/4",
+  "-7/4",
+  "0"
+ ],
+ "c_im": [
+  "0",
+  "1/2",
+  "2/3",
+  "1/2",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "1/2"
+  ],
+  [
+   "0",
+   "1/6",
+   "1/2"
+  ],
+  [
+   "0",
+   "-1/2",
+   "1/2",
+   "1/2"
+  ],
+  [
+   "0",
+   "3/2",
+   "-3/2",
+   "1/2",
+   "1/2"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "3/2",
+  "-3/2",
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": null,
+  "L_stable": true,
+  "R_inf": null,
+  "order_im": 3
+ },
+ "note": "Padded form exactly as the paper prints it (Sec. 2, p. 4): implicit DIRK gets a zero first row and column, so both tableaux have s+1 stages. The paper prints the implicit tableau on the left and the explicit on the right. The paper prints the 4-stage DIRK unpadded (c = 1/2, 2/3, 1/2, 1) and the explicit tableau with 5 rows. Case 2: satisfies (2.3) (b_hat = last row of A_hat, b_hat_5 = 0), so u_n = u_s; implicit stated 'four-stage, third-order, L-stable DIRK'. Choices stated: c1 = 1/2, c3 = 1/2, b4 = 1/2, a_hat43 = 1/2.",
+ "cite": "Ascher, Ruuth & Spiteri (1997)"
+}

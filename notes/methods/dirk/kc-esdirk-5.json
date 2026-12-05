@@ -1,0 +1,103 @@
+{
+ "name": "kc-esdirk-5",
+ "title": "The ESDIRK of Kennedy-Carpenter ARK5(4)8L[2]SA: 8-stage ERK + ESDIRK additive pair, alone",
+ "source": "C. A. Kennedy and M. H. Carpenter (2001), Additive Runge-Kutta schemes for convection-diffusion-reaction equations, NASA/TM-2001-211038 (= Appl. Numer. Math. 44 (2003) 139-181), Appendix D, Appendix D, printed p. 49 (PDF p. 53, landscape), tables 'ARK5(4)8L[2]SA - ERK' and '- ESDIRK'",
+ "provenance": "The implicit tableau of notes/methods/imex/ark5-kc.json (same transcription), used alone. https://ntrs.nasa.gov/api/citations/20010075154/downloads/20010075154.pdf (scanned TM, read from the 300 dpi page images, not from the OCR text layer): Appendix D, printed p. 49 (PDF p. 53, landscape), tables 'ARK5(4)8L[2]SA - ERK' and '- ESDIRK'; stated values from App. B (printed p. 45), App. C (p. 46), Sec. 4-6 text and Tables 5-7 (pp. 17-20), Table 12 (p. 26)",
+ "exact": true,
+ "digits": 25,
+ "stages": 8,
+ "order": 5,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "41/100",
+  "2935347310677/11292855782101",
+  "1426016391358/7196633302097",
+  "92/100",
+  "24/100",
+  "3/5",
+  "1"
+ ],
+ "a": [
+  [
+   "0"
+  ],
+  [
+   "41/200",
+   "41/200"
+  ],
+  [
+   "41/400",
+   "-567603406766/11931857230679",
+   "41/200"
+  ],
+  [
+   "683785636431/9252920307686",
+   "0",
+   "-110385047103/1367015193373",
+   "41/200"
+  ],
+  [
+   "3016520224154/10081342136671",
+   "0",
+   "30586259806659/12414158314087",
+   "-22760509404356/11113319521817",
+   "41/200"
+  ],
+  [
+   "218866479029/1489978393911",
+   "0",
+   "638256894668/5436446318841",
+   "-1179710474555/5321154724896",
+   "-60928119172/8023461067671",
+   "41/200"
+  ],
+  [
+   "1020004230633/5715676835656",
+   "0",
+   "25762820946817/25263940353407",
+   "-2161375909145/9755907335909",
+   "-211217309593/5846859502534",
+   "-4269925059573/7827059040749",
+   "41/200"
+  ],
+  [
+   "-872700587467/9133579230613",
+   "0",
+   "0",
+   "22348218063261/9555858737531",
+   "-1143369518992/8141816002931",
+   "-39379526789629/19018526304540",
+   "32727382324388/42900044865799",
+   "41/200"
+  ]
+ ],
+ "b": [
+  "-872700587467/9133579230613",
+  "0",
+  "0",
+  "22348218063261/9555858737531",
+  "-1143369518992/8141816002931",
+  "-39379526789629/19018526304540",
+  "32727382324388/42900044865799",
+  "41/200"
+ ],
+ "b_hat": [
+  "-975461918565/9796059967033",
+  "0",
+  "0",
+  "78070527104295/32432590147079",
+  "-548382580838/3424219808633",
+  "-33438840321285/15594753105479",
+  "3629800801594/4656183773603",
+  "4035322873751/18575991585200"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "stiffly_accurate": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "Kennedy & Carpenter (2003) design the ESDIRK of each pair as an L-stable, stiffly accurate, stage-order-2 method of the pair's order on its own.",
+ "cite": "Kennedy & Carpenter (2003)"
+}

@@ -1,0 +1,69 @@
+{
+ "name": "kc-sdirk-43",
+ "title": "Kennedy-Carpenter SDIRK4M, 5 stages, order 4(3), gamma=1/4, L-stable, stiffly accurate",
+ "source": "C. A. Kennedy and M. H. Carpenter (2016), NASA/TM-2016-219173, Diagonally implicit Runge-Kutta methods for ordinary differential equations. A review, Sect. 7.1.3, array (253) and text (printed p. 94); no table number",
+ "provenance": "https://ntrs.nasa.gov/api/citations/20160005923/downloads/20160005923.pdf ; PDF page 98 (printed p. 94): \"SDIRK4M, with c2=9/10, c3=2/3, c4=3/5 ... a32=-175/5148, a42=+201/2990, a43=+891/11500, b2=-400/819, b3=+99/35, b4=-575/252 ... b^={41911/60060, -83975/144144, 3393/1120, -27025/11088, 103/352}\"; structure from array (253) on PDF page 97 (printed p. 93) CORRECTED: a42 = -201/2990 (printed +201/2990) and, from the row sum, a41 = 12698/37375: the printed sign makes the method not even third order; solving the order conditions from the printed gamma, c and the other printed entries gives every other printed value and this sign, with which the method is exactly order 4 and b_hat exactly order 3 (derived independently twice on 2026-12-05; to be confirmed against a second printing, e.g. Nurkhametova et al. 2026, Sec. 4.2.3).",
+ "exact": true,
+ "digits": null,
+ "stages": 5,
+ "order": 4,
+ "embedded_order": 3,
+ "c": [
+  "1/4",
+  "9/10",
+  "2/3",
+  "3/5",
+  "1"
+ ],
+ "a": [
+  [
+   "1/4"
+  ],
+  [
+   "13/20",
+   "1/4"
+  ],
+  [
+   "580/1287",
+   "-175/5148",
+   "1/4"
+  ],
+  [
+   "12698/37375",
+   "-201/2990",
+   "891/11500",
+   "1/4"
+  ],
+  [
+   "944/1365",
+   "-400/819",
+   "99/35",
+   "-575/252",
+   "1/4"
+  ]
+ ],
+ "b": [
+  "944/1365",
+  "-400/819",
+  "99/35",
+  "-575/252",
+  "1/4"
+ ],
+ "b_hat": [
+  "41911/60060",
+  "-83975/144144",
+  "3393/1120",
+  "-27025/11088",
+  "103/352"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "DERIVED (not printed as numbers): a21=c2-gamma=13/20, a31=c3-a32-gamma=580/1287, a41=c4-a42-a43-gamma=7673/37375, b1=a51=1-b2-b3-b4-gamma=944/1365, computed exactly from the printed values through the first column of template (253); c5=1, b5=a55=gamma and row 5 = b are fixed by (253). All other entries printed. The TM names it SDIRK4M (no full label); A(5)=0.002013, lambda^M_Min=-13.03. L-stability: (253) is the \"stiffly-accurate, L-stable SDIRK\" family, L-stable for 0.24799 <= gamma <= 0.67604, gamma=1/4 inside. Embedded: \"third-order embedded method with R^(-inf)=-0.5\"; its A-stability is not stated. Not the Hairer-Wanner SDIRK4 (whose A is not printed in the TM).",
+ "cite": "Kennedy & Carpenter (2016)"
+}

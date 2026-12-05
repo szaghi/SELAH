@@ -1,0 +1,71 @@
+{
+ "name": "pr-ssp3-332",
+ "title": "Pareschi-Russo IMEX-SSP3(3,3,2), L-stable",
+ "source": "L. Pareschi, G. Russo (2005), Implicit-explicit Runge-Kutta schemes and applications to hyperbolic systems with relaxation, Journal of Scientific Computing 25, 129-155, Table 5 (arXiv p. 8)",
+ "provenance": "arXiv:1009.2757v1 (14 Sep 2010) https://arxiv.org/pdf/1009.2757, Sec. 3, pp. 7-8; the published Springer PDF was not accessible (paywall), so the arXiv copy is the one read",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "1-1/sqrt(2)"
+ },
+ "stages": 3,
+ "order": 2,
+ "embedded_order": 0,
+ "type": "I",
+ "c_ex": [
+  "0",
+  "1",
+  "1/2"
+ ],
+ "a_ex": [
+  [],
+  [
+   "1"
+  ],
+  [
+   "1/4",
+   "1/4"
+  ]
+ ],
+ "b_ex": [
+  "1/6",
+  "1/6",
+  "2/3"
+ ],
+ "c_im": [
+  "g",
+  "1-g",
+  "1/2"
+ ],
+ "a_im": [
+  [
+   "g"
+  ],
+  [
+   "1-2*g",
+   "g"
+  ],
+  [
+   "1/2-g",
+   "0",
+   "g"
+  ]
+ ],
+ "b_im": [
+  "1/6",
+  "1/6",
+  "2/3"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": null,
+  "L_stable": true,
+  "R_inf": "0",
+  "ssp_order_ex": 3,
+  "ssp_coefficient": null
+ },
+ "note": "Paper notation SSPk(s,sigma,p): s implicit stages, sigma explicit stages, p IMEX order; explicit tableau is SSPk. Text (Sec. 3, p. 7): 'In all these schemes the implicit tableau corresponds to an L-stable scheme, that is w^T A^-1 e = 1' (R_inf = 0). The SSP coefficient of the explicit part is NOT stated for any scheme (only the general definition c = min alpha_ik/beta_ik). gamma = 1 - 1/sqrt(2). Caption: 'L-stable scheme'. IMEX order p = 2 although the explicit part is the three-stage SSP3 (Shu-Osher) scheme.",
+ "cite": "Pareschi & Russo (2005)"
+}

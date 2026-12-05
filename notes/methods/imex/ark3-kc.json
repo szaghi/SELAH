@@ -1,0 +1,159 @@
+{
+ "name": "ark3-kc",
+ "title": "Kennedy-Carpenter ARK3(2)4L[2]SA: 4-stage ERK + ESDIRK additive pair, order 3(2), L-stable, stiffly accurate",
+ "source": "C. A. Kennedy and M. H. Carpenter (2001), Additive Runge-Kutta schemes for convection-diffusion-reaction equations, NASA/TM-2001-211038 (= Appl. Numer. Math. 44 (2003) 139-181), Appendix D, Appendix D, printed p. 47 (PDF p. 51), tables 'ARK3(2)4L[2]SA - ERK' and '- ESDIRK'",
+ "provenance": "https://ntrs.nasa.gov/api/citations/20010075154/downloads/20010075154.pdf (scanned TM, read from the 300 dpi page images, not from the OCR text layer): Appendix D, printed p. 47 (PDF p. 51), tables 'ARK3(2)4L[2]SA - ERK' and '- ESDIRK'; stated values from App. B (printed p. 45), App. C (p. 46), Sec. 4-6 text and Tables 5-7 (pp. 17-20), Table 12 (p. 26)",
+ "exact": true,
+ "digits": 25,
+ "symbols": {},
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 2,
+ "type": "II",
+ "c_ex": [
+  "0",
+  "1767732205903/2027836641118",
+  "3/5",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "1767732205903/2027836641118"
+  ],
+  [
+   "5535828885825/10492691773637",
+   "788022342437/10882634858940"
+  ],
+  [
+   "6485989280629/16251701735622",
+   "-4246266847089/9704473918619",
+   "10755448449292/10357097424841"
+  ]
+ ],
+ "b_ex": [
+  "1471266399579/7840856788654",
+  "-4482444167858/7529755066697",
+  "11266239266428/11593286722821",
+  "1767732205903/4055673282236"
+ ],
+ "b_hat_ex": [
+  "2756255671327/12835298489170",
+  "-10771552573575/22201958757719",
+  "9247589265047/10645013368117",
+  "2193209047091/5459859503100"
+ ],
+ "c_im": [
+  "0",
+  "1767732205903/2027836641118",
+  "3/5",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "1767732205903/4055673282236",
+   "1767732205903/4055673282236"
+  ],
+  [
+   "2746238789719/10658868560708",
+   "-640167445237/6845629431997",
+   "1767732205903/4055673282236"
+  ],
+  [
+   "1471266399579/7840856788654",
+   "-4482444167858/7529755066697",
+   "11266239266428/11593286722821",
+   "1767732205903/4055673282236"
+  ]
+ ],
+ "b_im": [
+  "1471266399579/7840856788654",
+  "-4482444167858/7529755066697",
+  "11266239266428/11593286722821",
+  "1767732205903/4055673282236"
+ ],
+ "b_hat_im": [
+  "2756255671327/12835298489170",
+  "-10771552573575/22201958757719",
+  "9247589265047/10645013368117",
+  "2193209047091/5459859503100"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0.00",
+  "orders_qE_qI_qC_q": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "embedded_orders_pE_pI_pC_p": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "s_sI": [
+   4,
+   3
+  ],
+  "principal_error_A_q1": "0.07217",
+  "A_q2": "0.1274",
+  "E_A_qE1": "0.02236",
+  "E_A_qE2": "0.02373",
+  "I_A_qI1": "0.03663",
+  "I_A_qI2": "0.07870",
+  "C_A_qC1": "0.05802",
+  "C_A_qC2": "0.09737",
+  "ERK_stability_lambda_lambdav": [
+   "1.24",
+   "0.92"
+  ],
+  "M_EI_norm": "1.203",
+  "max_a_ii": "0.4359",
+  "D": "1.038",
+  "R_zE_minus_inf_dense_theta1": "0",
+  "R_int_minus_inf_stages": [
+   "+1.000",
+   "-1.000",
+   "-0.806"
+  ],
+  "R_int_minus_inf_step": "+0.000",
+  "embedded": {
+   "E_Ahat_pE1": "0.01602",
+   "I_Ahat_pI1": "0.008783",
+   "C_Ahat_pC1": "0",
+   "Ahat_p1": "0.01827",
+   "E_B_pE2": "1.182",
+   "I_B_pI2": "3.058",
+   "C_B_pC2": "-",
+   "B_p2": "0.01827",
+   "E_C_pE2": "0.821",
+   "I_C_pI2": "1.641",
+   "C_C_pC2": "-",
+   "C_p2": "1.068",
+   "E_E_pE2": "1.396",
+   "I_E_pI2": "4.171",
+   "C_E_pC2": "-",
+   "E_p2": "3.951",
+   "A_stable": true,
+   "a_sj_eq_bhat_j": false,
+   "Rhat_minus_inf": "-0.075 - 0.087 z[E]",
+   "lambda_hat_lambdav_hat": [
+    "1.12",
+    "0.87"
+   ],
+   "Mhat_EI_norm": "0.8741"
+  },
+  "gamma_text": "0.435866521508458999416019 (root of 6g^3-18g^2+9g-1=0, text p. 18)"
+ },
+ "note": "Explicit (ERK) and implicit (ESDIRK) tableaux printed separately in App. D; they share c, b and b_hat (b_ex = b_im, b_hat_ex = b_hat_im, c_ex = c_im as printed). ESDIRK: explicit first stage (a_im(1,1)=0), constant diagonal gamma, last row of a_im equals b (stiffly accurate). All entries are exact rationals as printed; the irrational design values (e.g. gamma, c2=2*gamma where applicable) are printed as 12-14 digit rational approximations, so order conditions are not satisfied exactly (they hold to about 1e-26). Zeros in the printed tables transcribed as \"0\". The App. B/C/D page numbers are the printed page numbers (PDF page = printed + 4). Diagonal gamma printed as 1767732205903/4055673282236, a rational approximation of the text's gamma ~ 0.435866521508458999416019; c2 = 1767732205903/2027836641118 = 2*gamma (same approximation). Table 12 lists R_int for stages 1-3 plus 'Step' (stage 4 = step, stiffly accurate). The printed rationals (13-digit numerators and denominators) approximate the designed coefficients: the order conditions hold to about 1e-26, so they are checked with \"digits\": 25.",
+ "cite": "Kennedy & Carpenter (2003)"
+}

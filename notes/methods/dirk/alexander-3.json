@@ -1,0 +1,47 @@
+{
+ "name": "alexander-3",
+ "title": "Alexander's three-stage third-order L-stable SDIRK",
+ "source": "R. Alexander (1977), SIAM J. Numer. Anal. 14(6), 1006-1021, \"Diagonally implicit Runge-Kutta methods for stiff O.D.E.'s\"; Hairer & Wanner, Solving ODEs II, p. 106",
+ "provenance": "Closed form as given in the llm-wiki ode-integration page 'Diagonally implicit Runge-Kutta methods' (Roberts et al. 2021, App. A; Kirby & MacLachlan 2025, Eq. (A.5); Ascher et al. 1997, Sec. 2.7): g the middle root of 6x^3 - 18x^2 + 9x - 1 = 0.",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "root(6,-18,9,-1; 0.4358665215)"
+ },
+ "stages": 3,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "g",
+  "(1+g)/2",
+  "1"
+ ],
+ "a": [
+  [
+   "g"
+  ],
+  [
+   "(1-g)/2",
+   "g"
+  ],
+  [
+   "-3/2*g**2+4*g-1/4",
+   "3/2*g**2-5*g+5/4",
+   "g"
+  ]
+ ],
+ "b": [
+  "-3/2*g**2+4*g-1/4",
+  "3/2*g**2-5*g+5/4",
+  "g"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "cite": "Alexander (1977)",
+ "note": ""
+}

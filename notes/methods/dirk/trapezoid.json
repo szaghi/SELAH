@@ -1,0 +1,37 @@
+{
+ "name": "trapezoid",
+ "title": "Trapezoidal rule (Crank-Nicolson) as a two-stage ESDIRK",
+ "source": "Kennedy & Carpenter (2016), NASA/TM-2016-219173 (the trapezoidal ESDIRK); Gottlieb et al. (2022), Sec. 2.4",
+ "provenance": "Closed form: c = (0, 1), A = [[0, 0], [1/2, 1/2]], b = (1/2, 1/2).",
+ "exact": true,
+ "digits": null,
+ "stages": 2,
+ "order": 2,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "1"
+ ],
+ "a": [
+  [
+   "0"
+  ],
+  [
+   "1/2",
+   "1/2"
+  ]
+ ],
+ "b": [
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "-1"
+ },
+ "note": "Explicit first stage; stiffly accurate but R(-inf) = -1 (A singular).",
+ "cite": "Kennedy & Carpenter (2016)"
+}

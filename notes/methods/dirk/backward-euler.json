@@ -1,0 +1,31 @@
+{
+ "name": "backward-euler",
+ "title": "Backward (implicit) Euler, 1 stage, as a Runge-Kutta method",
+ "source": "L. Euler (1768); as a one-stage DIRK: Hairer & Wanner, Solving ODEs II, Section IV.3",
+ "provenance": "Closed form: c = 1, a = 1, b = 1.",
+ "exact": true,
+ "digits": null,
+ "stages": 1,
+ "order": 1,
+ "embedded_order": 0,
+ "c": [
+  "1"
+ ],
+ "a": [
+  [
+   "1"
+  ]
+ ],
+ "b": [
+  "1"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "cite": "Hairer & Wanner (1996), IV.3",
+ "note": ""
+}

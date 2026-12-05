@@ -1,0 +1,71 @@
+{
+ "name": "ars-233",
+ "title": "Ascher-Ruuth-Spiteri IMEX (2,3,3), third-order combination",
+ "source": "U. M. Ascher, S. J. Ruuth, R. J. Spiteri (1997), Implicit-explicit Runge-Kutta methods for time-dependent partial differential equations, Applied Numerical Mathematics 25, 151-167, Sec. 2.4 (preprint p. 8)",
+ "provenance": "author preprint dated March 13, 1997, linked from https://www.cs.ubc.ca/~ascher/publications.html as http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf (direct link returns 403; read the Wayback copy https://web.archive.org/web/2015id_/http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf, 19 pp.; Type-3 fonts, so read from page images, not text extraction)",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "(3+sqrt(3))/6"
+ },
+ "stages": 3,
+ "order": 3,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "g",
+  "1-g"
+ ],
+ "a_ex": [
+  [],
+  [
+   "g"
+  ],
+  [
+   "g-1",
+   "2*(1-g)"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "1/2",
+  "1/2"
+ ],
+ "c_im": [
+  "0",
+  "g",
+  "1-g"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "g"
+  ],
+  [
+   "0",
+   "1-2*g",
+   "g"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": null,
+  "L_stable": null,
+  "R_inf": "1-sqrt(3)",
+  "order_im": 3,
+  "order_ex": 3
+ },
+ "note": "Padded form exactly as the paper prints it (Sec. 2, p. 4): implicit DIRK gets a zero first row and column, so both tableaux have s+1 stages. The paper prints the implicit tableau on the left and the explicit on the right. gamma = (3+sqrt(3))/6. Implicit: 'two-stage, third-order DIRK with the best damping properties' (Hairer-Norsett-Wanner I p. 207); R(inf) = 1 - sqrt(3) ~ -0.7321 stated; not L-stable. 'The resulting IMEX combination is third-order accurate.' Case 1 (b_hat = b_tilde).",
+ "cite": "Ascher, Ruuth & Spiteri (1997)"
+}

@@ -1,0 +1,78 @@
+{
+ "name": "kc-esdirk-4",
+ "title": "The ESDIRK of Kennedy-Carpenter ARK4(3)6L[2]SA: 6-stage ERK + ESDIRK additive pair, alone",
+ "source": "C. A. Kennedy and M. H. Carpenter (2001), Additive Runge-Kutta schemes for convection-diffusion-reaction equations, NASA/TM-2001-211038 (= Appl. Numer. Math. 44 (2003) 139-181), Appendix D, Appendix D, printed p. 47 (ERK, PDF p. 51) and p. 48 (ESDIRK, PDF p. 52)",
+ "provenance": "The implicit tableau of notes/methods/imex/ark4-kc.json (same transcription), used alone. https://ntrs.nasa.gov/api/citations/20010075154/downloads/20010075154.pdf (scanned TM, read from the 300 dpi page images, not from the OCR text layer): Appendix D, printed p. 47 (ERK, PDF p. 51) and p. 48 (ESDIRK, PDF p. 52); stated values from App. B (printed p. 45), App. C (p. 46), Sec. 4-6 text and Tables 5-7 (pp. 17-20), Table 12 (p. 26)",
+ "exact": true,
+ "digits": 25,
+ "stages": 6,
+ "order": 4,
+ "embedded_order": 3,
+ "c": [
+  "0",
+  "1/2",
+  "83/250",
+  "31/50",
+  "17/20",
+  "1"
+ ],
+ "a": [
+  [
+   "0"
+  ],
+  [
+   "1/4",
+   "1/4"
+  ],
+  [
+   "8611/62500",
+   "-1743/31250",
+   "1/4"
+  ],
+  [
+   "5012029/34652500",
+   "-654441/2922500",
+   "174375/388108",
+   "1/4"
+  ],
+  [
+   "15267082809/155376265600",
+   "-71443401/120774400",
+   "730878875/902184768",
+   "2285395/8070912",
+   "1/4"
+  ],
+  [
+   "82889/524892",
+   "0",
+   "15625/83664",
+   "69875/102672",
+   "-2260/8211",
+   "1/4"
+  ]
+ ],
+ "b": [
+  "82889/524892",
+  "0",
+  "15625/83664",
+  "69875/102672",
+  "-2260/8211",
+  "1/4"
+ ],
+ "b_hat": [
+  "4586570599/29645900160",
+  "0",
+  "178811875/945068544",
+  "814220225/1159782912",
+  "-3700637/11593932",
+  "61727/225920"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "stiffly_accurate": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "Kennedy & Carpenter (2003) design the ESDIRK of each pair as an L-stable, stiffly accurate, stage-order-2 method of the pair's order on its own.",
+ "cite": "Kennedy & Carpenter (2003)"
+}

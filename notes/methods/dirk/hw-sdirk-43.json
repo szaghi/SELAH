@@ -1,0 +1,66 @@
+{
+ "name": "hw-sdirk-43",
+ "title": "Hairer-Wanner five-stage SDIRK of order 4 with an embedded order-3 method, L-stable",
+ "source": "E. Hairer and G. Wanner, Solving Ordinary Differential Equations II (2nd ed., Springer 1996), Section IV.6, Table 6.5 / Eq. (6.16)",
+ "provenance": "Typed from Hairer & Wanner, Solving ODEs II (2nd ed.), Section IV.6, Table 6.5 (the SDIRK method of order 4, Eq. (6.16)), from memory of the printed table: not read in the book tonight; the order-4 conditions, the row sums and the embedded order 3 checked here validate the transcription, and the book check is left to the owner.",
+ "exact": true,
+ "digits": null,
+ "stages": 5,
+ "order": 4,
+ "embedded_order": 3,
+ "c": [
+  "1/4",
+  "3/4",
+  "11/20",
+  "1/2",
+  "1"
+ ],
+ "a": [
+  [
+   "1/4"
+  ],
+  [
+   "1/2",
+   "1/4"
+  ],
+  [
+   "17/50",
+   "-1/25",
+   "1/4"
+  ],
+  [
+   "371/1360",
+   "-137/2720",
+   "15/544",
+   "1/4"
+  ],
+  [
+   "25/24",
+   "-49/48",
+   "125/16",
+   "-85/12",
+   "1/4"
+  ]
+ ],
+ "b": [
+  "25/24",
+  "-49/48",
+  "125/16",
+  "-85/12",
+  "1/4"
+ ],
+ "b_hat": [
+  "59/48",
+  "-17/96",
+  "225/32",
+  "-85/12",
+  "0"
+ ],
+ "stated": {
+  "stiffly_accurate": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "cite": "Hairer & Wanner (1996), Table IV.6.5",
+ "note": ""
+}

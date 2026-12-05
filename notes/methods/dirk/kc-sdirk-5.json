@@ -1,0 +1,62 @@
+{
+ "name": "kc-sdirk-5",
+ "title": "Kennedy-Carpenter SDIRK5()5L[1], 5 stages, order 5, gamma~0.2780538411, L-stable, not stiffly accurate",
+ "source": "C. A. Kennedy and M. H. Carpenter (2016), NASA/TM-2016-219173, Diagonally implicit Runge-Kutta methods for ordinary differential equations. A review, Table 24 (printed p. 98), Sect. 7.2.2",
+ "provenance": "https://ntrs.nasa.gov/api/citations/20160005923/downloads/20160005923.pdf ; PDF page 102 (printed p. 98): Table 24 \"SDIRK5()5L[1]\" (read from the rendered page and cross-checked against pdftotext); text of Sect. 7.2.2 on PDF pages 101-102",
+ "exact": true,
+ "digits": 25,
+ "stages": 5,
+ "order": 5,
+ "embedded_order": 0,
+ "c": [
+  "4024571134387/14474071345096",
+  "5555633399575/5431021154178",
+  "5255299487392/12852514622453",
+  "3/20",
+  "10449500210709/14474071345096"
+ ],
+ "a": [
+  [
+   "4024571134387/14474071345096"
+  ],
+  [
+   "9365021263232/12572342979331",
+   "4024571134387/14474071345096"
+  ],
+  [
+   "2144716224527/9320917548702",
+   "-397905335951/4008788611757",
+   "4024571134387/14474071345096"
+  ],
+  [
+   "-291541413000/6267936762551",
+   "226761949132/4473940808273",
+   "-1282248297070/9697416712681",
+   "4024571134387/14474071345096"
+  ],
+  [
+   "-2481679516057/4626464057815",
+   "-197112422687/6604378783090",
+   "3952887910906/9713059315593",
+   "4906835613583/8134926921134",
+   "4024571134387/14474071345096"
+  ]
+ ],
+ "b": [
+  "-2522702558582/12162329469185",
+  "1018267903655/12907234417901",
+  "4542392826351/13702606430957",
+  "5001116467727/12224457745473",
+  "1509636094297/3891594770934"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": false,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "Printed entries are large rationals that APPROXIMATE an algebraic method: the text states gamma=0.2780538411364523249315862 (L-stability root) and c4=3/20, c5=1-gamma; the printed diagonal 4024571134387/14474071345096 is a rational approximation of that gamma, so order conditions and R(-inf)=0 hold only to the accuracy of the approximation. No embedded method (\"5()\" in the name). Stated: \"If one is willing to forsake stiff accuracy but would like to retain L-stability\"; label L[1] = L-stable, stage order 1. A(6)=0.002549, D=1.023, min eigenvalue of algebraic-stability matrix -0.3568. The printed rationals approximate an irrational gamma: the order conditions hold to about 1e-26, checked with \"digits\": 25.",
+ "cite": "Kennedy & Carpenter (2016)"
+}

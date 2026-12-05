@@ -1,0 +1,55 @@
+{
+ "name": "ars-111",
+ "title": "Ascher-Ruuth-Spiteri IMEX (1,1,1), forward-backward Euler",
+ "source": "U. M. Ascher, S. J. Ruuth, R. J. Spiteri (1997), Implicit-explicit Runge-Kutta methods for time-dependent partial differential equations, Applied Numerical Mathematics 25, 151-167, Sec. 2.1 (preprint p. 6)",
+ "provenance": "author preprint dated March 13, 1997, linked from https://www.cs.ubc.ca/~ascher/publications.html as http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf (direct link returns 403; read the Wayback copy https://web.archive.org/web/2015id_/http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf, 19 pp.; Type-3 fonts, so read from page images, not text extraction)",
+ "exact": true,
+ "digits": null,
+ "stages": 2,
+ "order": 1,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "1"
+  ]
+ ],
+ "b_ex": [
+  "1",
+  "0"
+ ],
+ "c_im": [
+  "0",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "1"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "1"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": null,
+  "L_stable": null,
+  "R_inf": null,
+  "order_im": 1,
+  "order_ex": 1
+ },
+ "note": "Padded form exactly as the paper prints it (Sec. 2, p. 4): implicit DIRK gets a zero first row and column, so both tableaux have s+1 stages. The paper prints the implicit tableau on the left and the explicit on the right. Unpadded pair printed first: backward Euler 1|1 / 1 and forward Euler 0|0 / 1. The paper states the pair satisfies (2.3) (b_j = a_sj, b_hat_j = a_hat_{s+1,j}), which it says implies the implicit scheme is stiffly accurate. Sec. 3: unconditionally unstable on the imaginary axis; attenuation as x -> -inf. L-stability not stated in those words.",
+ "cite": "Ascher, Ruuth & Spiteri (1997)"
+}

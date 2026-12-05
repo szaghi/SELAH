@@ -1,0 +1,71 @@
+{
+ "name": "ars-232",
+ "title": "Ascher-Ruuth-Spiteri IMEX (2,3,2), L-stable two-stage second-order DIRK + three-stage ERK",
+ "source": "U. M. Ascher, S. J. Ruuth, R. J. Spiteri (1997), Implicit-explicit Runge-Kutta methods for time-dependent partial differential equations, Applied Numerical Mathematics 25, 151-167, Sec. 2.5 (preprint p. 8)",
+ "provenance": "author preprint dated March 13, 1997, linked from https://www.cs.ubc.ca/~ascher/publications.html as http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf (direct link returns 403; read the Wayback copy https://web.archive.org/web/2015id_/http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf, 19 pp.; Type-3 fonts, so read from page images, not text extraction)",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "(2-sqrt(2))/2"
+ },
+ "stages": 3,
+ "order": 2,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "g",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "g"
+  ],
+  [
+   "-2*sqrt(2)/3",
+   "1-(-2*sqrt(2)/3)"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "1-g",
+  "g"
+ ],
+ "c_im": [
+  "0",
+  "g",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "g"
+  ],
+  [
+   "0",
+   "1-g",
+   "g"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "1-g",
+  "g"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": null,
+  "L_stable": true,
+  "R_inf": null,
+  "order_im": 2,
+  "order_ex": 2
+ },
+ "note": "Padded form exactly as the paper prints it (Sec. 2, p. 4): implicit DIRK gets a zero first row and column, so both tableaux have s+1 stages. The paper prints the implicit tableau on the left and the explicit on the right. Explicit row 3 printed as (delta, 1-delta, 0) with delta = -2 sqrt(2)/3 (chosen to match the exponential to third order in the ERK stability function); delta substituted literally. gamma = (2-sqrt(2))/2. Implicit DIRK 'which is stiffly accurate' (Hairer-Wanner II p. 106). Case 1 (b_hat = b_tilde). 'The resulting IMEX combination is second-order accurate.' NB: the delta = 1-1/(2 gamma) of the task brief belongs to (2,2,2), not to (2,3,2), in this source.",
+ "cite": "Ascher, Ruuth & Spiteri (1997)"
+}

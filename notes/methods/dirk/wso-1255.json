@@ -1,0 +1,153 @@
+{
+ "name": "wso-1255",
+ "title": "Biswas-Ketcheson-Seibold-Shirokoff DIRK-(12,5,5), 12 stages, order 5, weak stage order 5, stiffly accurate, L-stable",
+ "source": "A. Biswas, D. I. Ketcheson, B. Seibold, D. Shirokoff (2023), Design of DIRK schemes with high weak stage order, Communications in Applied Mathematics and Computational Science; arXiv:2204.11264, App. A 'List of New DIRK Schemes', Table 3 (table:DIRK_schemes), right tableau",
+ "provenance": "LaTeX source https://arxiv.org/e-print/2204.11264 (arXiv v1, file article_file.tex, Appendix A, table 'table:DIRK_schemes', right tabular); cross-checked against https://arxiv.org/pdf/2204.11264v1 (p. 23, rotated table): the PDF prints the same digits as the LaTeX. The arXiv preprint was read, not the CAMCoS journal version. NB: the arXiv id 2204.03603 given in the task is the companion paper 'Algebraic Structure of the Weak Stage Order Conditions for Runge-Kutta Methods'; this paper is 2204.11264.",
+ "exact": false,
+ "digits": 16,
+ "stages": 12,
+ "order": 5,
+ "embedded_order": 0,
+ "c": [
+  "4.113473525867655e-02",
+  "2.269850660400232e-01",
+  "6.222969192243949e-01",
+  "1.377989449231234e+00",
+  "1.259841986970257e+00",
+  "1.228350442796143e+00",
+  "1.269855051265635e+00",
+  "2.496200652601413e+00",
+  "2.783820705331141e+00",
+  "3.337101417632813e+00",
+  "4.173423133876636e+00",
+  "1.000000000000000e+00"
+ ],
+ "a": [
+  [
+   "4.113473525867655e-02"
+  ],
+  [
+   "1.603459327727949e-01",
+   "6.663913326722831e-02"
+  ],
+  [
+   "-3.424389044264752e-01",
+   "8.658006324816373e-01",
+   "9.893519116923277e-02"
+  ],
+  [
+   "9.437182028870806e+00",
+   "-1.088783359642350e+01",
+   "2.644025436733866e+00",
+   "1.846155800500574e-01"
+  ],
+  [
+   "-3.425409029430815e-01",
+   "5.172239272544332e-01",
+   "9.163589909678043e-01",
+   "5.225142808845742e-02",
+   "1.165485436026433e-01"
+  ],
+  [
+   "-2.094441177460360e+00",
+   "2.577655753533404e+00",
+   "5.704405293326313e-01",
+   "1.213637180023516e-01",
+   "-4.752289775376601e-01",
+   "5.285605969257756e-01"
+  ],
+  [
+   "3.391631788320480e-01",
+   "-2.797427027028997e-01",
+   "1.039483063369094e+00",
+   "5.978770926212172e-02",
+   "-2.132900327070380e-01",
+   "8.344318363436753e-02",
+   "2.410106515779412e-01"
+  ],
+  [
+   "5.904282488642163e+00",
+   "3.171195765985073e+00",
+   "-1.236822836316587e+01",
+   "-4.989519066913001e-01",
+   "2.160529620826442e+00",
+   "1.916104322021480e+00",
+   "1.988059486291180e+00",
+   "2.232092386922440e-01"
+  ],
+  [
+   "4.616443509508975e-01",
+   "-1.933433560549238e-01",
+   "-1.212541486279519e-01",
+   "6.662362039716674e-02",
+   "4.254912950625259e-01",
+   "7.856131647013712e-01",
+   "8.369551389357689e-01",
+   "1.604780447895926e-01",
+   "3.616125951766939e-01"
+  ],
+  [
+   "-7.087669749878204e-01",
+   "6.466527094491541e-01",
+   "4.758821526542215e-01",
+   "-2.570518451375722e-01",
+   "1.123185062554392e+00",
+   "5.546921612875290e-01",
+   "3.192424333237050e-01",
+   "3.612077612576969e-01",
+   "5.866779836068974e-01",
+   "2.353799736246102e-01"
+  ],
+  [
+   "4.264162484855930e-01",
+   "1.322816663477840e+00",
+   "4.245673729758231e-01",
+   "-2.530402764527700e+00",
+   "-7.822016897497742e-02",
+   "1.054463080605071e+00",
+   "4.645590541391895e-01",
+   "1.145097379521439e+00",
+   "4.301337846893282e-01",
+   "1.499513057076809e+00",
+   "1.447942640822165e-02"
+  ],
+  [
+   "1.207394392845339e-02",
+   "5.187080074649261e-01",
+   "1.121304244847239e-01",
+   "-4.959806334780896e-03",
+   "-1.345031364651444e+00",
+   "3.398828703760807e-01",
+   "8.159251531671077e-01",
+   "-2.640104266439604e-03",
+   "1.439060901763520e-02",
+   "-6.556567796749947e-03",
+   "6.548135446843367e-04",
+   "5.454220210658036e-01"
+  ]
+ ],
+ "b": [
+  "1.207394392845339e-02",
+  "5.187080074649261e-01",
+  "1.121304244847239e-01",
+  "-4.959806334780896e-03",
+  "-1.345031364651444e+00",
+  "3.398828703760807e-01",
+  "8.159251531671077e-01",
+  "-2.640104266439604e-03",
+  "1.439060901763520e-02",
+  "-6.556567796749947e-03",
+  "6.548135446843367e-04",
+  "5.454220210658036e-01"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": 5,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "DIRK-(12,5,5) in the paper's (s,p,q) notation, q = weak stage order. Every entry printed in e-notation with a 16-digit mantissa (d.ddddddddddddddde+XX); c_s printed as 1.000000000000000e+00. Stage order: not stated. Construction (Sec. 5) imposes stiff accuracy (C.3), non-negative abscissae (C.4), a_ii >= 0 (C.5) and |R(iy)| <= 1 at finitely many y (CR.6); A-stability is checked a posteriori (Fig. 1) and the paper states A-stability with (C.3) gives L-stability. Selected as near-optimal in the principal error norm and Pareto-optimal in max|a_ij|. Transcription checks (not corrections): max |sum_j a_ij - c_i| = 4.6e-15; last row of A equals b exactly as printed: True; sum(b) - 1 = 4.8e-16.",
+ "cite": "Biswas, Ketcheson, Seibold & Shirokoff (2023)"
+}

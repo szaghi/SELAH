@@ -1,0 +1,36 @@
+{
+ "name": "crouzeix-3",
+ "title": "Two-stage third-order SDIRK, gamma = (3 + sqrt(3))/6 (Crouzeix; Norsett)",
+ "source": "Hairer, Norsett & Wanner, Solving ODEs I (2nd ed.), Section II.7, p. 207 (as quoted by Ascher, Ruuth & Spiteri 1997, Sec. 2.4)",
+ "provenance": "Closed form as given in the llm-wiki ode-integration page 'Diagonally implicit Runge-Kutta methods' (Roberts et al. 2021, Eq. (5.8); Ascher et al. 1997, Sec. 2.4): c = (g, 1-g), A = [[g, 0], [1-2g, g]], b = (1/2, 1/2), g = (3+sqrt(3))/6.",
+ "exact": true,
+ "digits": null,
+ "stages": 2,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "(3+sqrt(3))/6",
+  "1-(3+sqrt(3))/6"
+ ],
+ "a": [
+  [
+   "(3+sqrt(3))/6"
+  ],
+  [
+   "1-2*(3+sqrt(3))/6",
+   "(3+sqrt(3))/6"
+  ]
+ ],
+ "b": [
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "stiffly_accurate": false,
+  "A_stable": true,
+  "L_stable": false
+ },
+ "note": "R(-inf) = 1 - sqrt(3) (Hairer-Norsett-Wanner: the best damping of the two-stage third-order DIRKs).",
+ "cite": "Hairer, Norsett & Wanner (1993), p. 207"
+}

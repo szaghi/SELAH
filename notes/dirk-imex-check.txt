@@ -1,0 +1,262 @@
+$ python3 -I notes/dirk-imex-check.py --trees
+order 1: 1 rooted trees, 2 two-coloured trees, 0 coupling conditions with b and c shared
+order 2: 1 rooted trees, 4 two-coloured trees, 0 coupling conditions with b and c shared
+order 3: 2 rooted trees, 14 two-coloured trees, 0 coupling conditions with b and c shared
+order 4: 4 rooted trees, 52 two-coloured trees, 2 coupling conditions with b and c shared
+order 5: 9 rooted trees, 214 two-coloured trees, 13 coupling conditions with b and c shared
+order 6: 20 rooted trees, 916 two-coloured trees, 63 coupling conditions with b and c shared
+order 7: 48 rooted trees, 4116 two-coloured trees, 272 coupling conditions with b and c shared
+
+$ python3 -I notes/dirk-imex-check.py
+alexander-2: DIRK, 2 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.243  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -4.828e-40, A-stable True, L-stable True
+  internal stability at -inf: (3.41e-40, -4.83e-40)
+alexander-3: DIRK, 3 stages, c = A 1 within 7.14e-102
+  b      order 3: largest scaled defect  7.78e-102 (tolerance 1.0e-60); order 4 missed by 0.622  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.87e-40, A-stable True, L-stable True
+  internal stability at -inf: (2.29e-40, 8.1e-41, -2.87e-40)
+backward-euler: DIRK, 1 stages, c = A 1 within 0.0
+  b      order 1: largest scaled defect        0.0 (tolerance 1.0e-60); order 2 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 1.0e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0e-40)
+crouzeix-3: DIRK, 2 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect  2.87e-102 (tolerance 1.0e-60); order 4 missed by 2.15  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -0.7321, A-stable True, L-stable False
+  internal stability at -inf: (1.27e-40, 2.2e-40)
+hw-sdirk-43: DIRK, 5 stages, c = A 1 within 7.14e-102
+  b      order 4: largest scaled defect  6.89e-102 (tolerance 1.0e-60); order 5 missed by 0.102  ok
+  b_hat  order 3: largest scaled defect  4.93e-102 (tolerance 1.0e-60); order 4 missed by 0.219  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 9.333e-40, A-stable True, L-stable True
+  internal stability at -inf: (4.0e-40, -4.0e-40, -2.08e-40, -9.41e-41, 9.33e-40)
+implicit-midpoint: DIRK, 1 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.5  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -1.0, A-stable True, L-stable False
+  internal stability at -inf: (2.0e-40)
+kc-esdirk-3: DIRK, 4 stages, c = A 1 within 7.42e-27
+  b      order 3: largest scaled defect   4.27e-27 (tolerance 1.0e-24); order 4 missed by 0.622  ok
+  b_hat  order 2: largest scaled defect   6.22e-27 (tolerance 1.0e-24); order 3 missed by 0.0373  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = -4.909e-27, A-stable True, L-stable True
+  internal stability at -inf: (1.0, -1.0, -0.806, -4.91e-27)
+kc-esdirk-4: DIRK, 6 stages, c = A 1 within 3.51e-102
+  b      order 4: largest scaled defect  1.42e-102 (tolerance 1.0e-24); order 5 missed by 0.102  ok
+  b_hat  order 3: largest scaled defect  1.29e-102 (tolerance 1.0e-24); order 4 missed by 0.00578  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = 9.333e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, -1.0, -0.774, -0.0829, -0.157, 9.33e-40)
+kc-esdirk-5: DIRK, 8 stages, c = A 1 within 1.73e-26
+  b      order 5: largest scaled defect   2.99e-27 (tolerance 1.0e-24); order 6 missed by 0.0829  ok
+  b_hat  order 4: largest scaled defect   5.33e-27 (tolerance 1.0e-24); order 5 missed by 0.000664  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = -3.585e-25, A-stable True, L-stable True
+  internal stability at -inf: (1.0, -1.0, -0.732, -0.649, 0.856, -0.967, -0.353, -3.58e-25)
+kc-sdirk-3: DIRK, 4 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect  1.79e-102 (tolerance 1.0e-60); order 4 missed by 0.0749  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 9.812e-40, A-stable True, L-stable True
+  internal stability at -inf: (4.44e-40, -1.75e-40, 2.86e-39, 9.81e-40)
+kc-sdirk-32-misprint-n2026: DIRK, 4 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect  1.79e-102 (tolerance 1.0e-60); order 4 missed by 0.0749  ok
+  b_hat  order 2: largest scaled defect      0.621 (tolerance 1.0e-60); order 3 missed by 0.932  FAIL
+      order 1: 0.621
+      order 2: 0.415
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 9.812e-40, A-stable True, L-stable True
+  internal stability at -inf: (4.44e-40, -1.75e-40, 2.86e-39, 9.81e-40)
+  expected to fail (a known misprint: the printed embedded weights sum to about 0.379): it fails, ok
+kc-sdirk-43-printed: DIRK, 5 stages, c = A 1 within 7.14e-102
+  b      order 4: largest scaled defect      0.126 (tolerance 1.0e-60); order 5 missed by 15.1  FAIL
+      order 3: 0.0603
+      order 4: 0.126
+  b_hat  order 3: largest scaled defect     0.0575 (tolerance 1.0e-60); order 4 missed by 5.27  FAIL
+      order 3: 0.0575
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 6.038e-39, A-stable False, L-stable False
+  internal stability at -inf: (4.0e-40, -6.4e-40, -4.08e-40, 3.7e-40, 6.04e-39)
+  stated A_stable = True, computed False  FAIL
+  stated L_stable = True, computed False  FAIL
+  expected to fail (a known misprint: a42 is printed "+201/2990" (explicit plus sign), but with it the tableau is NOT even order 3 (residuals of b.c^2=1/3 and b.Ac=1/6 are ~0.2) and the embedded b_hat fails order 3. Solving the order conditions with the printed gamma, c2, c3, c4 gives b1=944/1365 and b2, b3, b4, a32, a43 exactly as printed but a42=-201/2990; with a42=-201/2990 (so a41=12698/37375) the main method is exactly order 4, b_hat exactly order 3, and R^(-inf)=-0.5 as the TM states. The derived a41 above (7673/37375) is consistent with the printed (suspect) a42. No source/erratum checked gives the corrected value, so no -corrected file is written.): it fails, ok
+kc-sdirk-43: DIRK, 5 stages, c = A 1 within 7.14e-102
+  b      order 4: largest scaled defect  5.95e-102 (tolerance 1.0e-60); order 5 missed by 0.102  ok
+  b_hat  order 3: largest scaled defect  4.85e-102 (tolerance 1.0e-60); order 4 missed by 0.0309  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 9.333e-40, A-stable True, L-stable True
+  internal stability at -inf: (4.0e-40, -6.4e-40, -4.08e-40, -1.89e-40, 9.33e-40)
+kc-sdirk-5: DIRK, 5 stages, c = A 1 within 3.42e-26
+  b      order 5: largest scaled defect   1.38e-26 (tolerance 1.0e-24); order 6 missed by 0.617  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -3.28e-25, A-stable True, L-stable True
+  internal stability at -inf: (3.6e-40, -6.04e-40, -1.54e-40, 4.57e-40, 2.22e-40)
+trapezoid: DIRK, 2 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.5  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = -1.0, A-stable True, L-stable False
+  internal stability at -inf: (1.0, -1.0)
+wso-1254: DIRK, 12 stages, c = A 1 within 2.19e-16
+  b      order 5: largest scaled defect   1.15e-16 (tolerance 1.0e-15); order 6 missed by 1.06  ok
+  implicit: stage order 1, weak stage order 4, stiffly accurate True, R(-inf) = -1.872e-39, A-stable True, L-stable True
+  internal stability at -inf: (4.26e-40, -3.5e-39, 1.16e-39, -1.23e-38, -1.04e-40, 1.55e-37, -1.57e-37, -2.01e-37, -1.36e-37, -1.04e-37, -2.84e-37, -1.87e-39)
+wso-1255: DIRK, 12 stages, c = A 1 within 1.99e-16
+  b      order 5: largest scaled defect   1.29e-16 (tolerance 1.0e-15); order 6 missed by 5.16  ok
+  implicit: stage order 1, weak stage order 5, stiffly accurate True, R(-inf) = 6.798e-39, A-stable True, L-stable True
+  internal stability at -inf: (2.43e-39, -4.35e-39, 4.75e-38, -1.06e-36, 1.29e-37, 3.39e-37, 4.71e-38, -4.33e-36, 1.13e-36, 1.11e-36, -1.86e-35, 6.8e-39)
+wso-432: DIRK, 4 stages, c = A 1 within 1.0e-11
+  b      order 3: largest scaled defect   2.13e-12 (tolerance 1.0e-9); order 4 missed by 0.64  ok
+  implicit: stage order 1, weak stage order 2, stiffly accurate True, R(-inf) = -2.918e-40, A-stable True, L-stable True
+  internal stability at -inf: (5.26e-39, -5.28e-39, -2.15e-39, -2.92e-40)
+wso-433: DIRK, 4 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect   5.84e-12 (tolerance 1.0e-9); order 4 missed by 1.41  ok
+  implicit: stage order 1, weak stage order 3, stiffly accurate True, R(-inf) = -3.833e-40, A-stable True, L-stable True
+  internal stability at -inf: (7.27e-40, -1.33e-39, 1.08e-38, -3.83e-40)
+wso-643: DIRK, 6 stages, c = A 1 within 6.97e-16
+  b      order 4: largest scaled defect   6.97e-16 (tolerance 1.0e-13); order 5 missed by 0.224  ok
+  implicit: stage order 1, weak stage order 3, stiffly accurate True, R(-inf) = 1.137e-39, A-stable True, L-stable True
+  internal stability at -inf: (1.26e-39, -2.29e-39, 1.92e-38, 2.12e-38, 3.39e-38, 1.14e-39)
+wso-744: DIRK, 7 stages, c = A 1 within 2.09e-16
+  b      order 4: largest scaled defect   8.67e-17 (tolerance 1.0e-15); order 5 missed by 0.0611  ok
+  implicit: stage order 1, weak stage order 4, stiffly accurate True, R(-inf) = 1.415e-39, A-stable True, L-stable True
+  internal stability at -inf: (7.75e-40, -1.33e-39, 1.72e-39, 6.0e-39, -2.32e-38, 2.45e-39, 1.42e-39)
+ark3-kc-misprint-ob2025: pair (type II), 4 stages, c = A 1 within 0.187  FAIL
+  b      order 3: largest scaled defect      0.196 (tolerance 1.0e-24); order 4 missed by 6.84  FAIL
+      order 2: 0.0812
+      order 3: 0.196
+  b_hat  order 2: largest scaled defect     0.0818 (tolerance 1.0e-24); order 3 missed by 1.75  FAIL
+      order 2: 0.0818
+  implicit: stage order 0, weak stage order 0, stiffly accurate True, R(-inf) = -0.9567, A-stable True, L-stable False
+  internal stability at -inf: (1.0, -1.0, -0.377, -0.957)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -0.957, -0.511, -0.734
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.9567
+  stated stage_order = 2, computed 0  FAIL
+  stated L_stable = True, computed False  FAIL
+  stated R(inf) = 0.00, computed -0.9567  FAIL
+  stated internal stability (3 digits) reproduced within 0.43  FAIL
+  expected to fail (a known misprint: a_im(3,2) printed with a plus sign: row 3 sums to 0.787, not c_3 = 3/5): it fails, ok
+ark3-kc: pair (type II), 4 stages, c = A 1 within 8.76e-27
+  b      order 3: largest scaled defect   7.34e-27 (tolerance 1.0e-24); order 4 missed by 1.39  ok
+  b_hat  order 2: largest scaled defect   6.22e-27 (tolerance 1.0e-24); order 3 missed by 0.0886  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = -4.909e-27, A-stable True, L-stable True
+  internal stability at -inf: (1.0, -1.0, -0.806, -4.91e-27)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -4.91e-27, 1.07e-26, 2.88e-27
+  type II limit R_inf = e^T A_hat^-1 a_hat = 4.909e-27
+  stated internal stability (3 digits) reproduced within 0.00033  ok
+ark4-kc: pair (type II), 6 stages, c = A 1 within 2.48e-26
+  b      order 4: largest scaled defect   1.24e-26 (tolerance 1.0e-24); order 5 missed by 0.974  ok
+  b_hat  order 3: largest scaled defect   1.21e-26 (tolerance 1.0e-24); order 4 missed by 0.0685  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = 9.333e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, -1.0, -0.774, -0.0829, -0.157, 9.33e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: 9.33e-40, 7.82e-27, 3.91e-27
+  type II limit R_inf = e^T A_hat^-1 a_hat = 1.58e-101
+  stated internal stability (3 digits) reproduced within 0.00048  ok
+ark5-kc: pair (type II), 8 stages, c = A 1 within 1.73e-26
+  b      order 5: largest scaled defect   7.57e-27 (tolerance 1.0e-24); order 6 missed by 1.81  ok
+  b_hat  order 4: largest scaled defect   5.33e-27 (tolerance 1.0e-24); order 5 missed by 0.184  ok
+  implicit: stage order 2, weak stage order 2, stiffly accurate True, R(-inf) = -3.585e-25, A-stable True, L-stable True
+  internal stability at -inf: (1.0, -1.0, -0.732, -0.649, 0.856, -0.967, -0.353, -3.58e-25)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -3.58e-25, -7.43e-26, -2.16e-25
+  type II limit R_inf = e^T A_hat^-1 a_hat = 3.585e-25
+  stated internal stability (3 digits) reproduced within 0.00048  ok
+ars-111: pair (type ARS), 2 stages, c = A 1 within 0.0
+  b      order 1: largest scaled defect        0.0 (tolerance 1.0e-60); order 2 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 1.0e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, 1.0e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: 1.0e-40, 0.0, 5.0e-41
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-121: pair (type ARS), 2 stages, c = A 1 within 0.0
+  b      order 1: largest scaled defect        0.0 (tolerance 1.0e-60); order 2 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 1.0e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, 1.0e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: 1.0e-40, 1.0, 0.5
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-122: pair (type ARS), 2 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -1.0, A-stable True, L-stable False
+  internal stability at -inf: (1.0, 2.0e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -1.0, 1.0e-40, -0.5
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-222: pair (type ARS), 3 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -4.828e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, 3.41e-40, -4.83e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, 5.83e-80, -2.41e-40
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-232: pair (type ARS), 3 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.243  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -4.828e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, 3.41e-40, -4.83e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, -0.943, -0.471
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-233: pair (type ARS), 3 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect  3.57e-102 (tolerance 1.0e-60); order 4 missed by 2.15  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -0.7321, A-stable True, L-stable False
+  internal stability at -inf: (1.0, 1.27e-40, 2.2e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -0.732, 4.64e-41, -0.366
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-343: pair (type ARS), 4 stages, c = A 1 within 5.0e-101
+  b      order 3: largest scaled defect  3.86e-101 (tolerance 1.0e-8); order 4 missed by 1.45  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.87e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, 2.29e-40, 8.1e-41, -2.87e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -2.87e-40, -0.106, -0.0529
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+ars-443: pair (type ARS), 5 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect  4.02e-102 (tolerance 1.0e-60); order 4 missed by 1.75  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.667e-40, A-stable True, L-stable True
+  internal stability at -inf: (1.0, 2.0e-40, 1.33e-40, 2.67e-40, -2.67e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -2.67e-40, -1.06e-40, -1.86e-40
+  type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+pr-ssp2-222: pair (type I), 2 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -4.828e-40, A-stable True, L-stable True
+  internal stability at -inf: (3.41e-40, -1.41e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, 5.83e-80, -2.41e-40
+pr-ssp2-322: pair (type I), 3 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.0e-40, A-stable True, L-stable True
+  internal stability at -inf: (2.0e-40, 4.0e-40, -2.0e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -2.0e-40, 1.0e-40, -5.0e-41
+pr-ssp2-332: pair (type I), 3 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.5  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -5.0e-40, A-stable True, L-stable True
+  internal stability at -inf: (4.0e-40, 4.0e-40, -5.0e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -5.0e-40, -2.0e-40, -3.5e-40
+pr-ssp3-332: pair (type I), 3 stages, c = A 1 within 0.0
+  b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.293  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -4.828e-40, A-stable True, L-stable True
+  internal stability at -inf: (3.41e-40, -1.41e-40, 1.0e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, -2.75e-40, -3.79e-40
+pr-ssp3-433: pair (type I), 4 stages, c = A 1 within 0.0
+  b      order 3: largest scaled defect   2.07e-15 (tolerance 1.0e-12); order 4 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = 3.105e-13, A-stable True, L-stable True
+  internal stability at -inf: (4.14e-40, 8.27e-40, -2.18e-39, 4.89e-40)
+  R(z_E, -inf) at z_E = 0, -1, -1/2: 3.11e-13, 3.11e-13, 3.11e-13
+38 tableaux, 38 as expected, 0 not
+
+$ python3 -I notes/dirk-imex-check.py --summary
+| scheme | kind | stages | order | q | q_w | stiffly accurate | A / L-stable | R(-inf) | PR slope | source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `alexander-2` | SDIRK | 2 | 2 | 1 | 1 | yes | yes / yes | 0 | 1.0 | Alexander (1977); Kennedy & Carpenter (2016) |
+| `alexander-3` | SDIRK | 3 | 3 | 1 | 1 | yes | yes / yes | 0 | 1.0 | Alexander (1977) |
+| `backward-euler` | SDIRK | 1 | 1 | 1 | 1 | yes | yes / yes | 0 | 1.0 | Hairer & Wanner (1996), IV.3 |
+| `crouzeix-3` | SDIRK | 2 | 3 | 1 | 1 | no | yes / no | -0.7321 | 2.0 | Hairer, Norsett & Wanner (1993), p. 207 |
+| `hw-sdirk-43` | SDIRK | 5 | 4(3) | 1 | 1 | yes | yes / yes | 0 | 1.0 | Hairer & Wanner (1996), Table IV.6.5 |
+| `implicit-midpoint` | SDIRK | 1 | 2 | 1 | 1 | no | yes / no | -1.0 | 1.91 | Hairer & Wanner (1996), IV.3 |
+| `kc-esdirk-3` | ESDIRK | 4 | 3(2) | 2 | 2 | yes | yes / yes | 0 | 2.04 | Kennedy & Carpenter (2003) |
+| `kc-esdirk-4` | ESDIRK | 6 | 4(3) | 2 | 2 | yes | yes / yes | 0 | 2.11 | Kennedy & Carpenter (2003) |
+| `kc-esdirk-5` | ESDIRK | 8 | 5(4) | 2 | 2 | yes | yes / yes | 0 | 2.07 | Kennedy & Carpenter (2003) |
+| `kc-sdirk-3` | SDIRK | 4 | 3 | 1 | 1 | yes | yes / yes | 0 | 1.0 | Kennedy & Carpenter (2016) |
+| `kc-sdirk-43` | SDIRK | 5 | 4(3) | 1 | 1 | yes | yes / yes | 0 | 1.0 | Kennedy & Carpenter (2016) |
+| `kc-sdirk-5` | SDIRK | 5 | 5 | 1 | 1 | no | yes / yes | 0 | 2.0 | Kennedy & Carpenter (2016) |
+| `trapezoid` | ESDIRK | 2 | 2 | 2 | 2 | yes | yes / no | -1.0 | 2.12 | Kennedy & Carpenter (2016) |
+| `wso-1254` | DIRK | 12 | 5 | 1 | 4 | yes | yes / yes | 0 | 3.96 | Biswas, Ketcheson, Seibold & Shirokoff (2023) |
+| `wso-1255` | DIRK | 12 | 5 | 1 | 5 | yes | yes / yes | 0 | 5.0 | Biswas, Ketcheson, Seibold & Shirokoff (2023) |
+| `wso-432` | DIRK | 4 | 3 | 1 | 2 | yes | yes / yes | 0 | 2.05 | Ketcheson, Seibold, Shirokoff & Zhou (2020) |
+| `wso-433` | DIRK | 4 | 3 | 1 | 3 | yes | yes / yes | 0 | 3.0 | Ketcheson, Seibold, Shirokoff & Zhou (2020) |
+| `wso-643` | DIRK | 6 | 4 | 1 | 3 | yes | yes / yes | 0 | 3.0 | Ketcheson, Seibold, Shirokoff & Zhou (2020) |
+| `wso-744` | DIRK | 7 | 4 | 1 | 4 | yes | yes / yes | 0 | 4.01 | Biswas, Ketcheson, Seibold & Shirokoff (2023) |
+| `ark3-kc` | IMEX II | 4 | 3(2) | 2 | 2 | yes | yes / yes | 0 |  | Kennedy & Carpenter (2003) |
+| `ark4-kc` | IMEX II | 6 | 4(3) | 2 | 2 | yes | yes / yes | 0 |  | Kennedy & Carpenter (2003) |
+| `ark5-kc` | IMEX II | 8 | 5(4) | 2 | 2 | yes | yes / yes | 0 |  | Kennedy & Carpenter (2003) |
+| `ars-111` | IMEX ARS | 2 | 1 | 1 | 1 | yes | yes / yes | 0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-121` | IMEX ARS | 2 | 1 | 1 | 1 | yes | yes / yes | 0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-122` | IMEX ARS | 2 | 2 | 1 | 1 | no | yes / no | -1.0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-222` | IMEX ARS | 3 | 2 | 1 | 1 | yes | yes / yes | 0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-232` | IMEX ARS | 3 | 2 | 1 | 1 | yes | yes / yes | 0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-233` | IMEX ARS | 3 | 3 | 1 | 1 | no | yes / no | -0.7321 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-343` | IMEX ARS | 4 | 3 | 1 | 1 | yes | yes / yes | 0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `ars-443` | IMEX ARS | 5 | 3 | 1 | 1 | yes | yes / yes | 0 |  | Ascher, Ruuth & Spiteri (1997) |
+| `pr-ssp2-222` | IMEX I | 2 | 2 | 1 | 1 | no | yes / yes | 0 |  | Pareschi & Russo (2005) |
+| `pr-ssp2-322` | IMEX I | 3 | 2 | 1 | 1 | yes | yes / yes | 0 |  | Pareschi & Russo (2005) |
+| `pr-ssp2-332` | IMEX I | 3 | 2 | 1 | 1 | yes | yes / yes | 0 |  | Pareschi & Russo (2005) |
+| `pr-ssp3-332` | IMEX I | 3 | 2 | 1 | 1 | no | yes / yes | 0 |  | Pareschi & Russo (2005) |
+| `pr-ssp3-433` | IMEX I | 4 | 3 | 1 | 1 | no | yes / yes | 0 |  | Pareschi & Russo (2005) |

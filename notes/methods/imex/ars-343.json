@@ -1,0 +1,87 @@
+{
+ "name": "ars-343",
+ "title": "Ascher-Ruuth-Spiteri IMEX (3,4,3), L-stable three-stage third-order DIRK + four-stage ERK",
+ "source": "U. M. Ascher, S. J. Ruuth, R. J. Spiteri (1997), Implicit-explicit Runge-Kutta methods for time-dependent partial differential equations, Applied Numerical Mathematics 25, 151-167, Sec. 2.7 (preprint pp. 9-10)",
+ "provenance": "author preprint dated March 13, 1997, linked from https://www.cs.ubc.ca/~ascher/publications.html as http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf (direct link returns 403; read the Wayback copy https://web.archive.org/web/2015id_/http://www.cs.ubc.ca/spider/ascher/papers/ars.pdf, 19 pp.; Type-3 fonts, so read from page images, not text extraction)",
+ "exact": false,
+ "digits": 9,
+ "symbols": {
+  "g": "root(6,-18,9,-1; 0.4358)"
+ },
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "g",
+  "(1+g)/2",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "g"
+  ],
+  [
+   "(1-9/2*g+3/2*g**2)*0.5529291479+(11/4-21/2*g+15/4*g**2)*0.5529291479-7/2+13*g-9/2*g**2",
+   "(-1+9/2*g-3/2*g**2)*0.5529291479+(-11/4+21/2*g-15/4*g**2)*0.5529291479+4-25/2*g+9/2*g**2"
+  ],
+  [
+   "1-0.5529291479-0.5529291479",
+   "0.5529291479",
+   "0.5529291479"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "-3/2*g**2+4*g-1/4",
+  "3/2*g**2-5*g+5/4",
+  "g"
+ ],
+ "c_im": [
+  "0",
+  "g",
+  "(1+g)/2",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "g"
+  ],
+  [
+   "0",
+   "(1-g)/2",
+   "g"
+  ],
+  [
+   "0",
+   "-3/2*g**2+4*g-1/4",
+   "3/2*g**2-5*g+5/4",
+   "g"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "-3/2*g**2+4*g-1/4",
+  "3/2*g**2-5*g+5/4",
+  "g"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": null,
+  "L_stable": true,
+  "R_inf": null,
+  "order_im": 3,
+  "order_ex": 3
+ },
+ "note": "Padded form exactly as the paper prints it (Sec. 2, p. 4): implicit DIRK gets a zero first row and column, so both tableaux have s+1 stages. The paper prints the implicit tableau on the left and the explicit on the right. gamma = middle root of 6x^3-18x^2+9x-1 = 0, b1(gamma) = -3/2 gamma^2 + 4 gamma - 1/4, b2(gamma) = 3/2 gamma^2 - 5 gamma + 5/4 (implicit DIRK from Hairer-Wanner II p. 106, 'stiffly accurate'). Explicit: the paper prints a_hat31, a_hat32 as formulas in gamma, a_hat42, a_hat43 and a_hat41 = 1 - a_hat42 - a_hat43; a_hat42 = a_hat43 = .5529291479 are printed ONLY as decimals ('selecting a_hat42(gamma), a_hat43(gamma) to match the exponential to fourth order'), so they are inlined as printed and the formula entries use them. Printed decimal tableaux (leading '0' added here): implicit c = .4358665215, .7179332608, 1; a21 = .2820667392; b = 1.208496649, -.644363171, .4358665215. Explicit a31 = .3212788860, a32 = .3966543747, a41 = -.105858296. digits = 9 is the fewest printed (-.644363171, -.105858296); the a42/a43 decimals carry 10. Case 1 (b_hat = (0, b)); 'The resulting IMEX combination is third-order accurate.'",
+ "cite": "Ascher, Ruuth & Spiteri (1997)",
+ "suspect": "printed a_hat42 = a_hat43 = .5529291479 looks 1 unit low in the 10th digit. Solving the stated condition (explicit stability function matches exp to 4th order, b_hat A_hat^2 c_hat = 1/24) with a_hat42 = a_hat43 = a gives a = 0.55292914803594 (rounds to .5529291480); with that a the printed a_hat31 = .3212788860, a_hat32 = .3966543747, a_hat41 = -.105858296 are reproduced to every printed digit, whereas the printed formulas evaluated at a = .5529291479 give a31 = 0.32127888627, a32 = 0.39665437448, a41 = -0.1058582958. Effect is below 1e-9: third order (all coupling conditions) holds exactly for any a, and b_hat A_hat^2 c_hat - 1/24 = -3.6e-11 at the printed value. Values kept as printed; no source erratum known, so no -corrected file."
+}

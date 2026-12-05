@@ -1,0 +1,53 @@
+{
+ "name": "wso-432",
+ "title": "Ketcheson-Seibold-Shirokoff-Zhou DIRK, 4 stages, order 3, weak stage order 2, stiffly accurate, L-stable",
+ "source": "D. I. Ketcheson, B. Seibold, D. Shirokoff, D. Zhou (2020), DIRK schemes with high weak stage order, in: Spectral and High Order Methods for Partial Differential Equations ICOSAHOM 2018, Lecture Notes in Computational Science and Engineering, Springer; arXiv:1811.01285, Sec. 3 'DIRK Schemes With High Weak Stage Order', an order 3 scheme with WSO 2 (first display of Sec. 3)",
+ "provenance": "LaTeX source https://arxiv.org/e-print/1811.01285 (arXiv v2, file kssz_dirk_wso_icosahom_revision_arxiv.tex, Sec. 3, an order 3 scheme with WSO 2 (first display of Sec. 3)); cross-checked against https://arxiv.org/pdf/1811.01285v2 (pp. 5-6): the PDF prints the same digits as the LaTeX.",
+ "exact": false,
+ "digits": 10,
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "0.01900072890",
+  "0.78870323114",
+  "0.41643499339",
+  "1"
+ ],
+ "a": [
+  [
+   "0.01900072890"
+  ],
+  [
+   "0.40434605601",
+   "0.38435717512"
+  ],
+  [
+   "0.06487908412",
+   "-0.16389640295",
+   "0.51545231222"
+  ],
+  [
+   "0.02343549374",
+   "-0.41207877888",
+   "0.96661161281",
+   "0.42203167233"
+  ]
+ ],
+ "b": [
+  "0.02343549374",
+  "-0.41207877888",
+  "0.96661161281",
+  "0.42203167233"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": 2,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "Paper text: 'an order 3 scheme with WSO 2'. All diagonal entries non-zero (paper: 'DIRK schemes (with all diagonal entries non-zero)'). Printed decimals carry 10-11 significant digits; integer entries '1' (c_s) are exact as printed. Stage order: not stated per scheme; Theorem 1 of the paper states that a DIRK with non-singular A has stage order at most 1. Weak stage order is the paper's 'WSO eigenvector criterion' order (Def. 3), which implies WSO of at least that value. Stiff accuracy and A-stability were imposed in the construction (A-stability verified by evaluating R along the imaginary axis); the paper states that together these imply L-stability. Transcription checks (not corrections): max |sum_j a_ij - c_i| = 1.0e-11; last row of A equals b exactly as printed: True; sum(b) - 1 = 0.0e-10.",
+ "cite": "Ketcheson, Seibold, Shirokoff & Zhou (2020)"
+}

@@ -1,0 +1,61 @@
+{
+ "name": "kc-sdirk-32-misprint-n2026",
+ "title": "Kennedy-Carpenter SDIRK3M, 4 stages, order 3, gamma=9/40, L-stable, stiffly accurate",
+ "source": "Nurkhametova et al. (2026), Sec. 4.2.2 (SDIRK32 of Kennedy & Carpenter with embedded weights)",
+ "provenance": "The embedded weights as quoted by the llm-wiki ode-integration page \"Diagonally implicit Runge-Kutta methods\", Qualifications (PDF p. 28 of the source); the main method as KC 2016 (kc-sdirk-3.json).",
+ "exact": true,
+ "digits": null,
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 2,
+ "c": [
+  "9/40",
+  "7/13",
+  "11/15",
+  "1"
+ ],
+ "a": [
+  [
+   "9/40"
+  ],
+  [
+   "163/520",
+   "9/40"
+  ],
+  [
+   "-6481433/8838675",
+   "87795409/70709400",
+   "9/40"
+  ],
+  [
+   "4032/9943",
+   "6929/15485",
+   "-723/9272",
+   "9/40"
+  ]
+ ],
+ "b": [
+  "4032/9943",
+  "6929/15485",
+  "-723/9272",
+  "9/40"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "Every value is printed in the text except those fixed by the template (237): c1=a11=gamma, c4=1, b4=a44=gamma and row 4 = b (stiff accuracy). The TM names it SDIRK3M (no DIRKp(p^)sS[q]X label). NO embedded method is printed: the TM only states the conditions an embedded method should satisfy (tau^(1,2)=p^4=0), so no b_hat and embedded_order 0; the requested 3(2) pair is not in the TM. L-stability: the section is \"stiffly-accurate, L-stable SDIRK methods ... L-stable for 0.22365 <= gamma <= 0.57282\", gamma=9/40 inside. A(4)=0.003328, lambda^M_min=-0.1128 (not algebraically stable). The same paragraph prints a second gamma=9/40 method (c2=3/4, c3=2/5, conditionally contractive), not transcribed.",
+ "cite": "Kennedy & Carpenter (2016)",
+ "b_hat": [
+  "20/51",
+  "-410011317313/22571052756900",
+  "-2075562131/281561189810",
+  "29595333/2429345900"
+ ],
+ "expect": "fail",
+ "suspect": "the printed embedded weights sum to about 0.379"
+}
