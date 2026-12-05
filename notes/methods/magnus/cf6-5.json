@@ -1,0 +1,48 @@
+{
+ "name": "cf6-5",
+ "title": "CF6:5, order 6, 5 exponentials, 3 Gauss nodes",
+ "source": [
+  "A. Alvermann, H. Fehske (2011), High-order commutator-free exponential time-propagation of driven quantum systems, J. Comput. Phys. 230, 5930-5956, https://doi.org/10.1016/j.jcp.2011.04.006"
+ ],
+ "provenance": "the authors' LaTeX source, arXiv:1102.5071 (e-print of 2011-06-02), Table 6thCFET (f11 = 0.16 the free parameter; the rest polished from the 20 printed digits)",
+ "form": "legendre",
+ "order": 6,
+ "exponentials": 5,
+ "nodes": 3,
+ "exact": false,
+ "params": {
+  "f11": "0.16",
+  "f12": "0.14587456942714338561",
+  "f13": "0.11762370828143015682",
+  "f21": "0.38752405202531186588",
+  "f22": "0.15089113704380764664",
+  "f23": "-0.12805075909013044594",
+  "f31": "1-2*f21-2*f11",
+  "f33": "-2*f23-2*f13"
+ },
+ "rows": [
+  [
+   "f11",
+   "f12",
+   "f13"
+  ],
+  [
+   "f21",
+   "f22",
+   "f23"
+  ],
+  [
+   "f31",
+   "0",
+   "f33"
+  ]
+ ],
+ "solve": [
+  "f12",
+  "f13",
+  "f21",
+  "f22",
+  "f23"
+ ],
+ "digits": 20
+}

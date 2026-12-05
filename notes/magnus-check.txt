@@ -1,0 +1,8 @@
+cf4-2     order 4  J =  2  K = 2  grade <= 4:  6.06e-81  grade 5:     0.389  moved      0.0 of bound  rho = 1.0  ok
+cf4-3opt  order 4  J =  3  K = 3  grade <= 4:  1.32e-81  grade 5:   0.00115  moved      0.0 of bound  rho = 1.35  ok
+cf4-4     order 4  J =  4  K = 3  grade <= 4:  1.05e-81  grade 5:   0.00014  moved      0.0 of bound  vs printed a 8.49e-17  rho = 1.1547  ok
+cf6-5     order 6  J =  5  K = 3  grade <= 6:  2.59e-78  grade 7:      0.33  moved   0.0498 of bound  rho = 1.9376  ok
+cf6-5b    order 6  J =  5  K = 3  grade <= 6:  5.81e-80  grade 7:      0.33  moved    0.949 of bound  rho = 1.7408  ok
+cf6-5opt  order 6  J =  5  K = 4  grade <= 6:  1.29e-76  grade 7:  0.000124  moved   0.0859 of bound  rho = 1.8748  ok
+cf8-11    order 8  J = 11  K = 4  grade <= 8:  3.08e-47  grade 9:     0.292  moved   0.0875 of bound  rho = 5.1641  ok
+ok

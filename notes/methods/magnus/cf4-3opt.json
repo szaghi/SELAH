@@ -1,0 +1,34 @@
+{
+ "name": "cf4-3opt",
+ "title": "CF4:3Opt, order 4, 3 exponentials, 3 Gauss nodes (optimised)",
+ "source": [
+  "A. Alvermann, H. Fehske (2011), High-order commutator-free exponential time-propagation of driven quantum systems, J. Comput. Phys. 230, 5930-5956, https://doi.org/10.1016/j.jcp.2011.04.006"
+ ],
+ "provenance": "the authors' LaTeX source, arXiv:1102.5071 (e-print of 2011-06-02), eq. (CF4Optimal) and Table 4thCFETOpt",
+ "form": "legendre",
+ "order": 4,
+ "exponentials": 3,
+ "nodes": 3,
+ "exact": true,
+ "params": {
+  "f11": "11/40",
+  "f12": "20/87",
+  "f13": "7/50",
+  "f21": "9/20",
+  "f23": "-7/25"
+ },
+ "rows": [
+  [
+   "f11",
+   "f12",
+   "f13"
+  ],
+  [
+   "f21",
+   "0",
+   "f23"
+  ]
+ ],
+ "solve": [],
+ "digits": null
+}

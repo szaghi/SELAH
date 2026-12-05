@@ -1,0 +1,27 @@
+{
+ "name": "cf4-2",
+ "title": "CF4:2, order 4, 2 exponentials, 2 Gauss nodes",
+ "source": [
+  "S. Blanes, P. C. Moan (2006), Fourth- and sixth-order commutator-free Magnus integrators for linear and non-linear dynamical systems, Appl. Numer. Math. 56, 1519-1537, https://doi.org/10.1016/j.apnum.2005.11.004",
+  "M. Thalhammer (2006), A fourth-order commutator-free exponential integrator for nonautonomous differential equations, SIAM J. Numer. Anal. 44, 851-864, https://doi.org/10.1137/05063042",
+  "A. Alvermann, H. Fehske (2011), High-order commutator-free exponential time-propagation of driven quantum systems, J. Comput. Phys. 230, 5930-5956, https://doi.org/10.1016/j.jcp.2011.04.006"
+ ],
+ "provenance": "the authors' LaTeX source, arXiv:1102.5071 (e-print of 2011-06-02), eq. (UCF4:2) and Table 4thCFET; the Gauss-node form is its eq. (UCF4Gauss)",
+ "form": "legendre",
+ "order": 4,
+ "exponentials": 2,
+ "nodes": 2,
+ "exact": true,
+ "params": {
+  "f11": "1/2",
+  "f12": "1/3"
+ },
+ "rows": [
+  [
+   "f11",
+   "f12"
+  ]
+ ],
+ "solve": [],
+ "digits": null
+}

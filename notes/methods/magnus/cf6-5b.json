@@ -1,0 +1,55 @@
+{
+ "name": "cf6-5b",
+ "title": "CF6:5b, Blanes and Moan's psi_5^[6], order 6, 5 exponentials, 3 Gauss nodes",
+ "source": [
+  "S. Blanes, P. C. Moan (2006), Fourth- and sixth-order commutator-free Magnus integrators for linear and non-linear dynamical systems, Appl. Numer. Math. 56, 1519-1537, https://doi.org/10.1016/j.apnum.2005.11.004",
+  "A. Alvermann, H. Fehske (2011), High-order commutator-free exponential time-propagation of driven quantum systems, J. Comput. Phys. 230, 5930-5956, https://doi.org/10.1016/j.jcp.2011.04.006"
+ ],
+ "provenance": "the authors' LaTeX source, arXiv:1102.5071 (e-print of 2011-06-02), Table 6thCFET, CF6:5b \"(cf. Ref. BM06)\" (f11 = 0.2 the free parameter; f22 printed with 16 digits)",
+ "form": "legendre",
+ "order": 6,
+ "exponentials": 5,
+ "nodes": 3,
+ "exact": false,
+ "params": {
+  "f11": "0.2",
+  "f12": "0.1746879190177786220",
+  "f13": "0.12406375705333586606",
+  "f21": "0.34815492558797391479",
+  "f22": "0.1068765450953683",
+  "f23": "-0.139021313323765096675",
+  "f31": "1-2*f21-2*f11",
+  "f33": "-2*f23-2*f13"
+ },
+ "rows": [
+  [
+   "f11",
+   "f12",
+   "f13"
+  ],
+  [
+   "f21",
+   "f22",
+   "f23"
+  ],
+  [
+   "f31",
+   "0",
+   "f33"
+  ]
+ ],
+ "solve": [
+  "f12",
+  "f13",
+  "f21",
+  "f22",
+  "f23"
+ ],
+ "digits": 16,
+ "errata": {
+  "f22": {
+   "bound": "2e-15",
+   "note": "printed 0.1068765450953683 (16 decimals); the solution of the order conditions through the other printed parameters (all within 4e-20 of their 20 digits) is 0.10687654509537019797...: the printed value is wrong from its 15th decimal on (1.9e-15)"
+  }
+ }
+}

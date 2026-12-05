@@ -1,0 +1,47 @@
+{
+ "name": "cf4-4",
+ "title": "CF4:4, order 4, 4 exponentials, 3 Gauss nodes, every exponential forward in time",
+ "source": [
+  "S. Blanes, F. Casas, M. Thalhammer (2017), High-order commutator-free quasi-Magnus exponential integrators for non-autonomous linear evolution equations, Comput. Phys. Commun. 220, 243-262, https://doi.org/10.1016/j.cpc.2017.07.016"
+ ],
+ "provenance": "the authors' preprint of the CPC paper (gicas.uji.es/Fernando/MyPapers/CPC2-2017.pdf), Sect. 4.1, \"Novel scheme (r = 4, s = 3, J = 4)\", the exact x; the a printed there (16 digits) is checked against it",
+ "form": "bct-alpha",
+ "order": 4,
+ "exponentials": 4,
+ "nodes": 3,
+ "exact": true,
+ "params": {
+  "x11": "(3-sqrt(3))/6",
+  "x12": "(-5+sqrt(3))/36",
+  "x13": "11*(3-sqrt(3))/360",
+  "x21": "1/(2*sqrt(3))",
+  "x22": "(1-sqrt(3))/18",
+  "x23": "(-18+11*sqrt(3))/360"
+ },
+ "rows": [
+  [
+   "x11",
+   "x12",
+   "x13"
+  ],
+  [
+   "x21",
+   "x22",
+   "x23"
+  ]
+ ],
+ "solve": [],
+ "digits": null,
+ "published_a": [
+  [
+   "0.2463347584748155",
+   "-0.0469610812011527",
+   "0.0119511881315244"
+  ],
+  [
+   "0.0622500005170514",
+   "0.2691833034233750",
+   "-0.0427581693456134"
+  ]
+ ]
+}

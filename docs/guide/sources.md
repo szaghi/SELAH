@@ -176,6 +176,27 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - D. A. Knoll, D. E. Keyes, *Jacobian-free Newton–Krylov methods: a survey of approaches and applications*, J.
   Comput. Phys. 193 (2004) 357–397. The difference-quotient product and its step.
 
+## Commutator-free Magnus integrators (issue #6)
+
+The coefficient sets come from the papers, checked in 80 digits word by word against Dyson's series by
+`notes/magnus-check.py` (`notes/methods/magnus/`, a JSON file per scheme with its parameters and provenance).
+
+- S. Blanes, P. C. Moan, *Fourth- and sixth-order commutator-free Magnus integrators for linear and non-linear
+  dynamical systems*, Appl. Numer. Math. 56 (2006) 1519–1537,
+  [doi:10.1016/j.apnum.2005.11.004](https://doi.org/10.1016/j.apnum.2005.11.004). `cf4-2`, and `cf6-5b` (their
+  $\psi_5^{[6]}$, as Alvermann and Fehske tabulate it).
+- M. Thalhammer, *A fourth-order commutator-free exponential integrator for nonautonomous differential equations*,
+  SIAM J. Numer. Anal. 44 (2006) 851–864, [doi:10.1137/05063042](https://doi.org/10.1137/05063042). `cf4-2` and its
+  convergence on evolution equations.
+- A. Alvermann, H. Fehske, *High-order commutator-free exponential time-propagation of driven quantum systems*, J.
+  Comput. Phys. 230 (2011) 5930–5956, [doi:10.1016/j.jcp.2011.04.006](https://doi.org/10.1016/j.jcp.2011.04.006).
+  The Legendre form of the order conditions, `cf4-3opt`, `cf6-5`, `cf6-5opt` and `cf8-11` (the digits from the
+  authors' source, arXiv:1102.5071; the printed $f_{2,2}$ of CF6:5b is wrong from its 15th decimal, `notes/magnus.md`).
+- S. Blanes, F. Casas, M. Thalhammer, *High-order commutator-free quasi-Magnus exponential integrators for
+  non-autonomous linear evolution equations*, Comput. Phys. Commun. 220 (2017) 243–262,
+  [doi:10.1016/j.cpc.2017.07.016](https://doi.org/10.1016/j.cpc.2017.07.016). `cf4-4`, whose exponentials all advance
+  forward in time (their exact coefficients).
+
 ## Leapfrog and its filter
 
 - A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.
