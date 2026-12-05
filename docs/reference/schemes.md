@@ -632,6 +632,29 @@ $f_{n-1} \dots f_{n-k+1}$, is yours (`history(level)`, then `resume`); a step ev
 into its ring of forces; Cowell's implicit stage, $y = E + \gamma f(y)$, $\gamma = h^2 w_0$, is a fixed-point stage,
 or a solver of yours in stage 2 (`stage_gamma`, `explicit_part`), as for the implicit multistep schemes.
 
+## Commutator-free Magnus schemes
+
+For a linear non-autonomous system $y' = A(t)\,y$, a step is a product of exponentials of combinations of $A$ at
+the Gauss nodes, $y^{n+1} = e^{B_J} \cdots e^{B_1} y^n$, $B_j = h \sum_k a_{jk} A(t^n + c_k h)$, run by
+`magnus_stepper` ([Stepper: exponential stages](./stepper#exponential-stages-the-magnus-form)). The coefficients come
+from the papers and are checked in 80 digits, every word of the Dyson series up to the order on the Gauss-node form
+(`notes/magnus-check.py`, `notes/methods/magnus/`, the theory in `notes/magnus.md`):
+
+| Scheme | Order | Exponentials $J$ | Gauss nodes $K$ | Every exponential forward | Cost $J \max_j \lvert a_j\rvert$ | Source |
+|---|---|---|---|---|---|---|
+| `cf4-2` | 4 | 2 | 2 | yes | 1.0 | Blanes & Moan (2006), Thalhammer (2006) |
+| `cf4-3opt` | 4 | 3 | 3 | yes | 1.35 | Alvermann & Fehske (2011), CF4:3Opt |
+| `cf4-4` | 4 | 4 | 3 | yes | 1.155 | Blanes, Casas & Thalhammer (2017) |
+| `cf6-5` | 6 | 5 | 3 | no | 1.938 | Alvermann & Fehske (2011), CF6:5 |
+| `cf6-5b` | 6 | 5 | 3 | no | 1.741 | Blanes & Moan (2006), $\psi_5^{[6]}$ |
+| `cf6-5opt` | 6 | 5 | 4 | no | 1.875 | Alvermann & Fehske (2011), CF6:5Opt |
+| `cf8-11` | 8 | 11 | 4 | no | 5.164 | Alvermann & Fehske (2011), CF8:11 |
+
+$a_j = \sum_k a_{jk}$ is the length of exponential $j$ as a fraction of the step. The schemes of order 6 and 8 have
+an exponential with $a_j < 0$, a step backwards in time: harmless on a reversible problem (a skew-symmetric $A$, a
+Hamiltonian system), ill-posed on a dissipative one, where the fourth-order schemes are the ones to use (Blanes, Casas
+& Thalhammer 2017). The cost column is theirs: a Krylov action's work grows with $\lvert a_j\rvert$.
+
 ## Choose a scheme
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the

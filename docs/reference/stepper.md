@@ -464,6 +464,93 @@ contract and $q_{max} + 4$ registers ([Schemes: the Nordsieck form](./schemes#th
 Runge–Kutta–Nyström schemes for $y'' = f(t, y)$, is another: `nystrom_stepper`, $s + 1$ registers, the position and
 the velocity advanced together ([Second-order systems](/cookbook/second-order)).
 
+## Exponential stages: the Magnus form
+
+A linear non-autonomous system $y' = A(t)\,y$ (a rotation at a varying rate, a driven quantum system in real form, a
+linear wave operator with time-dependent coefficients) is advanced by a commutator-free Magnus scheme, a product of
+exponentials (#6):
+
+$$y^{n+1} = e^{B_J} \cdots e^{B_1}\, y^n,\qquad B_j = h \sum_{k=1}^{K} a_{jk}\, A(t^n + c_k h),$$
+
+with the $c_k$ the Gauss nodes of the step and $B_1$ applied first ([Schemes](./schemes#commutator-free-magnus-schemes)).
+A stage of this kind is an evaluation of the operator, not of a residual, and its update is the action of an
+exponential, not a linear combination: it is an object of its own, `magnus_stepper` (`selah_magnus`), driven by its
+caller through requests, as `newton_krylov` is ([Stiff terms](/cookbook/stiff)). The library never sums over boxes or
+ranks: what needs a global sum is asked of the caller.
+
+| Procedure | What it does |
+|---|---|
+| `initialize(scheme, lb, ub, action [, ncomp] [, m] [, tol] [, skew])` | the scheme (`MAGNUS_SCHEMES`), the field's bounds (rank 5), the action of the exponentials: `MAGNUS_DENSE`, `MAGNUS_KRYLOV` or `MAGNUS_CALLER`; `ncomp`, the block size of the dense action ($\le$ `MAGNUS_MAX_BLOCK` = 16); `m`, the largest Krylov space ($\le$ `MAGNUS_MAX_KRYLOV` = 16, default 16); `tol`, the Krylov action's error per unit step, relative to $\lVert y\rVert$ (default 1000 ε); `skew`, the operator is skew-symmetric (the Lanczos structure imposed) |
+| `nodes()`, `exponentials()`, `node_time(k)`, `weight(j, k)` | $K$, $J$, $c_k$, $a_{jk}$ |
+| `begin_step(bx, h, q)` | a step of `h` on the caller's state `q` (a pointer with the field's bounds, updated in place); the first request |
+| `request()` | the pending request (below), `MAGNUS_DONE` when `q` is $y^{n+1}$ |
+| `advance(bx)` | the request answered: on to the next |
+| `node()`, `block_register()` | `MAGNUS_NODE`: the node $k$; the dense action's register, `blk(cell, v, w)` = $A_{vw}(t^n + c_k h)$, the components $v$, $w$ of the box (the component dimension first or last, as `newton_solver`'s blocks) |
+| `exponential()`, `apply_in()`, `apply_out()` | `MAGNUS_APPLY`: `apply_out()` $= \sum_k a_{jk} A(t^n + c_k h)$ `apply_in()`, $j$ = `exponential()`; `MAGNUS_ACTION`: `q` $\leftarrow e^{h \sum_k a_{jk} A_k}$ `q` by the caller |
+| `sums(1:nsums)` | `MAGNUS_REDUCE`: the partial sums to add over the boxes and ranks |
+| `destroy()` | frees the registers |
+
+**The requests.**
+
+- `MAGNUS_NODE`, $K$ times at the step's start, $k$ = `node()`: whatever $A(t^n + c_k h)$ needs (the dense action:
+  the blocks into `block_register()`; the other actions: the caller's own data at that time, or nothing).
+- `MAGNUS_APPLY` (Krylov): the operator of exponential $j$ applied to a vector. One per Krylov iteration.
+- `MAGNUS_REDUCE` (Krylov): a sum over the boxes and ranks. One per Krylov iteration (the inner products with the
+  basis and the new vector's own, fused), one more when the new vector is reorthogonalised, one per step for
+  $\lVert y^n\rVert$.
+- `MAGNUS_ACTION` (the caller's action): exponential $j$ = `exponential()` applied to `q` in place, $J$ times in order.
+
+**The registers.** Dense: `ncomp` $\times K$ of the field's size (the blocks at the nodes); every exponential of a cell is
+made and applied in one kernel (the diagonal Padé approximant of degree 8 with scaling and squaring: orthogonal for a
+skew-symmetric block, so the norm is kept to rounding). Krylov: $m + 1$ (the basis). The caller's action: none.
+
+### The three loops this contract serves
+
+A rotation at a varying rate, per cell (`MAGNUS_DENSE`, `ncomp = 2`, the components first):
+
+```fortran
+call mg%initialize('cf4-2', lb, ub, MAGNUS_DENSE, ncomp=2)
+call mg%begin_step(bx, h, q)
+do while (mg%request() /= MAGNUS_DONE)
+   select case (mg%request())
+   case (MAGNUS_NODE)                     ! A = omega(t) [[0, -1], [1, 0]] in every cell
+      blk => mg%block_register() ; t = time + mg%node_time(mg%node()) * h
+      blk(1,:,:,:,:,1) = 0._R_P ; blk(1,:,:,:,:,2) = -omega(t)
+      blk(2,:,:,:,:,1) = omega(t) ; blk(2,:,:,:,:,2) = 0._R_P
+   endselect
+   call mg%advance(bx)
+enddo
+```
+
+A driven two-level system in real form, per cell (`MAGNUS_DENSE`, `ncomp = 4`): the same loop, the block
+$\begin{pmatrix} 0 & H \\ -H & 0 \end{pmatrix}$, $H = \tfrac{\omega_0}{2}\sigma_z + f(t)\,\sigma_x$, written at each node.
+
+A coupled operator by Krylov (`MAGNUS_KRYLOV`, `skew=.true.`): a 1-D advection $u_t = -c(t)\,u_x$ by a centred
+derivative, the boxes and ranks the caller's:
+
+```fortran
+call mg%initialize('cf4-2', lb, ub, MAGNUS_KRYLOV, skew=.true.)
+call mg%begin_step(bx, h, q)
+do while (mg%request() /= MAGNUS_DONE)
+   select case (mg%request())
+   case (MAGNUS_APPLY)                    ! out = sum_k a_jk A(t_k) in = -(sum_k a_jk c(t_k)) D in
+      w = 0._R_P
+      do k=1, mg%nodes()
+         w = w + mg%weight(mg%exponential(), k) * speed(time + mg%node_time(k) * h)
+      enddo
+      x => mg%apply_in() ; y => mg%apply_out()
+      call exchange_ghosts(x)              ! the caller's halo exchange
+      call centred_derivative(bx, -w, x, y)
+   case (MAGNUS_REDUCE)
+      call mpi_allreduce(MPI_IN_PLACE, mg%sums, mg%nsums, MPI_DOUBLE_PRECISION, MPI_SUM, comm, ierr)
+   endselect                              ! MAGNUS_NODE: nothing to prepare
+   call mg%advance(bx)
+enddo
+```
+
+Each loop uses only the procedures above; the global sum is the caller's `mpi_allreduce` (nothing to do with one box
+on one rank), and `scripts/check_separation.py` keeps MPI out of the library.
+
 ## Verification
 
 | What | Case |
