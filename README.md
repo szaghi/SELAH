@@ -48,100 +48,72 @@
 
 ## Time integrators
 
-Every scheme the public API exports: pass the constant to `stepper%initialize` with one of its storage forms
-(registers in brackets). [Schemes](https://szaghi.github.io/SELAH/reference/schemes) has the tableaux and their derivations.
+Seven families, every scheme by the name `stepper%initialize` takes (its `SCHEME_*` constant, where it has one).
+[Schemes](https://szaghi.github.io/SELAH/reference/schemes) has the coefficients, their sources and the stability bounds;
+[Pick a scheme](https://szaghi.github.io/SELAH/#pick-a-scheme) filters them by what your problem needs.
 
-| Runge–Kutta | Name | Stages | Order | SSP coefficient | Storage forms | Source |
-|---|---|---|---|---|---|---|
-| `SCHEME_EULER`   | `euler`   | 1  | 1 | 1           | Butcher (2), two-register (2) | forward Euler |
-| `SCHEME_SSP_22`  | `ssp-22`  | 2  | 2 | 1           | Butcher (3), two-register (2) | Shu & Osher (1988) |
-| `SCHEME_SSP_33`  | `ssp-33`  | 3  | 3 | 1           | Butcher (4), two-register (2) | Shu & Osher (1988) |
-| `SCHEME_SSP_54`  | `ssp-54`  | 5  | 4 | 1.508180049 | Butcher (6) | Spiteri & Ruuth (2002) |
-| `SCHEME_SSP_104` | `ssp-104` | 10 | 4 | 6           | Butcher (11), Ketcheson (2) | Ketcheson (2008) |
-| `SCHEME_RK4`     | `rk4`     | 4  | 4 | —           | Butcher (5) | Kutta (1901) |
-| `SCHEME_LSRK_33` | `lsrk-33` | 3  | 3 | —           | Butcher (4), Williamson 2N (2) | Williamson (1980) |
-| `SCHEME_LSRK_54` | `lsrk-54` | 5  | 4 | —           | Butcher (6), Williamson 2N (2) | Carpenter & Kennedy (1994) |
-| `SCHEME_LSRK_64` | `lsrk-64` | 6  | 4 | —           | Butcher (7), Williamson 2N (2) | Allampalli et al. (2009), HALE-RK |
-| `SCHEME_LSRK_74` | `lsrk-74` | 7  | 4 | —           | Butcher (8), Williamson 2N (2) | Allampalli et al. (2009), HALE-RK |
-| `SCHEME_LSRK_124` | `lsrk-124` | 12 | 4 | —          | Butcher (13), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
-| `SCHEME_LSRK_134` | `lsrk-134` | 13 | 4 | —          | Butcher (14), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
-| `SCHEME_LSRK_144` | `lsrk-144` | 14 | 4 | —          | Butcher (15), Williamson 2N (2) | Niegemann, Diehl & Busch (2012) |
-| `SCHEME_HEUN_EULER_21` | `heun-euler-21` | 2 | 2(1) | — | Butcher (3) | Heun, forward Euler embedded |
-| `SCHEME_CASH_KARP_54` | `cash-karp-54` | 6 | 5(4) | — | Butcher (7) | Cash & Karp (1990) |
-| `SCHEME_DOPRI_54` | `dopri-54` | 7 | 5(4) | — | Butcher (8) | Dormand & Prince (1980) |
-| `SCHEME_CALVO_65` | `calvo-65` | 9 | 6(5) | — | Butcher (10) | Calvo, Montijano & Rández (1990) |
-| `SCHEME_FEAGIN_108` | `feagin-108` | 17 | 10(8) | — | Butcher (18) | Feagin (2007) |
-| `SCHEME_RUNGE_2` | `runge-2` | 2 | 2 | — | Butcher (3) | Runge (1895) |
-| `SCHEME_HEUN_2` | `heun-2` | 2 | 2 | — | Butcher (3) | Heun (1900) |
-| `SCHEME_KUTTA_3` | `kutta-3` | 3 | 3 | — | Butcher (4) | Kutta (1901) |
-| `SCHEME_RALSTON_4` | `ralston-4` | 4 | 4 | — | Butcher (5) | Ralston (1962) |
-| `SCHEME_SHANKS_4` | `shanks-4` | 4 | 4 | — | Butcher (5) | Shanks (1966) |
-| `SCHEME_BUTCHER_6` | `butcher-6` | 7 | 6 | — | Butcher (8) | Butcher (1964) |
-| `SCHEME_SSP_53` | `ssp-53` | 5 | 3 | 2.650629191 | Butcher (6) | Ruuth (2006) |
-| `SCHEME_JIANG_SHU_4` | `jiang-shu-4` | 4 | 4 | — | Butcher (5) | Jiang & Shu (1996) |
-| `SCHEME_SSP_43` | `ssp-43` | 4 | 3(2) | 2 | Butcher (5), two-register (3) | Kraaijevanger (1991) |
-| `SCHEME_SHANKS_7` | `shanks-7` | 9 | 7 | — | Butcher (10) | Shanks (1966) |
-| `SCHEME_SHANKS_7B` | `shanks-7b` | 10 | 7 | — | Butcher (11) | Shanks (1966) |
-| `SCHEME_SHANKS_8` | `shanks-8` | 12 | 8 | — | Butcher (13) | Shanks (1966) |
-| `SCHEME_COOPER_VERNER_8` | `cooper-verner-8` | 11 | 8 | — | Butcher (12) | Cooper & Verner (1972) |
-| `SCHEME_TMY_7S` | `tmy-7s` | 9 | 7 | — | Butcher (10) | Tanaka, Muramatsu & Yamashita (1992) |
-| `SCHEME_STEPANOV_10` | `stepanov-10` | 15 | 10 | — | Butcher (16) | Stepanov (2025) |
-| `SCHEME_ZHANG_10` | `zhang-10` | 16 | 10 | — | Butcher (17) | Zhang (2019) |
-| `SCHEME_BS_32` | `bs-32` | 4 | 3(2) | — | Butcher (5) | Bogacki & Shampine (1989) |
-| `SCHEME_FEHLBERG_45` | `fehlberg-45` | 6 | 4(5) | — | Butcher (7) | Fehlberg (1969) |
-| `SCHEME_TSITOURAS_54` | `tsitouras-54` | 7 | 5(4) | — | Butcher (8) | Tsitouras (2011) |
-| `SCHEME_STEPANOV_54` | `stepanov-54` | 7 | 5(4) | — | Butcher (8) | Stepanov (2022) |
-| `SCHEME_PP_54A` | `pp-54a` | 7 | 5(4) | — | Butcher (8) | Papakostas & Papageorgiou (1996) |
-| `SCHEME_PP_54B` | `pp-54b` | 6 | 5(4) | — | Butcher (7) | Papakostas & Papageorgiou (1996) |
-| `SCHEME_DOPRI_65` | `dopri-65` | 8 | 6(5) | — | Butcher (9) | Prince & Dormand (1981) |
-| `SCHEME_TSIT_PAP_64` | `tsit-pap-64` | 7 | 6(4) | — | Butcher (8) | Tsitouras & Papakostas (1999) |
-| `SCHEME_VERNER_65A` | `verner-65a` | 8 | 6(5) | — | Butcher (9) | Verner (1978) |
-| `SCHEME_VERNER_65R` | `verner-65r` | 9 | 6(5) | — | Butcher (10) | Verner (2010) |
-| `SCHEME_TSIT_PAP_75` | `tsit-pap-75` | 9 | 7(5) | — | Butcher (10) | Tsitouras & Papakostas (1999) |
-| `SCHEME_VERNER_76E` | `verner-76e` | 10 | 7(6) | — | Butcher (11) | Verner (2010) |
-| `SCHEME_VERNER_76R` | `verner-76r` | 10 | 7(6) | — | Butcher (11) | Verner (2010) |
-| `SCHEME_SHARP_SMART_76` | `sharp-smart-76` | 11 | 7(6) | — | Butcher (12) | Sharp & Smart (1993) |
-| `SCHEME_FEHLBERG_78` | `fehlberg-78` | 13 | 7(8) | — | Butcher (14) | Fehlberg (1968) |
-| `SCHEME_VERNER_78A` | `verner-78a` | 13 | 7(8) | — | Butcher (14) | Verner (1978) |
-| `SCHEME_TSIT_PAP_86` | `tsit-pap-86` | 12 | 8(6) | — | Butcher (13) | Tsitouras & Papakostas (1999) |
-| `SCHEME_DOPRI_87` | `dopri-87` | 13 | 8(7) | — | Butcher (14) | Prince & Dormand (1981) |
-| `SCHEME_VERNER_87E` | `verner-87e` | 13 | 8(7) | — | Butcher (14) | Verner (2010) |
-| `SCHEME_VERNER_87R` | `verner-87r` | 13 | 8(7) | — | Butcher (14) | Verner (2010) |
-| `SCHEME_ENRIGHT_VER_87` | `enright-ver-87` | 13 | 8(7) | — | Butcher (14) | Enright (1993) |
-| `SCHEME_FEHLBERG_89` | `fehlberg-89` | 17 | 8(9) | — | Butcher (18) | Fehlberg (1968) |
-| `SCHEME_VERNER_89` | `verner-89` | 16 | 8(9) | — | Butcher (17) | Verner (1978) |
-| `SCHEME_TSITOURAS_98` | `tsitouras-98` | 16 | 9(8) | — | Butcher (17) | Tsitouras (2001) |
-| `SCHEME_VERNER_98E` | `verner-98e` | 16 | 9(8) | — | Butcher (17) | Verner (2010) |
-| `SCHEME_VERNER_98R` | `verner-98r` | 16 | 9(8) | — | Butcher (17) | Verner (2010) |
-| `SCHEME_SHARP_98` | `sharp-98` | 16 | 9(8) | — | Butcher (17) | Sharp (2000) |
-| `SCHEME_DOPRI_853` | `dopri-853` | 12 | 8(5,3) | — | Butcher (13) | Hairer, Nørsett & Wanner (1993) |
-| `SCHEME_BS_54` | `bs-54` | 8 | 5(4,4) | — | Butcher (9) | Bogacki & Shampine (1996) |
+- **[Explicit Runge–Kutta](https://szaghi.github.io/SELAH/reference/schemes#runge–kutta-schemes)**: one step from the current state, through its
+  stages; the Butcher form for every scheme, a low-storage form where one exists.
+  - *Strong-stability preserving*: `euler`, `ssp-22`, `ssp-33`, `ssp-53`, `ssp-54`, `ssp-104` (two registers in
+    Ketcheson's form), `ssp-43` with an embedded estimate, and the [linear-SSP family](https://szaghi.github.io/SELAH/reference/schemes#the-linear-ssp-family)
+    `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
+  - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
+    whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region.
+  - *Classical, fixed step*: `rk4`, `runge-2`, `heun-2`, `kutta-3`, `ralston-4`, `shanks-4`, `butcher-6`,
+    `jiang-shu-4`.
+  - *High order, fixed step*: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`, `stepanov-10`,
+    `zhang-10`, from the original papers, their order conditions checked in extended precision.
+  - *Embedded pairs, for an adaptive step*: `heun-euler-21`, `bs-32`, `fehlberg-45`, `cash-karp-54`, `dopri-54`,
+    `tsitouras-54`, `stepanov-54`, `pp-54a`, `pp-54b`, `calvo-65`, `dopri-65`, `tsit-pap-64`, `verner-65a`,
+    `verner-65r`, `tsit-pap-75`, `verner-76e`, `verner-76r`, `sharp-smart-76`, `fehlberg-78`, `verner-78a`,
+    `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`, `verner-89`,
+    `tsitouras-98`, `verner-98e`, `verner-98r`, `sharp-98`, `feagin-108`; `dopri-853` and `bs-54` carry a second
+    error estimate.
+- **[Splitting](https://szaghi.github.io/SELAH/reference/schemes#splitting-schemes)**: for an operator that splits in two parts, each sub-flow in
+  turn.
+  - *Palindromic compositions, through the stepper*: `strang`, `yoshida-4`, `blanes-moan-s6`, `blanes-moan-s10`.
+  - *Additive splitting with a flow of your own*: `lie` and the four above ([Composition](https://szaghi.github.io/SELAH/reference/composition)).
+- **[Leapfrog](https://szaghi.github.io/SELAH/reference/schemes#leapfrog)**: one residual per step on three time levels.
+  - `leapfrog`, and `leapfrog-raw` with the Robert–Asselin–Williams filter that damps its computational mode.
+- **[Explicit multistep](https://szaghi.github.io/SELAH/reference/schemes#linear-multistep-schemes)**: one residual per step, the earlier ones kept
+  as history.
+  - *Adams–Bashforth*: `ab-<k>`, from one step up to `AB_MAX_STEPS`.
+  - *SSP linear multistep*: `lmm-ssp-32`, `lmm-ssp-43`, `lmm-ssp-53`, and the variable-step `lmm-ssp-vss-22`,
+    `lmm-ssp-vss-32`, `lmm-ssp-vss-33`, `lmm-ssp-vss-43`, `lmm-ssp-vss-53`.
+  - *SSP multistep-multistage*: `msrk-ssp-223`, `msrk-ssp-323`, `msrk-ssp-458`, a few stages on a few steps.
+- **[Implicit multistep](https://szaghi.github.io/SELAH/reference/schemes#the-implicit-multistep-schemes)**: fixed-point stages, or a solver of
+  your own through `stage_gamma` ([Stiff terms](https://szaghi.github.io/SELAH/cookbook/stiff)).
+  - *Adams–Moulton*: `am-<k>` (`am-0` backward Euler, `am-1` the trapezoid rule); *Adams–Bashforth–Moulton*
+    predictor-correctors `abm-<k>`.
+  - *Backward differentiation*: `bdf-<k>`, for stiff problems.
+  - *[Nordsieck form](https://szaghi.github.io/SELAH/reference/schemes#the-nordsieck-form)*: `nordsieck_stepper` runs the Adams methods and the
+    BDF at a step and an order that change between steps.
+- **[Second-order systems](https://szaghi.github.io/SELAH/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](https://szaghi.github.io/SELAH/cookbook/second-order)).
+  - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
+  - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).
+- **[Commutator-free Magnus](https://szaghi.github.io/SELAH/reference/schemes#commutator-free-magnus-schemes)** for $y' = A(t)\,y$, a product of
+  exponentials ([Magnus schemes](https://szaghi.github.io/SELAH/cookbook/magnus)).
+  - *Every exponential forward*: `cf4-2`, `cf4-3opt`, `cf4-4`, for any problem, dissipative ones included.
+  - *Higher order, with an exponential that steps backwards*: `cf6-5`, `cf6-5b`, `cf6-5opt`, `cf8-11`, for reversible
+    problems.
 
-| Splitting | Name | Flows | Order | Storage form | Source |
-|---|---|---|---|---|---|
-| `SCHEME_STRANG`          | `strang`          | 3  | 2 | splitting (1) | Strang (1968) |
-| `SCHEME_YOSHIDA_4`       | `yoshida-4`       | 7  | 4 | splitting (1) | Yoshida (1990) |
-| `SCHEME_BLANES_MOAN_S6`  | `blanes-moan-s6`  | 13 | 4 | splitting (1) | Blanes & Moan (2002), S6 |
-| `SCHEME_BLANES_MOAN_S10` | `blanes-moan-s10` | 21 | 6 | splitting (1) | Blanes & Moan (2002), S10 |
-| `SCHEME_LIE`             | `lie`            | 2  | 1 | additive splitting only (`additive_splitting`) | Trotter (1959) |
+## Gallery
 
-| Multistep | Name | Steps | Order | Storage form | Source |
-|---|---|---|---|---|---|
-| `SCHEME_LEAPFROG`     | `leapfrog`     | 2 | 2 | leapfrog (2) | — |
-| `SCHEME_LEAPFROG_RAW` | `leapfrog-raw` | 2 | 2 (phase; amplitude 1) | leapfrog (2) | Williams (2009), the RAW filter |
-| `SCHEME_LMM_SSP_32` | `lmm-ssp-32` | 3 | 2 | multistep (3) | Gottlieb, Shu & Tadmor (2001) |
-| `SCHEME_LMM_SSP_43` | `lmm-ssp-43` | 4 | 3 | multistep (9) | Gottlieb, Shu & Tadmor (2001) |
-| `SCHEME_LMM_SSP_53` | `lmm-ssp-53` | 5 | 3 | multistep (11) | Gottlieb, Shu & Tadmor (2001) |
-| `SCHEME_LMM_SSP_VSS_22` | `lmm-ssp-vss-22` | 2 | 2 | multistep (2) | Hadjimichael et al. (2016), variable step |
-| `SCHEME_LMM_SSP_VSS_32` | `lmm-ssp-vss-32` | 3 | 2 | multistep (3) | Hadjimichael et al. (2016), variable step |
-| `SCHEME_LMM_SSP_VSS_33` | `lmm-ssp-vss-33` | 3 | 3 | multistep (7) | Hadjimichael et al. (2016), variable step |
-| `SCHEME_LMM_SSP_VSS_43` | `lmm-ssp-vss-43` | 4 | 3 | multistep (9) | Hadjimichael et al. (2016), variable step |
-| `SCHEME_LMM_SSP_VSS_53` | `lmm-ssp-vss-53` | 5 | 3 | multistep (11) | Hadjimichael et al. (2016), variable step |
-| `SCHEME_MSRK_SSP_223` | `msrk-ssp-223` | 2 | 3 | multistep (5) | Bresten et al. (2017) |
-| `SCHEME_MSRK_SSP_323` | `msrk-ssp-323` | 3 | 3 | multistep (7) | Bresten et al. (2017) |
-| `SCHEME_MSRK_SSP_458` | `msrk-ssp-458` | 4 | 8 | multistep (24) | Bresten et al. (2017) |
+Each figure is drawn from a run of SELAH's own programs; the [gallery](https://szaghi.github.io/SELAH/guide/gallery)
+has all of them, each opening the page that explains it.
 
-The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too.
+<table>
+<tr>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/stability"><img src="docs/public/verification/stability.png" alt="The stability regions of the Runge–Kutta schemes, from the library's own tableaux"></a><br><sub><b>Stability regions</b>: every scheme's, from its own tableau</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/stepper-orders"><img src="docs/public/verification/stepper-orders.png" alt="Observed orders of every scheme in every storage form through the stepper"></a><br><sub><b>Orders through the stepper</b>: every scheme, every storage form</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/magnus"><img src="docs/public/verification/magnus-orders.png" alt="The largest error of every Magnus scheme against the steps, on two non-commuting systems"></a><br><sub><b>Magnus schemes</b>: each at its order, on non-commuting systems</sub></td>
+</tr>
+<tr>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/properties/splitting-energy"><img src="docs/public/verification/splitting-energy.png" alt="Long-time energy error of the splittings against Runge–Kutta"></a><br><sub><b>Splittings keep the energy</b>: bounded over long runs</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/tutorial/13-particles"><img src="docs/public/tutorial/t13-particles.png" alt="Gauss residual per step: the direct deposit against the stage currents"></a><br><sub><b>Stage currents</b>: Gauss's law kept to round-off</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/reference/performance"><img src="docs/public/guide/perf-steps.png" alt="Time per step and field accesses per step, ADAM against SELAH's stepper"></a><br><sub><b>Whole steps on the GPU</b>: ADAM against SELAH's stepper</sub></td>
+</tr>
+</table>
 
 ## Quick start
 

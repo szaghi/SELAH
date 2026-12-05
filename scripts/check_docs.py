@@ -2076,9 +2076,17 @@ def self_test(src: Path) -> int:
         # each kind; correct, one statement per rule
         'facts-landing-uncovered': (lambda r: _append(r / 'docs/index.md', '\nIt runs 12 times faster.\n'), True),
         'facts-landing-gpu': (lambda r: _append(r / 'README.md', '\nIt passes on an NVIDIA V100.\n'), True),
-        'facts-landing-table': (lambda r: _edit(r / 'README.md', '| 4 | —           | Butcher (5) | Kutta (1901) |',
-                                                '| 4 | —           | Butcher (4) | Kutta (1901) |'), True),
-        'facts-landing-source': (lambda r: _edit(r / 'README.md', 'Kutta (1901)', 'Kutta (1902)'), True),
+        # README lists the schemes as bullets (no number): a scheme table, if one comes back, is checked cell by cell
+        'facts-landing-table': (lambda r: _append(r / 'README.md', '\n| Runge–Kutta | Name | Stages | Order | Storage '
+                                                  'forms | Source |\n|---|---|---|---|---|---|\n| `SCHEME_RK4` | `rk4` '
+                                                  '| 4 | 4 | Butcher (4) | Kutta (1901) |\n'), True),
+        'facts-landing-source': (lambda r: _append(r / 'README.md', '\n| Runge–Kutta | Name | Stages | Order | Storage '
+                                                   'forms | Source |\n|---|---|---|---|---|---|\n| `SCHEME_RK4` | '
+                                                   '`rk4` | 4 | 4 | Butcher (5) | Kutta (1902) |\n'), True),
+        'facts-landing-table-correct': (lambda r: _append(r / 'README.md', '\n| Runge–Kutta | Name | Stages | Order | '
+                                                          'Storage forms | Source |\n|---|---|---|---|---|---|\n| '
+                                                          '`SCHEME_RK4` | `rk4` | 4 | 4 | Butcher (5) | Kutta (1901) |\n'),
+                                        False),
         'facts-landing-golden': (lambda r: _edit_re(r / 'docs/index.md', r'golden file of \d+ values',
                                                     'golden file of 1313 values'), True),
         'facts-landing-mutants': (lambda r: _edit_re(r / 'docs/index.md', r'\d+ of (\d+) mutants',

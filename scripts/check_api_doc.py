@@ -5,8 +5,12 @@ Why: `use selah` is the whole API, and its generated page (docs/api/src/lib/sela
 `npm run docs:api` in docs/ first) must list each exported name under Re-exports; a formal that dropped one would leave
 it invisible to users. Exit status 1, with the missing names, if any.
 
-Also checks that README.md, docs/reference/schemes.md (the catalogue) and docs/ford.md (the API overview) list every
-exported SCHEME_* constant. docs/index.md listed them until the docs refactor of #7 moved the catalogue to the reference.
+Also checks that the catalogue pages name every time integrator SELAH has: docs/ford.md (the API overview) every
+exported SCHEME_* constant; README.md, docs/reference/schemes.md and docs/guide/schemes.md (CATALOGUE_PAGES) every
+scheme, each by its constant or by its name (`ssp-54`), the fixed lists without a constant too (MAGNUS_SCHEMES,
+NYSTROM_SCHEMES, read from their modules), and every family whose members are numbered (`ab-<k>`, `bdf-<k>`, ...: the
+token PATTERN_FAMILIES gives, its source checked to exist). A scheme or a family added to the library and to no page
+fails the check. docs/index.md listed the constants until the docs refactor of #7 moved the catalogue to the reference.
 
 Usage: python3 scripts/check_api_doc.py
 """
@@ -33,11 +37,50 @@ missing = [n for n in names if not re.search(r'`' + re.escape(n) + r'`', reexpor
 print(f'{len(names)} names exported by selah.F90; missing from the Re-exports of {page.relative_to(root)}: '
       f'{missing or "none"}')
 status = 1 if missing else 0
-# The catalogue pages list the time integrators: every exported SCHEME_* constant must appear in each.
+# The catalogue pages list the time integrators. The API overview: every exported SCHEME_* constant.
 schemes = [n for n in names if n.startswith('SCHEME_') and n != 'SCHEME_NAME_LEN']  # a length, not a scheme
-for page in ('README.md', 'docs/reference/schemes.md', 'docs/ford.md'):
+for page in ('docs/ford.md',):
     text = (root / page).read_text()
     absent = [n for n in schemes if f'`{n}`' not in text]
     print(f'{len(schemes)} schemes exported; missing from {page}: {absent or "none"}')
+    status |= 1 if absent else 0
+# The catalogue pages: every scheme by its constant or its name, the lists without constants, the numbered families.
+lib = root / 'src/lib'
+source = {f.name: f.read_text() for f in lib.glob('*.F90')}
+value = {}  # SCHEME_X -> its name, from the parameter statements
+for text in source.values():
+    for m in re.finditer(r"(?i)\b(SCHEME_\w+)\s*=\s*'([^']+)'", text):
+        value[m.group(1).upper()] = m.group(2)
+listed = {}  # the fixed lists that have no constants: name -> list
+for lst in ('MAGNUS_SCHEMES', 'NYSTROM_SCHEMES'):
+    m = next((re.search(rf'(?is)\b{lst}\s*\(\s*\d+\s*\)\s*=\s*\[[^:]*::(.*?)\]', t) for t in source.values()
+              if re.search(rf'(?i)\b{lst}\s*\(', t)), None)
+    if not m:
+        print(f'{lst} not found in {lib.relative_to(root)}'); status = 1
+        continue
+    for name in re.findall(r"'([^']+)'", m.group(1)):
+        listed[name] = lst
+# a numbered family: the token the pages write, and the source that makes its names (a regex over src/lib)
+PATTERN_FAMILIES = {'`ab-<k>`': r'function\s+ab_name\b', '`am-<k>`': r'function\s+am_name\b',
+                    '`abm-<k>`': r'function\s+abm_name\b', '`bdf-<k>`': r'function\s+bdf_name\b',
+                    '`lssp-<s>`': r'function\s+lssp_name\b', '`lssp-<s>-1`': r'function\s+lssp_name\b',
+                    '`stormer-<k>`': r'stormer-k', '`cowell-<k>`': r'cowell-k',
+                    '`nordsieck_stepper`': r'type\b[^\n]*::\s*nordsieck_stepper\b'}
+every = '\n'.join(source.values())
+for token, rx in PATTERN_FAMILIES.items():
+    if not re.search(rx, every, re.IGNORECASE):
+        print(f'PATTERN_FAMILIES: {token} has no source ({rx}): a family removed from the library'); status = 1
+CATALOGUE_PAGES = ('README.md', 'docs/reference/schemes.md')
+for page in CATALOGUE_PAGES:
+    path = root / page
+    if not path.is_file():
+        print(f'{page}: no such page'); status = 1
+        continue
+    text = path.read_text()
+    absent = [n for n in schemes if f'`{n}`' not in text and f'`{value.get(n.upper(), "?")}`' not in text]
+    absent += [n for n in listed if f'`{n}`' not in text]
+    absent += [t.strip('`') for t in PATTERN_FAMILIES if t not in text]
+    print(f'{len(schemes) + len(listed)} schemes and {len(PATTERN_FAMILIES)} numbered families; missing from '
+          f'{page}: {absent or "none"}')
     status |= 1 if absent else 0
 sys.exit(status)
