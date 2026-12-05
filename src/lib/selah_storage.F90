@@ -22,7 +22,7 @@ module selah_storage
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
 use selah_kind_parameters, only : SCHEME_NAME_LEN
-use selah_tableaux, only : butcher_tableau
+use selah_tableaux, only : butcher_tableau, is_explicit
 use selah_schemes
 use selah_splittings
 use selah_leapfrog, only : LEAPFROG_SCHEMES
@@ -57,6 +57,9 @@ contains
    case(FORM_BUTCHER)
       bt = butcher(name)
       if (bt%stages > 0) n = bt%stages + 1_I4P
+      if (bt%stages > 0) then ! a DIRK keeps E_i, the explicit part of its implicit stage, besides (#13)
+         if (.not. is_explicit(bt)) n = bt%stages + 2_I4P
+      endif
    case(FORM_SHU_OSHER_2R)
       if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33])) n = 2_I4P
       if (name == SCHEME_SSP_43) n = 3_I4P ! u^n, the residual, the error accumulator of its embedded pair

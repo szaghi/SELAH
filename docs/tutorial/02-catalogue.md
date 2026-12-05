@@ -36,6 +36,12 @@ The tableau of chapter 1, printed: the abscissae `c`, the matrix `a`, the weight
 
 <<< @/examples/snippets/catalogue-convert.F90{fortran}
 
+The implicit schemes are not in `RK_SCHEMES`: the diagonally implicit ones are listed by `DIRK_SCHEMES`, each with a
+nonzero diagonal somewhere in $A$ (`is_explicit` false) and two more registers in the Butcher form
+([Stiff terms](/cookbook/stiff#a-dirk-step)):
+
+<<< @/examples/snippets/catalogue-dirk.F90{fortran}
+
 - `butcher_from_shu_osher_2r` converts the two-register coefficients back to a Butcher tableau. The difference is
   exactly zero: the conversion uses the summation order of ADAM's code.
 - `is_explicit(bt)` says whether the tableau is strictly lower triangular.

@@ -976,8 +976,9 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
     # the Runge-Kutta schemes: catalogue.txt (the library's own print), cross-checked with tableaux.txt and A5's table
     rk = [consts.get(e.upper(), e) for e in array_elements(lib / 'selah_schemes.F90', 'RK_SCHEMES')]
     rk_const = dict(zip(rk, array_elements(lib / 'selah_schemes.F90', 'RK_SCHEMES'), strict=False))
-    cat_forms = re.findall(r'registers_needed\([^,]+,\s*(FORM_\w+)\)', (root / CATALOGUE_SRC).read_text()) \
-        if (root / CATALOGUE_SRC).is_file() else []
+    cat_src = (root / CATALOGUE_SRC).read_text() if (root / CATALOGUE_SRC).is_file() else ''
+    cat_rk = re.search(r'!region rk\n(.*?)!endregion rk', cat_src, re.S)  # the RK table's columns (not the DIRKs')
+    cat_forms = re.findall(r'registers_needed\([^,]+,\s*(FORM_\w+)\)', cat_rk.group(1) if cat_rk else cat_src)
     catalogue: dict[str, dict] = {}
     split_cat: dict[str, tuple[int, int]] = {}
     for ln in _example_lines(root, 'catalogue.txt'):

@@ -126,6 +126,27 @@ $E$, and any of the solvers above takes it, with the step and order free to chan
 `selah_test_newton_krylov` runs the heat equation above by its BDF of order 2 and `newton_krylov`: the same discrete
 solution as the stepper's `bdf-2`, within $8\cdot 10^{-14}$ of the dense direct solve.
 
+## A DIRK step
+
+The diagonally implicit Runge–Kutta schemes take the same solvers, one implicit stage at a time
+([Stepper: implicit Runge–Kutta stages](/reference/stepper#implicit-runge–kutta-stages)). With `iterations=0` every
+implicit stage is yours to solve in place: `stage_state()` holds $E_i$ as the first guess, `explicit_part()` the same
+$E_i$, `stage_gamma(k)` is $a_{ii}$; you write the solution and no residual, and the stepper recovers the stage's
+derivative from it. Robertson's kinetics again, by `alexander-3` (L-stable, third order), on the same steps:
+
+<<< @/examples/snippets/cookbook_stiff-dirk.F90{fortran}
+
+<<< @/examples/output/stiff-dirk.txt{text}
+
+- **Third order at the same steps.** $y_1(40) = 0.71576$, against 0.7158 (Hairer & Wanner's reference); backward
+  Euler gave 0.7295 above. Three solves per step instead of one.
+- **No residual after the solve.** `stage_needs_residual(k)` is false on an implicit stage: the stepper takes
+  $K_i = (Y_i - E_i)/(\Delta t\,a_{ii})$, which satisfies the stage equation the solver met. Evaluating the residual at
+  the solved stage instead would multiply the solve's error by the stiffness ([A11](/verification/accuracy/dirk#results)).
+- **An explicit row** ($a_{ii} = 0$, the first stage of `trapezoid`) is an ordinary stage: its residual is written.
+- **Without a solver**, the default `iterations` makes $p$ fixed-point stages per implicit row: a non-stiff default,
+  as the implicit multistep schemes' (they converge where $\lvert\Delta t\,a_{ii}\lambda\rvert < 1$).
+
 ## Which solver
 
 | The stiff term | Solver | Per iteration |

@@ -274,8 +274,8 @@
    endsubroutine SELAH_HISTORY_VIEW
 
    subroutine SELAH_EXPLICIT_VIEW(self, e)
-   !< The explicit part of an implicit multistep step for a field of rank k < 5 (as explicit_part()), with the
-   !< field's bounds: null for the explicit schemes.
+   !< The explicit part of an implicit multistep step, or of a DIRK's implicit stage, for a field of rank k < 5 (as
+   !< explicit_part()), with the field's bounds: null for the explicit schemes.
    class(stepper), intent(in)      :: self                 !< Stepper.
    real(R_P), pointer, intent(out) :: e(SELAH_FRONT_DIMS)  !< Explicit part.
    integer(I4P)                    :: l(5), h(5)           !< Bounds of the field.
@@ -284,6 +284,7 @@
    l = self%lbk ; h = self%ubk
    if (self%rank /= SELAH_FRONT_RANK) error stop 'selah stepper: the view does not have the rank of the field'
    if (self%fp) e(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,self%fp_e)
+   if (self%dk) e(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,self%dk_e)
    endsubroutine SELAH_EXPLICIT_VIEW
 
    subroutine SELAH_RHS_VIEW(self, r)

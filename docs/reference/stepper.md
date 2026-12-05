@@ -446,12 +446,6 @@ does (D9 of #10): no callback, the stage contract unchanged.
 
 ## Implicit Runge–Kutta stages
 
-::: info The contract of #13, implemented from its step 2.1
-This section fixes the contract of the diagonally implicit Runge–Kutta schemes (DIRK, SDIRK, ESDIRK) before the code
-(#13, decisions D1, D2, D6). Until step 2.1 of #13 lands, no scheme of the catalogue is implicit and these calls behave
-as for the explicit schemes.
-:::
-
 A DIRK's stage $i$ solves $Y_i = E_i + h\,a_{ii}\,R(t^n + c_i h, Y_i)$, with $E_i = q^n + h\sum_{j<i} a_{ij} K_j$ and
 $K_j$ the stage derivatives of the earlier stages. It is the equation of a [fixed-point stage](#fixed-point-stages),
 one per row of the tableau, and SELAH poses it the same way (D1): the stepper builds $E_i$, the caller solves, the

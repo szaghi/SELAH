@@ -141,6 +141,15 @@ module selah_stepper
 !< (selah_lmm fixed_point_*_axis_bound), the scheme's own (`lmm_*_axis_bound(lmm(name))`) those of a converged
 !< solve. Start-up, history, checkpoints and the change of dt are the explicit multistep schemes'.
 !<
+!< **Implicit Runge–Kutta stages** (#13). A diagonally implicit tableau (DIRK_SCHEMES, `is_explicit` false) runs in the
+!< Butcher form with s + 2 registers: stage i solves Y_i = E_i + dt a_ii R(Y_i), E_i = q + dt sum_{j<i} a_ij K_j, a
+!< fixed-point stage per row. With `iterations=0` the caller solves it in the stage state (E_i its first guess,
+!< `explicit_part()` E_i, `stage_gamma(k)` a_ii) and writes no residual (`stage_needs_residual` false): end_stage
+!< recovers K_i = (Y_i - E_i)/(dt a_ii), which does not multiply the solve's error by the stiffness. With
+!< `iterations=m` (default the order) a row is m fixed-point stages U_l = E_i + dt a_ii R(U_{l-1}), U_0 = E_i, the
+!< last one's residual being K_i: a non-stiff default. A row with a_ii = 0 is an explicit stage. Not with decay=,
+!< companions, lookahead, stage currents or the starting-step calls.
+!<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
 !< With `stages_on_q=.true.` the Butcher form does not copy q into its stage-state register for such a stage: the
 !< caller evaluates the residual on q, and `stage_state()` is null during that stage, so that a caller that does not
@@ -181,7 +190,7 @@ module selah_stepper
 !< with the field's bounds, null when `stage_state()` and `rhs_register()` are (the functions keep their rank-5
 !< result).
 use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
-use penf, only : I4P, I8P
+use penf, only : I4P, I8P, R8P
 use selah_kind_parameters, only : R_P
 use selah_tableaux
 use selah_schemes
@@ -202,6 +211,7 @@ integer(I4P), parameter :: REF_RESIDUAL = 2_I4P !< A term reads the residual lev
 integer(I4P), parameter :: REF_SOLUTION = 3_I4P !< A term reads the solution level U^{n-j}, j >= 1.
 integer(I4P), parameter :: REF_FIXED = 4_I4P     !< A term reads a fixed register slot (the fixed-point stages').
 integer(I4P), parameter :: REF_BASE = 1000_I4P  !< A reference is kind * REF_BASE + index.
+integer,      parameter :: RB = R8P             !< A DIRK's axis bounds' kind (as selah_tableaux's): R8P in every build.
 real(R_P),    parameter :: THETA_SLACK = 64._R_P * epsilon(1._R_P) !< dense_output's theta past [0, 1] taken as the end.
 
 type :: stepper
@@ -286,6 +296,14 @@ type :: stepper
    real(R_P)                   :: fp_b0 = 0._R_P          !< b_0: gamma = dt b_0.
    integer(I4P)                :: fp_e = 0_I4P            !< Slot of the explicit part E.
    integer(I4P)                :: fp_s(2) = 0_I4P         !< The two stage registers, by turns state and residual.
+   ! a diagonally implicit Runge–Kutta scheme in the Butcher form (#13; see "Implicit Runge–Kutta stages" above)
+   logical                     :: dk = .false.            !< An implicit (DIRK) tableau.
+   integer(I4P)                :: dk_m = 0_I4P            !< Fixed-point iterations per implicit row, 0: the caller solves.
+   integer(I4P)                :: dk_e = 0_I4P            !< Slot of E_i, the explicit part of the implicit stage.
+   integer(I4P)                :: dk_nv = 0_I4P           !< Stages of a step.
+   integer(I4P), allocatable   :: dk_row(:)               !< The tableau row of each stage of the step.
+   integer(I4P), allocatable   :: dk_it(:)                !< Its iteration: 0 an explicit row, -1 the caller's solve,
+                                                          !< 1..m a fixed-point iteration.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -432,6 +450,7 @@ contains
    select case(self%form)
    case(FORM_BUTCHER)
       self%nstages = self%bt%stages
+      if (.not. is_explicit(self%bt)) call dirk_setup(self, iterations)
       ! A^T through a contiguous array, not the expression transpose(A): gfortran 14.3 passes that expression on to
       ! FUNDAL's contiguous dummy without the copy it needs, so at_d held A itself (every Butcher stage state but the
       ! first wrong; seen in ADAM's build, -cpp -O0/-O2; SELAH's -std=f2018 build hides it)
@@ -484,10 +503,10 @@ contains
    endselect
    if (self%form /= FORM_LEAPFROG .and. (present(nu) .or. present(alpha))) &
       error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
-   if (present(iterations) .and. .not. self%fp) &
-      error stop 'selah stepper: iterations= is the implicit multistep schemes'' (am-<k>, abm-<k>, bdf-<k>)'
-   allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages)), &
-            self%ef(max(self%nstages, self%r2%stages, self%st_stages)))
+   if (present(iterations) .and. .not. (self%fp .or. self%dk)) &
+      error stop 'selah stepper: iterations= is the implicit schemes'' (am-<k>, abm-<k>, bdf-<k>, the DIRKs)'
+   allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)), &
+            self%ef(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)))
    call euler_steps(self)
    if (self%form == FORM_MULTISTEP) then ! stage 1 on U^n, the others in the stage-state register
       self%on_q = .false.
@@ -496,8 +515,8 @@ contains
       self%on_q = .false.
       if (present(stages_on_q)) then
          if (stages_on_q) then
-            do k=1, self%nstages
-               self%on_q(k) = all(self%bt%a(k,:) == 0._R_P)
+            do k=1, self%stages()
+               self%on_q(k) = all(self%bt%a(row_of(self, k),:) == 0._R_P)
             enddo
          endif
       endif
@@ -542,6 +561,7 @@ contains
                                                                        !< components.
 
    if (field%nstages == 0_I4P) error stop 'selah stepper: a companion needs an initialised field stepper'
+   if (field%dk) error stop 'selah stepper: a companion of an implicit Runge–Kutta scheme is not supported'
    if (field%form == FORM_SPLITTING .and. .not. present(partitions)) &
       error stop 'selah stepper: a companion of a splitting needs the components of its own partitions'
    if (field%form == FORM_LEAPFROG) then ! the field's filter, which may not be the scheme's default
@@ -903,7 +923,7 @@ contains
    elseif (self%form == FORM_LEAPFROG) then ! the start-up's stages (a leapfrog stage is no Euler step: 0)
       so = shu_osher(SCHEME_SSP_22)
       self%ef = euler_step_fractions(so)
-   else
+   elseif (.not. self%dk) then ! a DIRK's stage is no forward-Euler step: 0
       so = shu_osher(self%scheme)
       if (so%stages == self%nstages) then
          self%ef = euler_step_fractions(so)
@@ -939,6 +959,8 @@ contains
    self%ms_ssp = .false. ; self%ms_vss = .false. ; self%ms_k = 0_I4P ; self%ms_p = 0_I4P
    self%fp = .false. ; self%fp_m = 0_I4P ; self%fp_np = 0_I4P ; self%fp_b0 = 0._R_P ; self%fp_e = 0_I4P
    self%fp_s = 0_I4P
+   self%dk = .false. ; self%dk_m = 0_I4P ; self%dk_e = 0_I4P ; self%dk_nv = 0_I4P
+   if (allocated(self%dk_row)) deallocate(self%dk_row, self%dk_it)
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
@@ -964,8 +986,8 @@ contains
 
    self%reuse1 = .false.
    if (self%form == FORM_BUTCHER) then
-      if (self%step_open .and. self%k_last >= 1_I4P) then ! begun again (rejected): stage 1's residual is still R(q^n)
-         self%reuse1 = .true.
+      if (self%step_open .and. self%k_last >= 1_I4P .and. all(self%bt%a(1,:) == 0._R_P)) then ! begun again
+         self%reuse1 = .true.                    ! (rejected): stage 1's residual is still R(q^n) (an explicit row)
       elseif (self%fsal_ready) then ! the last stage's residual of the accepted step is R(q^n) at t^n
          call selah_copy(bx, self%regs(:,:,:,:,:,self%nstages+1), self%regs(:,:,:,:,:,2), mask, mask_comp)
          self%reuse1 = .true.
@@ -998,11 +1020,14 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    real(R_P),      intent(in), optional :: decay(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Decay rate.
 
+   if (present(decay) .and. self%dk) error stop 'selah stepper: decay= is the explicit Runge–Kutta schemes'''
    if (present(decay)) then
       call check_decay(self, present(mask))
       if (.not. self%on_q(k)) &
          call stage_state_exp_box(bx, k-1_I4P, dt, self%at_d(:,k), self%bt%c(k), q, self%regs(:,:,:,:,:,2:), decay, &
                                   self%regs(:,:,:,:,:,1))
+   elseif (self%form == FORM_BUTCHER .and. self%dk) then
+      if (.not. self%on_q(k)) call dirk_stage_state(self, k, bx, dt, q, mask, mask_comp)
    elseif (self%form == FORM_BUTCHER .and. .not. self%on_q(k)) then
       call selah_stage_state(bx, k-1_I4P, dt, self%at_d(:,k), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
                              mask, mask_comp, masked_q=self%masked_q)
@@ -1044,6 +1069,10 @@ contains
 
    associate(r1=>self%regs(:,:,:,:,:,1))
    select case(self%form)
+   case(FORM_BUTCHER) ! a DIRK's stage solved by the caller: K_i = (Y_i - E_i) / (dt a_ii), no residual (D2 of #13)
+      if (self%dk) then
+         if (self%dk_it(k) == -1_I4P) call dirk_recover(self, self%dk_row(k), bx, dt, mask, mask_comp)
+      endif
    case(FORM_SHU_OSHER_2R) ! q = a_k u^n + b_k q + dt c_k R [, and the error accumulator E = E + dt (b_k - b_hat_k) R]
       if (allocated(self%be_lo)) then
          call selah_shu_osher_2r_stage_err(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), self%be_lo(k), &
@@ -1670,6 +1699,7 @@ contains
 
    if (self%form /= FORM_BUTCHER .or. self%nstages < 2_I4P) &
       error stop 'selah stepper: the starting step needs the Butcher form and two stages or more'
+   if (self%dk) error stop 'selah stepper: the starting step is the explicit schemes'''
    if (.not. self%step_open .or. self%k_last < 1_I4P) &
       error stop 'selah stepper: the starting step comes after stage 1 of the first step (its residual written)'
    if (k == 1_I4P .and. self%k_active /= 0_I4P) error stop 'selah stepper: a starting-step call inside a stage'
@@ -1795,7 +1825,7 @@ contains
    if (self%k_active == 0_I4P) return
    select case(self%form)
    case(FORM_BUTCHER)
-      slot = self%k_active + 1_I4P
+      slot = row_of(self, self%k_active) + 1_I4P
    case(FORM_SPLITTING)
       slot = 1_I4P
    case(FORM_MULTISTEP) ! R(Y_1) = R^n at the head of the residual ring; the others in their stage registers
@@ -2149,6 +2179,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
 
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: the look-ahead state is the Butcher form''s'
+   if (self%dk) error stop 'selah stepper: the look-ahead state is the explicit schemes'' (a DIRK stage is solved)'
    if (k /= self%k_active) error stop 'selah stepper: lookahead(k) inside the window of stage k, after its residual'
    if (k < self%nstages) then
       call selah_stage_state(bx, k, dt, self%at_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
@@ -2292,6 +2323,7 @@ contains
    real(R_P),      intent(inout) :: jk(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):)    !< Stage current k.
 
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: stage_current is the Butcher form''s'
+   if (self%dk) error stop 'selah stepper: stage_current is the explicit schemes'''
    if (.not. self%stage_current_admissible()) &
       error stop 'selah stepper: the scheme cannot give stage currents (a zero a(k+1,k) or b(s))'
    if (k < 1_I4P .or. k > self%nstages) error stop 'selah stepper: stage_current of a stage the scheme does not have'
@@ -2318,12 +2350,182 @@ contains
    enddo
    endfunction stage_current_admissible
 
+   subroutine dirk_setup(self, iterations)
+   !< A diagonally implicit tableau in the Butcher form (#13): the stages of a step, row by row. An explicit row
+   !< (a_ii = 0) is one stage; an implicit row is one stage the caller solves (iterations=0) or m fixed-point stages
+   !< (iterations=m, default the scheme's order). E_i sits in the slot after the s residuals.
+   class(stepper), intent(inout)        :: self       !< Stepper.
+   integer(I4P),   intent(in), optional :: iterations !< Fixed-point iterations per implicit row, 0: the caller solves.
+   integer(I4P)                         :: i, l, v    !< Row, iteration, stage.
+
+   self%dk = .true.
+   self%dk_m = self%bt%order
+   if (present(iterations)) then
+      if (iterations < 0_I4P) error stop 'selah stepper: iterations= must be >= 0 (0: the caller solves the stages)'
+      self%dk_m = iterations
+   endif
+   self%dk_e = self%nstages + 2_I4P
+   self%dk_nv = 0_I4P
+   do i=1, self%nstages
+      if (self%bt%a(i,i) == 0._R_P .or. self%dk_m == 0_I4P) then
+         self%dk_nv = self%dk_nv + 1_I4P
+      else
+         self%dk_nv = self%dk_nv + self%dk_m
+      endif
+   enddo
+   allocate(self%dk_row(self%dk_nv), self%dk_it(self%dk_nv))
+   v = 0_I4P
+   do i=1, self%nstages
+      if (self%bt%a(i,i) == 0._R_P) then
+         v = v + 1_I4P ; self%dk_row(v) = i ; self%dk_it(v) = 0_I4P
+      elseif (self%dk_m == 0_I4P) then
+         v = v + 1_I4P ; self%dk_row(v) = i ; self%dk_it(v) = -1_I4P
+      else
+         do l=1, self%dk_m
+            v = v + 1_I4P ; self%dk_row(v) = i ; self%dk_it(v) = l
+         enddo
+      endif
+   enddo
+   endsubroutine dirk_setup
+
+   pure function row_of(self, k) result(i)
+   !< The tableau row of stage k: k itself but for a DIRK, whose implicit rows may take several stages.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   integer(I4P)               :: i    !< Row.
+
+   i = k
+   if (self%dk .and. k >= 1_I4P) i = self%dk_row(k)
+   endfunction row_of
+
+   subroutine dirk_stage_state(self, k, bx, dt, q, mask, mask_comp)
+   !< The state of stage k of a DIRK (#13): E_i = q + dt sum_{j<i} a_ij K_j for an explicit row, the caller's solve
+   !< (its first guess) and the first fixed-point iteration, kept in its slot for an implicit row; a later iteration's
+   !< state is E_i + dt a_ii R(U), R(U) the previous iteration's residual (in K_i's register).
+   class(stepper), intent(inout)        :: self                 !< Stepper.
+   integer(I4P),   intent(in)           :: k                    !< Stage.
+   type(box),      intent(in)           :: bx                   !< Box.
+   real(R_P),      intent(in)           :: dt                   !< Time step.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
+   integer(I4P)                         :: i                    !< Row.
+
+   i = self%dk_row(k)
+   if (self%dk_it(k) <= 1_I4P) then
+      call selah_stage_state(bx, i-1_I4P, dt, self%at_d(:,i), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
+                             mask, mask_comp, masked_q=self%masked_q)
+      if (self%dk_it(k) /= 0_I4P) &
+         call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,self%dk_e), mask, mask_comp)
+   else
+      call selah_copy(bx, self%regs(:,:,:,:,:,self%dk_e), self%regs(:,:,:,:,:,1), mask, mask_comp)
+      call selah_axpy(bx, dt * self%bt%a(i,i), self%regs(:,:,:,:,:,i+1), self%regs(:,:,:,:,:,1), mask, mask_comp)
+   endif
+   endsubroutine dirk_stage_state
+
+   subroutine dirk_recover(self, i, bx, dt, mask, mask_comp)
+   !< The derivative of row i's stage, solved by the caller in the stage state: K_i = (Y_i - E_i) / (dt a_ii), into its
+   !< register (D2 of #13: the solve's error is divided by dt a_ii, not multiplied by the stiffness of a residual).
+   class(stepper), intent(inout)        :: self                 !< Stepper.
+   integer(I4P),   intent(in)           :: i                    !< Row.
+   type(box),      intent(in)           :: bx                   !< Box.
+   real(R_P),      intent(in)           :: dt                   !< Time step.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
+   real(R_P)                            :: g                    !< 1 / (dt a_ii).
+
+   g = 1._R_P / (dt * self%bt%a(i,i))
+   call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,i+1), mask, mask_comp)
+   call selah_lincomb(bx, -g, self%regs(:,:,:,:,:,self%dk_e), g, self%regs(:,:,:,:,:,i+1), mask, mask_comp)
+   endsubroutine dirk_recover
+
+   pure function dirk_axis_bound(self, imag) result(beta)
+   !< The axis stability bound of a DIRK's step (#13): with fixed-point stages, the step is the explicit Runge–Kutta
+   !< method of those stages (selah_tableaux's bounds of its tableau); with the caller's solve, the scheme's own
+   !< rational R(z) = 1 + z b^T (I - z A)^-1 1, scanned by 1e-3 to 100 then bisected (100 when |R| <= 1 throughout,
+   !< as the implicit multistep schemes' bounds).
+   class(stepper), intent(in) :: self  !< Stepper.
+   logical,        intent(in) :: imag  !< The imaginary axis (else the negative real axis).
+   real(R_P)                  :: beta  !< Bound.
+   type(butcher_tableau)      :: bte   !< The fixed-point stages as an explicit tableau.
+   integer(I4P)               :: i, j, v, n  !< Rows, stage, stages.
+   integer(I4P), allocatable  :: last(:)     !< The stage whose residual is K_i.
+   real(RB)                   :: y, lo, hi, mid !< Scan and bisection.
+   integer(I4P)               :: it          !< Counter.
+
+   if (self%dk_m > 0_I4P) then
+      n = self%dk_nv
+      bte%stages = n
+      bte%order = min(self%bt%order, self%dk_m)
+      allocate(bte%a(n,n), bte%b(n), bte%c(n), last(self%nstages))
+      bte%a = 0._R_P ; bte%b = 0._R_P
+      do v=1, n
+         if (self%dk_it(v) <= 0_I4P .or. self%dk_it(v) == self%dk_m) last(self%dk_row(v)) = v
+      enddo
+      do v=1, n
+         i = self%dk_row(v)
+         do j=1, i-1
+            bte%a(v,last(j)) = self%bt%a(i,j)
+         enddo
+         if (self%dk_it(v) >= 2_I4P) bte%a(v,v-1) = bte%a(v,v-1) + self%bt%a(i,i)
+      enddo
+      do i=1, self%nstages
+         bte%b(last(i)) = self%bt%b(i)
+      enddo
+      bte%c = sum(bte%a, dim=2)
+      if (imag) then
+         beta = imag_axis_bound(bte)
+      else
+         beta = real_axis_bound(bte)
+      endif
+      return
+   endif
+   beta = 100._R_P
+   y = 0._RB
+   do while (y < 100._RB)
+      y = y + 1.e-3_RB
+      if (unstable(y)) exit
+   enddo
+   if (y >= 100._RB) return
+   lo = y - 1.e-3_RB ; hi = y
+   do it=1, 60
+      mid = 0.5_RB * (lo + hi)
+      if (unstable(mid)) then
+         hi = mid
+      else
+         lo = mid
+      endif
+   enddo
+   beta = real(lo, R_P)
+
+   contains
+      pure function unstable(x) result(yes)
+      !< |R(z)| > 1 at z = i x (imag) or -x, by forward substitution of the lower-triangular (I - z A) x = 1.
+      real(RB), intent(in) :: x   !< Point on the axis.
+      logical              :: yes !< Unstable there.
+      complex(RB)          :: z, r, st(self%nstages)
+      integer(I4P)         :: ii, jj
+
+      z = merge(cmplx(0._RB, x, RB), cmplx(-x, 0._RB, RB), imag)
+      do ii=1, self%nstages
+         st(ii) = 1._RB
+         do jj=1, ii-1
+            st(ii) = st(ii) + z * real(self%bt%a(ii,jj), RB) * st(jj)
+         enddo
+         st(ii) = st(ii) / (1._RB - z * real(self%bt%a(ii,ii), RB))
+      enddo
+      r = 1._RB + z * sum(real(self%bt%b, RB) * st)
+      yes = abs(r)**2 > 1._RB + 1.e-12_RB
+      endfunction unstable
+   endfunction dirk_axis_bound
+
    pure function stages(self) result(n)
    !< Stages of a step (flows of a splitting).
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P)               :: n    !< Stages.
 
    n = self%nstages
+   if (self%dk) n = self%dk_nv
    if (self%form == FORM_LEAPFROG .and. .not. history_ready(self)) n = self%r2%stages ! the start-up step
    if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) n = max(self%st_stages, 1_I4P) ! a start-up step
    endfunction stages
@@ -2348,7 +2550,7 @@ contains
          c = self%st_c(k)
       endif
    else
-      c = self%bt%c(k)
+      c = self%bt%c(row_of(self, k))
    endif
    endfunction stage_time
 
@@ -2362,6 +2564,9 @@ contains
       w = self%sc%coefficient(k)
    elseif (self%form == FORM_LEAPFROG .or. self%form == FORM_MULTISTEP) then ! no one-step flux telescoping (see
       w = 0._R_P                                                              ! "The leapfrog", "The history" above)
+   elseif (self%dk) then ! the row's weight on the stage whose residual is K_i: the last of a row's iterations
+      w = 0._R_P
+      if (self%dk_it(k) <= 0_I4P .or. self%dk_it(k) == self%dk_m) w = self%bt%b(self%dk_row(k))
    else
       w = self%bt%b(k)
    endif
@@ -2399,6 +2604,10 @@ contains
    real(R_P)                  :: g    !< Implicit coefficient.
 
    g = 0._R_P
+   if (self%dk) then ! a DIRK: a_ii on every stage of an implicit row (#13)
+      if (self%dk_it(k) /= 0_I4P) g = self%bt%a(self%dk_row(k), self%dk_row(k))
+      return
+   endif
    if (.not. self%fp) return
    if (.not. history_ready(self)) return
    if (k >= 2_I4P + self%fp_np .and. k <= self%nstages) g = self%fp_b0
@@ -2413,6 +2622,7 @@ contains
 
    e => null()
    if (self%fp) e(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%fp_e)
+   if (self%dk) e(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%dk_e)
    endfunction explicit_part
 
    pure function stepper_ssp_coefficient(self) result(c)
@@ -2433,6 +2643,8 @@ contains
    beta = 0._R_P
    if (self%form == FORM_LEAPFROG .or. self%form == FORM_MULTISTEP) then
       beta = self%lf_imag
+   elseif (self%dk) then
+      beta = dirk_axis_bound(self, .true.)
    elseif (self%form /= FORM_SPLITTING) then
       beta = imag_axis_bound(self%bt)
    endif
@@ -2447,6 +2659,8 @@ contains
    beta = 0._R_P
    if (self%form == FORM_LEAPFROG .or. self%form == FORM_MULTISTEP) then
       beta = self%lf_real
+   elseif (self%dk) then
+      beta = dirk_axis_bound(self, .false.)
    elseif (self%form /= FORM_SPLITTING) then
       beta = real_axis_bound(self%bt)
    endif
@@ -2481,6 +2695,9 @@ contains
    logical                    :: yes  !< The residual of stage k must be evaluated.
 
    yes = .not. (k == 1_I4P .and. self%reuse1)
+   if (self%dk) then ! a stage the caller solves: its derivative is recovered at end_stage (#13, D2)
+      if (self%dk_it(k) == -1_I4P) yes = .false.
+   endif
    endfunction stage_needs_residual
 
    pure function first_same_as_last(self) result(yes)

@@ -46,6 +46,11 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   - *Backward differentiation*: `bdf-<k>`, for stiff problems.
   - *[Nordsieck form](/reference/schemes#the-nordsieck-form)*: `nordsieck_stepper` runs the Adams methods and the
     BDF at a step and an order that change between steps.
+- **[Diagonally implicit Runge–Kutta](/reference/schemes#diagonally-implicit-runge–kutta-schemes)**: one step, each
+  stage an implicit equation you solve (with `newton_solver` or your own) or SELAH's fixed-point stages
+  ([Stiff terms](/cookbook/stiff#a-dirk-step)).
+  - *L-stable, stiffly accurate*: `backward-euler`, `alexander-2`, `alexander-3`.
+  - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson as an ESDIRK), `crouzeix-3`.
 - **[Second-order systems](/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
   - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).
@@ -64,7 +69,7 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
 | a step that follows the error | an embedded pair | [An adaptive step](/cookbook/adaptive-step) |
 | an operator that splits in two exact sub-flows, long-time energy | a splitting | [Splittings](/cookbook/splittings) |
 | one residual per step, waves | the leapfrog, or an explicit multistep scheme | [The leapfrog](/tutorial/15-leapfrog) |
-| stiff terms | the implicit multistep schemes, BDF, the Nordsieck form | [Stiff terms](/cookbook/stiff) |
+| stiff terms | the implicit multistep schemes, BDF, the Nordsieck form; the diagonally implicit Runge–Kutta schemes | [Stiff terms](/cookbook/stiff) |
 | $y'' = f(t, y)$ without the velocity in the force | Runge–Kutta–Nyström, Störmer and Cowell | [Second-order systems](/cookbook/second-order) |
 | $y' = A(t)\,y$, a norm or a probability to keep | commutator-free Magnus | [Magnus schemes](/cookbook/magnus) |
 

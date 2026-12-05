@@ -192,6 +192,20 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - D. A. Knoll, D. E. Keyes, *Jacobian-free Newton–Krylov methods: a survey of approaches and applications*, J.
   Comput. Phys. 193 (2004) 357–397. The difference-quotient product and its step.
 
+### Diagonally implicit Runge–Kutta schemes (issue #13)
+
+Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, checked by `notes/dirk-imex-check.py`.
+
+- R. Alexander, *Diagonally implicit Runge–Kutta methods for stiff O.D.E.'s*, SIAM J. Numer. Anal. 14 (1977)
+  1006–1021. `alexander-2` and `alexander-3`.
+- C. A. Kennedy, M. H. Carpenter, *Diagonally implicit Runge–Kutta methods for ordinary differential equations. A
+  review*, NASA/TM-2016-219173 (2016). `alexander-2` as read (§4.1.2), `trapezoid`, the theory of the family.
+- E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed., Springer (1993), p. 207.
+  `crouzeix-3`, the two-stage third-order SDIRK with the best damping.
+- E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer (1996), IV.3. `backward-euler`
+  and `gauss-1` (the implicit midpoint rule) as Runge–Kutta methods.
+- L. Euler, *Institutionum calculi integralis*, vol. 1 (1768). The Euler step, here `backward-euler` (as for `euler`).
+
 ## Commutator-free Magnus integrators (issue #6)
 
 The coefficient sets come from the papers, checked in 80 digits word by word against Dyson's series by

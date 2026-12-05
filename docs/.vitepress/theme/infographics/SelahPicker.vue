@@ -70,6 +70,8 @@ const result = computed(() => {
 const others = [
   { label: 'Implicit multistep', what: 'am-<k>, abm-<k>, bdf-<k>; the Nordsieck form at a changing step and order',
     link: '/reference/schemes#the-implicit-multistep-schemes', why: 'stiff terms: an implicit stage, its solver yours' },
+  { label: 'Diagonally implicit Runge–Kutta', what: 'backward-euler, gauss-1, trapezoid, alexander-2, crouzeix-3, alexander-3',
+    link: '/reference/schemes#diagonally-implicit-runge–kutta-schemes', why: 'stiff terms: each stage solved, by your solver or fixed-point stages' },
   { label: 'Explicit multistep', what: 'ab-<k>', link: '/reference/schemes#linear-multistep-schemes',
     why: 'one residual per step from a history' },
   { label: 'Linear-SSP family', what: 'lssp-<s>, lssp-<s>-1', link: '/reference/schemes#the-linear-ssp-family',

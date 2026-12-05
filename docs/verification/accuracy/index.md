@@ -19,3 +19,4 @@ Does every scheme have the order it declares, in every way SELAH can run it? And
 | [A8 Particle pushers](./pushers) | physics | Boris, relativistic Boris, Vay, Higuera–Cary: defining equations, angle, speed, drift, force-free, volume |
 | [A9 Leapfrog](./leapfrog) | physics | the leapfrog and its filters through the stepper: amplitude and phase orders, advection, the amplification factors, the stability bound |
 | [A10 Magnus schemes](./magnus) | physics | the commutator-free Magnus schemes with the dense action: orders on two non-commuting systems, the norm to rounding, ADAM's CFM-4 at order 2 |
+| [A11 DIRK schemes](./dirk) | physics | the diagonally implicit Runge–Kutta schemes through the stepper: the stage contract, the step against R(λΔt) up to λΔt = −10⁶, the recovered derivative, the observed orders with a Newton solve and with fixed-point stages |

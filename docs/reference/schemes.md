@@ -310,6 +310,31 @@ unallocated and `embedded_order` 0. A pair advances with b, its higher-order wei
 advance with their lower-order ones as published (`embedded_order` above `order`); `b - b_hat` gives the error
 estimate.
 
+## Diagonally implicit Runge–Kutta schemes
+
+A diagonally implicit (DIRK) scheme has a lower-triangular $A$: stage $i$ solves
+$Y_i = E_i + \Delta t\,a_{ii}\,R(t^n + c_i\Delta t, Y_i)$, one stage after the other, each an implicit equation of the
+size of the field. The stepper runs them in the Butcher form with $s + 2$ registers; each implicit stage is solved by
+your solver (`iterations=0`, the stage's derivative recovered from the solve) or by fixed-point stages
+([Stepper: implicit Runge–Kutta stages](./stepper#implicit-runge–kutta-stages)). `DIRK_SCHEMES` lists them; they are
+not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
+
+| Name | Stages | Order | Stage order | Stiffly accurate | Stability | $R(-\infty)$ | Source |
+|---|---|---|---|---|---|---|---|
+| `backward-euler` | 1 | 1 | 1 | yes | L-stable | 0 | Euler (1768); Hairer & Wanner (1996), IV.3 |
+| `gauss-1` | 1 | 2 | 1 | no | A-stable, symplectic | $-1$ | the implicit midpoint rule, the one-stage Gauss method; Hairer & Wanner (1996), IV.3 |
+| `trapezoid` | 2 | 2 | 2 | yes | A-stable | $-1$ | the trapezoidal rule (Crank–Nicolson) as an ESDIRK, an explicit first stage; Kennedy & Carpenter (2016) |
+| `alexander-2` | 2 | 2 | 1 | yes | L-stable | 0 | Alexander (1977), $\gamma = 1 - 1/\sqrt2$; Kennedy & Carpenter (2016), §4.1.2 |
+| `crouzeix-3` | 2 | 3 | 1 | no | A-stable | $1 - \sqrt3$ | $\gamma = (3 + \sqrt3)/6$; Hairer, Nørsett & Wanner (1993), p. 207 |
+| `alexander-3` | 3 | 3 | 1 | yes | L-stable | 0 | Alexander (1977), $\gamma$ the root of $6\gamma^3 - 18\gamma^2 + 9\gamma - 1 = 0$ near 0.4359 |
+
+Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
+stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
+from it. Their stability regions are the outside of bounded sets: `real_axis_bound()` and `imag_axis_bound()` give 100,
+the scan's end, with your solver, and the bounds of the explicit step the iterations make with fixed-point stages.
+With a stage order of 1 or 2, a DIRK's observed order falls on a stiff problem toward its stage order
+([order reduction](/verification/accuracy/dirk#findings)).
+
 ## Splitting schemes
 
 <SelahIcon name="splitting" :size="40" label="splitting" float />

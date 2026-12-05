@@ -1,6 +1,6 @@
 {
- "name": "implicit-midpoint",
- "title": "Implicit midpoint rule, 1 stage (Gauss order 2)",
+ "name": "gauss-1",
+ "title": "The implicit midpoint rule: the one-stage Gauss method, order 2",
  "source": "Hairer & Wanner, Solving ODEs II, Section IV.3 (the one-stage Gauss method)",
  "provenance": "Closed form: c = 1/2, a = 1/2, b = 1.",
  "exact": true,
@@ -26,6 +26,6 @@
   "L_stable": false,
   "R_inf": "-1"
  },
- "note": "Symplectic; R(-inf) = -1.",
+ "note": "Symplectic; R(-inf) = -1. Named gauss-1: \"implicit-midpoint\" exceeds the 16 characters of a scheme name (SCHEME_NAME_LEN).",
  "cite": "Hairer & Wanner (1996), IV.3"
 }

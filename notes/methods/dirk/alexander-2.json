@@ -1,7 +1,7 @@
 {
  "name": "alexander-2",
  "title": "Two-stage SDIRK, order 2, L-stable, stiffly accurate, gamma=(2-sqrt(2))/2 (Alexander 1977; Crouzeix-Raviart)",
- "source": "C. A. Kennedy and M. H. Carpenter (2016), NASA/TM-2016-219173, Diagonally implicit Runge-Kutta methods for ordinary differential equations. A review, Sect. 4.1.2, Butcher array (221) (printed p. 72); no table number",
+ "source": "R. Alexander (1977), SIAM J. Numer. Anal. 14(6), 1006-1021 (the two-stage L-stable SDIRK); C. A. Kennedy and M. H. Carpenter (2016), NASA/TM-2016-219173, Sect. 4.1.2, Butcher array (221) (printed p. 72), as read",
  "provenance": "https://ntrs.nasa.gov/api/citations/20160005923/downloads/20160005923.pdf ; PDF page 76 (printed p. 72): array (221) and the text below it, gamma=(2-sqrt(2))/2",
  "exact": true,
  "digits": null,

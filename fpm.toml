@@ -152,6 +152,16 @@ source-dir = "src/tests"
 main = "selah_vv_magnus.F90"
 
 [[test]]
+name = "selah_test_dirk"
+source-dir = "src/tests"
+main = "selah_test_dirk.F90"
+
+[[test]]
+name = "selah_vv_dirk"
+source-dir = "src/tests"
+main = "selah_vv_dirk.F90"
+
+[[test]]
 name = "selah_test_lmm_ssp"
 source-dir = "src/tests"
 main = "selah_test_lmm_ssp.F90"
