@@ -39,7 +39,8 @@ PY="${SELAH_VV_PYTHON:-exe/.vv-venv/bin/python}"
 [[ $BUILD == 1 ]] && fobis build --mode "$MODE"
 PROGRAMS=(selah_test_schemes selah_test_splittings selah_test_stepper selah_vv_stability selah_vv_ssp_tvd
           selah_vv_splitting_energy selah_vv_forms selah_vv_leapfrog selah_test_additive_splitting
-          selah_test_particle_flows selah_test_pushers selah_test_companion selah_test_stage_current selah_test_decay)
+          selah_test_particle_flows selah_test_pushers selah_test_companion selah_test_stage_current selah_test_decay
+          selah_vv_magnus)
 [[ ${#ONLY[@]} -gt 0 ]] && PROGRAMS=("${ONLY[@]}")
 mkdir -p "$DATA"
 DATA_ABS="$(cd "$DATA" && pwd)"

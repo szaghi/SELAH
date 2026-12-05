@@ -679,6 +679,44 @@ class Figures:
         self.save(fig, 'decay')
 
 
+    # -------------------------------------------------------------------------------------- A10 Magnus schemes
+    MG_SYSTEM = {1: 'rotation, turning axis', 2: 'driven two-level system'}
+    MG_ORDER = {'cf4-2': 4, 'cf4-3opt': 4, 'cf4-4': 4, 'cf6-5': 6, 'cf6-5b': 6, 'cf6-5opt': 6, 'cf8-11': 8,
+                'adam-cfm4': 2}
+    MG_MARK = 'os^vD<>*'
+
+    def magnus(self) -> None:
+        if not self.has('magnus-orders.dat'):
+            return
+        rows = self.rows('magnus-orders.dat')
+        names = list(dict.fromkeys(r[0] for r in rows))
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
+        body = []
+        for r in rows:
+            name, prob = r[0], int(r[1])
+            steps, errs = pairs(r, 2, 6)
+            i = names.index(name)
+            ls = '--' if name == 'adam-cfm4' else '-'
+            axs[prob - 1].loglog(steps, errs, self.MG_MARK[i % len(self.MG_MARK)] + ls, color=self.line_colour(i),
+                                 mfc='none', ms=5, lw=1.1, label=name)
+            obs = orders(steps, errs)
+            body.append([f'`{name}`', self.MG_SYSTEM[prob], str(self.MG_ORDER.get(name, '—'))] +
+                        [f'{o:.2f}' if e > 1e-13 else '—' for o, e in zip(obs, errs[1:])] + [fmt(errs[-1])])
+        for prob, ax in ((1, axs[0]), (2, axs[1])):
+            ax.set_title(f'{self.MG_SYSTEM[prob]}: the largest error over $t \\in [0, 4]$', fontsize=10)
+            ax.set_xlabel('steps')
+            ax.set_ylabel('error')
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(fontsize=7, ncol=2)
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        self.save(fig, 'magnus-orders')
+        self.table('magnus-orders', ['Scheme', 'System', 'Declared', '8→16', '16→32', '32→64', '64→128', '128→256',
+                                     'Error at 256 steps'], body,
+                   'The observed order of each halving; — where the finer error is below 1e-13 (round-off). '
+                   "`adam-cfm4`: ADAM's CFM-4, each exponential a forward-Euler step (dashed). The bound: within 0.15 "
+                   'of the declared order at 32→64 (`selah_vv_magnus`).')
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--data', type=Path, required=True)
@@ -710,6 +748,7 @@ def main() -> int:
         'companion-orders': f.companion_orders,
         'stage-currents': f.stage_currents,
         'decay': f.decay,
+        'magnus': f.magnus,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

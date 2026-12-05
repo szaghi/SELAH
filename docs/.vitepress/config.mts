@@ -117,6 +117,7 @@ export default withMermaid({
           { text: 'Events',  link: '/cookbook/events' },
           { text: 'Stiff terms',       link: '/cookbook/stiff' },
           { text: 'Second-order systems', link: '/cookbook/second-order' },
+          { text: 'Magnus schemes', link: '/cookbook/magnus' },
           { text: 'Limiters',          link: '/cookbook/limiters' },
           { text: 'Coefficient forms', link: '/cookbook/forms' },
           { text: 'A step of your own', link: '/cookbook/own-step' },
@@ -155,6 +156,7 @@ export default withMermaid({
           { text: 'A7 Particle sub-flows',         link: '/verification/accuracy/particle-flows' },
           { text: 'A8 Particle pushers',           link: '/verification/accuracy/pushers' },
           { text: 'A9 Leapfrog',                   link: '/verification/accuracy/leapfrog' },
+          { text: 'A10 Magnus schemes',            link: '/verification/accuracy/magnus' },
         ] },
         { text: 'Verification: Properties', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/properties/' },

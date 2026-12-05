@@ -7,10 +7,10 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 28 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 29 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
-<li><a href="#accuracy">Accuracy <span>10</span></a></li>
+<li><a href="#accuracy">Accuracy <span>11</span></a></li>
 <li><a href="#properties">Properties <span>6</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>6</span></a></li>
@@ -47,6 +47,8 @@ Orders of accuracy, stability regions and amplification factors, each against it
 [![Leapfrog orders](/verification/leapfrog-orders.png)<strong>A9 Leapfrog</strong><span>Leapfrog orders</span>](/verification/accuracy/leapfrog#results)
 
 [![Amplification factors](/verification/leapfrog-modes.png)<strong>A9 Leapfrog</strong><span>The roots of Williams's eq. (11) against $\omega\Delta t$: the physical mode is the root nearer 1.</span>](/verification/accuracy/leapfrog#results)
+
+[![The largest error of every Magnus scheme and of ADAM's CFM-4 against the steps, on both systems](/verification/magnus-orders.png)<strong>A10 Magnus schemes</strong><span>The largest error of every Magnus scheme and of ADAM's CFM-4 against the steps, on both systems</span>](/verification/accuracy/magnus#results)
 
 </div>
 

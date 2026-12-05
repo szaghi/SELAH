@@ -196,6 +196,11 @@ The coefficient sets come from the papers, checked in 80 digits word by word aga
   non-autonomous linear evolution equations*, Comput. Phys. Commun. 220 (2017) 243–262,
   [doi:10.1016/j.cpc.2017.07.016](https://doi.org/10.1016/j.cpc.2017.07.016). `cf4-4`, whose exponentials all advance
   forward in time (their exact coefficients).
+- C. Moler, C. Van Loan, *Nineteen dubious ways to compute the exponential of a matrix, twenty-five years later*,
+  SIAM Rev. 45 (2003) 3–49, [doi:10.1137/S00361445024180](https://doi.org/10.1137/S00361445024180); N. J. Higham,
+  *The scaling and squaring method for the matrix exponential revisited*, SIAM J. Matrix Anal. Appl. 26 (2005)
+  1179–1193, [doi:10.1137/04061101X](https://doi.org/10.1137/04061101X). The dense action's exponential: the diagonal
+  Padé approximant with scaling and squaring.
 
 ## Leapfrog and its filter
 

@@ -18,3 +18,4 @@ Does every scheme have the order it declares, in every way SELAH can run it? And
 | [A7 Particle sub-flows](./particle-flows) | physics | kick and drift as the splitting form: KDK's discrete solution, Kepler orders and energy, gas and sinks coupled |
 | [A8 Particle pushers](./pushers) | physics | Boris, relativistic Boris, Vay, Higuera–Cary: defining equations, angle, speed, drift, force-free, volume |
 | [A9 Leapfrog](./leapfrog) | physics | the leapfrog and its filters through the stepper: amplitude and phase orders, advection, the amplification factors, the stability bound |
+| [A10 Magnus schemes](./magnus) | physics | the commutator-free Magnus schemes with the dense action: orders on two non-commuting systems, the norm to rounding, ADAM's CFM-4 at order 2 |

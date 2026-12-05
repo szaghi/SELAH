@@ -68,5 +68,6 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 | L2 | [`selah_stepper`](/api/src/lib/selah_stepper) | `stepper` |
 | L2 | [`selah_nystrom`](/api/src/lib/selah_nystrom) | `nystrom_stepper`, `nystrom_tableau`, `nystrom`, `NYSTROM_SCHEMES`: Runge–Kutta–Nyström schemes for $y'' = f(t, y)$; `stormer_stepper`, `stormer_weights`, `STORMER_MAX_STEPS`: the Störmer and Cowell schemes |
 | L2 | [`selah_nordsieck`](/api/src/lib/selah_nordsieck) | `nordsieck_stepper`, `NORDSIECK_ADAMS`, `NORDSIECK_BDF`, `NORDSIECK_ADAMS_MAX_ORDER`, `NORDSIECK_BDF_MAX_ORDER`: the Nordsieck form, variable-step Adams and BDF |
+| L2 | [`selah_magnus`](/api/src/lib/selah_magnus) | `magnus_stepper`, `magnus_scheme`, `magnus`, `MAGNUS_SCHEMES`, `MAGNUS_DENSE`, `MAGNUS_CALLER`, `MAGNUS_MAX_BLOCK`, and its requests `MAGNUS_NODE`, `MAGNUS_ACTION`, `MAGNUS_DONE`: commutator-free Magnus schemes for $y' = A(t)\,y$ |
 | L2 | [`selah_additive_splitting`](/api/src/lib/selah_additive_splitting) | `additive_splitting`, `OPERATOR_FIELD`, `OPERATOR_FLOW`, `SCHEME_LIE`, `ADDITIVE_SCHEMES` |
 | particles | [`selah_pushers`](/api/src/lib/selah_pushers) | `selah_push`, `PUSHER_*` |

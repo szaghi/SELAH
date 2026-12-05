@@ -1,0 +1,9 @@
+$ cookbook_magnus two-level
+ scheme     order  exponentials  nodes   steps   error at t = 10
+     cf4-2    4         2         2       40        5.09E-06
+     cf4-2    4         2         2       80        3.18E-07
+  cf4-3opt    4         3         3       40        1.52E-07
+  cf4-3opt    4         3         3       80        9.54E-09
+     cf4-4    4         4         3       40        1.22E-07
+     cf4-4    4         4         3       80        7.74E-09
+ upper-level population at t = 10:   0.275872

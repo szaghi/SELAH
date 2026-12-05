@@ -25,6 +25,7 @@ use selah_anderson
 use selah_newton_krylov
 use selah_nordsieck
 use selah_nystrom
+use selah_magnus
 use selah_kernels_constraint, only : CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, &
                                     CONSTRAINT_NEGATIVE
 use selah_box
@@ -51,6 +52,8 @@ public :: nordsieck_stepper, NORDSIECK_ADAMS, NORDSIECK_BDF, NORDSIECK_ADAMS_MAX
 ! second-order systems: the Nystrom form
 public :: nystrom_tableau, nystrom, nystrom_stepper, NYSTROM_SCHEMES
 public :: stormer_stepper, stormer_weights, STORMER_MAX_STEPS
+public :: magnus_scheme, magnus, magnus_stepper, MAGNUS_SCHEMES, MAGNUS_DENSE, MAGNUS_CALLER, MAGNUS_MAX_BLOCK
+public :: MAGNUS_DONE, MAGNUS_NODE, MAGNUS_ACTION
 ! inequality constraints on a step's result
 public :: CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, CONSTRAINT_NEGATIVE
 ! step-size control

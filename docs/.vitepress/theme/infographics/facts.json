@@ -2,22 +2,22 @@
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
  "release": "v0.5.0",
  "previousRelease": "v0.4.2",
- "programs": {"total": 56, "regular": 49, "xfail": 7},
+ "programs": {"total": 58, "regular": 51, "xfail": 7},
  "modes": {
-  "tests-gnu": 56,
-  "tests-gnu-debug": 56,
-  "tests-gnu-coverage": 56,
-  "tests-gnu-omp": 56,
-  "tests-nvf": 56,
-  "tests-nvf-debug": 56,
-  "tests-nvf-oac": 48,
-  "tests-intel": 56,
-  "tests-intel-debug": 56,
-  "tests-gnu-r4": 52,
-  "tests-gnu-debug-r4": 52,
-  "tests-nvf-r4": 52,
-  "tests-nvf-oac-r4": 46,
-  "tests-intel-r4": 52
+  "tests-gnu": 58,
+  "tests-gnu-debug": 58,
+  "tests-gnu-coverage": 58,
+  "tests-gnu-omp": 58,
+  "tests-nvf": 58,
+  "tests-nvf-debug": 58,
+  "tests-nvf-oac": 50,
+  "tests-intel": 58,
+  "tests-intel-debug": 58,
+  "tests-gnu-r4": 54,
+  "tests-gnu-debug-r4": 54,
+  "tests-nvf-r4": 54,
+  "tests-nvf-oac-r4": 48,
+  "tests-intel-r4": 54
  },
  "stepCalls": [
   {"name": "begin_step", "args": ["bx", "q"]},
@@ -978,6 +978,7 @@
   {"id": "A7", "title": "Particle sub-flows", "group": "Accuracy", "link": "/verification/accuracy/particle-flows", "new": false},
   {"id": "A8", "title": "Particle pushers", "group": "Accuracy", "link": "/verification/accuracy/pushers", "new": false},
   {"id": "A9", "title": "Leapfrog", "group": "Accuracy", "link": "/verification/accuracy/leapfrog", "new": false},
+  {"id": "A10", "title": "Magnus schemes", "group": "Accuracy", "link": "/verification/accuracy/magnus", "new": true},
   {"id": "P1", "title": "Strong stability (TVD)", "group": "Properties", "link": "/verification/properties/ssp-tvd", "new": false},
   {"id": "P2", "title": "SSP coefficients", "group": "Properties", "link": "/verification/properties/ssp-coefficients", "new": false},
   {"id": "P3", "title": "Splitting energy", "group": "Properties", "link": "/verification/properties/splitting-energy", "new": false},
@@ -1048,27 +1049,185 @@
    {"key": "gpu", "label": "GPU, OpenACC", "backend": "GPU OpenACC", "require": ["DEV_OAC"], "forbid": []}
   ],
   "toolchains": [
-   {"name": "gfortran", "version": "16.2.0", "compiler": "gnu", "cells": {
-    "r8": [{"state": "ok", "mode": "tests-gnu", "passed": 56, "of": 56, "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"}, {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}]}],
-    "r4": [{"state": "ok", "mode": "tests-gnu-r4", "passed": 52, "of": 52, "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"}, {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}]}],
-    "omp": [{"state": "ok", "mode": "tests-gnu-omp", "passed": 56, "of": 56, "where": "development machine", "date": "2026-12-04", "detail": "4 threads", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine: 56/56 with 4 threads"}]}],
-    "gpu": []
-   }},
-   {"name": "nvfortran", "version": "26.9", "compiler": "nvfortran", "cells": {
-    "r8": [{"state": "ok", "mode": "tests-nvf", "passed": 56, "of": 56, "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"}, {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}]}],
-    "r4": [{"state": "ok", "mode": "tests-nvf-r4", "passed": 52, "of": 52, "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"}, {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}]}],
-    "omp": [],
-    "gpu": [{"state": "ok", "mode": "tests-nvf-oac", "passed": 48, "of": 48, "gpu": "A30", "where": "medooza job 1371558", "date": "2026-12-04", "cite": [{"page": "docs/verification/contracts/device.md", "text": "| 1371558 (2026-12-04) | 9f4daf5127e7, second-order systems (#11, G6) | 48/48"}, {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371558 and 1371559 ran the night's last tree on gnode01 (NVIDIA A30"}]},
-     {"state": "ok", "mode": "tests-nvf-oac-r4", "passed": 46, "of": 46, "gpu": "A30", "where": "medooza job 1371559", "date": "2026-12-04", "cite": [{"page": "docs/verification/contracts/device.md", "text": "| 1371559 (2026-12-04) | 9f4daf5127e7, single precision (`tests-nvf-oac-r4`) | 46/46"}, {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371558 and 1371559 ran the night's last tree on gnode01 (NVIDIA A30"}]},
-     {"state": "ok", "mode": "tests-nvf-oac", "passed": 48, "of": 48, "gpu": "RTX 4070", "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 496847c8d3a3: R8P 48/48"}]},
-     {"state": "ok", "mode": "tests-nvf-oac-r4", "passed": 46, "of": 46, "gpu": "RTX 4070", "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 496847c8d3a3: R8P 48/48 and R4P 46/46"}]}]
-   }},
-   {"name": "ifx", "version": "2026.2", "compiler": "intel_nextgen", "cells": {
-    "r8": [{"state": "ok", "mode": "tests-intel", "passed": 56, "of": 56, "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"}, {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}]}],
-    "r4": [{"state": "ok", "mode": "tests-intel-r4", "passed": 52, "of": 52, "where": "development machine", "date": "2026-12-04", "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"}, {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}]}],
-    "omp": [],
-    "gpu": []
-   }}
+   {
+    "name": "gfortran",
+    "version": "16.2.0",
+    "compiler": "gnu",
+    "cells": {
+     "r8": [
+      {
+       "state": "ok",
+       "mode": "tests-gnu",
+       "passed": 56,
+       "of": 56,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}
+       ]
+      }
+     ],
+     "r4": [
+      {
+       "state": "ok",
+       "mode": "tests-gnu-r4",
+       "passed": 52,
+       "of": 52,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}
+       ]
+      }
+     ],
+     "omp": [
+      {
+       "state": "ok",
+       "mode": "tests-gnu-omp",
+       "passed": 56,
+       "of": 56,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "detail": "4 threads",
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine: 56/56 with 4 threads"}]
+      }
+     ],
+     "gpu": []
+    }
+   },
+   {
+    "name": "nvfortran",
+    "version": "26.9",
+    "compiler": "nvfortran",
+    "cells": {
+     "r8": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf",
+       "passed": 56,
+       "of": 56,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}
+       ]
+      }
+     ],
+     "r4": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf-r4",
+       "passed": 52,
+       "of": 52,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}
+       ]
+      }
+     ],
+     "omp": [],
+     "gpu": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac",
+       "passed": 48,
+       "of": 48,
+       "gpu": "A30",
+       "where": "medooza job 1371558",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/verification/contracts/device.md", "text": "| 1371558 (2026-12-04) | 9f4daf5127e7, second-order systems (#11, G6) | 48/48"},
+        {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371558 and 1371559 ran the night's last tree on gnode01 (NVIDIA A30"}
+       ]
+      },
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac-r4",
+       "passed": 46,
+       "of": 46,
+       "gpu": "A30",
+       "where": "medooza job 1371559",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/verification/contracts/device.md", "text": "| 1371559 (2026-12-04) | 9f4daf5127e7, single precision (`tests-nvf-oac-r4`) | 46/46"},
+        {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371558 and 1371559 ran the night's last tree on gnode01 (NVIDIA A30"}
+       ]
+      },
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac",
+       "passed": 48,
+       "of": 48,
+       "gpu": "RTX 4070",
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {
+         "page": "docs/guide/installation.md",
+         "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 496847c8d3a3: R8P 48/48"
+        }
+       ]
+      },
+      {
+       "state": "ok",
+       "mode": "tests-nvf-oac-r4",
+       "passed": 46,
+       "of": 46,
+       "gpu": "RTX 4070",
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {
+         "page": "docs/guide/installation.md",
+         "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 496847c8d3a3: R8P 48/48 and R4P 46/46"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "ifx",
+    "version": "2026.2",
+    "compiler": "intel_nextgen",
+    "cells": {
+     "r8": [
+      {
+       "state": "ok",
+       "mode": "tests-intel",
+       "passed": 56,
+       "of": 56,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}
+       ]
+      }
+     ],
+     "r4": [
+      {
+       "state": "ok",
+       "mode": "tests-intel-r4",
+       "passed": 52,
+       "of": 52,
+       "where": "development machine",
+       "date": "2026-12-04",
+       "cite": [
+        {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}
+       ]
+      }
+     ],
+     "omp": [],
+     "gpu": []
+    }
+   }
   ]
  }
 }

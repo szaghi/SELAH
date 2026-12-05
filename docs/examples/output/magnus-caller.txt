@@ -1,0 +1,5 @@
+$ cookbook_magnus caller
+ the dense action takes blocks of up to MAGNUS_MAX_BLOCK = 16
+     cf4-2: error at t = 1  4.16E-16
+  cf4-3opt: error at t = 1  6.89E-16
+     cf4-4: error at t = 1  3.78E-16
