@@ -311,6 +311,15 @@ MUTANTS = [
      'if (i > 1_I4P) self%hm(i - 1,i) = -self%hm(i,i - 1)', 'if (i > 1_I4P) self%hm(i - 1,i) = self%hm(i,i - 1)'),
     ('krylov-substep', L + 'selah_magnus.F90', 'subroutine substep_end(',
      'self%tdone = self%tdone + tau', 'self%tdone = self%tdone + 2._R_P * tau'),
+    # #13: the diagonally implicit Runge–Kutta schemes
+    ('dirk-coefficient', L + 'selah_schemes_dirk.F90', "   case('hw-sdirk-43')",
+     'bt%a(4,2) = -137._R_P/2720._R_P', 'bt%a(4,2) = -137._R_P/2721._R_P'),
+    ('dirk-diagonal', L + 'selah_schemes_dirk.F90', "   case('alexander-3')",
+     'bt%a(3,3) = 0.4358665215084589994160194511935568425293_R_P', 'bt%a(3,3) = 0.4358665215_R_P'),
+    ('dirk-recover', L + 'selah_stepper.F90', 'subroutine dirk_recover(',
+     'g = 1._R_P / (dt * self%bt%a(i,i))', 'g = 1._R_P / dt'),
+    ('dirk-iteration', L + 'selah_stepper.F90', 'subroutine dirk_stage_state(',
+     'call selah_axpy(bx, dt * self%bt%a(i,i), self%regs(:,:,:,:,:,i+1)', 'call selah_axpy(bx, dt * self%bt%a(i,i), self%regs(:,:,:,:,:,i)'),
 ]
 
 

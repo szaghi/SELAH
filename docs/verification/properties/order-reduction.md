@@ -7,7 +7,7 @@ icon: ssp
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| P7 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P, and R4P above $10^{-4}$) | yes | `selah_vv_dirk` |
+| P7 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P, and R4P above $10^{-4}$); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_vv_dirk` |
 
 ## Case and scope
 

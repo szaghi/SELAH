@@ -56,6 +56,22 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-05, v11 (12096 values), optimised builds (#13's G2, the tree 1cba78bf5183):
+
+| Build | Bitwise equal | Worst relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 12096 / 12096 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 12043 / 12096 | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 11289 / 12096 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 9010 / 12096 | $5.6\cdot10^{-15}$ |
+| ifx 2026.2, R4P | 11371 / 12096 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 9132 / 12096 | $3.9\cdot10^{-6}$ |
+
+The 38 DIRK cases v11 adds bring ifx's largest differences, R8P $4.3\cdot10^{-15}$ (v10's: $8.9\cdot10^{-16}$) and R4P
+$2.2\cdot10^{-6}$ ($5.4\cdot10^{-7}$): the stage solves divide by $1 + \Delta t\,a_{ii}\,4$ and the recovered derivative
+by $\Delta t\,a_{ii}$, which the compilers contract differently; nvfortran's worst values are v10's. With OpenMP 53 values differ (v10: 52 or 54,
+as the threads fall, all in the two Krylov cases; the DIRK cases' kernels are elementwise, with no reduction).
+
 Measured on 2026-12-04, v10 (10880 values), optimised builds (#6's G2, the tree ff900e92ee3f):
 
 | Build | Bitwise equal | Worst relative difference |

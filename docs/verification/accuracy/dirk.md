@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A11 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P: orders up to 3) | yes | `selah_test_dirk`, `selah_vv_dirk` |
+| A11 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P: orders up to 3); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_test_dirk`, `selah_vv_dirk` |
 
 ## Case and scope
 

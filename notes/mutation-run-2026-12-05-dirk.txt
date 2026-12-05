@@ -1,0 +1,7 @@
+baseline green in <scratch workdir>
+dirk-coefficient             killed by selah_test_dirk, selah_test_golden, selah_vv_dirk
+dirk-diagonal                killed by selah_test_dirk, selah_test_golden
+dirk-recover                 killed by selah_test_dirk, selah_test_golden, selah_vv_dirk
+dirk-iteration               killed by selah_test_dirk, selah_test_golden, selah_vv_dirk
+4 of 4 mutants killed
+rc=0

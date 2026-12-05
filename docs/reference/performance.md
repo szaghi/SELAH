@@ -231,3 +231,11 @@ caller's work and left out:
   exponential with 256 blocks, $\lambda$ up to 97; 11 with 2 blocks, $\lambda$ up to 51).
 - **Nothing else moved.** Every existing operation within 1.65 % of the base (`newton_solver`'s $5 \times 5$ blocks,
   1.0165; Adams 12, 1.0102; every other within 1 %).
+
+## The DIRK stages
+
+#13's G2. Jobs 1371796 (the base, `50fae7a`, after v0.5.1) and 1371797 (the tree of #13's phase 2, `1cba78bf5183`),
+gnode02, started together, the median of three passes (`notes/dirk-bench/`): the stepper's implicit stages added no
+cost to the explicit ones, every one of the 37 operations within 0.85 % of the base. The implicit stages' own cost
+(the stage state, $E_i$'s copy, the recovered derivative) is measured with the IMEX stages in #13's phase 4.
+

@@ -79,6 +79,8 @@ blind to.
 | pade-coefficient, pade-numerator, pade-scaling, pade-squaring | the Padé approximant: a coefficient, the numerator's sign, the scaling factor, one squaring dropped |
 | magnus-exponential-order | the dense kernel applies the exponentials last first |
 | krylov-subtract, krylov-estimate, krylov-skew, krylov-substep | the Krylov action: the Gram–Schmidt sign, an error estimate of 0, the skew structure's sign, a sub-step counted twice |
+| dirk-coefficient, dirk-diagonal | a coefficient of `hw-sdirk-43` (one unit in a denominator), the diagonal of `alexander-3` cut to 10 digits |
+| dirk-recover, dirk-iteration | the recovered derivative divided by $\Delta t$ instead of $\Delta t\,a_{ii}$; a fixed-point iteration reading the previous row's derivative |
 
 ## Program
 
@@ -88,7 +90,10 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**141 of 141 mutants killed** (2026-12-04: the 12 of #6, on the Magnus integrators: three coefficients, the Padé
+**145 of 145 mutants killed** (2026-12-05: the 4 of #13's phase 2, on the diagonally implicit schemes: a coefficient,
+a diagonal entry cut to 10 digits, the recovered derivative's divisor, the fixed-point iteration's register, 4 of 4
+by `--only`, each killed by `selah_test_dirk` and the golden test, three also by `selah_vv_dirk`
+(`notes/mutation-run-2026-12-05-dirk.txt`). Then 2026-12-04: the 12 of #6, on the Magnus integrators: three coefficients, the Padé
 approximant's coefficient, numerator, scaling and squaring, the order of the exponentials, the Krylov action's
 subtraction, estimate, skew structure and sub-steps, 12 of 12 by `--only`, after one equivalent mutant was replaced
 and one gap closed (Findings; `notes/mutation-run-2026-12-04-magnus.txt`). Then the 10 of #11's phase 6, on the Runge–Kutta–Nyström stage, the updates of $q$
