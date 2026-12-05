@@ -49,6 +49,16 @@ along the real one.*
 
 <!--@include: ../_tables/stability.md-->
 
+## The DIRK schemes
+
+The diagonally implicit schemes' stability functions are rational, $R(z) = 1 + z\,b^T(I - zA)^{-1}\mathbf 1$: each
+is stable everywhere outside a bounded set in the right half-plane (A-stable), and the L-stable ones have
+$R(-\infty) = 0$. Drawn from the library's own coefficients (`selah_vv_dirk`'s report, `dirk-tableaux.dat`):
+
+![The stability regions of the DIRK schemes](/verification/stability-dirk.png)
+
+*$|R(z)| = 1$; unstable only inside each curve. `gauss-1` and `trapezoid`: $|R| = 1$ on the imaginary axis itself.*
+
 ## The library's bounds
 
 `imag_axis_bound()` and `real_axis_bound()` (selah_tableaux, the stepper) compute the two limits in R8P from the

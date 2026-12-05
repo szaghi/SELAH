@@ -1576,7 +1576,7 @@ contains
    case default
       error stop 'selah stepper: step_error is the Butcher and the two-register Shu-Osher forms'''
    endselect
-   if (self%k_last /= self%nstages) error stop 'selah stepper: step_error comes after the last end_stage of the step'
+   if (self%k_last /= self%stages()) error stop 'selah stepper: step_error comes after the last end_stage of the step'
    if (is_second(second) .and. .not. associated(self%be2_d)) &
       error stop 'selah stepper: step_error(second=.true.) needs a pair with two estimates (b_hat2: dopri-853, bs-54)'
    endsubroutine check_step_error
@@ -2442,8 +2442,8 @@ contains
    pure function dirk_axis_bound(self, imag) result(beta)
    !< The axis stability bound of a DIRK's step (#13): with fixed-point stages, the step is the explicit Runge–Kutta
    !< method of those stages (selah_tableaux's bounds of its tableau); with the caller's solve, the scheme's own
-   !< rational R(z) = 1 + z b^T (I - z A)^-1 1, scanned by 1e-3 to 100 then bisected (100 when |R| <= 1 throughout,
-   !< as the implicit multistep schemes' bounds).
+   !< rational R(z) = 1 + z b^T (I - z A)^-1 1, scanned by 1e-3 to 100 then bisected (100 when |R|^2 <= 1 + 64 eps(R_P)
+   !< throughout, the rounding of the stored coefficients; as the implicit multistep schemes' bounds).
    class(stepper), intent(in) :: self  !< Stepper.
    logical,        intent(in) :: imag  !< The imaginary axis (else the negative real axis).
    real(R_P)                  :: beta  !< Bound.
@@ -2515,7 +2515,7 @@ contains
          st(ii) = st(ii) / (1._RB - z * real(self%bt%a(ii,ii), RB))
       enddo
       r = 1._RB + z * sum(real(self%bt%b, RB) * st)
-      yes = abs(r)**2 > 1._RB + 1.e-12_RB
+      yes = abs(r)**2 > 1._RB + 64._RB * real(epsilon(1._R_P), RB) ! the rounding of the R_P coefficients
       endfunction unstable
    endfunction dirk_axis_bound
 

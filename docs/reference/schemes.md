@@ -327,13 +327,35 @@ not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 | `alexander-2` | 2 | 2 | 1 | yes | L-stable | 0 | Alexander (1977), $\gamma = 1 - 1/\sqrt2$; Kennedy & Carpenter (2016), §4.1.2 |
 | `crouzeix-3` | 2 | 3 | 1 | no | A-stable | $1 - \sqrt3$ | $\gamma = (3 + \sqrt3)/6$; Hairer, Nørsett & Wanner (1993), p. 207 |
 | `alexander-3` | 3 | 3 | 1 | yes | L-stable | 0 | Alexander (1977), $\gamma$ the root of $6\gamma^3 - 18\gamma^2 + 9\gamma - 1 = 0$ near 0.4359 |
+| `kc-sdirk-3` | 4 | 3 | 1 | yes | L-stable | 0 | Kennedy & Carpenter (2016), §6.1.3 (SDIRK3M), $\gamma = 9/40$ |
+| `hw-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | Hairer & Wanner (1996), Table IV.6.5, $\gamma = 1/4$, with its embedded third-order weights |
+| `kc-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | Kennedy & Carpenter (2016), §7.1.3 (SDIRK4M), $\gamma = 1/4$; $a_{42} = -201/2990$, the review prints $+201/2990$ (a misprint: [notes](#the-misprint-of-sdirk4m)) |
+| `kc-sdirk-5` | 5 | 5 | 1 | no | L-stable | 0 | Kennedy & Carpenter (2016), Table 24 (SDIRK5()5L[1]), $\gamma \approx 0.278$ |
+| `kc-esdirk-3` | 4 | 3(2) | 2 | yes | L-stable | 0 | the ESDIRK of Kennedy & Carpenter's ARK3(2)4L[2]SA (2003, App. D), alone; an explicit first stage |
+| `kc-esdirk-4` | 6 | 4(3) | 2 | yes | L-stable | 0 | the ESDIRK of ARK4(3)6L[2]SA, $\gamma = 1/4$ |
+| `kc-esdirk-5` | 8 | 5(4) | 2 | yes | L-stable | 0 | the ESDIRK of ARK5(4)8L[2]SA, $\gamma = 41/200$ |
 
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
 from it. Their stability regions are the outside of bounded sets: `real_axis_bound()` and `imag_axis_bound()` give 100,
 the scan's end, with your solver, and the bounds of the explicit step the iterations make with fixed-point stages.
 With a stage order of 1 or 2, a DIRK's observed order falls on a stiff problem toward its stage order
-([order reduction](/verification/accuracy/dirk#findings)).
+([order reduction](/verification/accuracy/dirk#findings)). The pairs carry `b_hat` and `embedded_order`, and
+`step_error` gives their estimate as for the explicit pairs ([An adaptive step](/cookbook/adaptive-step)).
+
+![The stability regions of the DIRK schemes](/verification/stability-dirk.png)
+
+*$|R(z)| = 1$ from the library's own coefficients: each scheme is unstable only inside its curve, in the right
+half-plane; `gauss-1` and `trapezoid` on the imaginary axis itself ([A5](/verification/accuracy/stability#the-dirk-schemes)).*
+
+### The misprint of SDIRK4M
+
+Kennedy and Carpenter's review prints SDIRK4M's $a_{42} = +201/2990$. With it the method is not even of order 3: the
+conditions $b^T c^2 = 1/3$ and $b^T A c = 1/6$ miss by 0.2. Solving the order conditions from the printed $\gamma$,
+$c$ and the other printed entries gives every other printed value and $a_{42} = -201/2990$ (with, from the row sum,
+$a_{41} = 12698/37375$), with which the method has order 4 exactly, its embedded weights order 3, and $\hat R(-\infty)
+= -0.5$ as the review states. `notes/dirk-imex-check.py` found it; `kc-sdirk-43` is the corrected tableau, the printed
+one is kept in `notes/methods/dirk/kc-sdirk-43-printed.json`, which the checker must reject.
 
 ## Splitting schemes
 

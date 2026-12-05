@@ -5,6 +5,9 @@ program selah_test_dirk
 !< SELAH test: the diagonally implicit Runge–Kutta stages of the stepper (#13, step 2.1).
 !<
 !< Every scheme of DIRK_SCHEMES, on u' = lambda u per cell (8 cells, 2 ghost cells each side, u^n = 0.5 ... 0.94):
+!<+ **The coefficients**, as stored: the order conditions in quadruple precision (selah_test_tools tree_residuals, A
+!<  with its diagonal) within 64 eps scaled by each condition's absolute sum, one of the next order missed by 1e-6; the
+!<  embedded weights at their order; c = A 1.
 !<+ **The stage contract** (docs/reference/stepper.md, § Implicit Runge–Kutta stages). registers_needed = s + 2;
 !<  with the caller's solve (iterations=0) stages() = s, stage_gamma(k) = a_kk, stage_time(k) = c_k, stage_weight(k) =
 !<  b_k, stage_needs_residual false on an implicit row and true on an explicit one; with iterations=3, 3 stages per
@@ -32,7 +35,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures
+use selah_test_tools, only : check, failures, tree_residuals
 implicit none
 integer(I4P), parameter :: M = 8, NG = 2
 real(R_P),    parameter :: SQ = -777._R_P
@@ -48,6 +51,7 @@ else
    tol = 2.e-6_R_P ; tol_fp = 2.e-6_R_P ; delta = 1.e-4_R_P
 endif
 do n=1, size(DIRK_SCHEMES)
+   call conditions(trim(DIRK_SCHEMES(n)))
    call contract(trim(DIRK_SCHEMES(n)))
    call solved(trim(DIRK_SCHEMES(n)), -0.5_R_P)
    call solved(trim(DIRK_SCHEMES(n)), -10._R_P)
@@ -61,6 +65,37 @@ if (failures > 0) error stop 'selah_test_dirk: failed'
 print '(A)', 'selah_test_dirk: ok'
 
 contains
+   subroutine conditions(scheme)
+   !< The stored coefficients, in quadruple precision: every rooted tree up to the order (A with its diagonal) within
+   !< 64 eps times the condition's absolute sum where it exceeds 1, a condition of the next order missed by 1e-6 of its
+   !< target; the same for the embedded weights; c = A 1.
+   character(*), intent(in) :: scheme !< Scheme.
+   type(butcher_tableau)    :: bt     !< Its tableau.
+
+   bt = butcher(scheme)
+   call weights(scheme, bt, bt%b, bt%order, 'b')
+   if (allocated(bt%b_hat)) call weights(scheme, bt, bt%b_hat, bt%embedded_order, 'b_hat')
+   call check(maxval(abs(bt%c - sum(bt%a, dim=2))) <= 64._R_P * epsilon(1._R_P) * max(1._R_P, maxval(sum(abs(bt%a), &
+              dim=2))), scheme//': c = A 1')
+   endsubroutine conditions
+
+   subroutine weights(scheme, bt, w, p, label)
+   !< The order conditions of the weights w at their order p.
+   character(*),          intent(in) :: scheme !< Scheme.
+   type(butcher_tableau), intent(in) :: bt     !< Its tableau.
+   real(R_P),             intent(in) :: w(:)   !< Weights.
+   integer(I4P),          intent(in) :: p      !< Their order.
+   character(*),          intent(in) :: label  !< Their name.
+   real(R8P)                         :: res(p+1), sc(p+1), rel(p+1) !< Residuals, absolute sums, relative residuals.
+
+   res = tree_residuals(bt, w, p + 1_I4P, .false.)
+   sc  = tree_residuals(bt, w, p + 1_I4P, .true.)
+   rel = tree_residuals(bt, w, p + 1_I4P, .false., relative=.true.)
+   call check(all(res(1:p) <= 64._R8P * real(epsilon(1._R_P), R8P) * max(1._R8P, sc(1:p))), &
+              scheme//' '//label//': order conditions up to its order (64 eps, times the absolute sum above 1)')
+   call check(rel(p+1) > 1.e-6_R8P, scheme//' '//label//': a condition of the next order fails (the order is exact)')
+   endsubroutine weights
+
    subroutine contract(scheme)
    !< registers_needed, stages(), stage_gamma, stage_time, stage_weight, stage_needs_residual, both modes.
    character(*), intent(in) :: scheme !< Scheme.
@@ -108,7 +143,7 @@ contains
    type(box)                :: bx     !< Box.
    type(butcher_tableau)    :: bt     !< Its tableau.
    real(R_P), pointer       :: q(:) => null(), r(:), us(:), e(:) !< Solution, residual, stage state, E.
-   real(R_P)                :: u0(M), qh(1-NG:M+NG), eh(1-NG:M+NG), amp, ee(M), kk(M, 20) !< Host data.
+   real(R_P)                :: u0(M), qh(1-NG:M+NG), eh(1-NG:M+NG), amp, ee(M), kk(M, 20), escale(M) !< Host data.
    integer(I4P)             :: k, i, j, ierr  !< Counters, status.
    logical                  :: e_ok           !< explicit_part() = E_i.
 
@@ -140,7 +175,11 @@ contains
       else
          call st%explicit_part_view(e)
          call dev_memcpy_from_device(dst=eh, src=e)
-         e_ok = e_ok .and. maxval(abs(eh(1:M) - ee) / u0) <= 64._R_P * tol
+         escale = u0
+         do j=1, k-1
+            escale = escale + abs(bt%a(k,j) * kk(:,j))
+         enddo
+         e_ok = e_ok .and. all(abs(eh(1:M) - ee) <= tol * escale) ! the rounding of the sum's terms
          call solve(M, z * st%stage_gamma(k), e, us)
          kk(:,k) = z * ee / (1._R_P - z * bt%a(k,k))
       endif

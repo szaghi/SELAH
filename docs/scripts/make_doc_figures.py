@@ -790,6 +790,83 @@ class Figures:
                    'dash-dotted, 8 dotted. The bound: within 0.15 of the declared order at 32→64 (order 4) and 16→32 '
                    '(orders 6 and 8), the finer error above 1e-13 (`selah_vv_magnus`).')
 
+    # -------------------------------------------------------------------------------------- A11 DIRK schemes
+    def dirk_orders(self) -> None:
+        if not self.has('dirk-orders.dat'):
+            return
+        rows = self.rows('dirk-orders.dat')
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        body = []
+        for i, r in enumerate(rows):
+            name, p = r[0], int(r[1])
+            steps = [int(r[2 + 3 * k]) for k in range(6)]
+            en = [ffloat(r[3 + 3 * k]) for k in range(6)]
+            ef = [ffloat(r[4 + 3 * k]) for k in range(6)]
+            ls = {1: ':', 2: '--', 3: '-.', 4: '-', 5: '-'}[p]
+            for ax, e in ((axs[0], en), (axs[1], ef)):
+                ax.loglog(steps, e, 'os^vD<>*'[i % 8] + ls, color=colours[i % len(colours)], mfc='none', ms=4, lw=1.0,
+                          label=f'{name} ({p})')
+            on, of = orders(steps, en), orders(steps, ef)
+            last = max(k for k in range(5) if en[k + 1] > 1e-12)
+            body.append([f'`{name}`', str(p), f'{on[last]:.2f}', fmt(en[-1]), f'{of[-1]:.2f}', fmt(ef[-1])])
+        for ax, title in ((axs[0], 'newton_solver (iterations=0)'), (axs[1], 'fixed-point stages (iterations=p)')):
+            ax.set_title(f'{title}: error at $t = 1$', fontsize=10)
+            ax.set_xlabel('steps')
+            ax.set_ylabel('largest error')
+            ax.grid(alpha=0.3, which='both')
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        axs[1].legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1.0), title='scheme (order)', title_fontsize=7)
+        self.save(fig, 'dirk-orders')
+        self.table('dirk-orders', ['Scheme', 'Order', 'Newton: observed', 'Newton: error at 256', 'Fixed-point: observed',
+                                   'Fixed-point: error at 256'], body,
+                   "The observed order of the last halving whose finer error is above 1e-12 (Newton's tolerance is "
+                   "1e-13), and 128 -> 256 with fixed-point stages; y' = -(y^2 - g^2) + g' on [0, 1] (`selah_vv_dirk`).")
+
+    def stability_dirk(self) -> None:
+        if not self.has('dirk-tableaux.dat'):
+            return
+        lines = [ln.split() for ln in (self.data / 'dirk-tableaux.dat').read_text().splitlines()
+                 if ln and not ln.startswith('#')]
+        tabs, i = [], 0
+        while i < len(lines):
+            name, s = lines[i][0], int(lines[i][1])
+            a = np.array([[ffloat(v) for v in lines[i + 1 + k]] for k in range(s)])
+            b = np.array([ffloat(v) for v in lines[i + 1 + s]])
+            tabs.append((name, a, b))
+            i += s + 2
+        x = np.linspace(-6.0, 26.0, 641)
+        y = np.linspace(-20.0, 20.0, 641)
+        zz = x[None, :] + 1j * y[:, None]
+
+        def rfun(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+            st = []
+            for r in range(len(b)):   # forward substitution of (I - z A) Y = 1, A lower triangular
+                acc = np.ones_like(zz)
+                for c in range(r):
+                    acc = acc + zz * a[r, c] * st[c]
+                st.append(acc / (1.0 - zz * a[r, r]))
+            return 1.0 + zz * sum(b[r] * st[r] for r in range(len(b)))
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        styles = ['-', '--', '-.', ':']
+        fig, axs = plt.subplots(1, 2, figsize=(12, 4.8))
+        for k, (name, a, b) in enumerate(tabs):
+            stiff = np.allclose(a[-1], b) or any(np.allclose(a[r], b) and not b[r + 1:].any() for r in range(len(b)))
+            ax = axs[0] if stiff else axs[1]
+            col, ls = colours[k % len(colours)], styles[(k // len(colours)) % len(styles)]
+            ax.contour(x, y, np.abs(rfun(a, b)), levels=[1.0], colors=[col], linewidths=1.1, linestyles=[ls])
+            ax.plot([], [], ls, color=col, label=name)
+        for ax, title in ((axs[0], 'stiffly accurate'), (axs[1], 'not stiffly accurate')):
+            ax.axhline(0, color='0.5', lw=0.6)
+            ax.axvline(0, color='0.5', lw=0.6)
+            ax.set_aspect('equal')
+            ax.set_xlabel('Re $z$')
+            ax.set_ylabel('Im $z$')
+            ax.set_title(f'DIRK, {title}: $|R(z)| = 1$ (unstable inside, right of the axis)', fontsize=9)
+            ax.grid(alpha=0.25)
+            ax.legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1.0), framealpha=0.85)
+        self.save(fig, 'stability-dirk')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -824,6 +901,8 @@ def main() -> int:
         'decay': f.decay,
         'magnus': f.magnus,
         'stability-families': f.stability_families,
+        'dirk-orders': f.dirk_orders,
+        'stability-dirk': f.stability_dirk,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

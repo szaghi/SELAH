@@ -8,14 +8,21 @@ program selah_vv_dirk
 !< 2 + sin(t + 1/2 + j/8) in cell j: the exact solution is g, whatever the step. Over [0, 1] with 8 to 256 steps:
 !<+ **Solved by newton_solver** (iterations=0: the caller solves each implicit stage, NEWTON_BLOCK with the 1 x 1
 !<  Jacobian -2y, to atol = rtol = 1e-13, R4P 2e-7; the derivative recovered, D2): the observed order of the last two
-!<  refinements within 0.1 of the scheme's order (R4P: the last refinement whose finer error is above 1e-5, within
+!<  refinements within 0.1 of the scheme's order, the finer error above 1e-12 (Newton's tolerance 1e-13 below it;
+!<  R4P: the last refinement whose finer error is above 1e-5, within
 !<  0.4: R4P's rounding plateau, near 1e-6 over 256 steps, leaves the third-order schemes one coarse refinement).
 !<+ **By fixed-point stages** (the default iterations, the scheme's order p): the same bound; the problem is not stiff,
 !<  |dt a_ii 2y| <= 0.4.
 !<+ **A stiff linear decay** u' = lambda (u - g) + g', lambda = -1e4 (Prothero–Robinson), with newton_solver: every
-!<  L-stable scheme's error at 8 steps below 1e-3 where the explicit Runge–Kutta schemes are unstable (|lambda dt| =
-!<  1250); its observed order is the business of step 2.3 (order reduction).
-!< Report mode (SELAH_VV_DIR): dirk-orders.dat.
+!<  L-stable scheme (|R(-1e8)| < 1e-6) ends 8 steps (|lambda dt| = 1250, beyond every explicit scheme's real-axis
+!<  bound) within 1e-2 (stable; kc-sdirk-5, not stiffly accurate, ends at 1.7e-3, the stiffly accurate ones below 1e-5);
+!<  its observed order is the business of step 2.3 (order reduction).
+!<+ **The embedded pairs**: step_error (atol 1, rtol 0) over one step from g(0) at h = 1/8 .. 1/64 decays at least
+!<  at the embedded order + 1 (the local error of the lower-order weights), less 0.15 (R4P 0.45), on 1/32 -> 1/64: a
+!<  wrong b_hat decays slower; kc-esdirk-5's decays faster (5.5), its order-5 error coefficients being small.
+!< R4P: the schemes of order up to 3 only, without the embedded estimates: the fourth- and fifth-order ones start at
+!< single precision's rounding plateau, near 1e-6, at the coarsest step, the one-step estimates reach it at h = 1/32.
+!< Report mode (SELAH_VV_DIR): dirk-orders.dat, dirk-tableaux.dat (the stability figure's A and b).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -27,8 +34,8 @@ use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P), parameter :: M = 8, NREF = 6
 integer(I4P), parameter :: NS(NREF) = [8_I4P, 16_I4P, 32_I4P, 64_I4P, 128_I4P, 256_I4P]
-real(R_P)               :: err(NREF, 2), slope(2), lim, emin, tolp, est, ntol
-integer(I4P)            :: n, i, ir, mode, p, u
+real(R_P)               :: err(NREF, 2), slope(2), lim, emin, tolp, est, ntol, ee(4)
+integer(I4P)            :: n, i, ir, mode, p, u, ut
 type(butcher_tableau)   :: bt
 logical                 :: lstable
 
@@ -36,15 +43,22 @@ logical                 :: lstable
 call dev_init(require_device=.true.)
 #endif
 if (R_P == R8P) then
-   tolp = 0.1_R_P ; emin = 0._R_P ; ntol = 1.e-13_R_P
+   tolp = 0.1_R_P ; emin = 1.e-12_R_P ; ntol = 1.e-13_R_P
 else
    tolp = 0.4_R_P ; emin = 1.e-5_R_P ; ntol = 2.e-7_R_P
 endif
-if (vv_report()) call vv_open('dirk-orders.dat', u, 'scheme order then (steps error-newton error-fixed-point) x 6, '// &
-                              'y'' = -(y^2 - g^2) + g'' on [0, 1]')
+if (vv_report()) then
+   call vv_open('dirk-orders.dat', u, 'scheme order then (steps error-newton error-fixed-point) x 6, '// &
+                'y'' = -(y^2 - g^2) + g'' on [0, 1]')
+   call vv_open('dirk-tableaux.dat', ut, 'per scheme: name stages, then the rows of A, then b')
+endif
 do n=1, size(DIRK_SCHEMES)
    bt = butcher(trim(DIRK_SCHEMES(n)))
    p = bt%order
+   if (R_P /= R8P .and. p > 3_I4P) then ! R4P: the coarsest step's error is already at single precision's rounding
+      print '(A,A16,A)', '  skip  ', trim(DIRK_SCHEMES(n)), ': order above 3, below R4P''s resolution on this problem'
+      cycle
+   endif
    do mode=1, 2
       do i=1, NREF
          err(i, mode) = run(trim(DIRK_SCHEMES(n)), NS(i), mode == 1, 0._R_P)
@@ -62,20 +76,103 @@ do n=1, size(DIRK_SCHEMES)
    call check(abs(slope(2) - p) <= tolp, trim(DIRK_SCHEMES(n))//': observed order with fixed-point stages '// &
               'within tolerance of its order')
    if (vv_report()) write(u, '(A16,I3,6(I6,2ES14.6))') trim(DIRK_SCHEMES(n)), p, (NS(i), err(i,1), err(i,2), i=1, NREF)
-   ! a stiff decay: Prothero–Robinson at lambda = -1e4, 8 steps
-   lstable = any(trim(DIRK_SCHEMES(n)) == ['backward-euler', 'alexander-2   ', 'alexander-3   '])
+   ! a stiff decay: Prothero–Robinson at lambda = -1e4, 8 steps, for every L-stable scheme (|R(-1e8)| < 1e-6)
+   lstable = abs(stability(bt, -1.e8_R_P)) < 1.e-6_R_P
    if (lstable) then
       est = run(trim(DIRK_SCHEMES(n)), 8_I4P, .true., -1.e4_R_P)
-      lim = 1.e-3_R_P
+      lim = 1.e-2_R_P
       print '(A,A16,A,ES10.2)', '  ', trim(DIRK_SCHEMES(n)), ': Prothero-Robinson, lambda dt = -1250, error', est
-      call check(est <= lim, trim(DIRK_SCHEMES(n))//': L-stable, a stiff decay at lambda dt = -1250 within 1e-3')
+      call check(est <= lim, trim(DIRK_SCHEMES(n))//': L-stable, a stiff decay at lambda dt = -1250 within 1e-2')
+   endif
+   ! an embedded pair: step_error over one step from g(0), h = 1/8 .. 1/64, decays at the embedded order + 1
+   if (allocated(bt%b_hat) .and. R_P == R8P) then ! R4P: the one-step estimates reach its rounding at h = 1/32
+      do i=1, 4
+         ee(i) = one_step_error(trim(DIRK_SCHEMES(n)), 2._R_P**(-2-i))
+      enddo
+      est = log(ee(3) / ee(4)) / log(2._R_P)
+      print '(A,A16,A,I2,A,4ES10.2,A,F6.2)', '  ', trim(DIRK_SCHEMES(n)), ': step_error, embedded order', &
+            bt%embedded_order, ':', ee, ', local order', est
+      call check(est >= bt%embedded_order + 1 - tolp - 0.05_R_P, trim(DIRK_SCHEMES(n))//': step_error '// &
+                 'decays at least at the embedded order + 1 over one step')
+   endif
+   if (vv_report()) then ! the tableau, for the stability figure
+      write(ut, '(A16,I3)') trim(DIRK_SCHEMES(n)), bt%stages
+      do i=1, bt%stages
+         write(ut, '(*(ES26.17))') bt%a(i,:)
+      enddo
+      write(ut, '(*(ES26.17))') bt%b
    endif
 enddo
 if (vv_report()) close(u)
+if (vv_report()) close(ut)
 if (failures > 0) error stop 'selah_vv_dirk: failed'
 print '(A)', 'selah_vv_dirk: ok'
 
 contains
+   pure function stability(bt, z) result(rz)
+   !< R(z) = 1 + z b^T (I - z A)^-1 1 by forward substitution (A lower triangular).
+   type(butcher_tableau), intent(in) :: bt  !< Tableau.
+   real(R_P),             intent(in) :: z   !< Argument.
+   real(R_P)                         :: rz  !< R(z).
+   real(R_P)                         :: y(bt%stages) !< (I - z A)^-1 1.
+   integer(I4P)                      :: ir  !< Row.
+
+   do ir=1, bt%stages
+      y(ir) = (1._R_P + z * sum(bt%a(ir,1:ir-1) * y(1:ir-1))) / (1._R_P - z * bt%a(ir,ir))
+   enddo
+   rz = 1._R_P + z * sum(bt%b * y)
+   endfunction stability
+
+   function one_step_error(scheme, dt) result(e)
+   !< step_error's largest |dt sum (b - b_hat) K| (atol 1, rtol 0) of one step of the nonlinear problem from g(0),
+   !< each implicit stage solved by newton_solver.
+   character(*), intent(in) :: scheme  !< Scheme.
+   real(R_P),    intent(in) :: dt      !< Step.
+   real(R_P)                :: e       !< Estimate.
+   type(stepper)            :: st      !< Stepper.
+   type(newton_solver)      :: nw      !< Newton.
+   type(box)                :: bx      !< Box.
+   real(R_P), pointer       :: q(:,:,:,:,:) => null(), jac(:,:,:,:,:,:) => null() !< Solution, Jacobian (device).
+   real(R_P), pointer       :: y(:,:,:,:,:), r(:,:,:,:,:), ex(:,:,:,:,:) !< Stage state, residual, E.
+   real(R_P)                :: qh(1,M,1,1,1), dmax, esum !< Host copy, Newton's correction, step_error's sum.
+   integer(I8P)             :: nc      !< Cells.
+   integer(I4P)             :: k, j, ierr !< Counters, status.
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, M, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=[1_I4P, M, 1_I4P, 1_I4P, 1_I4P], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], &
+                  ierr=ierr)
+   call dev_alloc(fptr_dev=jac, ubounds=[1_I4P, M, 1_I4P, 1_I4P, 1_I4P, 1_I4P], &
+                  lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+   do j=1, M
+      qh(1,j,1,1,1) = g(0._R_P, j)
+   enddo
+   call dev_memcpy_to_device(dst=q, src=qh)
+   call st%initialize(scheme, FORM_BUTCHER, lb=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ub=bx%hi, iterations=0_I4P)
+   call nw%initialize(NEWTON_BLOCK, atol=ntol, rtol=ntol, max_iterations=50_I4P)
+   call st%begin_step(bx, q)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, q)
+      y => st%stage_state()
+      r => st%rhs_register()
+      if (st%stage_needs_residual(k)) then
+         call residual(y, st%stage_time(k) * dt, 0._R_P, r)
+      else
+         ex => st%explicit_part()
+         call nw%start
+         do
+            call residual(y, st%stage_time(k) * dt, 0._R_P, r)
+            call jacobian(y, 0._R_P, jac)
+            dmax = nw%update(bx, dt * st%stage_gamma(k), ex, r, y, jac=jac)
+            if (nw%converged(dmax)) exit
+         enddo
+      endif
+      call st%end_stage(k, bx, dt, q)
+   enddo
+   call st%step_error(bx, dt, q, 1._R_P, 0._R_P, e, esum, nc)
+   call dev_free(q) ; call dev_free(jac)
+   call st%destroy
+   endfunction one_step_error
+
    function run(scheme, nsteps, newton, lambda) result(e)
    !< Largest |y - g| at t = 1 after nsteps steps: lambda = 0 the nonlinear problem, else Prothero–Robinson.
    character(*), intent(in) :: scheme  !< Scheme.

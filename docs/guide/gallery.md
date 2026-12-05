@@ -7,10 +7,10 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 36 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 38 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
-<li><a href="#accuracy">Accuracy <span>11</span></a></li>
+<li><a href="#accuracy">Accuracy <span>13</span></a></li>
 <li><a href="#properties">Properties <span>6</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
@@ -39,6 +39,8 @@ Orders of accuracy, stability regions and amplification factors, each against it
 
 [![Stability regions](/verification/stability.png)<strong>A5 Linear stability</strong><span>The boundary $|R(z)| = 1$ of every scheme.</span>](/verification/accuracy/stability#results)
 
+[![The stability regions of the DIRK schemes](/verification/stability-dirk.png)<strong>A5 Linear stability · The DIRK schemes</strong><span>The stability regions of the DIRK schemes</span>](/verification/accuracy/stability#the-dirk-schemes)
+
 [![Additive splitting orders](/verification/additive-orders.png)<strong>A6 Additive splitting</strong><span>Every composition with exact sub-flows; `lie` and `strang` with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.</span>](/verification/accuracy/additive-splitting#results)
 
 [![Kepler orders and energy](/verification/particle-kepler.png)<strong>A7 Particle sub-flows</strong><span>The Kepler orbit: each splitting's order after one orbit, and the largest energy error of each of 50 orbits, flat for every scheme.</span>](/verification/accuracy/particle-flows#results)
@@ -50,6 +52,8 @@ Orders of accuracy, stability regions and amplification factors, each against it
 [![Amplification factors](/verification/leapfrog-modes.png)<strong>A9 Leapfrog</strong><span>The roots of Williams's eq. (11) against $\omega\Delta t$: the physical mode is the root nearer 1.</span>](/verification/accuracy/leapfrog#results)
 
 [![The largest error of every Magnus scheme and of ADAM's CFM-4 against the steps, on both systems](/verification/magnus-orders.png)<strong>A10 Magnus schemes</strong><span>The largest error of every Magnus scheme and of ADAM's CFM-4 against the steps, on both systems</span>](/verification/accuracy/magnus#results)
+
+[![The observed orders of the DIRK schemes](/verification/dirk-orders.png)<strong>A11 DIRK schemes</strong><span>The observed orders of the DIRK schemes</span>](/verification/accuracy/dirk#results)
 
 </div>
 

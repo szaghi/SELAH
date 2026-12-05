@@ -205,6 +205,14 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
 - E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer (1996), IV.3. `backward-euler`
   and `gauss-1` (the implicit midpoint rule) as Runge–Kutta methods.
 - L. Euler, *Institutionum calculi integralis*, vol. 1 (1768). The Euler step, here `backward-euler` (as for `euler`).
+- E. Hairer, G. Wanner (1996), above, Table IV.6.5: `hw-sdirk-43`, the five-stage L-stable SDIRK of order 4 with its
+  embedded third-order weights.
+- C. A. Kennedy, M. H. Carpenter (2016), above: `kc-sdirk-3` (SDIRK3M, §6.1.3), `kc-sdirk-43` (SDIRK4M, §7.1.3, with
+  $a_{42}$'s sign corrected: [Schemes](/reference/schemes#the-misprint-of-sdirk4m)), `kc-sdirk-5` (SDIRK5()5L[1],
+  Table 24).
+- C. A. Kennedy, M. H. Carpenter, *Additive Runge–Kutta schemes for convection–diffusion–reaction equations*,
+  NASA/TM-2001-211038 (2001), App. D; Appl. Numer. Math. 44 (2003) 139–181. The ESDIRKs of its three pairs,
+  `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`.
 
 ## Commutator-free Magnus integrators (issue #6)
 
