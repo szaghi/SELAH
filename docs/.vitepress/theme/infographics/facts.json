@@ -1,7 +1,7 @@
 {
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
- "release": "v0.5.0",
- "previousRelease": "v0.4.2",
+ "release": "v0.5.1",
+ "previousRelease": "v0.5.0",
  "programs": {"total": 58, "regular": 51, "xfail": 7},
  "modes": {
   "tests-gnu": 58,
@@ -1058,7 +1058,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 141, "killed": 141, "date": "2026-12-04", "onPreviousRelease": 72},
+ "mutants": {"count": 141, "killed": 141, "date": "2026-12-04", "onPreviousRelease": 129},
  "golden": {
   "file": "selah_golden_v10.txt",
   "version": 10,

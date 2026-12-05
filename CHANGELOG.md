@@ -4,6 +4,31 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.1] — 2026-12-05
+### Added
+- **magnus**: The commutator-free Magnus integrator CF4:2
+
+- **magnus**: CF6 and CF8
+
+- **magnus**: The Krylov action for coupled operators
+
+
+### Documentation
+- **notes**: The commutator-free Magnus methods, from the literature
+
+- **stepper**: The stage contract of an exponential stage
+
+- **readme**: The time integrators as families, and a gallery
+
+- **guide**: The families of the schemes, in the Start section
+
+- **index**: The scheme picker by families
+
+- Stability regions and examples on the pages that teach the schemes
+
+- Every scheme named with its source and its verification
+
+
 ## [0.5.0] — 2026-12-04
 ### Added
 - **control**: Step-size controllers
