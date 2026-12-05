@@ -26,32 +26,47 @@ module selah_magnus
 !<
 !<+ MAGNUS_NODE (K times, k = `node()`): A at t^n + `node_time(k)` h; with the dense action, its block per cell into
 !<  `block_register()`, blk(cell, v, w) = A_vw, the components v, w of the box (first or last, as the box's layout);
+!<+ MAGNUS_APPLY (the Krylov action): `apply_out()` = sum_k `weight(j, k)` A(t^n + c_k h) `apply_in()`, j =
+!<  `exponential()`: the caller's operator, its halo exchange included;
+!<+ MAGNUS_REDUCE (the Krylov action): sum `sums(1:nsums)` over the boxes and ranks;
 !<+ MAGNUS_ACTION (the caller's action, J times, j = `exponential()`): q <- exp(h sum_k `weight(j, k)` A_k) q in place.
 !<
-!< Two actions of the exponential (D2 of #6): MAGNUS_DENSE, a block of ncomp x ncomp per cell (ncomp <= 16, as
-!< `newton_solver`'s blocks): every exponential of a cell is made and applied in one kernel, by the diagonal Pade
-!< approximant of degree 8 with scaling and squaring (selah_magnus_expm.INC), orthogonal for a skew-symmetric block, so
-!< the 2-norm of a skew-symmetric system is kept to rounding; MAGNUS_CALLER, the caller's own. No global sum is done:
-!< the library is per box and per rank. Fields of rank 5 (lower ranks through their rank-5 view); every array device
+!< Three actions of the exponential (D2 of #6: D, then C, and A): MAGNUS_DENSE, a block of ncomp x ncomp per cell
+!< (ncomp <= 16, as `newton_solver`'s blocks): every exponential of a cell is made and applied in one kernel, by the
+!< diagonal Pade approximant of degree 8 with scaling and squaring (selah_magnus_expm.INC), orthogonal for a
+!< skew-symmetric block, so the 2-norm of a skew-symmetric system is kept to rounding; MAGNUS_KRYLOV, for an operator
+!< that couples the cells: Arnoldi on the exponential's operator M_j, classical Gram-Schmidt with one fused reduction
+!< per iteration (a second pass when the new vector keeps less than a tenth of its norm, as `newton_krylov`), exp(tau h
+!< H_m) on the host by the same Pade approximant, Saad's estimate h h_{m+1,m} |[exp(tau h H_m)]_{m,1}| against tol tau
+!< (relative to ||q||): the space grows to m (<= 16), then the sub-step tau shrinks on the same space; with `skew`, the
+!< Lanczos structure is imposed on H_m (exp(tau h H_m) orthogonal: the norm kept to the basis' orthogonality); and
+!< MAGNUS_CALLER, the caller's own. No global sum is done: the library is per box and per rank. Fields of rank 5 (lower ranks through their rank-5 view); every array device
 !< resident in a device build.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
 use selah_box, only : box, LAYOUT_V_LAST
-use fundal, only : dev_alloc, dev_free, dev_assign_to_device
+use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
 implicit none
 private
 public :: magnus_scheme, magnus, magnus_stepper, MAGNUS_SCHEMES
-public :: MAGNUS_DENSE, MAGNUS_CALLER, MAGNUS_MAX_BLOCK
-public :: MAGNUS_DONE, MAGNUS_NODE, MAGNUS_ACTION
+public :: MAGNUS_DENSE, MAGNUS_KRYLOV, MAGNUS_CALLER, MAGNUS_MAX_BLOCK, MAGNUS_MAX_KRYLOV
+public :: MAGNUS_DONE, MAGNUS_NODE, MAGNUS_APPLY, MAGNUS_REDUCE, MAGNUS_ACTION
 
 character(*), parameter :: MAGNUS_SCHEMES(7) = [character(8) :: 'cf4-2', 'cf4-3opt', 'cf4-4', 'cf6-5', 'cf6-5b', &
                                                   'cf6-5opt', 'cf8-11'] !< The catalogue.
 integer(I4P), parameter :: MAGNUS_MAX_BLOCK = 16_I4P !< The dense action's largest block.
+integer(I4P), parameter :: MAGNUS_MAX_KRYLOV = 16_I4P !< The Krylov action's largest space m.
 integer(I4P), parameter :: MAGNUS_DENSE     = 1_I4P  !< The exponentials per cell, dense.
+integer(I4P), parameter :: MAGNUS_KRYLOV    = 2_I4P  !< The exponentials' action by Arnoldi (Lanczos), coupled operators.
 integer(I4P), parameter :: MAGNUS_CALLER    = 3_I4P  !< The exponentials' action by the caller.
 integer(I4P), parameter :: MAGNUS_DONE      = 0_I4P  !< The step is done: q is y^{n+1}.
 integer(I4P), parameter :: MAGNUS_NODE      = 1_I4P  !< A at node k = node().
+integer(I4P), parameter :: MAGNUS_APPLY     = 2_I4P  !< apply_out() = sum_k a_jk A(t_k) apply_in(), j = exponential().
+integer(I4P), parameter :: MAGNUS_REDUCE    = 3_I4P  !< Sum sums(1:nsums) over the boxes and ranks.
 integer(I4P), parameter :: MAGNUS_ACTION    = 4_I4P  !< The caller applies exponential j = exponential() to q.
+
+! the Krylov action's states (what the pending request is for)
+integer(I4P), parameter :: K_IDLE = 0_I4P, K_NORM = 1_I4P, K_APPLY = 2_I4P, K_CGS1 = 3_I4P, K_CGS2 = 4_I4P
 
 ! the Pade approximant of degree 8: c_i = (16 - i)! 8! / (16! i! (8 - i)!)
 integer,   parameter :: MX_MAX = 16
@@ -72,13 +87,30 @@ endtype magnus_scheme
 type :: magnus_stepper
    !< A commutator-free Magnus scheme driven by requests.
    type(magnus_scheme)    :: ms                          !< The scheme.
-   integer(I4P)           :: action = MAGNUS_DENSE       !< MAGNUS_DENSE or MAGNUS_CALLER.
+   integer(I4P)           :: action = MAGNUS_DENSE       !< MAGNUS_DENSE, MAGNUS_KRYLOV or MAGNUS_CALLER.
    integer(I4P)           :: ncomp = 0_I4P               !< The dense action's block size.
+   integer(I4P)           :: m = MAGNUS_MAX_KRYLOV       !< The Krylov action's largest space.
+   real(R_P)              :: tol = 0._R_P                !< The Krylov action's error per unit step, relative to ||q||.
+   logical                :: skew = .false.              !< The operator is skew-symmetric: the Lanczos structure imposed.
+   integer(I4P)           :: krylov = 0_I4P              !< Krylov iterations of the step.
+   integer(I4P)           :: reductions = 0_I4P          !< Reductions asked in the step.
+   integer(I4P)           :: reorthogonalisations = 0_I4P !< Second Gram-Schmidt passes of the step.
+   integer(I4P)           :: applications = 0_I4P        !< Operator applications asked in the step.
+   integer(I4P)           :: substeps = 0_I4P            !< Krylov sub-steps of the step (J at least).
+   real(R_P)              :: sums(MAGNUS_MAX_KRYLOV + 2) = 0._R_P !< MAGNUS_REDUCE: the partial sums to reduce.
+   integer(I4P)           :: nsums = 0_I4P               !< How many.
+   integer(I4P)           :: state = K_IDLE              !< The Krylov action's state.
+   integer(I4P)           :: i_kry = 0_I4P               !< The Krylov iteration within the sub-step.
+   real(R_P)              :: beta = 0._R_P               !< ||q|| at the sub-step's start.
+   real(R_P)              :: tdone = 0._R_P              !< The fraction of the active exponential done.
+   real(R_P)              :: ww = 0._R_P                 !< w.w of the current iteration.
+   real(R_P)              :: hm(MAGNUS_MAX_KRYLOV + 1,MAGNUS_MAX_KRYLOV) = 0._R_P !< Hessenberg matrix.
+   real(R_P), pointer     :: coef_d(:) => null()         !< Coefficients for the Krylov kernels (device).
    integer(I4P)           :: req = MAGNUS_DONE           !< The pending request.
    integer(I4P)           :: k_node = 0_I4P              !< The node of MAGNUS_NODE.
-   integer(I4P)           :: j_exp = 0_I4P               !< The exponential of MAGNUS_ACTION.
+   integer(I4P)           :: j_exp = 0_I4P               !< The exponential of MAGNUS_APPLY and MAGNUS_ACTION.
    real(R_P)              :: h = 0._R_P                  !< The step.
-   real(R_P), pointer     :: regs(:,:,:,:,:,:) => null() !< The blocks at the nodes (dense).
+   real(R_P), pointer     :: regs(:,:,:,:,:,:) => null() !< The blocks at the nodes (dense), the basis (Krylov).
    real(R_P), pointer     :: a_d(:,:) => null()          !< a, device.
    real(R_P), pointer     :: q(:,:,:,:,:) => null()      !< The caller's state.
    integer(I4P)           :: lb(5) = 0_I4P, ub(5) = -1_I4P !< The field's bounds.
@@ -95,6 +127,8 @@ type :: magnus_stepper
       procedure, pass(self) :: node           !< MAGNUS_NODE's k.
       procedure, pass(self) :: exponential    !< MAGNUS_ACTION's j.
       procedure, pass(self) :: block_register !< MAGNUS_NODE (dense): where the caller writes the blocks.
+      procedure, pass(self) :: apply_in       !< MAGNUS_APPLY: the operator's argument.
+      procedure, pass(self) :: apply_out      !< MAGNUS_APPLY: where the caller writes its result.
 endtype magnus_stepper
 
 contains
@@ -275,21 +309,27 @@ contains
       endsubroutine alloc
    endfunction magnus
 
-   subroutine initialize(self, scheme, lb, ub, action, ncomp)
-   !< The scheme (MAGNUS_SCHEMES), the field's bounds (rank 5, ghosts included) and the action (MAGNUS_DENSE, with
-   !< the block size ncomp <= MAGNUS_MAX_BLOCK: ncomp x K registers; MAGNUS_CALLER: none).
+   subroutine initialize(self, scheme, lb, ub, action, ncomp, m, tol, skew)
+   !< The scheme (MAGNUS_SCHEMES), the field's bounds (rank 5, ghosts included) and the action: MAGNUS_DENSE, with the
+   !< block size ncomp <= MAGNUS_MAX_BLOCK (ncomp x K registers); MAGNUS_KRYLOV, with the largest space m <=
+   !< MAGNUS_MAX_KRYLOV (default 16: m + 1 registers), the error per unit step tol relative to ||q|| (default 1000 eps)
+   !< and skew (the operator is skew-symmetric: default .false.); MAGNUS_CALLER (none).
    class(magnus_stepper), intent(inout)        :: self   !< Stepper.
    character(*),          intent(in)           :: scheme !< Scheme name.
    integer(I4P),          intent(in)           :: lb(5)  !< Lower bounds.
    integer(I4P),          intent(in)           :: ub(5)  !< Upper bounds.
-   integer(I4P),          intent(in)           :: action !< MAGNUS_DENSE or MAGNUS_CALLER.
+   integer(I4P),          intent(in)           :: action !< MAGNUS_DENSE, MAGNUS_KRYLOV or MAGNUS_CALLER.
    integer(I4P),          intent(in), optional :: ncomp  !< The dense action's block size.
+   integer(I4P),          intent(in), optional :: m      !< The Krylov action's largest space.
+   real(R_P),             intent(in), optional :: tol    !< The Krylov action's tolerance.
+   logical,               intent(in), optional :: skew   !< The operator is skew-symmetric.
    integer(I4P)                                :: ierr   !< Status.
 
    call self%destroy
    self%ms = magnus(scheme)
    if (self%ms%order == 0_I4P) error stop 'selah_magnus: unknown scheme (MAGNUS_SCHEMES)'
-   if (action /= MAGNUS_DENSE .and. action /= MAGNUS_CALLER) error stop 'selah_magnus: unknown action'
+   if (action /= MAGNUS_DENSE .and. action /= MAGNUS_KRYLOV .and. action /= MAGNUS_CALLER) &
+      error stop 'selah_magnus: unknown action'
    self%action = action ; self%lb = lb ; self%ub = ub
    call dev_assign_to_device(dst=self%a_d, src=self%ms%a)
    if (action == MAGNUS_DENSE) then
@@ -299,8 +339,18 @@ contains
       call dev_alloc(fptr_dev=self%regs, ubounds=[ub, ncomp * self%ms%k], lbounds=[lb, 1_I4P], init_value=0._R_P, &
                      ierr=ierr)
       if (ierr /= 0_I4P) error stop 'selah_magnus: the registers could not be allocated'
+   elseif (action == MAGNUS_KRYLOV) then
+      self%m = MAGNUS_MAX_KRYLOV ; if (present(m)) self%m = m
+      if (self%m < 1_I4P .or. self%m > MAGNUS_MAX_KRYLOV) error stop 'selah_magnus: m in 1 .. MAGNUS_MAX_KRYLOV'
+      self%tol = 1000._R_P * epsilon(1._R_P) ; if (present(tol)) self%tol = tol
+      if (self%tol <= 0._R_P) error stop 'selah_magnus: tol must be positive'
+      self%skew = .false. ; if (present(skew)) self%skew = skew
+      call dev_alloc(fptr_dev=self%regs, ubounds=[ub, self%m + 1_I4P], lbounds=[lb, 1_I4P], init_value=0._R_P, &
+                     ierr=ierr)
+      if (ierr /= 0_I4P) error stop 'selah_magnus: the registers could not be allocated'
+      call dev_alloc(fptr_dev=self%coef_d, ubounds=[MAGNUS_MAX_KRYLOV + 1_I4P], lbounds=[1_I4P], ierr=ierr)
    endif
-   self%req = MAGNUS_DONE
+   self%req = MAGNUS_DONE ; self%state = K_IDLE
    endsubroutine initialize
 
    subroutine destroy(self)
@@ -309,8 +359,9 @@ contains
 
    if (associated(self%regs)) call dev_free(self%regs)
    if (associated(self%a_d)) call dev_free(self%a_d)
-   self%regs => null() ; self%a_d => null() ; self%q => null()
-   self%req = MAGNUS_DONE ; self%ncomp = 0_I4P
+   if (associated(self%coef_d)) call dev_free(self%coef_d)
+   self%regs => null() ; self%a_d => null() ; self%coef_d => null() ; self%q => null()
+   self%req = MAGNUS_DONE ; self%state = K_IDLE ; self%ncomp = 0_I4P
    endsubroutine destroy
 
    pure function nodes(self) result(k)
@@ -361,11 +412,13 @@ contains
       if (box_components(bx) > self%ncomp) error stop 'selah_magnus: the box has more components than ncomp'
    endif
    self%h = h ; self%q => q
-   self%k_node = 1_I4P ; self%j_exp = 0_I4P ; self%req = MAGNUS_NODE
+   self%k_node = 1_I4P ; self%j_exp = 0_I4P ; self%req = MAGNUS_NODE ; self%state = K_IDLE
+   self%krylov = 0_I4P ; self%reductions = 0_I4P ; self%reorthogonalisations = 0_I4P ; self%applications = 0_I4P
+   self%substeps = 0_I4P
    endsubroutine begin_step
 
    pure function request(self) result(req)
-   !< The pending request: MAGNUS_NODE, MAGNUS_ACTION or MAGNUS_DONE.
+   !< The pending request: MAGNUS_NODE, MAGNUS_APPLY, MAGNUS_REDUCE, MAGNUS_ACTION or MAGNUS_DONE.
    class(magnus_stepper), intent(in) :: self !< Stepper.
    integer(I4P)                      :: req  !< Request.
 
@@ -381,7 +434,7 @@ contains
    endfunction node
 
    pure function exponential(self) result(j)
-   !< The exponential of MAGNUS_ACTION.
+   !< The exponential of MAGNUS_APPLY and MAGNUS_ACTION.
    class(magnus_stepper), intent(in) :: self !< Stepper.
    integer(I4P)                      :: j    !< Exponential.
 
@@ -402,6 +455,24 @@ contains
       self%regs(:,:,:,:,:,c0 + 1_I4P:c0 + self%ncomp)
    endfunction block_register
 
+   function apply_in(self) result(v)
+   !< MAGNUS_APPLY: the vector the operator is applied to (the basis vector v_i), with the field's bounds.
+   class(magnus_stepper), intent(in) :: self         !< Stepper.
+   real(R_P), pointer                :: v(:,:,:,:,:) !< Argument.
+
+   if (self%req /= MAGNUS_APPLY) error stop 'selah_magnus: apply_in at MAGNUS_APPLY'
+   v(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%i_kry)
+   endfunction apply_in
+
+   function apply_out(self) result(w)
+   !< MAGNUS_APPLY: where the caller writes sum_k a_jk A(t_k) apply_in(), with the field's bounds (its cells of the box).
+   class(magnus_stepper), intent(in) :: self         !< Stepper.
+   real(R_P), pointer                :: w(:,:,:,:,:) !< Result.
+
+   if (self%req /= MAGNUS_APPLY) error stop 'selah_magnus: apply_out at MAGNUS_APPLY'
+   w(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%i_kry + 1)
+   endfunction apply_out
+
    subroutine advance(self, bx)
    !< The pending request answered: the next one (the dense action makes the step after the last node).
    class(magnus_stepper), intent(inout) :: self !< Stepper.
@@ -417,9 +488,14 @@ contains
       if (self%action == MAGNUS_DENSE) then
          call dense_step(self, bx)
          self%req = MAGNUS_DONE
+      elseif (self%action == MAGNUS_KRYLOV) then      ! ||q||^2, the step's one extra reduction
+         self%sums(1) = k_dot(bx, self%q, self%q)
+         call ask_reduce(self, 1_I4P, K_NORM)
       else
          self%j_exp = 1_I4P ; self%req = MAGNUS_ACTION
       endif
+   case(MAGNUS_APPLY, MAGNUS_REDUCE)
+      call krylov_advance(self, bx)
    case(MAGNUS_ACTION)
       if (self%j_exp < self%ms%j) then
          self%j_exp = self%j_exp + 1_I4P
@@ -430,6 +506,295 @@ contains
       error stop 'selah_magnus: advance without a request (call begin_step)'
    endselect
    endsubroutine advance
+
+   ! ---- the Krylov action
+
+   subroutine krylov_advance(self, bx)
+   !< The Krylov action's state machine (MAGNUS_KRYLOV): the norm, then per exponential sub-steps of Arnoldi.
+   class(magnus_stepper), intent(inout) :: self !< Stepper.
+   type(box),             intent(in)    :: bx   !< Box.
+   integer(I4P)                         :: i, l !< Counters.
+   real(R_P)                            :: hs   !< ||v_{i+1}||^2 by Pythagoras.
+
+   select case(self%state)
+   case(K_NORM)                                           ! ||q||^2 reduced: the first exponential's first sub-step
+      self%beta = sqrt(max(self%sums(1), 0._R_P))
+      self%j_exp = 1_I4P ; self%tdone = 0._R_P
+      call substep_begin(self, bx)
+   case(K_APPLY)                                          ! w = M v_i in V_{i+1}: the fused reduction (V_l.w, w.w)
+      i = self%i_kry
+      do l=1, i
+         self%sums(l) = k_dot(bx, self%regs(:,:,:,:,:,l), self%regs(:,:,:,:,:,i + 1))
+      enddo
+      self%sums(i + 1) = k_dot(bx, self%regs(:,:,:,:,:,i + 1), self%regs(:,:,:,:,:,i + 1))
+      call ask_reduce(self, i + 1_I4P, K_CGS1)
+   case(K_CGS1)                                           ! v = w - sum h_l v_l; Pythagoras, or a second pass
+      i = self%i_kry
+      self%hm(1:i,i) = self%sums(1:i) ; self%ww = self%sums(i + 1)
+      call subtract(self, bx, i, self%sums(1:i))
+      hs = self%ww - sum(self%sums(1:i)**2)
+      if (hs < 1.e-2_R_P * self%ww) then                 ! ||v|| < ||w||/10: Pythagoras loses 2 digits
+         do l=1, i
+            self%sums(l) = k_dot(bx, self%regs(:,:,:,:,:,l), self%regs(:,:,:,:,:,i + 1))
+         enddo
+         self%sums(i + 1) = k_dot(bx, self%regs(:,:,:,:,:,i + 1), self%regs(:,:,:,:,:,i + 1))
+         self%reorthogonalisations = self%reorthogonalisations + 1_I4P
+         call ask_reduce(self, i + 1_I4P, K_CGS2)
+         return
+      endif
+      call arnoldi_end(self, bx, sqrt(hs))
+   case(K_CGS2)
+      i = self%i_kry
+      self%hm(1:i,i) = self%hm(1:i,i) + self%sums(1:i)
+      call subtract(self, bx, i, self%sums(1:i))
+      call arnoldi_end(self, bx, sqrt(max(self%sums(i + 1) - sum(self%sums(1:i)**2), 0._R_P)))
+   case default
+      error stop 'selah_magnus: advance without a request (call begin_step)'
+   endselect
+   endsubroutine krylov_advance
+
+   subroutine substep_begin(self, bx)
+   !< A sub-step of the active exponential from q: v_1 = q / beta, then M v_1 asked (or the step done).
+   class(magnus_stepper), intent(inout) :: self !< Stepper.
+   type(box),             intent(in)    :: bx   !< Box.
+
+   if (self%beta == 0._R_P) then                         ! q = 0 stays 0
+      self%req = MAGNUS_DONE ; self%state = K_IDLE ; self%j_exp = 0_I4P
+      return
+   endif
+   call k_scale_copy(bx, 1._R_P / self%beta, self%q, self%regs(:,:,:,:,:,1))
+   self%hm = 0._R_P ; self%i_kry = 1_I4P
+   call ask_apply(self)
+   endsubroutine substep_begin
+
+   subroutine arnoldi_end(self, bx, hnext)
+   !< h_{i+1,i}, v_{i+1} normalised; the error of the sub-step's remaining fraction: the sub-step ends (q updated) or
+   !< the space grows.
+   class(magnus_stepper), intent(inout) :: self  !< Stepper.
+   type(box),             intent(in)    :: bx    !< Box.
+   real(R_P),             intent(in)    :: hnext !< ||v_{i+1}||.
+   real(R_P)                            :: e(MX_MAX,MX_MAX), tau, err, hnorm
+   integer(I4P)                         :: i
+   logical                              :: breakdown
+
+   i = self%i_kry
+   self%krylov = self%krylov + 1_I4P
+   self%hm(i + 1,i) = hnext
+   if (self%skew) then                                    ! the Lanczos structure: h_ii = 0, h_{i-1,i} = -h_{i,i-1}
+      self%hm(1:i,i) = 0._R_P
+      if (i > 1_I4P) self%hm(i - 1,i) = -self%hm(i,i - 1)
+   endif
+   hnorm = maxval(sum(abs(self%hm(1:i + 1,1:i)), dim=1))
+   breakdown = hnext <= 64._R_P * epsilon(1._R_P) * hnorm
+   if (.not. breakdown) call k_scale_copy(bx, 1._R_P / hnext, self%regs(:,:,:,:,:,i + 1), self%regs(:,:,:,:,:,i + 1))
+   tau = 1._R_P - self%tdone
+   call expm_host(i, tau * self%h * self%hm(1:i,1:i), e)
+   err = 0._R_P
+   if (.not. breakdown) err = self%h * hnext * abs(e(i,1))  ! Saad's estimate, relative to beta
+   if (err <= self%tol * tau .or. breakdown) then
+      call substep_end(self, bx, i, tau, e)
+   elseif (i == self%m) then                             ! the space is full: a shorter sub-step, the same space
+      do while (err > self%tol * tau)
+         tau = 0.5_R_P * tau
+         if (tau < 1.e-12_R_P) error stop 'selah_magnus: the Krylov action does not converge (raise m or lower h)'
+         call expm_host(i, tau * self%h * self%hm(1:i,1:i), e)
+         err = self%h * hnext * abs(e(i,1))
+      enddo
+      call substep_end(self, bx, i, tau, e)
+   else
+      self%i_kry = i + 1_I4P
+      call ask_apply(self)
+   endif
+   endsubroutine arnoldi_end
+
+   subroutine substep_end(self, bx, i, tau, e)
+   !< q = beta V_i exp(tau h H_i) e_1; beta = beta ||exp(tau h H_i) e_1||; the next sub-step, exponential, or done.
+   class(magnus_stepper), intent(inout) :: self          !< Stepper.
+   type(box),             intent(in)    :: bx            !< Box.
+   integer(I4P),          intent(in)    :: i             !< Krylov dimension.
+   real(R_P),             intent(in)    :: tau           !< The sub-step's fraction.
+   real(R_P),             intent(in)    :: e(:,:)        !< exp(tau h H_i).
+   real(R_P)                            :: cc(MAGNUS_MAX_KRYLOV + 1) !< The combination's coefficients.
+
+   cc = 0._R_P ; cc(1:i) = self%beta * e(1:i,1)
+   call dev_memcpy_to_device(dst=self%coef_d, src=cc)
+   call k_combine(bx, i, self%coef_d, self%regs, self%q)
+   self%beta = self%beta * norm2(e(1:i,1))
+   self%substeps = self%substeps + 1_I4P
+   self%tdone = self%tdone + tau
+   if (self%tdone < 1._R_P - 64._R_P * epsilon(1._R_P)) then
+      call substep_begin(self, bx)
+   elseif (self%j_exp < self%ms%j) then
+      self%j_exp = self%j_exp + 1_I4P ; self%tdone = 0._R_P
+      call substep_begin(self, bx)
+   else
+      self%j_exp = 0_I4P ; self%req = MAGNUS_DONE ; self%state = K_IDLE
+   endif
+   endsubroutine substep_end
+
+   subroutine ask_apply(self)
+   !< M v_i into V_{i+1}, asked of the caller.
+   class(magnus_stepper), intent(inout) :: self !< Stepper.
+
+   self%req = MAGNUS_APPLY ; self%state = K_APPLY
+   self%applications = self%applications + 1_I4P
+   endsubroutine ask_apply
+
+   subroutine ask_reduce(self, n, next)
+   !< sums(1:n) to the caller, for its reduction.
+   class(magnus_stepper), intent(inout) :: self !< Stepper.
+   integer(I4P),          intent(in)    :: n    !< Sums.
+   integer(I4P),          intent(in)    :: next !< The state after it.
+
+   self%nsums = n ; self%state = next ; self%req = MAGNUS_REDUCE
+   self%reductions = self%reductions + 1_I4P
+   endsubroutine ask_reduce
+
+   subroutine subtract(self, bx, n, c)
+   !< V_{n+1} = V_{n+1} - sum_{l<=n} c_l V_l.
+   class(magnus_stepper), intent(inout) :: self !< Stepper.
+   type(box),             intent(in)    :: bx   !< Box.
+   integer(I4P),          intent(in)    :: n    !< Vectors.
+   real(R_P),             intent(in)    :: c(:) !< Coefficients.
+   real(R_P)                            :: cc(MAGNUS_MAX_KRYLOV + 1) !< Padded.
+
+   cc = 0._R_P ; cc(1:n) = c(1:n)
+   call dev_memcpy_to_device(dst=self%coef_d, src=cc)
+   call k_subtract(bx, n, self%coef_d, self%regs)
+   endsubroutine subtract
+
+   subroutine expm_host(n, x_in, f)
+   !< f(1:n,1:n) = exp(x_in) on the host (the Krylov space's matrix), by selah_magnus_expm.INC.
+   integer(I4P), intent(in)  :: n           !< Order.
+   real(R_P),    intent(in)  :: x_in(:,:)   !< Matrix.
+   real(R_P),    intent(out) :: f(:,:)      !< exp.
+   real(R_P)                 :: mx_x(MX_MAX,MX_MAX), mx_f(MX_MAX,MX_MAX), mx_x2(MX_MAX,MX_MAX)
+   real(R_P)                 :: mx_x4(MX_MAX,MX_MAX), mx_x6(MX_MAX,MX_MAX), mx_v(MX_MAX,MX_MAX)
+   real(R_P)                 :: mx_nrm, mx_t, mx_p
+   integer                   :: mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv
+
+   mx_n = n ; mx_x = 0._R_P ; mx_x(1:n,1:n) = x_in(1:n,1:n)
+#include "selah_magnus_expm.INC"
+   f = 0._R_P ; f(1:n,1:n) = mx_f(1:n,1:n)
+   endsubroutine expm_host
+
+   ! ---- the Krylov action's kernels
+
+   subroutine k_scale_copy(bx, a, x, y)
+   !< y = a x (x and y may be the same register).
+   type(box), intent(in)    :: bx              !< Box.
+   real(R_P), intent(in)    :: a               !< Factor.
+   real(R_P), intent(in)    :: x(SELAH_BOUNDS) !< Source.
+   real(R_P), intent(inout) :: y(SELAH_BOUNDS) !< Result.
+#include "selah_kernel_decl.INC"
+
+   lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
+   hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(x, y)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(x, y)
+   do i5=lo5, hi5
+      do i4=lo4, hi4
+         do i3=lo3, hi3
+            do i2=lo2, hi2
+               do i1=lo1, hi1
+                  y(i1,i2,i3,i4,i5) = a * x(i1,i2,i3,i4,i5)
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine k_scale_copy
+
+   subroutine k_subtract(bx, n, coef, regs)
+   !< regs(n+1) = regs(n+1) - sum_{l<=n} coef(l) regs(l).
+   type(box),    intent(in)    :: bx                    !< Box.
+   integer(I4P), intent(in)    :: n                     !< Vectors.
+   real(R_P),    intent(in)    :: coef(1:)              !< Coefficients (device).
+   real(R_P),    intent(inout) :: regs(SELAH_BOUNDS,1:) !< Basis.
+   real(R_P)                   :: d                     !< Sum.
+   integer(I4P)                :: l                     !< Vector.
+#include "selah_kernel_decl.INC"
+
+   lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
+   hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs) private(d, l)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(coef, regs) private(d, l)
+   do i5=lo5, hi5
+      do i4=lo4, hi4
+         do i3=lo3, hi3
+            do i2=lo2, hi2
+               do i1=lo1, hi1
+                  d = 0._R_P
+                  !$acc loop seq
+                  do l=1, n
+                     d = d + coef(l) * regs(i1,i2,i3,i4,i5,l)
+                  enddo
+                  regs(i1,i2,i3,i4,i5,n+1) = regs(i1,i2,i3,i4,i5,n+1) - d
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine k_subtract
+
+   subroutine k_combine(bx, n, coef, regs, q)
+   !< q = sum_{l<=n} coef(l) regs(l).
+   type(box),    intent(in)    :: bx                    !< Box.
+   integer(I4P), intent(in)    :: n                     !< Vectors.
+   real(R_P),    intent(in)    :: coef(1:)              !< Coefficients (device).
+   real(R_P),    intent(in)    :: regs(SELAH_BOUNDS,1:) !< Basis.
+   real(R_P),    intent(inout) :: q(SELAH_BOUNDS)       !< State.
+   real(R_P)                   :: d                     !< Sum.
+   integer(I4P)                :: l                     !< Vector.
+#include "selah_kernel_decl.INC"
+
+   lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
+   hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs, q) private(d, l)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(coef, regs, q) private(d, l)
+   do i5=lo5, hi5
+      do i4=lo4, hi4
+         do i3=lo3, hi3
+            do i2=lo2, hi2
+               do i1=lo1, hi1
+                  d = 0._R_P
+                  !$acc loop seq
+                  do l=1, n
+                     d = d + coef(l) * regs(i1,i2,i3,i4,i5,l)
+                  enddo
+                  q(i1,i2,i3,i4,i5) = d
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine k_combine
+
+   function k_dot(bx, a, b) result(s)
+   !< sum a b over the box.
+   type(box), intent(in) :: bx              !< Box.
+   real(R_P), intent(in) :: a(SELAH_BOUNDS) !< First field.
+   real(R_P), intent(in) :: b(SELAH_BOUNDS) !< Second field.
+   real(R_P)             :: s               !< Sum.
+#include "selah_kernel_decl.INC"
+
+   lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
+   hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
+   s = 0._R_P
+   !$acc parallel loop collapse(5) DEVICEVAR(a, b) reduction(+:s)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(a, b) reduction(+:s)
+   do i5=lo5, hi5
+      do i4=lo4, hi4
+         do i3=lo3, hi3
+            do i2=lo2, hi2
+               do i1=lo1, hi1
+                  s = s + a(i1,i2,i3,i4,i5) * b(i1,i2,i3,i4,i5)
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endfunction k_dot
 
    subroutine dense_step(self, bx)
    !< Every exponential of the step, per cell, in one kernel, in the box's layout.

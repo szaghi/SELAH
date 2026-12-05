@@ -17,6 +17,12 @@ program selah_test_magnus
 !<+ **The box.** Three components, the box on the last two (ncomp = 2) and on the interior cells: the first
 !<  component and the ghost cells untouched; the components last (LAYOUT_V_LAST) give the same step within 4 eps.
 !<+ **The requests.** The dense action: K MAGNUS_NODE (node() = 1 .. K), then MAGNUS_DONE.
+!<+ **The Krylov action** (R8P). u_t = -c(t) u_x, periodic, 64 cells, GIDEON's centred difference (skew-symmetric),
+!<  c(t) = 1 + sin(2 pi t) / 2, the Gaussian exp(-100 (x - 1/2)^2), cf4-2, 100 steps of 0.01: with the skew structure
+!<  imposed and without, and with m = 8 (sub-steps), 16 cells and the norm within 1e-10 of notes/magnus-reference.py
+!<  (the same scheme with the dense 64 x 64 exponentials, 30 digits); with the skew structure, the norm within 1e-12
+!<  of its start; the reductions are one per Krylov iteration, one per reorthogonalisation and one per step (the
+!<  norm), counted.
 use penf, only : I4P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -24,6 +30,7 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures
+use gideon, only : gideon_fd_d1_c2
 implicit none
 real(R_P), parameter :: EPS = epsilon(1._R_P)
 
@@ -34,6 +41,9 @@ call catalogue
 call exponentials
 call commuting
 call the_box
+#if !defined _R_P_IS_R4P
+call krylov
+#endif
 if (failures > 0) error stop 'selah_test_magnus: failed'
 print '(A)', 'selah_test_magnus: ok'
 
@@ -293,4 +303,82 @@ contains
    call check(ok, 'Magnus: the components last give the same step within 4 eps')
    call mg%destroy ; call dev_free(q) ; call dev_free(ql)
    endsubroutine the_box
+   subroutine krylov
+   !< The Krylov action on a 1-D advection against the dense reference.
+   integer(I4P), parameter :: NX = 64_I4P, NSTEP = 100_I4P
+   real(R_P),    parameter :: H = 0.01_R_P, DX = 1._R_P / NX
+   real(R_P),    parameter :: REF(16) = [-0.000024218720691517291526_R_P, 0.00021042541197048056008_R_P, &
+      -0.0010128292597507162264_R_P, 0.003933993543183714526_R_P, -0.0093847399414129772326_R_P, &
+      -0.029919367241788737567_R_P, 0.32913739202189844366_R_P, 0.87501228268100087725_R_P, &
+      0.9077923396285345988_R_P, 0.51888804100186628724_R_P, 0.18670105341660952695_R_P, &
+      0.045555906196860032009_R_P, 0.007916746767892699471_R_P, 0.0010149563096848629987_R_P, &
+      0.00010157001996234345411_R_P, 0.0000026096618697459209187_R_P] !< notes/magnus-reference.py: cells 1, 5, .. 61.
+   real(R_P),    parameter :: REF_NORM = 2.8321741611029505344_R_P
+   type(magnus_stepper)    :: mg
+   type(box)               :: bx
+   real(R_P), pointer      :: q(:,:,:,:,:), x(:,:,:,:,:), y(:,:,:,:,:)
+   real(R_P)               :: hq(1,0:NX+1,1,1,1), hy(1,0:NX+1,1,1,1), t, w, d, n0, err, drift
+   integer(I4P)            :: ierr, i, k, n, s, iters, reductions, reorth, sub
+   logical                 :: skew
+
+   bx%lb = [1_I4P, 0_I4P, 1_I4P, 1_I4P, 1_I4P] ; bx%lo = 1_I4P ; bx%hi = [1_I4P, NX, 1_I4P, 1_I4P, 1_I4P]
+   call dev_alloc(fptr_dev=q, ubounds=[1_I4P, NX + 1_I4P, 1_I4P, 1_I4P, 1_I4P], lbounds=bx%lb, ierr=ierr)
+   do s=1, 3
+      skew = s /= 2                            ! 1: skew, m = 16; 2: not skew; 3: skew, m = 8 (sub-steps)
+      do i=0, NX + 1
+         hq(1,i,1,1,1) = exp(-100._R_P * ((i - 0.5_R_P) * DX - 0.5_R_P)**2)
+      enddo
+      call dev_memcpy_to_device(dst=q, src=hq)
+      n0 = norm2(hq(1,1:NX,1,1,1)) ; drift = 0._R_P
+      call mg%initialize('cf4-2', bx%lb, [1_I4P, NX + 1_I4P, 1_I4P, 1_I4P, 1_I4P], MAGNUS_KRYLOV, skew=skew, &
+                         m=merge(8_I4P, MAGNUS_MAX_KRYLOV, s == 3))
+      iters = 0_I4P ; reductions = 0_I4P ; reorth = 0_I4P ; sub = 0_I4P
+      do n=0, NSTEP - 1
+         t = n * H
+         call mg%begin_step(bx, H, q)
+         do while (mg%request() /= MAGNUS_DONE)
+            select case(mg%request())
+            case(MAGNUS_APPLY)                 ! out = -(sum_k a_jk c(t_k)) D in, the ghosts periodic
+               w = 0._R_P
+               do k=1, mg%nodes()
+                  w = w + mg%weight(mg%exponential(), k) * speed(t + mg%node_time(k) * H)
+               enddo
+               x => mg%apply_in() ; y => mg%apply_out()
+               call dev_memcpy_from_device(dst=hy, src=x)
+               hy(1,0,1,1,1) = hy(1,NX,1,1,1) ; hy(1,NX+1,1,1,1) = hy(1,1,1,1,1)
+               do i=1, NX
+                  call gideon_fd_d1_c2(hy(1,i-1:i+1,1,1,1), DX, d)
+                  hq(1,i,1,1,1) = -w * d
+               enddo
+               call dev_memcpy_to_device(dst=y, src=hq)
+            case(MAGNUS_REDUCE)                ! one box on one rank: nothing to sum
+            endselect
+            call mg%advance(bx)
+         enddo
+         iters = iters + mg%krylov ; reductions = reductions + mg%reductions
+         reorth = reorth + mg%reorthogonalisations ; sub = sub + mg%substeps
+         call dev_memcpy_from_device(dst=hq, src=q)
+         drift = max(drift, abs(norm2(hq(1,1:NX,1,1,1)) - n0) / n0)
+      enddo
+      err = max(maxval(abs(hq(1,1:NX:4,1,1,1) - REF)), abs(norm2(hq(1,1:NX,1,1,1)) - REF_NORM))
+      print '(A,L2,A,I3,A,ES10.2,A,ES10.2,A,F6.2,A,I6,A,I4,A,I4)', '        Krylov, skew', skew, ', m', mg%m, &
+            ': error', err, &
+            ', norm drift', drift, ', iterations per exponential', real(iters, R_P) / (2 * NSTEP), &
+            ', reductions', reductions, ', reorthogonalisations', reorth, ', sub-steps', sub
+      call check(err <= 1.e-10_R_P, 'Magnus: the Krylov action within 1e-10 of the dense reference')
+      if (skew) call check(drift <= 1.e-12_R_P, 'Magnus: the Krylov action (skew) keeps the norm within 1e-12')
+      if (s == 3) call check(sub > 2 * NSTEP, 'Magnus: the Krylov action at m = 8 takes sub-steps')
+      call check(reductions == iters + reorth + NSTEP, &
+                 'Magnus: one reduction per Krylov iteration, per reorthogonalisation and per step')
+      call mg%destroy
+   enddo
+   call dev_free(q)
+   endsubroutine krylov
+
+   pure function speed(t) result(c)
+   real(R_P), intent(in) :: t !< Time.
+   real(R_P)             :: c !< Speed.
+
+   c = 1._R_P + 0.5_R_P * sin(2._R_P * acos(-1._R_P) * t)
+   endfunction speed
 endprogram selah_test_magnus

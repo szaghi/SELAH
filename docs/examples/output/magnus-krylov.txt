@@ -1,0 +1,6 @@
+$ cookbook_magnus krylov
+ scheme     error at t = 1   | |u| - |u0| |   Krylov iterations per exponential   reductions per step
+     cf4-2      7.85E-13          1.15E-14                   3.3                      10.5
+  cf6-5opt      2.49E-12          6.22E-15                   2.7                      20.9
+    cf8-11      5.22E-12          3.20E-14                   3.8                      59.5
+ the Krylov space holds at most MAGNUS_MAX_KRYLOV = 16

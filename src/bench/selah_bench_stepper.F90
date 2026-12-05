@@ -48,6 +48,8 @@ program selah_bench_stepper
 !<| nystrom_stepper rkn-64, a step (#11 6.1): stage k's state from q, p and k - 1 forces (k + 2, 33 over 6), the update (6 forces, q, p read; q, p written: 10) | 43 |
 !<| stormer_stepper stormer-8, a step (#11 6.2): 8 forces, q and y_{n-1} read, q and y_{n-1} written | 12 |
 !<| stormer_stepper cowell-4, a step (2 stages): E from 4 forces, q, y_{n-1} (7), the stage state (3), y_{n-1} = q (2), q = E + gamma R (3) | 15 |
+!<| magnus_stepper cf4-2, the dense action, 5 x 5 blocks (#6 2.1): the blocks at 2 nodes (10 columns) and q read, q written | 12 |
+!<| magnus_stepper cf4-2, the Krylov action, a step (#6 2.3): the caller's rotation at h lambda up to 1.94, 11 iterations per exponential (KRYLOV_FIELDS) | 287 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
@@ -64,8 +66,15 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=35
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=37
 real(R8P),    parameter :: DT=1.e-3_R8P
+real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
+! op 37's accesses per step, from its deterministic Krylov iterations (KRYLOV_ITERS per exponential, one sub-step each):
+! the norm (1); per exponential v_1 = q / beta (2), iteration i: the caller's rotation (2), the i + 1 sums (2 i + 2), the
+! subtraction (i + 2), the normalisation (2): 3 i + 8, then q = sum c_l v_l (KRYLOV_ITERS + 1)
+integer(I4P), parameter :: KRYLOV_ITERS = 11_I4P
+integer(I4P), parameter :: KRYLOV_FIELDS = 1 + 2 * (2 + (3 * KRYLOV_ITERS * (KRYLOV_ITERS + 1)) / 2 + 8 * KRYLOV_ITERS + &
+                                                    KRYLOV_ITERS + 1)
 character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'ADAM SSP(5,4) step',                               &
                            'ADAM FLUME SSP(5,4) step + residual kernel',       &
@@ -101,10 +110,12 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'nordsieck set_step, q = 12',                      &
                            'nystrom rkn-64, a step',                          &
                            'stormer-8, a step',                               &
-                           'cowell-4, a step (2 stages)']
+                           'cowell-4, a step (2 stages)',                     &
+                           'magnus cf4-2 dense 5 x 5, a step',                &
+                           'magnus cf4-2 Krylov, a step']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
                                                28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
-                                               43, 12, 15]
+                                               43, 12, 15, 12, KRYLOV_FIELDS]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -124,6 +135,10 @@ type(newton_krylov)     :: gm
 type(nordsieck_stepper) :: nd12, nd5
 type(nystrom_stepper)   :: ny64
 type(stormer_stepper)   :: sm8, cw4
+type(magnus_stepper)    :: mgd, mgk
+real(R8P), pointer      :: mqd_d(:,:,:,:,:)=>null(), mqk_d(:,:,:,:,:)=>null(), blk(:,:,:,:,:,:)=>null()
+real(R8P), pointer      :: mx(:,:,:,:,:)=>null(), my(:,:,:,:,:)=>null()
+integer(I4P)            :: mg_iterations
 real(R8P), pointer      :: pv_d(:,:,:,:,:)=>null()
 real(R8P)               :: nsums(5)
 real(R8P)               :: dmax, ratio_c
@@ -202,9 +217,23 @@ call field(pv_d, 0.5_R8P)
 call ny64%initialize('rkn-64', lb=lbound(q_d), ub=ubound(q_d))
 call sm8%initialize('stormer-8', lb=lbound(q_d), ub=ubound(q_d)) ; call sm8%resume
 call cw4%initialize('cowell-4', lb=lbound(q_d), ub=ubound(q_d)) ; call cw4%resume
+! #6: the Magnus steppers, the dense one's skew 5 x 5 blocks written once (at the nodes of a first step: the caller's
+! work, not timed), the Krylov one's operator a rotation of the components (1, 2) and (3, 4) at the cells' lambda
+call field(mqd_d, 1._R8P) ; call field(mqk_d, 1._R8P)
+call mgd%initialize('cf4-2', lbound(q_d), ubound(q_d), MAGNUS_DENSE, ncomp=NV)
+call mgd%begin_step(bx, DT, mqd_d)
+do while (mgd%request() /= MAGNUS_DONE)
+   blk => mgd%block_register() ; call skew_blocks(blk, real(mgd%node(), R8P))
+   call mgd%advance(bx)
+enddo
+call mgk%initialize('cf4-2', lbound(q_d), ubound(q_d), MAGNUS_KRYLOV, skew=.true.)
+call magnus_krylov_step
+mg_iterations = mgk%krylov
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
+print '(A,I0,A,I0,A)', 'magnus Krylov: ', mg_iterations, ' iterations a step (accesses counted for ', &
+      2 * KRYLOV_ITERS, ')'
 do op=1, NOPS ! an unreported pass of every operation first (see selah_bench_kernels)
    t(op) = timed(op)
 enddo
@@ -330,6 +359,71 @@ contains
    enddo
    endsubroutine rates
 
+   subroutine magnus_krylov_step
+   !< One cf4-2 step of the Krylov action, the caller's operator a rotation, its sums one box's (no reduction to do).
+   integer(I4P) :: k
+   real(R8P)    :: w
+
+   call mgk%begin_step(bx, HK, mqk_d)
+   do while (mgk%request() /= MAGNUS_DONE)
+      if (mgk%request() == MAGNUS_APPLY) then
+         w = 0._R8P
+         do k=1, mgk%nodes()
+            w = w + mgk%weight(mgk%exponential(), k)
+         enddo
+         mx => mgk%apply_in() ; my => mgk%apply_out()
+         call rotate(mx, my, lam_d, w)
+      endif
+      call mgk%advance(bx)
+   enddo
+   endsubroutine magnus_krylov_step
+
+   subroutine rotate(x, y, lam, w)
+   !< The caller's operator of op 37: y = w lambda R x, R the rotation of the components (1, 2) and (3, 4).
+   real(R8P), intent(in)    :: x(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(inout) :: y(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(in)    :: lam(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(in)    :: w
+   integer(I4P)             :: b, i, j, k
+
+   !$acc parallel loop collapse(4) DEVICEVAR(x, y, lam)
+   do k=1, NK
+      do j=1, NJ
+         do i=1, NI
+            do b=1, nb
+               y(b,i,j,k,1) = -w * lam(b,i,j,k,1) * x(b,i,j,k,2)
+               y(b,i,j,k,2) = w * lam(b,i,j,k,1) * x(b,i,j,k,1)
+               y(b,i,j,k,3) = -w * lam(b,i,j,k,1) * x(b,i,j,k,4)
+               y(b,i,j,k,4) = w * lam(b,i,j,k,1) * x(b,i,j,k,3)
+               y(b,i,j,k,5) = 0._R8P
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine rotate
+
+   subroutine skew_blocks(blk, node)
+   !< Op 36's blocks: A_vw = (w - v) (1 + node) / 10, skew-symmetric, in every cell.
+   real(R8P), intent(inout) :: blk(1:,1-NGC:,1-NGC:,1-NGC:,1:,1:)
+   real(R8P), intent(in)    :: node
+   integer(I4P)             :: b, i, j, k, v, w
+
+   !$acc parallel loop collapse(6) DEVICEVAR(blk)
+   do w=1, NV
+      do v=1, NV
+         do k=1, NK
+            do j=1, NJ
+               do i=1, NI
+                  do b=1, nb
+                     blk(b,i,j,k,v,w) = (w - v) * (1._R8P + node) / 10._R8P
+                  enddo
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine skew_blocks
+
    subroutine decay(u, r, lam)
    !< The caller's residual of op 28: r = -lambda u over the interior.
    real(R8P), intent(in)    :: u(1:,1-NGC:,1-NGC:,1-NGC:,1:)
@@ -444,6 +538,12 @@ contains
    case(33) ; call nystrom_step
    case(34) ; call stormer_step(sm8)
    case(35) ; call stormer_step(cw4)
+   case(36) ! the nodes (the blocks as the first step left them: the caller's work), then every exponential per cell
+      call mgd%begin_step(bx, DT, mqd_d)
+      do while (mgd%request() /= MAGNUS_DONE)
+         call mgd%advance(bx)
+      enddo
+   case(37) ; call magnus_krylov_step
    case(28) ! one GMRES(16) cycle on R(U) = -lambda U (lambda from 1 to 97 over the cells), the forcing unreachable
       call gm%start(100._R8P, dq_d, yk_d, rk_d)
       do while (gm%krylov < NK_CYCLE .or. gm%request() /= NK_RESIDUAL)

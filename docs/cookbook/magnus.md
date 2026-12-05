@@ -55,6 +55,26 @@ which is orthogonal for a skew-symmetric block: the probability is kept to round
 steps), where `rk4`'s drifts by $1.5\cdot 10^{-7}$ ([A10](/verification/accuracy/magnus): within 1.5 ε per step for
 every scheme).
 
+## A coupled operator: the Krylov action
+
+When $A(t)$ couples the cells (a derivative, a Laplacian), `MAGNUS_KRYLOV` builds each exponential's action in a
+Krylov space: `MAGNUS_APPLY` asks you to apply $\sum_k a_{jk} A(t^n + c_k h)$, $a_{jk}$ = `weight(exponential(), k)`,
+to `apply_in()` into `apply_out()` (your halo exchange first), and `MAGNUS_REDUCE` to sum `sums(1:nsums)` over your
+boxes and ranks: one reduction per Krylov iteration, the inner products fused, one more per step for $\lVert q\rVert$.
+Here $u_t = -c(t)\,u_x$ on 64 periodic cells by GIDEON's centred difference, a skew-symmetric operator
+(`skew=.true.` keeps the norm exactly), 20 steps to $t = 1$, against the exact semi-discrete solution of one Fourier
+mode:
+
+<<< @/examples/snippets/cookbook_magnus-krylov.F90{fortran}
+
+<<< @/examples/output/magnus-krylov.txt{text}
+
+The operators at different times commute here ($A(t) = c(t)\,A_0$), so a step is the exact semi-discrete flow up to
+the Gauss quadrature of $\int c$ over it; over a whole period of $c$ the quadrature errors of the steps cancel (each
+is the same factor times $e^{2\pi i t^n}$, and these sum to zero), so at $t = 1$ the error left is the Krylov action's
+own, within its tolerance of 1000 ε per unit step. The cost is in the reductions: `cf8-11`'s 11 exponentials make 60 a step where `cf4-2` makes 10 ([Stepper:
+exponential stages](/reference/stepper#exponential-stages-the-magnus-form)).
+
 ## An exponential of your own
 
 With `MAGNUS_CALLER` SELAH gives the nodes, the weights and the order; you apply each exponential: `MAGNUS_ACTION`,

@@ -52,8 +52,8 @@ public :: nordsieck_stepper, NORDSIECK_ADAMS, NORDSIECK_BDF, NORDSIECK_ADAMS_MAX
 ! second-order systems: the Nystrom form
 public :: nystrom_tableau, nystrom, nystrom_stepper, NYSTROM_SCHEMES
 public :: stormer_stepper, stormer_weights, STORMER_MAX_STEPS
-public :: magnus_scheme, magnus, magnus_stepper, MAGNUS_SCHEMES, MAGNUS_DENSE, MAGNUS_CALLER, MAGNUS_MAX_BLOCK
-public :: MAGNUS_DONE, MAGNUS_NODE, MAGNUS_ACTION
+public :: magnus_scheme, magnus, magnus_stepper, MAGNUS_SCHEMES, MAGNUS_DENSE, MAGNUS_KRYLOV, MAGNUS_CALLER
+public :: MAGNUS_MAX_BLOCK, MAGNUS_MAX_KRYLOV, MAGNUS_DONE, MAGNUS_NODE, MAGNUS_APPLY, MAGNUS_REDUCE, MAGNUS_ACTION
 ! inequality constraints on a step's result
 public :: CONSTRAINT_NONE, CONSTRAINT_NONNEGATIVE, CONSTRAINT_POSITIVE, CONSTRAINT_NONPOSITIVE, CONSTRAINT_NEGATIVE
 ! step-size control

@@ -488,6 +488,7 @@ ranks: what needs a global sum is asked of the caller.
 | `node()`, `block_register()` | `MAGNUS_NODE`: the node $k$; the dense action's register, `blk(cell, v, w)` = $A_{vw}(t^n + c_k h)$, the components $v$, $w$ of the box (the component dimension first or last, as `newton_solver`'s blocks) |
 | `exponential()`, `apply_in()`, `apply_out()` | `MAGNUS_APPLY`: `apply_out()` $= \sum_k a_{jk} A(t^n + c_k h)$ `apply_in()`, $j$ = `exponential()`; `MAGNUS_ACTION`: `q` $\leftarrow e^{h \sum_k a_{jk} A_k}$ `q` by the caller |
 | `sums(1:nsums)` | `MAGNUS_REDUCE`: the partial sums to add over the boxes and ranks |
+| `krylov`, `reductions`, `reorthogonalisations`, `applications`, `substeps` | the Krylov action's counts in the step: iterations, `MAGNUS_REDUCE` requests (iterations + reorthogonalisations + 1), second Gram–Schmidt passes, `MAGNUS_APPLY` requests, sub-steps ($J$ at least) |
 | `destroy()` | frees the registers |
 
 **The requests.**
@@ -503,6 +504,19 @@ ranks: what needs a global sum is asked of the caller.
 **The registers.** Dense: `ncomp` $\times K$ of the field's size (the blocks at the nodes); every exponential of a cell is
 made and applied in one kernel (the diagonal Padé approximant of degree 8 with scaling and squaring: orthogonal for a
 skew-symmetric block, so the norm is kept to rounding). Krylov: $m + 1$ (the basis). The caller's action: none.
+
+**The Krylov action.** Exponential $j$'s operator $M_j = \sum_k a_{jk} A(t^n + c_k h)$ builds the Arnoldi basis
+$V_i$ and $H_i$ from $v_1 = q/\lVert q\rVert$, one `MAGNUS_APPLY` and one `MAGNUS_REDUCE` per iteration (classical
+Gram–Schmidt: the $i + 1$ inner products fused; a second pass, one more reduction, when the new vector keeps less than a
+tenth of its norm). After each iteration Saad's estimate $h\,h_{i+1,i}\,\lvert[e^{\tau h H_i}]_{i,1}\rvert$ (relative to
+$\lVert q\rVert$) is compared with `tol` $\tau$, $\tau$ the part of the exponential still to do: below it, $q \leftarrow
+\lVert q\rVert V_i e^{\tau h H_i} e_1$ and the exponential is done; at $i = m$ the same space serves a shorter sub-step
+($\tau$ halved until the estimate passes), and the next sub-step restarts from the new $q$. The small exponential is
+the dense action's Padé approximant, on the host. With `skew=.true.` the skew-tridiagonal (Lanczos) structure is
+imposed on $H_i$, so $e^{\tau h H_i}$ is orthogonal and $\lVert q\rVert$ is carried exactly, to the orthogonality of the
+basis. `selah_test_magnus`: a 1-D advection of 64 cells, `cf4-2`, 100 steps, within $4.8\cdot 10^{-13}$ of the dense
+64 × 64 exponentials (`notes/magnus-reference.py`, 30 digits), the norm within $1.9\cdot 10^{-15}$, 8.8 iterations per
+exponential, no reorthogonalisation.
 
 ### The three loops this contract serves
 
