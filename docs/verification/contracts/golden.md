@@ -56,6 +56,21 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-04, v10 (10880 values), optimised builds (#6's G2, the tree ff900e92ee3f):
+
+| Build | Bitwise equal | Worst relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 10880 / 10880 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 10828 / 10880 | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 10507 / 10880 | $8.9\cdot10^{-16}$ |
+| nvfortran 26.9 | 8234 / 10880 | $5.6\cdot10^{-15}$ |
+| ifx 2026.2, R4P | 10476 / 10880 | $5.4\cdot10^{-7}$ |
+| nvfortran 26.9, R4P | 8343 / 10880 | $3.9\cdot10^{-6}$ |
+
+The 9 Magnus cases v10 adds bring no larger difference in R8P: each worst value is v9's. With OpenMP the file is no
+longer bitwise (v9's run was): every value that differs is in the two Krylov cases (52 in this run, 54 in another, as
+the threads fall), whose inner products are reductions over the threads.
+
 Measured on 2026-12-04, v9 (10592 values), optimised builds (#11's G6, the tree 496847c8d3a3):
 
 | Build | Bitwise equal | Worst relative difference |

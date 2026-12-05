@@ -1,0 +1,25 @@
+# #6 G2: the 12 Magnus mutants (scripts/mutation_test.py --only ..., tests-gnu), 2026-12-04
+# Tree: the night's step 06 (golden v10) with the m = 8 Krylov case; two runs.
+
+## run 1 (the first list: krylov-norm instead of krylov-substep)
+baseline green in <workdir>
+magnus-coefficient           killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+magnus-node                  killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+magnus-cf8-coefficient       killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-coefficient             killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-numerator               killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-scaling                 killed by selah_test_magnus
+pade-squaring                killed by selah_test_magnus
+magnus-exponential-order     killed by selah_test_golden, selah_vv_magnus
+krylov-subtract              killed by selah_test_golden, selah_test_magnus
+krylov-estimate              killed by selah_test_golden, selah_test_magnus
+krylov-skew                  killed by selah_test_magnus
+krylov-norm                  SURVIVED
+11 of 12 mutants killed
+survivors: krylov-norm
+
+## run 2 (krylov-norm, an equivalent mutant, replaced by krylov-substep; after the m = 8 case)
+baseline green in <workdir>
+krylov-skew                  killed by selah_test_magnus
+krylov-substep               killed by selah_test_magnus
+2 of 2 mutants killed

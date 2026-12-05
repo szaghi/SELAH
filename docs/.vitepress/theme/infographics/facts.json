@@ -995,7 +995,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 129, "killed": 129, "date": "2026-12-04", "onPreviousRelease": 72},
+ "mutants": {"count": 141, "killed": 141, "date": "2026-12-04", "onPreviousRelease": 72},
  "golden": {
   "file": "selah_golden_v10.txt",
   "version": 10,
@@ -1059,13 +1059,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu",
-       "passed": 56,
-       "of": 56,
+       "passed": 58,
+       "of": 58,
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`58/58 passed`"}
        ]
       }
      ],
@@ -1073,13 +1073,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu-r4",
-       "passed": 52,
-       "of": 52,
+       "passed": 54,
+       "of": 54,
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`54/54 passed`"}
        ]
       }
      ],
@@ -1087,12 +1087,12 @@
       {
        "state": "ok",
        "mode": "tests-gnu-omp",
-       "passed": 56,
-       "of": 56,
+       "passed": 58,
+       "of": 58,
        "where": "development machine",
        "date": "2026-12-04",
        "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine: 56/56 with 4 threads"}]
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine: 58/58 with 4 threads"}]
       }
      ],
      "gpu": []
@@ -1107,13 +1107,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf",
-       "passed": 56,
-       "of": 56,
+       "passed": 58,
+       "of": 58,
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`58/58 passed`"}
        ]
       }
      ],
@@ -1121,13 +1121,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf-r4",
-       "passed": 52,
-       "of": 52,
+       "passed": 54,
+       "of": 54,
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`54/54 passed`"}
        ]
       }
      ],
@@ -1136,56 +1136,56 @@
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 48,
-       "of": 48,
+       "passed": 50,
+       "of": 50,
        "gpu": "A30",
-       "where": "medooza job 1371558",
+       "where": "medooza job 1371594",
        "date": "2026-12-04",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1371558 (2026-12-04) | 9f4daf5127e7, second-order systems (#11, G6) | 48/48"},
-        {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371558 and 1371559 ran the night's last tree on gnode01 (NVIDIA A30"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1371594 (2026-12-04) | ff900e92ee3f, the Magnus integrators (#6, G2) | 50/50"},
+        {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371594 and 1371595 ran the night's last tree on gnode02 (NVIDIA A30"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 46,
-       "of": 46,
+       "passed": 48,
+       "of": 48,
        "gpu": "A30",
-       "where": "medooza job 1371559",
+       "where": "medooza job 1371595",
        "date": "2026-12-04",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1371559 (2026-12-04) | 9f4daf5127e7, single precision (`tests-nvf-oac-r4`) | 46/46"},
-        {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371558 and 1371559 ran the night's last tree on gnode01 (NVIDIA A30"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1371595 (2026-12-04) | ff900e92ee3f, single precision (`tests-nvf-oac-r4`) | 48/48"},
+        {"page": "docs/verification/contracts/device.md", "text": "Jobs 1371594 and 1371595 ran the night's last tree on gnode02 (NVIDIA A30"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 48,
-       "of": 48,
+       "passed": 50,
+       "of": 50,
        "gpu": "RTX 4070",
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 496847c8d3a3: R8P 48/48"
+         "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree ff900e92ee3f: R8P 50/50"
         }
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 46,
-       "of": 46,
+       "passed": 48,
+       "of": 48,
        "gpu": "RTX 4070",
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree 496847c8d3a3: R8P 48/48 and R4P 46/46"
+         "text": "**RTX 4070:** 2026-12-04, the development machine (`--varset wsl`, driver 610.88), the tree ff900e92ee3f: R8P 50/50 and R4P 48/48"
         }
        ]
       }
@@ -1201,13 +1201,13 @@
       {
        "state": "ok",
        "mode": "tests-intel",
-       "passed": 56,
-       "of": 56,
+       "passed": 58,
+       "of": 58,
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`56/56 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`58/58 passed`"}
        ]
       }
      ],
@@ -1215,13 +1215,13 @@
       {
        "state": "ok",
        "mode": "tests-intel-r4",
-       "passed": 52,
-       "of": 52,
+       "passed": 54,
+       "of": 54,
        "where": "development machine",
        "date": "2026-12-04",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-04, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`52/52 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`54/54 passed`"}
        ]
       }
      ],

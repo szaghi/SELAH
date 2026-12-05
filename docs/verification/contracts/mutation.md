@@ -75,6 +75,10 @@ blind to.
 | reject-step-copy | `reject_step` does not put $q^n$ back |
 | second-estimate-weights | `step_error(second=.true.)` with the first estimate's weights |
 | dop853-weight | `dop853_error` with 0.1 instead of 0.01 |
+| magnus-coefficient, magnus-node, magnus-cf8-coefficient | a coefficient of `cf4-2` and of `cf8-11`, a node of `cf4-2`, each cut to a few digits |
+| pade-coefficient, pade-numerator, pade-scaling, pade-squaring | the Padé approximant: a coefficient, the numerator's sign, the scaling factor, one squaring dropped |
+| magnus-exponential-order | the dense kernel applies the exponentials last first |
+| krylov-subtract, krylov-estimate, krylov-skew, krylov-substep | the Krylov action: the Gram–Schmidt sign, an error estimate of 0, the skew structure's sign, a sub-step counted twice |
 
 ## Program
 
@@ -84,7 +88,10 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**129 of 129 mutants killed** (2026-12-04: the 10 of #11's phase 6, on the Runge–Kutta–Nyström stage, the updates of $q$
+**141 of 141 mutants killed** (2026-12-04: the 12 of #6, on the Magnus integrators: three coefficients, the Padé
+approximant's coefficient, numerator, scaling and squaring, the order of the exponentials, the Krylov action's
+subtraction, estimate, skew structure and sub-steps, 12 of 12 by `--only`, after one equivalent mutant was replaced
+and one gap closed (Findings; `notes/mutation-run-2026-12-04-magnus.txt`). Then the 10 of #11's phase 6, on the Runge–Kutta–Nyström stage, the updates of $q$
 and $p$, the embedded estimate, a coefficient of `rkn-4`, the Störmer two-step sum, the history $y_{n-1}$, the ring's
 advance, a weight of `stormer-4` and Cowell's $\gamma$, 10 of 10 by `--only` (`notes/mutation-run-2026-12-04-phase6.txt`).
 Then the 10 of #11's phase 5, on the Nordsieck form's Pascal prediction,
@@ -128,6 +135,17 @@ the programs that kill it. The v0.3.0 features went without mutants until this r
 issue #8, step 1.1. No test had to change: each of the 23 was killed on its first run.
 
 ## Findings
+
+- **An equivalent mutant and the gap it showed (#6, G2).** `krylov-norm` left $\lVert q\rVert$ unchanged after a Krylov
+  sub-step, so the next exponential started from $v_1 = q/\beta$ of the wrong length. It survived, and it should: the
+  Arnoldi relation $M V_i = V_i H_i + h_{i+1,i} v_{i+1} e_i^T$ holds for any length of $v_1$, so $\beta V_i e^{hH_i} e_1$
+  is the same product; the update only keeps $v_1$ a unit vector, for the Gram–Schmidt's conditioning. But looking
+  for a mutant that can be killed there showed that no test reached the sub-steps at all (every exponential converged
+  within $m = 16$): `selah_test_magnus` now runs the Krylov case at $m = 8$ too (1.74 sub-steps per exponential, within
+  $7.6\cdot 10^{-13}$ of the reference), and `krylov-substep`, a sub-step counted twice, is killed by it.
+- **Three of the Padé mutants are seen by one program only.** `pade-scaling` and `pade-squaring` change nothing on the
+  small blocks of the golden file and of `selah_vv_magnus` (no scaling needed): `selah_test_magnus`'s rotation by 40
+  (six squarings) and its 16 × 16 block kill them. `krylov-skew` changes nothing on the golden file's symmetric operator.
 
 - **A stale mutant (#10, G4).** `leapfrog-dt-check-shrink` was anchored on `if (dt /= self%lf_dt)`, which #10's step
   2.2 replaced by the history's `hs_dt` when the leapfrog moved onto the multistep bookkeeping: from then on the tool

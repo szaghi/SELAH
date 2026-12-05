@@ -49,7 +49,7 @@ program selah_bench_stepper
 !<| stormer_stepper stormer-8, a step (#11 6.2): 8 forces, q and y_{n-1} read, q and y_{n-1} written | 12 |
 !<| stormer_stepper cowell-4, a step (2 stages): E from 4 forces, q, y_{n-1} (7), the stage state (3), y_{n-1} = q (2), q = E + gamma R (3) | 15 |
 !<| magnus_stepper cf4-2, the dense action, 5 x 5 blocks (#6 2.1): the blocks at 2 nodes (10 columns) and q read, q written | 12 |
-!<| magnus_stepper cf4-2, the Krylov action, a step (#6 2.3): the caller's rotation at h lambda up to 1.94, 11 iterations per exponential (KRYLOV_FIELDS) | 287 |
+!<| magnus_stepper cf4-2, the Krylov action, a step (#6 2.3): the caller's rotation at h lambda up to 1.94, K iterations per exponential measured (13 at 256 blocks) | 787 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
@@ -69,9 +69,10 @@ implicit none
 integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=37
 real(R8P),    parameter :: DT=1.e-3_R8P
 real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
-! op 37's accesses per step, from its deterministic Krylov iterations (KRYLOV_ITERS per exponential, one sub-step each):
-! the norm (1); per exponential v_1 = q / beta (2), iteration i: the caller's rotation (2), the i + 1 sums (2 i + 2), the
-! subtraction (i + 2), the normalisation (2): 3 i + 8, then q = sum c_l v_l (KRYLOV_ITERS + 1)
+! op 37's accesses per step, from its Krylov iterations (K per exponential, one sub-step each, measured at the start:
+! 13 with 256 blocks, lambda up to 97; 11 with 2, lambda up to 51): the norm (1); per exponential v_1 = q / beta (2),
+! iteration i: the caller's rotation (2), the i + 1 sums (2 i + 2), the subtraction (i + 2), the normalisation (2):
+! 3 i + 8, then q = sum c_l v_l (K + 1); the table's entry below is the host's, replaced by the measured one
 integer(I4P), parameter :: KRYLOV_ITERS = 11_I4P
 integer(I4P), parameter :: KRYLOV_FIELDS = 1 + 2 * (2 + (3 * KRYLOV_ITERS * (KRYLOV_ITERS + 1)) / 2 + 8 * KRYLOV_ITERS + &
                                                     KRYLOV_ITERS + 1)
@@ -138,7 +139,8 @@ type(stormer_stepper)   :: sm8, cw4
 type(magnus_stepper)    :: mgd, mgk
 real(R8P), pointer      :: mqd_d(:,:,:,:,:)=>null(), mqk_d(:,:,:,:,:)=>null(), blk(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: mx(:,:,:,:,:)=>null(), my(:,:,:,:,:)=>null()
-integer(I4P)            :: mg_iterations
+integer(I4P)            :: mg_iterations, mg_k
+integer(I4P)            :: accesses(NOPS) !< OP_FIELDS, op 37's from the iterations measured.
 real(R8P), pointer      :: pv_d(:,:,:,:,:)=>null()
 real(R8P)               :: nsums(5)
 real(R8P)               :: dmax, ratio_c
@@ -232,8 +234,10 @@ mg_iterations = mgk%krylov
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
-print '(A,I0,A,I0,A)', 'magnus Krylov: ', mg_iterations, ' iterations a step (accesses counted for ', &
-      2 * KRYLOV_ITERS, ')'
+accesses = OP_FIELDS
+mg_k = mg_iterations / 2_I4P
+accesses(37) = 1 + 2 * (2 + (3 * mg_k * (mg_k + 1)) / 2 + 8 * mg_k + mg_k + 1)
+print '(A,I0,A,I0,A)', 'magnus Krylov: ', mg_iterations, ' iterations a step (', accesses(37), ' accesses)'
 do op=1, NOPS ! an unreported pass of every operation first (see selah_bench_kernels)
    t(op) = timed(op)
 enddo
@@ -251,8 +255,8 @@ do pass=1, passes
    print '(A)', '| operation | accesses | time [ms] | GB/s |'
    print '(A)', '|---|---|---|---|'
    do op=1, NOPS
-      print '(A,I0,A,F9.3,A,F8.1,A)', '| '//trim(OP_NAME(op))//' | ', OP_FIELDS(op), ' | ', t(op), ' | ', &
-            real(OP_FIELDS(op), R8P) * 8._R8P * cells / (t(op) * 1.e-3_R8P) / 1.e9_R8P, ' |'
+      print '(A,I0,A,F9.3,A,F8.1,A)', '| '//trim(OP_NAME(op))//' | ', accesses(op), ' | ', t(op), ' | ', &
+            real(accesses(op), R8P) * 8._R8P * cells / (t(op) * 1.e-3_R8P) / 1.e9_R8P, ' |'
    enddo
    print '(A)', '| pair | access ratio | time ratio | time / access |'
    print '(A)', '|---|---|---|---|'
@@ -278,7 +282,7 @@ contains
    integer(I4P), intent(in) :: a, b
    real(R8P)                :: ra, rt
 
-   ra = real(OP_FIELDS(a), R8P) / OP_FIELDS(b) ; rt = t(a) / t(b)
+   ra = real(accesses(a), R8P) / accesses(b) ; rt = t(a) / t(b)
    print '(A,F6.3,A,F6.3,A,F6.3,A)', '| '//name//' | ', ra, ' | ', rt, ' | ', rt / ra, ' |'
    endsubroutine pair_out
 

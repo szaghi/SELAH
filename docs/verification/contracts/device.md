@@ -71,6 +71,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371519 (2026-12-04) | 61bbc27aef77, single precision (`tests-nvf-oac-r4`) | 45/45: 38 passed, 7 expected failures |
 | 1371558 (2026-12-04) | 9f4daf5127e7, second-order systems (#11, G6) | 48/48: 41 passed, 7 expected failures |
 | 1371559 (2026-12-04) | 9f4daf5127e7, single precision (`tests-nvf-oac-r4`) | 46/46: 39 passed, 7 expected failures |
+| 1371594 (2026-12-04) | ff900e92ee3f, the Magnus integrators (#6, G2) | 50/50: 43 passed, 7 expected failures |
+| 1371595 (2026-12-04) | ff900e92ee3f, single precision (`tests-nvf-oac-r4`) | 48/48: 41 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -155,9 +157,16 @@ The polynomials of degree 11 and 12 come out within 24 and 102 eps on the RTX (2
 
 #11's phase 6 added `selah_test_nystrom`: the Runge–Kutta–Nyström stages and update, the embedded estimate, the
 Störmer and Cowell two-step sums over their ring of forces, all on the device. Jobs 1371558 and 1371559 ran the
-night's last tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 48/48 and, in single precision, 46/46;
+night's G6 tree on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-04: 48/48 and, in single precision, 46/46;
 the RTX 4070 passed 48/48 and 46/46 the same day. The A30's tree, 9f4daf5127e7, differs from the snapshot
 496847c8d3a3 the RTX ran in comments only.
+
+#6 added `selah_test_magnus` and `selah_vv_magnus`: the dense per-cell action (the Padé approximant of each cell's
+block in one kernel, its $16 \times 16$ work arrays private to the thread), the Krylov action's basis, sums and
+combinations, the orders of the seven schemes and the norm, all on the device. Jobs 1371594 and 1371595 ran the
+night's last tree on gnode02 (NVIDIA A30, driver 560.28.03) on 2026-12-04, the tree ff900e92ee3f: 50/50 and, in single
+precision, 48/48; the RTX 4070 passed 50/50 and 48/48 on the same tree the same day. The Krylov case agrees with the host to
+$10^{-16}$ (the device's sums in another order).
 
 ## Findings
 

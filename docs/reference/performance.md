@@ -208,3 +208,26 @@ work and left out:
 - **A multistep step is one pass.** `stormer-8` reads its ring and writes $q$ and $y_{n-1}$ in one kernel, at 704
   GB/s, near the triad; Cowell's implicit stage adds three short passes.
 - **Nothing else moved.** Every existing operation within 0.87 % of the base.
+
+## Magnus integrators
+
+#6's G2. Jobs 1371596 (the base, v0.5.0, `71150e4`) and 1371597 (the night's tree, two benchmark operations added),
+gnode02, started together, the median of three passes (`notes/magnus-bench/`); the blocks and the operator are the
+caller's work and left out:
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| `magnus_stepper` `cf4-2`, the dense action, $5 \times 5$ blocks: the blocks at 2 nodes and $q$ read, $q$ written | 12 | 17.149 | 29 |
+| `magnus_stepper` `cf4-2`, the Krylov action, a step: a pointwise rotation, $h\lambda$ up to 1.94, 13 iterations per exponential | 787 | 85.624 | 385 |
+
+- **The dense action is bound by its arithmetic, not by memory.** Each cell makes two exponentials of a $5 \times 5$
+  block (the Padé approximant: seven products, an elimination, the squarings) in work arrays of $16 \times 16$ private
+  to the thread, whatever the block's size: 17 ms a step, six times an `ssp-54` step's 2.7 ms. The arrays sized to
+  the block, or one cell per thread block, are the way to speed it; not done here.
+- **The Krylov action costs a stepper step per iteration.** 26 iterations a step at 3.3 ms each, 385 GB/s: every
+  iteration streams the basis for its inner products and its subtraction (the sums one launch each, with their
+  reduction), so the cost grows as $i^2$ within a sub-step, and a smaller tolerance or a shorter step pays in
+  iterations. The benchmark counts the accesses from the iterations it measures: they follow the spectrum (13 per
+  exponential with 256 blocks, $\lambda$ up to 97; 11 with 2 blocks, $\lambda$ up to 51).
+- **Nothing else moved.** Every existing operation within 1.65 % of the base (`newton_solver`'s $5 \times 5$ blocks,
+  1.0165; Adams 12, 1.0102; every other within 1 %).

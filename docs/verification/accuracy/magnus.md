@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A10 | Accuracy | P | CPU (gfortran, nvfortran, ifx); orders in R8P | yes | `selah_vv_magnus` |
+| A10 | Accuracy | P | CPU (gfortran, nvfortran, ifx), GPU (OpenACC); orders in R8P | yes | `selah_vv_magnus` |
 
 ## Case and scope
 
