@@ -39,7 +39,7 @@ Orders of accuracy, stability regions and amplification factors, each against it
 
 [![Stability regions](/verification/stability.png)<strong>A5 Linear stability</strong><span>The boundary $|R(z)| = 1$ of every scheme.</span>](/verification/accuracy/stability#results)
 
-[![Additive splitting orders](/verification/additive-orders.png)<strong>A6 Additive splitting</strong><span>Every composition with exact sub-flows; lie and strang with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.</span>](/verification/accuracy/additive-splitting#results)
+[![Additive splitting orders](/verification/additive-orders.png)<strong>A6 Additive splitting</strong><span>Every composition with exact sub-flows; `lie` and `strang` with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.</span>](/verification/accuracy/additive-splitting#results)
 
 [![Kepler orders and energy](/verification/particle-kepler.png)<strong>A7 Particle sub-flows</strong><span>The Kepler orbit: each splitting's order after one orbit, and the largest energy error of each of 50 orbits, flat for every scheme.</span>](/verification/accuracy/particle-flows#results)
 

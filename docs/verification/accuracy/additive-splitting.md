@@ -39,7 +39,7 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_additive_splitting                    
 
 ![Additive splitting orders](/verification/additive-orders.png)
 
-*Every composition with exact sub-flows; lie and strang with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.*
+*Every composition with exact sub-flows; `lie` and `strang` with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.*
 
 | Composition | Errors at 4 … 64 steps | Last orders |
 |---|---|---|

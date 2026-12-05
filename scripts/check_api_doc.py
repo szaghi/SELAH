@@ -6,11 +6,13 @@ Why: `use selah` is the whole API, and its generated page (docs/api/src/lib/sela
 it invisible to users. Exit status 1, with the missing names, if any.
 
 Also checks that the catalogue pages name every time integrator SELAH has: docs/ford.md (the API overview) every
-exported SCHEME_* constant; README.md, docs/reference/schemes.md and docs/guide/schemes.md (CATALOGUE_PAGES) every
-scheme, each by its constant or by its name (`ssp-54`), the fixed lists without a constant too (MAGNUS_SCHEMES,
-NYSTROM_SCHEMES, read from their modules), and every family whose members are numbered (`ab-<k>`, `bdf-<k>`, ...: the
-token PATTERN_FAMILIES gives, its source checked to exist). A scheme or a family added to the library and to no page
-fails the check. docs/index.md listed the constants until the docs refactor of #7 moved the catalogue to the reference.
+exported SCHEME_* constant; README.md, docs/reference/schemes.md, docs/guide/schemes.md and docs/guide/sources.md
+(CATALOGUE_PAGES: the sources page names every scheme next to the work it comes from) every scheme, each by its
+constant or by its name (`ssp-54`), the fixed lists without a constant too (MAGNUS_SCHEMES, NYSTROM_SCHEMES, read from
+their modules), and every family whose members are numbered (`ab-<k>`, `bdf-<k>`, ...: the token PATTERN_FAMILIES
+gives, its source checked to exist). A scheme or a family added to the library and to no page
+fails the check; so does a scheme no page of docs/verification names (the test or the case that verifies it).
+docs/index.md listed the constants until the docs refactor of #7 moved the catalogue to the reference.
 
 Usage: python3 scripts/check_api_doc.py
 """
@@ -70,7 +72,7 @@ every = '\n'.join(source.values())
 for token, rx in PATTERN_FAMILIES.items():
     if not re.search(rx, every, re.IGNORECASE):
         print(f'PATTERN_FAMILIES: {token} has no source ({rx}): a family removed from the library'); status = 1
-CATALOGUE_PAGES = ('README.md', 'docs/reference/schemes.md', 'docs/guide/schemes.md')
+CATALOGUE_PAGES = ('README.md', 'docs/reference/schemes.md', 'docs/guide/schemes.md', 'docs/guide/sources.md')
 for page in CATALOGUE_PAGES:
     path = root / page
     if not path.is_file():
@@ -83,4 +85,13 @@ for page in CATALOGUE_PAGES:
     print(f'{len(schemes) + len(listed)} schemes and {len(PATTERN_FAMILIES)} numbered families; missing from '
           f'{page}: {absent or "none"}')
     status |= 1 if absent else 0
+# the verification pages, together: every scheme and family named on at least one (the test or the case that verifies
+# it), so that a scheme no page says is verified fails
+verification = '\n'.join(p.read_text() for p in sorted((root / 'docs/verification').rglob('*.md')))
+absent = [n for n in schemes if f'`{n}`' not in verification and f'`{value.get(n.upper(), "?")}`' not in verification]
+absent += [n for n in listed if f'`{n}`' not in verification]
+absent += [t.strip('`') for t in PATTERN_FAMILIES if t not in verification]
+print(f'{len(schemes) + len(listed)} schemes and {len(PATTERN_FAMILIES)} numbered families; named on no verification '
+      f'page: {absent or "none"}')
+status |= 1 if absent else 0
 sys.exit(status)

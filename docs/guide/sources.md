@@ -8,10 +8,11 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 
 ## Runge–Kutta schemes and forms
 
+- L. Euler, *Institutionum calculi integralis*, vol. 1, St Petersburg (1768). `euler`, the forward Euler step.
 - J. C. Butcher, *Numerical Methods for Ordinary Differential Equations*, 3rd ed., Wiley, 2016. The Butcher form,
   the order conditions as rooted trees.
 - W. Kutta, *Beitrag zur näherungsweisen Integration totaler Differentialgleichungen*, Z. Math. Phys. 46 (1901)
-  435–453. The classic `rk4`.
+  435–453. The classic `rk4`, and `kutta-3`, his third-order scheme.
 - C.-W. Shu, S. Osher, *Efficient implementation of essentially non-oscillatory shock-capturing schemes*, J. Comput.
   Phys. 77 (1988) 439–471. The Shu–Osher form, `ssp-22` and `ssp-33`.
 - S. Gottlieb, C.-W. Shu, *Total variation diminishing Runge–Kutta schemes*, Math. Comp. 67 (1998) 73–85.
@@ -33,31 +34,33 @@ in 60 digits ([Porting from FOODIE](/cookbook/foodie)).
 
 - V. Allampalli, R. Hixon, M. Nallasamy, S. D. Sawyer, *High-accuracy large-step explicit Runge–Kutta (HALE-RK) schemes
   for computational aeroacoustics*, J. Comput. Phys. 228 (2009) 3837–3850,
-  [doi:10.1016/j.jcp.2009.02.015](https://doi.org/10.1016/j.jcp.2009.02.015). The 2N schemes of 6 and 7 stages, the
-  published 12 digits refined by FOODIE to meet the order conditions exactly.
+  [doi:10.1016/j.jcp.2009.02.015](https://doi.org/10.1016/j.jcp.2009.02.015). `lsrk-64` and `lsrk-74`, the 2N schemes
+  of 6 and 7 stages, the published 12 digits refined by FOODIE to meet the order conditions exactly.
 - J. Niegemann, R. Diehl, K. Busch, *Efficient low-storage Runge–Kutta schemes with optimized stability regions*,
-  J. Comput. Phys. 231 (2012) 364–372, [doi:10.1016/j.jcp.2011.09.003](https://doi.org/10.1016/j.jcp.2011.09.003). The
-  2N schemes of 12, 13 and 14 stages; their double-precision digits refined to meet the order conditions to 60 digits,
+  J. Comput. Phys. 231 (2012) 364–372, [doi:10.1016/j.jcp.2011.09.003](https://doi.org/10.1016/j.jcp.2011.09.003).
+  `lsrk-124`, `lsrk-134` and `lsrk-144`, the 2N schemes of 12, 13 and 14 stages; their double-precision digits refined to meet the order conditions to 60 digits,
   each coefficient moved by less than 1e-16.
 - J. R. Cash, A. H. Karp, *A variable order Runge–Kutta method for initial value problems with rapidly varying
   right-hand sides*, ACM Trans. Math. Softw. 16 (1990) 201–222,
-  [doi:10.1145/79505.79507](https://doi.org/10.1145/79505.79507). The embedded pair 5(4).
+  [doi:10.1145/79505.79507](https://doi.org/10.1145/79505.79507). `cash-karp-54`, the embedded pair 5(4).
 - J. R. Dormand, P. J. Prince, *A family of embedded Runge–Kutta formulae*, J. Comput. Appl. Math. 6 (1980) 19–26,
-  [doi:10.1016/0771-050X(80)90013-3](https://doi.org/10.1016/0771-050X(80)90013-3). The embedded pair 5(4), advancing
+  [doi:10.1016/0771-050X(80)90013-3](https://doi.org/10.1016/0771-050X(80)90013-3). `dopri-54`, the embedded pair 5(4), advancing
   with the fifth-order row (FOODIE names it order 4).
 - M. Calvo, J. I. Montijano, L. Rández, *A new embedded pair of Runge–Kutta formulas of orders 5 and 6*, Comput. Math.
-  Appl. 20 (1990) 15–24, [doi:10.1016/0898-1221(90)90064-Q](https://doi.org/10.1016/0898-1221(90)90064-Q). The
-  embedded pair 6(5), its published rationals (their order conditions hold to 1.1e-15).
+  Appl. 20 (1990) 15–24, [doi:10.1016/0898-1221(90)90064-Q](https://doi.org/10.1016/0898-1221(90)90064-Q).
+  `calvo-65`, the embedded pair 6(5), its published rationals (their order conditions hold to 1.1e-15).
 - T. Feagin, *A tenth-order Runge–Kutta method with error estimate*, Proc. IAENG Conf. on Scientific Computing, 2007.
-  The embedded pair 10(8), to FOODIE's 21 digits.
-- The linear-SSP family follows Gottlieb, Shu and Tadmor (2001), above: FOODIE's recurrences for the weights, computed
-  in the working real.
+  `feagin-108`, the embedded pair 10(8), to FOODIE's 21 digits.
+- The linear-SSP family, `lssp-<s>` and `lssp-<s>-1`, follows Gottlieb, Shu and Tadmor (2001), above: FOODIE's
+  recurrences for the weights, computed in the working real.
 - Y. Hadjimichael, D. I. Ketcheson, L. Lóczi, A. Németh, *Strong stability preserving explicit linear multistep
   methods with variable step size*, SIAM J. Numer. Anal. 54 (2016) 2799–2832,
-  [doi:10.1137/15M101717X](https://doi.org/10.1137/15M101717X). The variable-step LMM-SSP schemes (#10, phase 3).
+  [doi:10.1137/15M101717X](https://doi.org/10.1137/15M101717X). The variable-step LMM-SSP schemes `lmm-ssp-vss-22`,
+  `lmm-ssp-vss-32`, `lmm-ssp-vss-33`, `lmm-ssp-vss-43`, `lmm-ssp-vss-53`, and at a constant step `lmm-ssp-32`,
+  `lmm-ssp-43`, `lmm-ssp-53` (#10, phase 3).
 - C. Bresten, S. Gottlieb, Z. Grant, D. Higgs, D. I. Ketcheson, A. Németh, *Explicit strong stability preserving
   multistep Runge–Kutta methods*, Math. Comp. 86 (2017) 747–769, [doi:10.1090/mcom/3115](https://doi.org/10.1090/mcom/3115).
-  The multistep–multistage SSP schemes (#10, phase 3).
+  The multistep–multistage SSP schemes `msrk-ssp-223`, `msrk-ssp-323`, `msrk-ssp-458` (#10, phase 3).
 
 ### The tableaux of issue #11
 
@@ -68,7 +71,8 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - C. Runge, *Über die numerische Auflösung von Differentialgleichungen*, Math. Ann. 46 (1895) 167–178. `runge-2`, the
   explicit midpoint rule.
 - K. Heun, *Neue Methoden zur approximativen Integration der Differentialgleichungen einer unabhängigen
-  Veränderlichen*, Z. Math. Phys. 45 (1900) 23–38. `heun-2`.
+  Veränderlichen*, Z. Math. Phys. 45 (1900) 23–38. `heun-2`, and `heun-euler-21`, Heun's step with the forward Euler
+  step embedded.
 - A. Ralston, *Runge–Kutta methods with minimum error bounds*, Math. Comp. 16 (1962) 431–437, section 5. `ralston-4`.
 - E. B. Shanks, *Solutions of differential equations by evaluations of functions*, Math. Comp. 20 (1966) 21–38;
   also NASA TN D-2920 (1965). `shanks-4` (formula 4-4), `shanks-7` (7-9), `shanks-7b` (8-10, at order 7),
@@ -121,6 +125,18 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of
   `ssp-43`.
 
+### Linear multistep schemes
+
+- F. Bashforth, J. C. Adams, *An Attempt to Test the Theories of Capillary Action*, Cambridge University Press (1883).
+  The Adams–Bashforth formulas, `ab-<k>`.
+- F. R. Moulton, *New Methods in Exterior Ballistics*, University of Chicago Press (1926). The Adams–Moulton formulas,
+  `am-<k>`, and their use as the corrector of a predictor, `abm-<k>`.
+- C. F. Curtiss, J. O. Hirschfelder, *Integration of stiff equations*, Proc. Natl. Acad. Sci. USA 38 (1952) 235–243.
+  The backward differentiation formulas, `bdf-<k>`.
+- E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed., Springer (1993), III.1:
+  the Adams and BDF families as SELAH writes them. SELAH's weights are solved in rational arithmetic from the
+  exactness conditions, not copied ([Schemes](/reference/schemes#linear-multistep-schemes)).
+
 ### Dense output and events (issue #11)
 
 - J. R. Dormand, P. J. Prince, *Runge–Kutta triples*, Comput. Math. Appl. 12 (1986) 1007–1017. The continuous
@@ -133,7 +149,7 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 ### The Nordsieck form (issue #11)
 
 - A. Nordsieck, *On numerical integration of ordinary differential equations*, Math. Comp. 16 (1962) 22–49. The
-  array of scaled derivatives.
+  array of scaled derivatives `nordsieck_stepper` keeps.
 - C. W. Gear, *Numerical Initial Value Problems in Ordinary Differential Equations*, Prentice-Hall (1971). The
   Pascal predictor and the corrector vector $l$.
 - G. D. Byrne, A. C. Hindmarsh, *A polyalgorithm for the numerical solution of ordinary differential equations*, ACM
@@ -156,7 +172,7 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - C. Störmer, *Sur les trajectoires des corpuscules électrisés dans l'espace*, Arch. Sci. Phys. Nat. Genève 24
   (1907). The explicit two-step scheme of the second difference; P. H. Cowell, A. C. D. Crommelin, *Investigation
   of the motion of Halley's comet from 1759 to 1910*, Greenwich Observations (1910), and B. V. Numerov (1924), the
-  implicit ones. SELAH's weights are derived, not copied: `notes/stormer-check.py`.
+  implicit ones: `stormer-<k>` and `cowell-<k>`. SELAH's weights are derived, not copied: `notes/stormer-check.py`.
 
 ### Stiff and implicit solvers (issue #11)
 
@@ -207,6 +223,8 @@ The coefficient sets come from the papers, checked in 80 digits word by word aga
 
 ## Leapfrog and its filter
 
+- E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed., Springer (1993), III.1.
+  `leapfrog`, the explicit two-step midpoint rule.
 - A. J. Robert, *The integration of a low order spectral form of the primitive meteorological equations*, J. Meteor.
   Soc. Japan 44 (1966) 237–245, [doi:10.2151/jmsj1965.44.5_237](https://doi.org/10.2151/jmsj1965.44.5_237). The filter.
 - R. Asselin, *Frequency filter for time integrations*, Mon. Wea. Rev. 100 (1972) 487–490,
@@ -223,6 +241,7 @@ The coefficient sets come from the papers, checked in 80 digits word by word aga
 ## Splitting schemes
 
 - G. Strang, *On the construction and comparison of difference schemes*, SIAM J. Numer. Anal. 5 (1968) 506–517.
+  `strang`.
 - H. F. Trotter, *On the product of semi-groups of operators*, Proc. Amer. Math. Soc. 10 (1959) 545–551,
   [doi:10.1090/S0002-9939-1959-0108732-6](https://doi.org/10.1090/S0002-9939-1959-0108732-6). The Lie–Trotter product,
   `lie`.
