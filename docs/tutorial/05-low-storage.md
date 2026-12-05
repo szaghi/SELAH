@@ -32,6 +32,10 @@ On a GPU, take the low-storage form when the scheme has one: less memory and few
 ([Performance](/reference/performance)). Keep the Butcher form when you need the step residual `dq` (chapter 10), which
 only it can compute, or a scheme that has no other form (`ssp-54`, `rk4`).
 
+![The stability regions of the low-storage Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-low.png)
+
+*Where the Williamson 2N schemes are stable: the longer ones (`lsrk-124` to `lsrk-144`) trade stages for a region that reaches far along the real or the imaginary axis, in the same two registers.*
+
 ## Running it
 
 <<< @/examples/output/low_storage.txt{text}

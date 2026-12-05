@@ -31,6 +31,10 @@ a stepper, or a leapfrog filter:
   `nu=` and `alpha=` to the stepper's `initialize`. The row `RA, nu = 0.1` is the Robert–Asselin filter
   ($\alpha = 1$).
 
+![The stability regions of the Runge–Kutta schemes by family, from the library's own tableaux](/verification/stability.png)
+
+*The regions the axis bounds above are read from ([A5](/verification/accuracy/stability)); each family's alone: [Schemes](/cookbook/schemes).*
+
 ## A spectrum off the axes
 
 The axis bounds hold for modes on the axes. An advection-diffusion residual has modes with both parts: with central

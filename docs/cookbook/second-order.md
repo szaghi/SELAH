@@ -53,6 +53,10 @@ The Nyström form is stable at 32 steps ($h\,\omega_{max} = 4$), where `butcher-
 both converge at order 6, and the Nyström form reaches $10^{-11}$ in 384 evaluations, where the first-order form is
 at $2.5\cdot10^{-10}$ after 672.
 
+![The error against the force evaluations: the Nyström schemes and the first-order form, Kepler and the wave equation](/tutorial/cb-second-order.png)
+
+*The two recipes above as curves: at the same error, the Nyström form makes fewer force evaluations, on the orbit and on the wave equation (`rkn-1210` is below $10^{-12}$ at both step counts and is left out).*
+
 ## Störmer and Cowell
 
 A multistep scheme for the same systems spends one force evaluation a step: `stormer_stepper` runs `stormer-<k>`

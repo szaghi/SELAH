@@ -679,6 +679,78 @@ class Figures:
         self.save(fig, 'decay')
 
 
+    # ------------------------------------------------------------------- the stability regions by family (pages)
+    # The groups of the Runge–Kutta schemes as the home page's picker makes them (util.ts groupOf), from the facts:
+    # SSP when the scheme has an SSP coefficient, low storage with the Williamson 2N form, an embedded pair with a
+    # second set of weights, high order from order 7, classical otherwise.
+    FAMILY_TITLE = {'rk-ssp': 'strong-stability preserving', 'rk-low': 'low storage (Williamson 2N)',
+                    'rk-classical': 'classical, fixed step', 'rk-high': 'high order, fixed step',
+                    'rk-embedded': 'embedded pairs'}
+
+    def stability_families(self) -> None:
+        if not self.has('stability-summary.dat'):
+            return
+        import json
+        facts = json.loads((Path(__file__).resolve().parents[1] / '.vitepress/theme/infographics/facts.json').read_text())
+
+        def group(s: dict) -> str:
+            if s.get('ssp', 0) > 0:
+                return 'rk-ssp'
+            if 'williamson-2n' in s['registers']:
+                return 'rk-low'
+            if s.get('embedded', 0) > 0:
+                return 'rk-embedded'
+            return 'rk-high' if s['order'] >= 7 else 'rk-classical'
+        groups: dict[str, list[str]] = {}
+        for s in facts['schemes']:
+            if s['family'] == 'rk':
+                groups.setdefault(group(s), []).append(s['name'])
+        coef = {r[0]: [ffloat(v) for v in r[6:]] for r in self.rows('stability-summary.dat')}
+        order = {r[0]: int(r[2]) for r in self.rows('stability-summary.dat')}
+        real = {r[0]: ffloat(r[3]) for r in self.rows('stability-summary.dat')}
+        styles = ['-', '--', '-.', ':']
+
+        def panel(ax: plt.Axes, names: list[str], title: str) -> None:
+            names = sorted((n for n in names if n in coef), key=lambda n: (order[n], n))
+            reach = max(abs(real[n]) for n in names)
+            x = np.linspace(-1.25 * reach - 0.5, 3.0, 701)
+            y = np.linspace(-1.25 * reach - 0.5, 1.25 * reach + 0.5, 701)
+            zz = x[None, :] + 1j * y[:, None]
+            colours = LINES_DARK if self.dark else LINES_LIGHT
+            ymax, xmax = 1.0, 0.5
+            for i, n in enumerate(names):
+                a = np.abs(np.polyval(coef[n][::-1], zz))
+                inside = a <= 1.0
+                if inside.any():   # the window: the stable set's extent (its islands right of the axis included)
+                    ymax = max(ymax, np.abs(y[inside.any(axis=1)]).max())
+                    xmax = max(xmax, x[inside.any(axis=0)].max())
+                col, ls = colours[i % len(colours)], styles[(i // len(colours)) % len(styles)]
+                ax.contour(x, y, a, levels=[1.0], colors=[col], linewidths=1.2, linestyles=[ls])
+                ax.plot([], [], ls, color=col, label=f'{n} ({order[n]})')
+            ax.axhline(0, color='0.5', lw=0.6)
+            ax.axvline(0, color='0.5', lw=0.6)
+            ax.set_xlim(-1.1 * reach - 0.3, xmax + 0.4)
+            ax.set_ylim(-1.1 * ymax, 1.1 * ymax)
+            ax.set_aspect('equal')
+            ax.set_xlabel('Re $z$')
+            ax.set_ylabel('Im $z$')
+            ax.set_title(title, fontsize=10)
+            ax.grid(alpha=0.25)
+            ax.legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1.0), framealpha=0.85,
+                      title='scheme (order)', title_fontsize=7)
+        for key, title in self.FAMILY_TITLE.items():
+            names = groups.get(key, [])
+            if key == 'rk-embedded':   # three panels by order, each readable
+                parts = (('order up to 5', lambda o: o <= 5), ('orders 6 and 7', lambda o: o in (6, 7)),
+                         ('order 8 and up', lambda o: o >= 8))
+                fig, axs = plt.subplots(3, 1, figsize=(7.5, 15))
+                for ax, (sub, keep) in zip(axs, parts):
+                    panel(ax, [n for n in names if keep(order.get(n, 0))], f'Runge–Kutta, {title}, {sub}: $|R(z)| = 1$')
+            else:
+                fig, ax = plt.subplots(figsize=(7.5, 5))
+                panel(ax, names, f'Runge–Kutta, {title}: $|R(z)| = 1$')
+            self.save(fig, f'stability-{key}')
+
     # -------------------------------------------------------------------------------------- A10 Magnus schemes
     MG_SYSTEM = {1: 'rotation, turning axis', 2: 'driven two-level system'}
     MG_ORDER = {'cf4-2': 4, 'cf4-3opt': 4, 'cf4-4': 4, 'cf6-5': 6, 'cf6-5b': 6, 'cf6-5opt': 6, 'cf8-11': 8,
@@ -751,6 +823,7 @@ def main() -> int:
         'stage-currents': f.stage_currents,
         'decay': f.decay,
         'magnus': f.magnus,
+        'stability-families': f.stability_families,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

@@ -42,6 +42,10 @@ more exponentials; `cf8-11` reaches $5\cdot 10^{-14}$ in 80 steps of 11 exponent
 advance forward in time ($a_j > 0$, Blanes, Casas & Thalhammer 2017): the one for a dissipative operator; the schemes
 of order 6 and 8 each have one running backwards, harmless here, where $A$ is skew-symmetric.
 
+![The largest error of every Magnus scheme and of ADAM's CFM-4 against the steps, on both systems](/verification/magnus-orders.png)
+
+*Every scheme at its order on two systems whose operators do not commute ([A10](/verification/accuracy/magnus)).*
+
 ## The norm against a Runge–Kutta scheme
 
 $10^4$ steps of 0.05, `cf4-2` and `rk4` through the stepper, the residual $R = A(t)\,y$:

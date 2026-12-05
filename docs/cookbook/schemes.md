@@ -33,6 +33,10 @@ step up to $\Delta t_{FE}$, an SSP scheme with coefficient $C$ keeps that proper
 
 The bound is verified on a TVD advection in [P1](/verification/properties/ssp-tvd).
 
+![The stability regions of the strong-stability-preserving Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-ssp.png)
+
+*Where each SSP scheme is stable on $y' = \lambda y$, $z = \lambda\Delta t$: `ssp-104` reaches farthest along the negative real axis (13.9), and of the schemes of order 3 and up it keeps the most per stage (1.39; `ssp-43` 1.29, `ssp-53` 1.24, `ssp-54` 1.07). Drawn from the stability polynomial the library computes from each tableau ([A5](/verification/accuracy/stability)).*
+
 ## The optimised low-storage schemes
 
 The five 2N schemes ported from FOODIE (#10) trade more stages for a larger stable step, in the same two registers as
@@ -54,6 +58,10 @@ Niegemann, Diehl and Busch's (2012).
   discontinuous Galerkin operators. For your operator, compute the stable step of its spectrum
   ([A stable step](./stable-step#a-spectrum-off-the-axes)) before you choose.
 
+![The stability regions of the low-storage Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-low.png)
+
+*The Williamson 2N schemes: the longer ones (`lsrk-124` to `lsrk-144`) trade stages for a region that reaches far along the real or the imaginary axis, in the same two registers.*
+
 ## The embedded pairs
 
 An embedded pair carries a second set of weights, `b_hat`, of a lower order, `embedded_order`: the difference of the
@@ -70,6 +78,10 @@ stepper carries that residual into the next step, and `stage_needs_residual(1)` 
 step for `dopri-54`, eight for `calvo-65`); without, it is evaluated again ([Stepper: residuals already in their
 register](/reference/stepper#residuals-already-in-their-register)).
 
+![The stability regions of the embedded Runge–Kutta pairs, by order, from their own polynomials](/verification/stability-rk-embedded.png)
+
+*Every embedded pair's region (the polynomial of the weights that advance), in three panels by order. The reach along the negative real axis grows with the order, from 3.3 (`dopri-54`) to 6.4 (`dopri-853`), with a wide spread within an order (at order 8, `fehlberg-89` 2.9 to `dopri-853` 6.4). On a smooth problem the error estimate, not the region, sets an adaptive step.*
+
 ## The fixed-step schemes of issue #11
 
 The schemes of the textbooks and the high-order ones, each from its paper (issue #11): their stability limits on the
@@ -84,6 +96,10 @@ residual evaluation.
   Taylor polynomial of $e^z$), so the limits of `rk4`; they differ in their error constants.
 - `runge-2`, `heun-2` and `butcher-6` contain no segment of the imaginary axis: a pure transport (central fluxes,
   no dissipation) is unstable with them at any step.
+
+![The stability regions of the high-order fixed-step Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-high.png)
+
+*Orders 7 to 10: the regions reach 3.4 to 7.2 along the negative real axis, against `rk4`'s 2.8, but for 9 to 16 stages: per stage only `tmy-7s` (0.80) does better than `rk4` (0.70), and `shanks-8`, `stepanov-10` and `zhang-10` have no interval on the imaginary axis at all. The stable step is not what the extra stages buy. The small islands right of the imaginary axis are where these polynomials happen to stay below 1, not usable steps.*
 
 ## The linear-SSP family
 

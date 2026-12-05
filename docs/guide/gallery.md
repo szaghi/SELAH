@@ -7,13 +7,14 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 29 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 35 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
 <li><a href="#accuracy">Accuracy <span>11</span></a></li>
 <li><a href="#properties">Properties <span>6</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
-<li><a href="#tutorial">Tutorial <span>6</span></a></li>
+<li><a href="#tutorial">Tutorial <span>8</span></a></li>
+<li><a href="#cookbook">Cookbook <span>4</span></a></li>
 <li><a href="#concepts">Concepts <span>3</span></a></li>
 <li><a href="#performance">Performance <span>2</span></a></li>
 </ul>
@@ -102,6 +103,10 @@ The chapters' figures: what the chapter's own program printed, or the verificati
 
 [![Every scheme of the catalogue on y' = -y: error at t = 1 against the number of steps](/verification/scalar-orders-1.png)<strong>1. A step by hand</strong><span>Every scheme of the catalogue on y' = -y: error at t = 1 against the number of steps</span>](/tutorial/01-by-hand#running-it)
 
+[![The stability regions of the classical fixed-step Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-classical.png)<strong>2. The catalogue · The Runge–Kutta schemes</strong><span>The stability regions of the classical fixed-step Runge–Kutta schemes, from their own polynomials</span>](/tutorial/02-catalogue#the-runge–kutta-schemes)
+
+[![The stability regions of the low-storage Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-low.png)<strong>5. Low-storage forms · Which form, then?</strong><span>The stability regions of the low-storage Runge–Kutta schemes, from their own polynomials</span>](/tutorial/05-low-storage#which-form-then)
+
 [![The lowest density of each step's stage states, limiter at f_k dt and at f_k dt / 2, ssp-54 at a Courant number of 1](/tutorial/t11-limiters.png)<strong>11. Limiters</strong><span>The lowest density of each step's stage states, limiter at f_k dt and at f_k dt / 2, ssp-54 at a Courant number of 1</span>](/tutorial/11-limiters#running-it)
 
 [![Error of lie and strang against the step: slopes 1 and 2](/tutorial/t12-additive.png)<strong>12. Additive splitting</strong><span>Error of lie and strang against the step: slopes 1 and 2</span>](/tutorial/12-additive#running-it)
@@ -111,6 +116,22 @@ The chapters' figures: what the chapter's own program printed, or the verificati
 [![Energy against time: with decay= it stays at 1 and falls as the pulse enters the layer; explicit, it blows up within 6 steps](/tutorial/t14-decay.png)<strong>14. An absorbing layer</strong><span>Energy against time: with decay= it stays at 1 and falls as the pulse enters the layer; explicit, it blows up within 6 steps</span>](/tutorial/14-decay#running-it)
 
 [![The computational mode per step: constant without the filter, falling by 1 - nu per step with it](/tutorial/t15-leapfrog.png)<strong>15. The leapfrog</strong><span>The computational mode per step: constant without the filter, falling by 1 - nu per step with it</span>](/tutorial/15-leapfrog#running-it)
+
+</div>
+
+## Cookbook
+
+The recipes' figures.
+
+<div class="selah-gallery selah-gallery-wide">
+
+[![The stability regions of the strong-stability-preserving Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-ssp.png)<strong>Schemes · The largest strong-stability-preserving time step</strong><span>The stability regions of the strong-stability-preserving Runge–Kutta schemes, from their own polynomials</span>](/cookbook/schemes#the-largest-strong-stability-preserving-time-step)
+
+[![The stability regions of the embedded Runge–Kutta pairs, by order, from their own polynomials](/verification/stability-rk-embedded.png)<strong>Schemes · The embedded pairs</strong><span>The stability regions of the embedded Runge–Kutta pairs, by order, from their own polynomials</span>](/cookbook/schemes#the-embedded-pairs)
+
+[![The stability regions of the high-order fixed-step Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-high.png)<strong>Schemes · The fixed-step schemes of issue #11</strong><span>The stability regions of the high-order fixed-step Runge–Kutta schemes, from their own polynomials</span>](/cookbook/schemes#the-fixed-step-schemes-of-issue-11)
+
+[![The error against the force evaluations: the Nyström schemes and the first-order form, Kepler and the wave equation](/tutorial/cb-second-order.png)<strong>Second-order systems · The wave equation</strong><span>The error against the force evaluations: the Nyström schemes and the first-order form, Kepler and the wave equation</span>](/cookbook/second-order#the-wave-equation)
 
 </div>
 

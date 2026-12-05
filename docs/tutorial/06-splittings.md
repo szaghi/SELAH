@@ -37,6 +37,10 @@ partition $p$ itself: $\dot q = p$ moves $q$ with $p$ frozen, and $\dot p = -q$ 
 for separable Hamiltonians, kinetic and potential. For other splittings the forward-Euler sub-flow is first order and
 caps the composition at first order.
 
+![The energy error of the splittings over a long run, against Runge–Kutta](/verification/splitting-energy.png)
+
+*Why a splitting: over a long run its energy error stays bounded, where a Runge–Kutta scheme's drifts ([P3](/verification/properties/splitting-energy)).*
+
 ## Running it
 
 <<< @/examples/output/splittings.txt{text}

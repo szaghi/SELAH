@@ -188,6 +188,42 @@ class Tutorial:
         ax.legend(loc='lower left', frameon=False)
         save(fig, self.out, 't15-leapfrog')
 
+    def cb_second_order(self) -> None:
+        """second-order-kepler.txt and second-order-wave.txt: the error against the force evaluations, each scheme."""
+        def table(name: str) -> list[list[str]]:
+            return [ln.split() for ln in (self.outputs / name).read_text().splitlines()[2:] if ln.strip()]
+        fig, axs = plt.subplots(1, 2, figsize=(10.5, 3.8))
+        cols = [self.colour(P.BLUE, P.BLUE_D), self.colour(P.UMBER, P.UMBER_D), self.colour(P.GREEN, P.GREEN_D),
+                self.colour(P.PLUM, P.PLUM_D)]
+        kepler: dict[str, list[tuple[float, float]]] = {}
+        for r in table('second-order-kepler.txt'):
+            if r[4] == 'below':     # rkn-1210: below the round-off of the test, not plotted
+                continue
+            kepler.setdefault(r[0], []).append((float(r[5]), float(r[4])))
+        for i, (name, pts) in enumerate(kepler.items()):
+            ev, er = zip(*pts)
+            ls = '--' if name.startswith('butcher') else '-'
+            axs[0].loglog(ev, er, 'o' + ls, color=cols[i % len(cols)], ms=4, lw=1.2,
+                          label=name + (' (first-order form)' if name.startswith('butcher') else ''))
+        axs[0].set_title("Kepler's orbit, e = 1/2: the error after a period", fontsize=10)
+        wave: dict[str, list[tuple[float, float]]] = {}
+        for r in table('second-order-wave.txt'):
+            label = ' '.join(r[:-3])
+            if r[-1] in ('unstable',) or r[-2] == 'below':
+                continue
+            wave.setdefault(label, []).append((float(r[-2]), float(r[-1])))
+        for i, (name, pts) in enumerate(wave.items()):
+            ev, er = zip(*pts)
+            axs[1].loglog(ev, er, 'o' + ('--' if 'first' in name else '-'), color=cols[i % len(cols)], ms=4, lw=1.2,
+                          label=name)
+        axs[1].set_title('the wave equation, 64 cells: the largest error to t = 1', fontsize=10)
+        for ax in axs:
+            ax.set_xlabel('force evaluations')
+            ax.set_ylabel('error')
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(frameon=False, fontsize=8)
+        save(fig, self.out, 'cb-second-order')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -198,7 +234,8 @@ def main() -> int:
     args = ap.parse_args()
     tut = Tutorial(args.outputs, args.out)
     jobs = {'t11-limiters': tut.t11_limiters, 't12-additive': tut.t12_additive, 't13-particles': tut.t13_particles,
-            't14-decay': tut.t14_decay, 't15-leapfrog': tut.t15_leapfrog}
+            't14-decay': tut.t14_decay, 't15-leapfrog': tut.t15_leapfrog,
+            'cb-second-order': tut.cb_second_order}
     for th in themes(args.theme):
         tut.dark = th == 'dark'
         with theme(th):

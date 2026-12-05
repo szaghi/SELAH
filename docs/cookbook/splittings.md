@@ -34,6 +34,10 @@ step. On the oscillator each flow is exact (the residual of each part does not d
   form rests on the same assumption (its flows are forward-Euler steps of one partition), and takes the catalogue's
   names only.
 
+![The observed orders of the four splittings on the pendulum, against the steps](/verification/splitting-orders.png)
+
+*What a composition must reach: the four of the catalogue at their orders on the pendulum ([A4](/verification/accuracy/splittings)).*
+
 ## Additive splittings: which run backward
 
 `additive_splitting` composes the stepper's field step with a flow of your own (cooling, a relaxation, a particle

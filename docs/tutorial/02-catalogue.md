@@ -22,6 +22,10 @@ Runge–Kutta schemes and the splittings; the leapfrog is in [Schemes](/referenc
 - `registers_needed(scheme, form)` is the number of field-sized buffers a form needs, or −1 when the scheme has no
   such form. The Butcher form needs $s+1$: the stage state and one residual per stage.
 
+![The stability regions of the classical fixed-step Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-classical.png)
+
+*The classical schemes: the explicit schemes of $s = p$ stages share one polynomial, the Taylor polynomial of the exponential, so `runge-2` and `heun-2` have one region, `rk4`, `ralston-4`, `shanks-4` and `jiang-shu-4` another; `butcher-6` (7 stages, order 6) reaches 2.86 on the real axis and has no interval on the imaginary one. The other families' regions: [Schemes](/cookbook/schemes).*
+
 ## A tableau
 
 <<< @/examples/snippets/catalogue-tableau.F90{fortran}

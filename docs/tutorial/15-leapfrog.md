@@ -67,6 +67,10 @@ start-up, with any `dt`, and after it the steps must keep that `dt`.
 `leapfrog_roots(f, z, a_phys, a_comp)` gives the two roots of one filtered step at $z = i\omega\Delta t$, the physical
 mode and the computational one; the larger of the two says how fast the fastest mode grows.
 
+![The amplification factors of the leapfrog and its filters against the step](/verification/leapfrog-modes.png)
+
+*The two roots of each filter's amplification factor on $y' = i\omega y$: the bound is where they leave the unit circle ([A9](/verification/accuracy/leapfrog)).*
+
 ## Running it
 
 <<< @/examples/output/leapfrog.txt{text}
