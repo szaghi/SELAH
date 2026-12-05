@@ -45,7 +45,13 @@ program selah_test_golden
 !< dyadic), its q and its p; each stormer-k and cowell-k, k = 1 .. 16, 4 steps of 1/16 from the history
 !< y_{-1} = q0, f_{-j} = L q0, the implicit stage by the default fixed-point stages.
 !<
-!< The golden file is src/tests/golden/selah_golden_v9.txt (R8P) or selah_golden_r4_v7.txt (R4P), looked up from the
+!< v10 (2026-12-04, #6 2.4): v9's 331 lines unchanged and first, then the commutator-free Magnus schemes
+!< (magnus_stepper): each scheme of MAGNUS_SCHEMES with the dense action on 16 cells of a 2 x 2 block, A_k = [[-1/8,
+!< 1/4 + i/64 + c_k/8], [-1/4, 1/16]] at node k in cell i (dyadic but for the node times), 3 steps of 1/16 from
+!< (y_1, y_2) = dyadic; cf4-2 and cf8-11 with the Krylov action on y' = (1 + t/2) L y (L the linear system's operator),
+!< 3 steps of 1/16 (the sums of one box: nothing to reduce).
+!<
+!< The golden file is src/tests/golden/selah_golden_v10.txt (R8P) or selah_golden_r4_v10.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -56,8 +62,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v9.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v9.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v10.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v10.txt'
 integer,      parameter   :: MAXREC=360
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
@@ -208,7 +214,79 @@ contains
    do s=1, STORMER_MAX_STEPS
       call record('stormer cowell-'//trim(str(s)), stormer_run('cowell-'//trim(str(s))))
    enddo
+   ! v10: the commutator-free Magnus schemes (#6)
+   do s=1, size(MAGNUS_SCHEMES)
+      call record('magnus '//trim(MAGNUS_SCHEMES(s))//' dense', magnus_dense_run(trim(MAGNUS_SCHEMES(s))))
+   enddo
+   call record('magnus cf4-2 krylov', magnus_krylov_run('cf4-2'))
+   call record('magnus cf8-11 krylov', magnus_krylov_run('cf8-11'))
    endsubroutine compute_all
+
+   function magnus_dense_run(name) result(v)
+   !< 16 cells of a 2 x 2 block A_k = [[-1/8, 1/4 + i/64 + c_k/8], [-1/4, 1/16]], 3 steps of 1/16: y (32 values).
+   character(*), intent(in)       :: name
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:)
+   real(R_P), pointer             :: yp(:,:,:,:,:), blk(:,:,:,:,:,:)
+   type(magnus_stepper)           :: mg
+   type(box)                      :: bx
+   integer(I4P)                   :: step, i
+
+   allocate(y(1:2, 1:N/2, 1:1, 1:1, 1:1))
+   y(1,:,1,1,1) = [(dyadic(i, 5), i=1, N/2)] ; y(2,:,1,1,1) = [(dyadic(i, 6), i=1, N/2)]
+   yp => y
+   bx%lb = 1_I4P ; bx%lo = 1_I4P ; bx%hi = [2_I4P, int(N/2, I4P), 1_I4P, 1_I4P, 1_I4P]
+   call mg%initialize(name, lbound(y), ubound(y), MAGNUS_DENSE, ncomp=2_I4P)
+   do step=1, 3
+      call mg%begin_step(bx, 0.0625_R_P, yp)
+      do while (mg%request() /= MAGNUS_DONE)
+         blk => mg%block_register()
+         do i=1, N/2
+            blk(1,i,1,1,1,1) = -0.125_R_P ; blk(1,i,1,1,1,2) = 0.25_R_P + i / 64._R_P + mg%node_time(mg%node()) / 8._R_P
+            blk(2,i,1,1,1,1) = -0.25_R_P  ; blk(2,i,1,1,1,2) = 0.0625_R_P
+         enddo
+         call mg%advance(bx)
+      enddo
+   enddo
+   v(1:N/2) = y(1,:,1,1,1) ; v(N/2+1:N) = y(2,:,1,1,1)
+   call mg%destroy
+   endfunction magnus_dense_run
+
+   function magnus_krylov_run(name) result(v)
+   !< y' = (1 + t/2) L y by the Krylov action, 3 steps of 1/16 from y0 = dyadic: y.
+   character(*), intent(in)       :: name
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:)
+   real(R_P), pointer             :: yp(:,:,:,:,:), x(:,:,:,:,:), w(:,:,:,:,:)
+   type(magnus_stepper)           :: mg
+   type(box)                      :: bx
+   real(R_P)                      :: t, c
+   integer(I4P)                   :: step, i, k
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(i, 7), i=1, N)]
+   yp => y
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call mg%initialize(name, lbound(y), ubound(y), MAGNUS_KRYLOV)
+   do step=1, 3
+      t = (step - 1) * 0.0625_R_P
+      call mg%begin_step(bx, 0.0625_R_P, yp)
+      do while (mg%request() /= MAGNUS_DONE)
+         if (mg%request() == MAGNUS_APPLY) then
+            c = 0._R_P
+            do k=1, mg%nodes()
+               c = c + mg%weight(mg%exponential(), k) * (1._R_P + 0.5_R_P * (t + mg%node_time(k) * 0.0625_R_P))
+            enddo
+            x => mg%apply_in() ; w => mg%apply_out()
+            call linear_residual(x, w)
+            w(1,1:N,1,1,1) = c * w(1,1:N,1,1,1)
+         endif
+         call mg%advance(bx)
+      enddo
+   enddo
+   v = y(1,1:N,1,1,1)
+   call mg%destroy
+   endfunction magnus_krylov_run
 
    subroutine nystrom_run(name)
    !< q'' = L q by the RKN scheme name, 3 steps of 1/16 from q0 and p0 = q0 / 2: records q and p.
