@@ -70,7 +70,7 @@ every = '\n'.join(source.values())
 for token, rx in PATTERN_FAMILIES.items():
     if not re.search(rx, every, re.IGNORECASE):
         print(f'PATTERN_FAMILIES: {token} has no source ({rx}): a family removed from the library'); status = 1
-CATALOGUE_PAGES = ('README.md', 'docs/reference/schemes.md')
+CATALOGUE_PAGES = ('README.md', 'docs/reference/schemes.md', 'docs/guide/schemes.md')
 for page in CATALOGUE_PAGES:
     path = root / page
     if not path.is_file():

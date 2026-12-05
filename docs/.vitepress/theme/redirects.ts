@@ -8,7 +8,8 @@
 export const pageRedirects: Record<string, string> = {
   '/guide/api': '/api/',  // the hand-written API page, retired for the generated reference (its overview: docs/ford.md)
   // 2026-11-30 (issue #7, step 2.1): the reference pages left the guide for their own section, as in SETH
-  '/guide/schemes':     '/reference/schemes',
+  // '/guide/schemes' was redirected to '/reference/schemes' until 2026-12-04: it is a page again, the families of the
+  // schemes in the Start section, and it links the reference
   '/guide/stepper':     '/reference/stepper',
   '/guide/kernels':     '/reference/kernels',
   '/guide/composition': '/reference/composition',

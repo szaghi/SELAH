@@ -30,9 +30,9 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Sixty-three Runge–Kutta schemes, four splittings, two leapfrog schemes (with and without the RAW filter) and Lie for the additive splitting of a field step with your own flow. Order conditions in quadruple precision, SSP coefficients computed, never typed in.
-    link: /reference/schemes
-    linkText: Schemes
+    details: Seven families. Sixty-three Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
+    link: /guide/schemes
+    linkText: The families
   - icon:
       light: /icons/kernels.svg
       dark: /icons/kernels-dark.svg

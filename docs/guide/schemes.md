@@ -1,0 +1,72 @@
+---
+title: Schemes
+---
+
+# Schemes
+
+Every time integrator SELAH has, by family. Each family's line says what it is for; its members are named as
+`stepper%initialize` takes them (or the stepper object that runs them), and the family's title opens its section of
+the [schemes reference](/reference/schemes), where the coefficients, their sources, the storage forms and the
+stability bounds are. To pick by what your problem needs (an order, SSP, a register budget, the wave and decay time
+steps), use the [scheme picker](/#pick-a-scheme) on the home page.
+
+- **[Explicit Runge–Kutta](/reference/schemes#runge–kutta-schemes)**: one step from the current state, through its
+  stages; the Butcher form for every scheme, a low-storage form where one exists.
+  - *Strong-stability preserving*: `euler`, `ssp-22`, `ssp-33`, `ssp-53`, `ssp-54`, `ssp-104` (two registers in
+    Ketcheson's form), `ssp-43` with an embedded estimate, and the [linear-SSP family](/reference/schemes#the-linear-ssp-family)
+    `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
+  - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
+    whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region.
+  - *Classical, fixed step*: `rk4`, `runge-2`, `heun-2`, `kutta-3`, `ralston-4`, `shanks-4`, `butcher-6`,
+    `jiang-shu-4`.
+  - *High order, fixed step*: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`, `stepanov-10`,
+    `zhang-10`, from the original papers, their order conditions checked in extended precision.
+  - *Embedded pairs, for an adaptive step*: `heun-euler-21`, `bs-32`, `fehlberg-45`, `cash-karp-54`, `dopri-54`,
+    `tsitouras-54`, `stepanov-54`, `pp-54a`, `pp-54b`, `calvo-65`, `dopri-65`, `tsit-pap-64`, `verner-65a`,
+    `verner-65r`, `tsit-pap-75`, `verner-76e`, `verner-76r`, `sharp-smart-76`, `fehlberg-78`, `verner-78a`,
+    `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`, `verner-89`,
+    `tsitouras-98`, `verner-98e`, `verner-98r`, `sharp-98`, `feagin-108`; `dopri-853` and `bs-54` carry a second
+    error estimate.
+- **[Splitting](/reference/schemes#splitting-schemes)**: for an operator that splits in two parts, each sub-flow in
+  turn.
+  - *Palindromic compositions, through the stepper*: `strang`, `yoshida-4`, `blanes-moan-s6`, `blanes-moan-s10`.
+  - *Additive splitting with a flow of your own*: `lie` and the four above ([Composition](/reference/composition)).
+- **[Leapfrog](/reference/schemes#leapfrog)**: one residual per step on three time levels.
+  - `leapfrog`, and `leapfrog-raw` with the Robert–Asselin–Williams filter that damps its computational mode.
+- **[Explicit multistep](/reference/schemes#linear-multistep-schemes)**: one residual per step, the earlier ones kept
+  as history.
+  - *Adams–Bashforth*: `ab-<k>`, from one step up to `AB_MAX_STEPS`.
+  - *SSP linear multistep*: `lmm-ssp-32`, `lmm-ssp-43`, `lmm-ssp-53`, and the variable-step `lmm-ssp-vss-22`,
+    `lmm-ssp-vss-32`, `lmm-ssp-vss-33`, `lmm-ssp-vss-43`, `lmm-ssp-vss-53`.
+  - *SSP multistep-multistage*: `msrk-ssp-223`, `msrk-ssp-323`, `msrk-ssp-458`, a few stages on a few steps.
+- **[Implicit multistep](/reference/schemes#the-implicit-multistep-schemes)**: fixed-point stages, or a solver of
+  your own through `stage_gamma` ([Stiff terms](/cookbook/stiff)).
+  - *Adams–Moulton*: `am-<k>` (`am-0` backward Euler, `am-1` the trapezoid rule); *Adams–Bashforth–Moulton*
+    predictor-correctors `abm-<k>`.
+  - *Backward differentiation*: `bdf-<k>`, for stiff problems.
+  - *[Nordsieck form](/reference/schemes#the-nordsieck-form)*: `nordsieck_stepper` runs the Adams methods and the
+    BDF at a step and an order that change between steps.
+- **[Second-order systems](/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](/cookbook/second-order)).
+  - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
+  - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).
+- **[Commutator-free Magnus](/reference/schemes#commutator-free-magnus-schemes)** for $y' = A(t)\,y$, a product of
+  exponentials ([Magnus schemes](/cookbook/magnus)).
+  - *Every exponential forward*: `cf4-2`, `cf4-3opt`, `cf4-4`, for any problem, dissipative ones included.
+  - *Higher order, with an exponential that steps backwards*: `cf6-5`, `cf6-5b`, `cf6-5opt`, `cf8-11`, for reversible
+    problems.
+
+## Which family
+
+| Your problem | Family | Where to start |
+|---|---|---|
+| a hyperbolic conservation law, shocks, a limiter, positivity | the SSP Runge–Kutta schemes | [A stage limited admissibly](/cookbook/limiters), [Schemes](/cookbook/schemes) |
+| a smooth problem at a fixed step, memory tight | the low-storage Runge–Kutta schemes | [Low-storage forms](/tutorial/05-low-storage) |
+| a step that follows the error | an embedded pair | [An adaptive step](/cookbook/adaptive-step) |
+| an operator that splits in two exact sub-flows, long-time energy | a splitting | [Splittings](/cookbook/splittings) |
+| one residual per step, waves | the leapfrog, or an explicit multistep scheme | [The leapfrog](/tutorial/15-leapfrog) |
+| stiff terms | the implicit multistep schemes, BDF, the Nordsieck form | [Stiff terms](/cookbook/stiff) |
+| $y'' = f(t, y)$ without the velocity in the force | Runge–Kutta–Nyström, Störmer and Cowell | [Second-order systems](/cookbook/second-order) |
+| $y' = A(t)\,y$, a norm or a probability to keep | commutator-free Magnus | [Magnus schemes](/cookbook/magnus) |
+
+Every scheme is verified: its order conditions, its observed order, its stability region and, where it claims one, its
+SSP coefficient ([Verification](/verification/)).

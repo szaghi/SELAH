@@ -83,6 +83,7 @@ export default withMermaid({
           { text: 'Installation', link: '/guide/installation' },
           { text: 'Quick start',  link: '/guide/quickstart' },
           { text: 'Gallery',      link: '/guide/gallery' },
+          { text: 'Schemes',      link: '/guide/schemes' },
           { text: 'Concepts',     link: '/guide/concepts' },
           { text: 'License',      link: '/guide/license' },
         ] },

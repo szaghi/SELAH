@@ -2036,7 +2036,7 @@ def self_test(src: Path) -> int:
         'redirect-to-no-page': (lambda r: _edit(r / REDIRECTS, "  '/guide/api':",
                                                 "  '/guide/planted': '/reference/planted',\n  '/guide/api':"), True),
         'link-to-old-path': (lambda r: _append(r / 'docs/index.md', '\n[Stepper](/guide/stepper#leapfrog)\n'), True),
-        'relative-link-to-old-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Schemes](./schemes)\n'), True),
+        'relative-link-to-old-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Kernels](./kernels)\n'), True),
         'link-to-new-path': (lambda r: _append(r / 'docs/guide/index.md', '\n[Stepper](/reference/stepper#leapfrog), '
                                                '[Schemes](../reference/schemes)\n'), False),
         # --walk, on the synthetic site of the base copy: a chain cut short, a page skipped, a cycle, a page in no sidebar
