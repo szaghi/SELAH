@@ -8,11 +8,17 @@ integer(I4P)                :: s, i
 
 do s=1, size(RK_SCHEMES)
    bt = butcher(trim(RK_SCHEMES(s)))
-   print '(A,I0,A,I0,A)', trim(RK_SCHEMES(s))//': ', bt%stages, ' stages, order ', bt%order, ' (c | A, then b)'
+   if (bt%embedded_order > 0) then              ! an embedded pair: its second weights too
+      print '(A,I0,A,I0,A,I0,A)', trim(RK_SCHEMES(s))//': ', bt%stages, ' stages, order ', bt%order, &
+                                  ' (c | A, then b, then b_hat of order ', bt%embedded_order, ')'
+   else
+      print '(A,I0,A,I0,A)', trim(RK_SCHEMES(s))//': ', bt%stages, ' stages, order ', bt%order, ' (c | A, then b)'
+   endif
    do i=1, bt%stages
       print '(F10.6,A,*(F10.6))', bt%c(i), ' |', bt%a(i,1:max(i-1,1))
    enddo
    print '(A,*(F10.6))', '           ', bt%b
+   if (bt%embedded_order > 0) print '(A,*(F10.6))', '           ', bt%b_hat
    print '(A)', ''
 enddo
 do s=1, size(SPLITTING_SCHEMES)

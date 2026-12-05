@@ -990,6 +990,9 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
             split_cat[t[0]] = (int(t[1]), int(t[2]))
     tableaux = {m.group(1): (int(m.group(2)), m.group(3), int(m.group(4))) for ln in _example_lines(root, 'tableaux.txt')
                 for m in [re.match(r'^(\S+): (\d+) (stages|flows), order (\d+)', ln)] if m}
+    # an embedded pair's tableau ends its header with the order of its second weights (b_hat)
+    embedded = {m.group(1): int(m.group(2)) for ln in _example_lines(root, 'tableaux.txt')
+                for m in [re.match(r'^(\S+): \d+ stages, order \d+ .*b_hat of order (\d+)\)', ln)] if m}
     stab: dict[str, dict] = {}
     path = root / STABILITY_TABLE
     for head, rows in md_tables(path.read_text() if path.is_file() else ''):
@@ -1020,7 +1023,7 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
                        f'{c["registers"]}')
         schemes.append({'name': name, 'constant': rk_const.get(name), 'family': 'rk', 'stages': c['stages'],
                         'evaluations': c['stages'], 'order': c['order'], 'ssp': c['ssp'], 'imag': s['imag'],
-                        'real': s['real'], 'registers': c['registers']})
+                        'real': s['real'], 'registers': c['registers'], 'embedded': embedded.get(name, 0)})
 
     # the splittings: tableaux.txt and catalogue.txt (the library's prints); Lie from selah_additive_splitting.F90
     split_el = array_elements(lib / 'selah_splittings.F90', 'SPLITTING_SCHEMES')

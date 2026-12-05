@@ -7,13 +7,14 @@
 // plain refs with a default, so the server-rendered page shows the default selection complete; nothing reads `window`.
 // Colours from the theme tokens only (custom.css, .selah-infographic).
 import { computed, ref, useId } from 'vue'
-import { cheapest, facts, fixed, num, schemes, word } from './util'
+import { withBase } from 'vitepress'
+import { cheapest, facts, fixed, groupOf, groups, num, schemes, word } from './util'
 
 withDefaults(defineProps<{ tag?: string }>(), { tag: 'Choose a scheme' })
 
 const id = useId()
 interface Pick {
-  n: string; family: string; ev: number | null; o: number; C: number; bi: number | null; br: number | null
+  n: string; family: string; g: string; ev: number | null; o: number; C: number; bi: number | null; br: number | null
   reg: number; form: string; split: boolean; note: string
 }
 const picks: Pick[] = schemes.filter((s) => !s.additiveOnly).map((s) => {
@@ -24,7 +25,7 @@ const picks: Pick[] = schemes.filter((s) => !s.additiveOnly).map((s) => {
       `${num(1 - s.nu)} per step; amplitude order ${s.amplitudeOrder}` :
       `two-step: ${word(s.evaluations ?? 0)} evaluation per step after a start-up step; a constant dt`
   }
-  return { n: s.name, family: facts.familyLabels[s.family], ev: s.family === 'splitting' ? null : (s.evaluations ?? null),
+  return { n: s.name, family: facts.familyLabels[s.family], g: groupOf(s), ev: s.family === 'splitting' ? null : (s.evaluations ?? null),
     o: s.order, C: s.ssp ?? 0, bi: s.family === 'splitting' ? null : (s.imag ?? 0),
     br: s.family === 'splitting' ? null : (s.real ?? 0), reg: best?.n ?? 0, form: best?.form.label ?? '',
     split: s.family === 'splitting', note }
@@ -60,8 +61,24 @@ const result = computed(() => {
     else fit.push(p)
   }
   fit.sort((a, b) => (a.ev ?? 0) - (b.ev ?? 0) || a.reg - b.reg)
-  return { fit, no }
+  // by family, in the reading order of `groups`; within a family the order above
+  const byGroup = <T,>(xs: T[], key: (x: T) => string) =>
+    groups.map((gr) => ({ gr, items: xs.filter((x) => key(x) === gr.key) })).filter((x) => x.items.length)
+  return { fit, no, fitGroups: byGroup(fit, (p) => p.g), noGroups: byGroup(no, (x) => x.p.g) }
 })
+// the families the picker cannot filter: their question is another one than a stability bound and a register budget
+const others = [
+  { label: 'Implicit multistep', what: 'am-<k>, abm-<k>, bdf-<k>; the Nordsieck form at a changing step and order',
+    link: '/reference/schemes#the-implicit-multistep-schemes', why: 'stiff terms: an implicit stage, its solver yours' },
+  { label: 'Explicit multistep', what: 'ab-<k>', link: '/reference/schemes#linear-multistep-schemes',
+    why: 'one residual per step from a history' },
+  { label: 'Linear-SSP family', what: 'lssp-<s>, lssp-<s>-1', link: '/reference/schemes#the-linear-ssp-family',
+    why: 'SSP of any stage count, the order on linear problems only' },
+  { label: 'Second-order systems', what: 'rkn-4, rkn-64, rkn-1210; stormer-<k>, cowell-<k>',
+    link: '/reference/schemes#the-nystrom-form', why: "y'' = f(t, y): another equation" },
+  { label: 'Commutator-free Magnus', what: 'cf4-2, cf4-3opt, cf4-4, cf6-5, cf6-5b, cf6-5opt, cf8-11',
+    link: '/reference/schemes#commutator-free-magnus-schemes', why: "y' = A(t) y by exponentials: another equation" },
+]
 const status = computed(() => `${result.value.fit.length} of ${picks.length} schemes fit` +
   (result.value.fit.length ? `: ${result.value.fit.map((p) => p.n).join(', ')}.` : '.'))
 </script>
@@ -115,10 +132,12 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
     <div class="res">
       <p class="sr" aria-live="polite">{{ status }}</p>
       <p class="rh"><span>{{ result.fit.length }}</span> schemes fit</p>
+      <template v-for="fg in result.fitGroups" :key="fg.gr.key">
+      <p class="gh"><a :href="withBase(fg.gr.link)">{{ fg.gr.label }}</a> <span>{{ fg.items.length }}</span></p>
       <ul class="cards">
-        <li v-for="p in result.fit" :key="p.n" class="card">
+        <li v-for="p in fg.items" :key="p.n" class="card">
           <div class="ch">
-            <code class="nm">{{ p.n }}</code><span class="fam">{{ p.family }}</span>
+            <code class="nm">{{ p.n }}</code>
             <span v-if="p.C > 0" class="pill ok">SSP C = {{ num(p.C) }}</span>
           </div>
           <div class="kvs">
@@ -133,21 +152,33 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
           </div>
           <p v-if="p.note" class="nt">{{ p.note }}</p>
         </li>
-        <li v-if="!result.fit.length" class="empty">No scheme meets every need: relax the order, the register budget or a
-          bound.</li>
       </ul>
+      </template>
+      <p v-if="!result.fit.length" class="empty">No scheme meets every need: relax the order, the register budget or a
+        bound.</p>
       <details>
         <summary>The others, and why not</summary>
+        <template v-for="ng in result.noGroups" :key="ng.gr.key">
+        <p class="gh">{{ ng.gr.label }} <span>{{ ng.items.length }}</span></p>
         <ul class="cards dim">
-          <li v-for="x in result.no" :key="x.p.n" class="card">
+          <li v-for="x in ng.items" :key="x.p.n" class="card">
             <div class="ch">
-              <code class="nm">{{ x.p.n }}</code><span class="fam">{{ x.p.family }}</span>
+              <code class="nm">{{ x.p.n }}</code>
               <span v-if="x.p.C > 0" class="pill ok">SSP C = {{ num(x.p.C) }}</span>
             </div>
             <p class="why">{{ x.reason }}</p>
           </li>
         </ul>
+        </template>
       </details>
+      <div class="beyond">
+        <p class="gh">Not filtered here: they answer another question</p>
+        <ul>
+          <li v-for="o in others" :key="o.label"><a :href="withBase(o.link)">{{ o.label }}</a>: <code>{{ o.what }}</code>;
+            {{ o.why }}</li>
+        </ul>
+        <p class="nt">Every family and its members: <a :href="withBase('/guide/schemes')">Schemes</a>.</p>
+      </div>
     </div>
   </section>
 </template>
@@ -230,4 +261,11 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
 .selah-infographic .why { color: var(--gap); font-size: 12.5px; line-height: 1.45; }
 .empty { color: var(--muted); }
 details summary { margin-bottom: 8px; color: var(--link); font-size: 14px; cursor: pointer; }
+.selah-infographic .gh { margin: 6px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; }
+.gh span { color: var(--drop-text); font-family: var(--vp-font-family-mono); }
+.gh a { color: inherit; text-decoration: none; }
+.gh a:hover { color: var(--link); }
+.beyond { padding: 8px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: 13.5px; line-height: 1.5; }
+.beyond ul { margin: 4px 0; padding-left: 18px; }
 </style>

@@ -19,6 +19,8 @@ export interface Scheme {
   alpha?: number | null
   registers: Record<string, number>
   additiveOnly?: boolean
+  embedded?: number
+  steps?: number
 }
 export interface Form { constant: string; value: string; label: string; stateIsQ: boolean }
 export interface Case { id: string; title: string; group: string; link: string; new: boolean }
@@ -56,6 +58,34 @@ export const facts = factsData as unknown as {
 
 export const schemes = facts.schemes
 export const forms = facts.forms
+
+/** The families the scheme lists are grouped by, in reading order (the README's and the Schemes page's): the
+ *  Runge–Kutta schemes split by rules over the facts, never by a list of names: SSP when the scheme has an SSP
+ *  coefficient, low storage when it has the Williamson 2N form, an embedded pair when its tableau prints a second
+ *  set of weights, high order from order 7, classical otherwise; the multistep schemes by their prefix. */
+export const groups: { key: string; label: string; link: string }[] = [
+  { key: 'rk-ssp', label: 'Runge–Kutta, strong-stability preserving', link: '/reference/schemes#runge–kutta-schemes' },
+  { key: 'rk-low', label: 'Runge–Kutta, low storage', link: '/reference/schemes#runge–kutta-schemes' },
+  { key: 'rk-classical', label: 'Runge–Kutta, classical', link: '/reference/schemes#runge–kutta-schemes' },
+  { key: 'rk-high', label: 'Runge–Kutta, high order', link: '/reference/schemes#runge–kutta-schemes' },
+  { key: 'rk-embedded', label: 'Runge–Kutta, embedded pairs', link: '/reference/schemes#runge–kutta-schemes' },
+  { key: 'splitting', label: 'Splittings', link: '/reference/schemes#splitting-schemes' },
+  { key: 'leapfrog', label: 'Leapfrog', link: '/reference/schemes#leapfrog' },
+  { key: 'lmm-ssp', label: 'SSP linear multistep', link: '/reference/schemes#the-ssp-linear-multistep-schemes' },
+  { key: 'msrk-ssp', label: 'SSP multistep-multistage', link: '/reference/schemes#the-multistep-multistage-ssp-schemes' },
+]
+
+/** The group of a scheme (a key of `groups`). */
+export function groupOf(s: Scheme): string {
+  if (s.family === 'rk') {
+    if ((s.ssp ?? 0) > 0) return 'rk-ssp'
+    if ('williamson-2n' in s.registers) return 'rk-low'
+    if ((s.embedded ?? 0) > 0) return 'rk-embedded'
+    return s.order >= 7 ? 'rk-high' : 'rk-classical'
+  }
+  if (s.family === 'multistep') return s.name.startsWith('msrk-') ? 'msrk-ssp' : 'lmm-ssp'
+  return s.family
+}
 
 /** The form of a value ('butcher' -> its entry). */
 export function formOf(value: string): Form | undefined {
