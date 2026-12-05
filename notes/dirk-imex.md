@@ -72,12 +72,20 @@ Each quantity below is computed by the checker for every tableau.
 proportional to $\tau^{(k)}$ and reach the step through $z\,b^T(I - zA)^{-1}$; in the stiff limit this does not vanish
 unless $b^T A^j \tau^{(k)} = 0$, so for $|h\lambda| \gg 1$ the observed rate falls below $p$, often to about the
 stage order $q$, and weak stage order restores it to $\min(p, q_{\mathrm w})$ (Biswas et al. 2023, §2, Eqs. (6)–(8);
-llm-wiki *Order reduction*, *Prothero–Robinson problem*). The checker's slopes agree: Alexander's SDIRK3 and the
-Hairer–Wanner SDIRK4 ($q = q_{\mathrm w} = 1$) converge at rate 1, with errors near $10^{-8}$ (the defect is
-damped by $1/|\lambda|$); the two-stage SDIRK3, not stiffly accurate, at rate 2 with errors near $10^{-4}$;
-`wso-433` and `wso-744` at their orders 3 and 4. The checker's `--pr NAME` integrates that problem exactly per stage in 100-digit arithmetic for
-$\lambda = -10^6$, $h = 1/10 \dots 1/160$, $g(t) = \sin(t + 1/2)$, $T = 1$: these slopes, not a formula, are what step 2.3
-compares the library's with (§6).
+llm-wiki *Order reduction*, *Prothero–Robinson problem*). The checker's `--pr NAME` integrates that problem
+exactly per stage in 100-digit arithmetic for $\lambda = -10^4$, 5 to 80 steps over $[0, 1]$ ($\lvert\lambda\Delta t
+\rvert$ from 2000 to 125), $g(t) = \sin(t + 1/2)$; `--pr-fortran` writes the errors into `selah_vv_dirk`, which must
+reproduce them (step 2.3 of #13; P7 of the verification pages). The slopes agree with the theory: the stiffly accurate
+SDIRKs of stage order 1 converge at rate 1 whatever their order, with errors near $10^{-6}$ (the defect is damped by
+$1/\lvert\lambda\rvert$); those that are not stiffly accurate (`gauss-1`, `crouzeix-3`, `kc-sdirk-5`) at about 2 with
+errors near $10^{-5}$; the ESDIRKs of stage order 2 at 2.1 to 2.3 with errors near $10^{-10}$; the weak-stage-order
+schemes at their $q_{\mathrm w}$ (`wso-433`, `wso-643` 3.0; `wso-744` 4.1; `wso-1255` 5.0).
+
+**Decimals published to 10 digits** (`wso-432`, `wso-433`) meet their conditions to about $10^{-11}$ only, above double
+precision. `--polish NAME` projects them onto their order conditions and weak-stage-order conditions by the
+minimum-norm Gauss–Newton step $x \leftarrow x - J^T(JJ^T)^{-1}F(x)$ (stiff accuracy kept; the dependent rows of $J$
+dropped by Gram–Schmidt in 100 digits), as #6 polished CF8: the largest change is $6\cdot10^{-12}$ and $1\cdot10^{-10}$
+(within the printed digits, which the checker verifies against `a_printed`), the conditions then met to $10^{-100}$.
 
 ## 4. Additive (IMEX) pairs
 

@@ -28,7 +28,9 @@ What it checks, per tableau:
 Usage:
     python3 -I notes/dirk-imex-check.py [names...]        check (default: every JSON of notes/methods/dirk and imex)
     python3 -I notes/dirk-imex-check.py --trees           count the coloured trees and the coupling conditions
-    python3 -I notes/dirk-imex-check.py --pr NAME         Prothero-Robinson errors and slopes (lambda = -1e6)
+    python3 -I notes/dirk-imex-check.py --pr NAME         Prothero-Robinson errors and slopes (lambda = -1e4)
+    python3 -I notes/dirk-imex-check.py --pr-fortran NAMES  the same errors, as selah_vv_dirk's parameter
+    python3 -I notes/dirk-imex-check.py --polish NAME     a DIRK published as decimals, projected onto its conditions
     python3 -I notes/dirk-imex-check.py --fortran NAME    the Fortran select-case block of one DIRK tableau
 
 The JSON format is notes/methods-check.py's with these differences: a DIRK's row i of "a" holds a(i,1:i), its
@@ -416,11 +418,126 @@ def check(data: dict) -> tuple[bool, list[str]]:
         ok &= good
         lines.append(f'  stated internal stability (3 digits) reproduced within {mp.nstr(diff, 2)}  '
                      f'{"ok" if good else "FAIL"}')
+    if data.get('a_printed'):
+        pd = int(data.get('digits_printed', 10))
+        dif = max(abs(to_mp(parse(x, sc.symbols)) - to_mp(parse(y, sc.symbols))) /
+                  max(mp.mpf(1), abs(to_mp(parse(y, sc.symbols))))
+                  for r1, r2 in zip(data['a'], data['a_printed']) for x, y in zip(r1, r2))
+        good = dif <= 10 * mp.mpf(10) ** -pd
+        ok &= good
+        lines.append(f'  polished: within {mp.nstr(dif, 3)} of the printed {pd} digits  {"ok" if good else "FAIL"}')
     if data.get('expect') == 'fail':
         lines.append(f'  expected to fail (a known misprint: {data.get("suspect", "")}): '
                      f'{"it fails, ok" if not ok else "IT PASSES: FAIL"}')
         return (not ok), lines
     return ok, lines
+
+
+# ------------------------------------------------------------------------------------------------ polish
+def polish_core(mp, s, a0, b0, sa, order, qw, trees, gamma):  # noqa: PLR0913
+    """a0: s x s lower (incl. diag) mpf; b0: s mpf (ignored when sa); returns (a, b, largest change, final residual)."""
+    idx = [(i, j) for i in range(s) for j in range(i + 1)]
+    nb = 0 if sa else s
+
+    def unpack(x):
+        a = mp.matrix(s, s)
+        for v, (i, j) in enumerate(idx):
+            a[i, j] = x[v]
+        b = [a[s - 1, j] for j in range(s)] if sa else [x[len(idx) + j] for j in range(s)]
+        return a, b
+
+    def conds(x):
+        a, b = unpack(x)
+        c = [sum(a[i, j] for j in range(s)) for i in range(s)]
+        out = []
+        cache = {}
+
+        def phi(t):
+            if t in cache:
+                return cache[t]
+            v = [mp.mpf(1)] * s
+            for u in t:
+                pu = phi(u)
+                au = [sum(a[i, j] * pu[j] for j in range(s)) for i in range(s)]
+                v = [v[i] * au[i] for i in range(s)]
+            cache[t] = v
+            return v
+        for k in range(1, order + 1):
+            for t in trees(k):
+                out.append(sum(b[i] * phi(t)[i] for i in range(s)) - mp.mpf(1) / gamma(t))
+        for k in range(2, qw + 1):
+            tau = [sum(a[i, j] * c[j] ** (k - 1) for j in range(s)) - c[i] ** k / k for i in range(s)]
+            v = tau
+            for _ in range(s):
+                out.append(sum(b[i] * v[i] for i in range(s)))
+                v = [sum(a[i, j] * v[j] for j in range(s)) for i in range(s)]
+        return out
+
+    x0 = [a0[i][j] for (i, j) in idx] + ([] if sa else list(b0))
+    x = list(x0)
+    h = mp.mpf(10) ** -60
+    for _ in range(8):
+        f = conds(x)
+        J = []
+        for v in range(len(x)):
+            xp = list(x); xp[v] += h
+            fp = conds(xp)
+            J.append([(fp[r] - f[r]) / h for r in range(len(f))])
+        J = mp.matrix(J).T                                   # rows: conditions
+        # independent rows: Gram-Schmidt in 100 digits, a row dropped when its remainder is below 1e-40
+        keep, basis = [], []
+        for r in range(J.rows):
+            row = mp.matrix([J[r, k] for k in range(J.cols)])
+            for q in basis:
+                row -= (q.T * row)[0] * q
+            nrm = mp.norm(row)
+            if nrm > mp.mpf(10) ** -40:
+                keep.append(r); basis.append(row / nrm)
+        Jk = mp.matrix([[J[r, k] for k in range(J.cols)] for r in keep])
+        fk = mp.matrix([f[r] for r in keep])
+        dx = Jk.T * mp.lu_solve(Jk * Jk.T, fk)
+        x = [x[v] - dx[v] for v in range(len(x))]
+        if max(abs(y) for y in conds(x)) < mp.mpf(10) ** -80:
+            break
+    a, b = unpack(x)
+    change = max(abs(x[v] - x0[v]) for v in range(len(x)))
+    return a, b, change, max(abs(y) for y in conds(x))
+
+
+def plain(t):
+    """A one-colour tree as a plain rooted tree (sorted tuple of subtrees)."""
+    return tuple(sorted(plain(u) for u in t[1]))
+
+
+def plain_gamma(t) -> int:
+    def size(u):
+        return 1 + sum(size(v) for v in u)
+    g = size(t)
+    for u in t:
+        g *= plain_gamma(u)
+    return g
+
+
+def polish(data: dict) -> dict:
+    """A stiffly accurate DIRK published as decimals, projected onto its order and weak-stage-order conditions by the
+    minimum-norm Gauss-Newton step (as #6 polished CF8): the change stays within the printed digits; the result is
+    written with 40 digits, the printed values kept as a_printed."""
+    sc = Scheme(data)
+    t, s = sc.tab[IMPLICIT], sc.s
+    a0 = [[t['am'][i, j] for j in range(s)] for i in range(s)]
+    qw = (data.get('stated') or {}).get('weak_stage_order') or 1
+    a, b, change, res = polish_core(mp, s, a0, t['wm']['b'], True, int(data['order']), int(qw),
+                                    lambda k: [plain(u) for u in ctrees(k, (IMPLICIT,))], plain_gamma)
+    out = dict(data)
+    out['a_printed'], out['b_printed'], out['c_printed'] = data['a'], data['b'], data['c']
+    out['a'] = [[mp.nstr(a[i, j], 40, strip_zeros=False) for j in range(i + 1)] for i in range(s)]
+    out['b'] = [mp.nstr(x, 40, strip_zeros=False) for x in b]
+    out['c'] = [mp.nstr(sum(a[i, j] for j in range(s)), 40, strip_zeros=False) for i in range(s)]
+    out['digits'] = 38
+    out['polished'] = (f'minimum-norm Gauss-Newton from the printed {data["digits"]} digits onto the order conditions '
+                       f'up to {data["order"]} and the weak-stage-order conditions up to {qw}, stiff accuracy kept: '
+                       f'largest change {mp.nstr(change, 3)}, conditions met to {mp.nstr(res, 3)}')
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ Prothero-Robinson
@@ -449,10 +566,30 @@ def pr_errors(data: dict, lam, hs, T=mp.mpf(1)):
     return out
 
 
+PR_LAMBDA = -mp.mpf(10) ** 4     # the Prothero-Robinson setting step 2.3's test reproduces (selah_vv_dirk)
+PR_STEPS = (5, 10, 20, 40, 80)
+
+
 def pr_slope(data: dict):
-    hs = [mp.mpf(1) / n for n in (40, 80, 160)]
-    e = pr_errors(data, -mp.mpf(10) ** 6, hs)
-    return mp.log(e[1] / e[2]) / mp.log(2)
+    """The observed order of the last halving whose finer error is above 1e-12."""
+    e = pr_errors(data, PR_LAMBDA, [mp.mpf(1) / n for n in PR_STEPS])
+    i = max(k for k in range(len(e) - 1) if e[k + 1] > mp.mpf(10) ** -12)
+    return mp.log(e[i] / e[i + 1]) / mp.log(2)
+
+
+def pr_fortran(names: list[str]) -> str:
+    """The predicted Prothero-Robinson errors (100 digits, rounded to 6) as a Fortran parameter for selah_vv_dirk."""
+    rows = []
+    by = {d['name']: d for d in load(names)}
+    for d in [by[n] for n in names]:
+        if 'a_im' in d or d.get('expect') == 'fail':
+            continue
+        e = pr_errors(d, PR_LAMBDA, [mp.mpf(1) / n for n in PR_STEPS])
+        rows.append(', '.join(f'{mp.nstr(x, 6, min_fixed=0, max_fixed=0)}_R8P'.replace('e', 'e') for x in e))
+    out = ['! generated by python3 -I notes/dirk-imex-check.py --pr-fortran (lambda = -1e4, 5 .. 80 steps): do not edit',
+           f'real(R8P), parameter :: PR_PREDICTED({len(PR_STEPS)}, {len(rows)}) = reshape([ &']
+    out += [f'   {r}, &' for r in rows[:-1]] + [f'   {rows[-1]}], [{len(PR_STEPS)}, {len(rows)}])']
+    return '\n'.join(out) + '\n'
 
 
 def summary(data: list[dict]) -> int:
@@ -609,6 +746,8 @@ def main() -> int:
     ap.add_argument('--trees', action='store_true')
     ap.add_argument('--pr')
     ap.add_argument('--summary', action='store_true')
+    ap.add_argument('--pr-fortran', action='store_true', help='print the predicted Prothero-Robinson errors (Fortran)')
+    ap.add_argument('--polish', help='print the polished JSON of a DIRK published as decimals')
     ap.add_argument('--fortran', help='print the Fortran block of one DIRK')
     ap.add_argument('--module', action='store_true', help='print selah_schemes_dirk.F90 (the DIRKs named, else all)')
     ap.add_argument('--data', type=Path, help='the directory holding dirk/ and imex/ (default notes/methods)')
@@ -618,6 +757,12 @@ def main() -> int:
         DATA = args.data
     if args.summary:
         return summary(load(args.names))
+    if args.pr_fortran:
+        sys.stdout.write(pr_fortran(args.names))
+        return 0
+    if args.polish:
+        print(json.dumps(polish(load([args.polish])[0]), indent=1, ensure_ascii=False))
+        return 0
     if args.fortran:
         print(fortran(load([args.fortran])[0]))
         return 0
@@ -632,10 +777,9 @@ def main() -> int:
         return 0
     if args.pr:
         data = load([args.pr])[0]
-        hs = [mp.mpf(1) / n for n in (10, 20, 40, 80, 160)]
-        errs = pr_errors(data, mp.mpf(-10) ** 6, hs)
+        errs = pr_errors(data, PR_LAMBDA, [mp.mpf(1) / n for n in PR_STEPS])
         slopes = [mp.log(errs[i] / errs[i + 1]) / mp.log(2) for i in range(len(errs) - 1)]
-        print(f"{data['name']}: lambda = -1e6, h = 1/10 .. 1/160, errors "
+        print(f"{data['name']}: lambda = -1e4, 5 .. 80 steps, errors "
               f"{', '.join(mp.nstr(e, 3) for e in errs)}; slopes {', '.join(mp.nstr(x, 3) for x in slopes)}")
         return 0
     data = load(args.names)

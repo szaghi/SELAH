@@ -147,6 +147,15 @@ derivative from it. Robertson's kinetics again, by `alexander-3` (L-stable, thir
 - **Without a solver**, the default `iterations` makes $p$ fixed-point stages per implicit row: a non-stiff default,
   as the implicit multistep schemes' (they converge where $\lvert\Delta t\,a_{ii}\lambda\rvert < 1$).
 
+### Which DIRK for a stiff problem
+
+| You need | Schemes | Why |
+|---|---|---|
+| the order, whatever the stiffness | `wso-433`, `wso-643`, `wso-744`, `wso-1255` | weak stage order equal to the order: no order reduction ([P7](/verification/properties/order-reduction)) |
+| an error estimate for an adaptive step | `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`; `hw-sdirk-43`, `kc-sdirk-43` | the ESDIRKs have stage order 2: about order 2 when stiff, with errors far below the SDIRKs' |
+| the fewest solves | `alexander-2`, `alexander-3`, `backward-euler` | L-stable, stiffly accurate; order 1 when stiff |
+| no damping of resolved waves | `gauss-1`, `trapezoid` | $\lvert R(i y)\rvert = 1$; $R(-\infty) = -1$: stiff modes are not damped |
+
 ## Which solver
 
 | The stiff term | Solver | Per iteration |

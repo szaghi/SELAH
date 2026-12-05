@@ -179,7 +179,7 @@ contains
          do j=1, k-1
             escale = escale + abs(bt%a(k,j) * kk(:,j))
          enddo
-         e_ok = e_ok .and. all(abs(eh(1:M) - ee) <= tol * escale) ! the rounding of the sum's terms
+         e_ok = e_ok .and. all(abs(eh(1:M) - ee) <= tol * k * escale) ! the rounding of the sum's k terms
          call solve(M, z * st%stage_gamma(k), e, us)
          kk(:,k) = z * ee / (1._R_P - z * bt%a(k,k))
       endif

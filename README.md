@@ -93,6 +93,7 @@ Seven families, every scheme by the name `stepper%initialize` takes (its `SCHEME
   - *L-stable, stiffly accurate*: `backward-euler`, `alexander-2`, `alexander-3`, `kc-sdirk-3`.
   - *With an embedded estimate*: `hw-sdirk-43`, `kc-sdirk-43`, `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`.
   - *Fifth order*: `kc-sdirk-5`.
+  - *Weak stage order, no order reduction on stiff problems*: `wso-432`, `wso-433`, `wso-643`, `wso-744`, `wso-1254`, `wso-1255`.
   - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson), `crouzeix-3`.
 - **[Second-order systems](https://szaghi.github.io/SELAH/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](https://szaghi.github.io/SELAH/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.

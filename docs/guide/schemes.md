@@ -53,6 +53,8 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   - *With an embedded estimate*: `hw-sdirk-43`, `kc-sdirk-43`, and the ESDIRKs of Kennedy and Carpenter's additive
     pairs, `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5` (stage order 2).
   - *Fifth order*: `kc-sdirk-5`.
+  - *Weak stage order, no order reduction on stiff problems*: `wso-432`, `wso-433`, `wso-643`, `wso-744`, `wso-1254`,
+    `wso-1255` ([Order reduction](/verification/properties/order-reduction)).
   - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson as an ESDIRK), `crouzeix-3`.
 - **[Second-order systems](/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.

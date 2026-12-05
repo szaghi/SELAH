@@ -867,6 +867,46 @@ class Figures:
             ax.legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1.0), framealpha=0.85)
         self.save(fig, 'stability-dirk')
 
+    def order_reduction(self) -> None:
+        if not self.has('dirk-pr.dat'):
+            return
+        rows = self.rows('dirk-pr.dat')
+        groups = {'stage order 1': [], 'stage order 2 (ESDIRK)': [], 'weak stage order 2 to 5': []}
+        for r in rows:
+            name = r[0]
+            key = 'weak stage order 2 to 5' if name.startswith('wso-') else (
+                'stage order 2 (ESDIRK)' if int(r[2]) >= 2 else 'stage order 1')
+            groups[key].append(r)
+        fig, axs = plt.subplots(1, 3, figsize=(15, 4.6), sharey=True)
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        body = []
+        for ax, (title, rs) in zip(axs, groups.items()):
+            for i, r in enumerate(rs):
+                steps = [int(r[3 + 3 * k]) for k in range(5)]
+                err = [ffloat(r[4 + 3 * k]) for k in range(5)]
+                pred = [ffloat(r[5 + 3 * k]) for k in range(5)]
+                col = colours[i % len(colours)]
+                ax.loglog(steps, err, 'os^vD<>*p'[i % 9] + '-', color=col, mfc='none', ms=5, lw=1.0,
+                          label=f'{r[0]} ({r[1]})')
+                ax.loglog(steps, pred, '.', color=col, ms=3)
+                keep = [k for k in range(4) if err[k + 1] > 1e-12]
+                last = keep[-1] if keep else 0
+                slope = np.log(err[last] / err[last + 1]) / np.log(2.0)
+                dev = max(abs(e / p - 1.0) for e, p in zip(err, pred) if p > 1e-12)
+                body.append([f'`{r[0]}`', r[1], r[2], f'{slope:.2f}', fmt(err[-1]), f'{dev:.1e}'])
+            ax.set_title(f'{title}', fontsize=10)
+            ax.set_xlabel('steps ($|\\lambda\\Delta t|$ from 2000 to 125)')
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(fontsize=7, title='scheme (order)', title_fontsize=7)
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        axs[0].set_ylabel('error at $t = 1$')
+        self.save(fig, 'order-reduction')
+        self.table('order-reduction', ['Scheme', 'Order', 'Stage order', 'Observed order', 'Error at 80 steps',
+                                       'Largest relative difference from the 100-digit prediction'], body,
+                   'Prothero–Robinson, lambda = -1e4, g = sin(t + 1/2), t in [0, 1], 5 to 80 steps, each stage solved by '
+                   'newton_solver; the observed order of the last halving whose finer error is above 1e-12; the '
+                   'prediction is notes/dirk-imex-check.py with the published tableaux (`selah_vv_dirk`).')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -903,6 +943,7 @@ def main() -> int:
         'stability-families': f.stability_families,
         'dirk-orders': f.dirk_orders,
         'stability-dirk': f.stability_dirk,
+        'order-reduction': f.order_reduction,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

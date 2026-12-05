@@ -210,6 +210,12 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
 - C. A. Kennedy, M. H. Carpenter (2016), above: `kc-sdirk-3` (SDIRK3M, §6.1.3), `kc-sdirk-43` (SDIRK4M, §7.1.3, with
   $a_{42}$'s sign corrected: [Schemes](/reference/schemes#the-misprint-of-sdirk4m)), `kc-sdirk-5` (SDIRK5()5L[1],
   Table 24).
+- D. I. Ketcheson, B. Seibold, D. Shirokoff, D. Zhou, *DIRK schemes with high weak stage order*, in Spectral and High
+  Order Methods for PDEs (ICOSAHOM 2018), LNCSE (2020); arXiv:1811.01285, §3, read from the LaTeX. `wso-432`, `wso-433`
+  (both published to 10 digits and polished), `wso-643`.
+- A. Biswas, D. I. Ketcheson, B. Seibold, D. Shirokoff, *Design of DIRK schemes with high weak stage order*, Commun.
+  Appl. Math. Comput. Sci. (2023); arXiv:2204.11264, App. A, Table 3, read from the LaTeX. `wso-744`, `wso-1254`,
+  `wso-1255`.
 - C. A. Kennedy, M. H. Carpenter, *Additive Runge–Kutta schemes for convection–diffusion–reaction equations*,
   NASA/TM-2001-211038 (2001), App. D; Appl. Numer. Math. 44 (2003) 139–181. The ESDIRKs of its three pairs,
   `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`.

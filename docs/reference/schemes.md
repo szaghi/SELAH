@@ -334,13 +334,23 @@ not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 | `kc-esdirk-3` | 4 | 3(2) | 2 | yes | L-stable | 0 | the ESDIRK of Kennedy & Carpenter's ARK3(2)4L[2]SA (2003, App. D), alone; an explicit first stage |
 | `kc-esdirk-4` | 6 | 4(3) | 2 | yes | L-stable | 0 | the ESDIRK of ARK4(3)6L[2]SA, $\gamma = 1/4$ |
 | `kc-esdirk-5` | 8 | 5(4) | 2 | yes | L-stable | 0 | the ESDIRK of ARK5(4)8L[2]SA, $\gamma = 41/200$ |
+| `wso-432` | 4 | 3 | 1, weak 2 | yes | L-stable | 0 | Ketcheson, Seibold, Shirokoff & Zhou (2020), §3; published to 10 digits, polished |
+| `wso-433` | 4 | 3 | 1, weak 3 | yes | L-stable | 0 | Ketcheson et al. (2020), §3; published to 10 digits, polished |
+| `wso-643` | 6 | 4 | 1, weak 3 | yes | L-stable | 0 | Ketcheson et al. (2020), §3 |
+| `wso-744` | 7 | 4 | 1, weak 4 | yes | L-stable | 0 | Biswas, Ketcheson, Seibold & Shirokoff (2023), App. A, DIRK-(7,4,4) |
+| `wso-1254` | 12 | 5 | 1, weak 4 | yes | L-stable | 0 | Biswas et al. (2023), DIRK-(12,5,4) |
+| `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | Biswas et al. (2023), DIRK-(12,5,5) |
 
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
 from it. Their stability regions are the outside of bounded sets: `real_axis_bound()` and `imag_axis_bound()` give 100,
 the scan's end, with your solver, and the bounds of the explicit step the iterations make with fixed-point stages.
-With a stage order of 1 or 2, a DIRK's observed order falls on a stiff problem toward its stage order
-([order reduction](/verification/accuracy/dirk#findings)). The pairs carry `b_hat` and `embedded_order`, and
+With a stage order of 1 or 2, a DIRK's observed order falls on a stiff problem toward its stage order; the `wso-*`
+schemes are built on weak stage order, $b^T A^j\tau^{(k)} = 0$, and keep the order $\min(p, q_{\mathrm w})$ there
+([P7 Order reduction](/verification/properties/order-reduction)). `wso-432` and `wso-433` were published to 10 digits:
+their coefficients are the published ones projected onto their order and weak-stage-order conditions by a
+minimum-norm Gauss–Newton step (`notes/dirk-imex-check.py --polish`; the largest change $7\cdot10^{-11}$, within the
+printed digits), so that they meet them in double precision. The pairs carry `b_hat` and `embedded_order`, and
 `step_error` gives their estimate as for the explicit pairs ([An adaptive step](/cookbook/adaptive-step)).
 
 ![The stability regions of the DIRK schemes](/verification/stability-dirk.png)

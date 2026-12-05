@@ -1049,6 +1049,7 @@
   {"id": "P4", "title": "Conservation", "group": "Properties", "link": "/verification/properties/conservation", "new": false},
   {"id": "P5", "title": "Exact decay", "group": "Properties", "link": "/verification/properties/decay", "new": false},
   {"id": "P6", "title": "Leapfrog filter", "group": "Properties", "link": "/verification/properties/leapfrog", "new": false},
+  {"id": "P7", "title": "Order reduction", "group": "Properties", "link": "/verification/properties/order-reduction", "new": true},
   {"id": "C1", "title": "Equivalence with ADAM", "group": "Contracts", "link": "/verification/contracts/adam-equivalence", "new": false},
   {"id": "C2", "title": "Storage forms", "group": "Contracts", "link": "/verification/contracts/forms", "new": false},
   {"id": "C3", "title": "Stage contract", "group": "Contracts", "link": "/verification/contracts/stage-contract", "new": false},

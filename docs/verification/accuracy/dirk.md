@@ -30,8 +30,8 @@ What the case catches:
 | The step | $u' = \lambda u$ per cell (8 cells), the stage solved exactly by the test, $\lambda\Delta t = -1/2$, $-10$, $-10^6$; against $R(\lambda\Delta t)\,u^n$, $R$ from the tableau by forward substitution, within 64 ε $(u^n + \sum_i \lvert b_i K_i\rvert)$ |
 | Fixed-point stages | 40 iterations per implicit row at $\lambda\Delta t = -1/10$: the same $R(\lambda\Delta t)$ within $10^{-13}$ |
 | The recovered derivative | backward Euler, the stage solved with a relative error of $10^{-8}$ (R4P $10^{-4}$), at $\lambda\Delta t = -10^2$ and $-10^6$; the step's error less the update's own rounding, $16\varepsilon u^n$, within twice the solve's |
-| Orders | (R4P: the schemes up to order 3, the higher ones being at single precision's rounding from the coarsest step) $y' = -(y^2 - g^2) + g'$, $g = 2 + \sin(t + 1/2 + j/8)$ in cell $j$ (the exact solution is $g$), $t \in [0, 1]$, 8 to 256 steps; `newton_solver` (`NEWTON_BLOCK`, atol = rtol = $10^{-13}$, R4P $2\cdot10^{-7}$) and the default fixed-point stages ($p$ per implicit row); the bound: the last refinement within 0.1 of the order (R4P: within 0.4, the last refinement whose finer error is above $10^{-5}$: R4P's rounding plateau near $10^{-6}$ leaves the third-order schemes one coarse refinement) |
-| A stiff decay | Prothero–Robinson, $\lambda = -10^4$, 8 steps ($\lambda\Delta t = -1250$), every scheme with $\lvert R(-10^8)\rvert < 10^{-6}$, within $10^{-2}$ |
+| Orders | $y' = -\kappa(y^2 - g^2) + g'$, $\kappa = 1/5$, $g = 2 + \sin(t + 1/2 + j/8)$ in cell $j$ (the exact solution is $g$), $t \in [0, 1]$, 8 to 256 steps; `newton_solver` (`NEWTON_BLOCK`, atol = rtol = $10^{-15}$, R4P $2\cdot10^{-7}$) and the default fixed-point stages ($p$ per implicit row); the bound: the last refinement whose finer error is above $10^{-12}$ within 0.1 of the order; R4P: the schemes up to order 3 (with Newton up to 2), the last refinement whose finer error is above $2\cdot10^{-5}$, within 0.4 (single precision's plateau, near $10^{-6}$, comes after one or two refinements) |
+| A stiff problem | Prothero–Robinson: [P7 Order reduction](/verification/properties/order-reduction) |
 | Embedded estimates | `step_error` (atol 1, rtol 0) over one step at $h = 1/8 \dots 1/64$: the decay at least the embedded order + 1, less 0.15 (R8P only) |
 | Coefficients | the stored tableaux in quadruple precision, the rooted trees with the diagonal (as [A1](./order-conditions)), within 64 ε scaled |
 
@@ -57,14 +57,11 @@ Observed orders, the largest error at $t = 1$ (gfortran, R8P):
 
 <!--@include: ../_tables/dirk-orders.md-->
 
-The embedded estimates (`step_error`, one step from the same state at $h = 1/8 \dots 1/64$) decay at least at the
-embedded order + 1: `hw-sdirk-43` and `kc-sdirk-43` at 3.93, `kc-esdirk-3` at 2.90, `kc-esdirk-4` at 4.00, and
-`kc-esdirk-5` faster than its 5, at 5.48 (the order-5 error coefficients of its embedded weights are small, as
-Kennedy and Carpenter design them).
+The embedded estimates (`step_error`, one step from the same state at $h = 1/8 \dots 1/64$) decay at the embedded
+order + 1: `hw-sdirk-43` 4.00, `kc-sdirk-43` 3.99, `kc-esdirk-3` 2.97, `kc-esdirk-4` 3.98, `kc-esdirk-5` 5.03.
 
-On the stiff decay ($\lambda\Delta t = -1250$, far beyond any explicit scheme's real-axis bound) every L-stable scheme
-ends within $10^{-2}$ of the solution: the stiffly accurate ones within $6.3\cdot10^{-6}$ (the ESDIRKs of stage order 2
-within $10^{-7}$), `kc-sdirk-5`, which is not stiffly accurate, at $1.7\cdot10^{-3}$.
+On a stiff problem every DIRK keeps the errors its tableau predicts, and falls to its stage order or keeps its weak
+stage order: [P7 Order reduction](/verification/properties/order-reduction).
 
 ## Findings
 
@@ -72,8 +69,7 @@ within $10^{-7}$), `kc-sdirk-5`, which is not stiffly accurate, at $1.7\cdot10^{
 - **The fixed-point stages are a non-stiff default.** Their errors are larger at a given step, since each iteration
   stage is an explicit step of the scheme's own fixed-point map; they converge only where $\lvert\Delta t\,a_{ii}
   \lambda\rvert < 1$.
-- **The third-order schemes approach their order from below** with Newton (2.96, 2.97 at 256 steps): the problem's
-  $2y\,\Delta t$ is not small at the coarse steps.
-- **The ESDIRKs of stage order 2 are the most accurate on this problem** at each order, and on the stiff decay by two
-  orders of magnitude. How a DIRK's order falls on a stiff problem, and how weak stage order
+- **The coupling $\kappa = 1/5$ keeps every scheme asymptotic from 8 steps.** With $\kappa = 1$ ($2y\,\Delta t$ up to
+  0.75) the weak-stage-order schemes, whose abscissae reach 2.3, are still pre-asymptotic with Newton at 256 steps
+  (`wso-744` at 3.5); their fixed-point form is not. How a DIRK's order falls on a stiff problem, and how weak stage order
   restores it, is the business of #13's step 2.3.
