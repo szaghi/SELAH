@@ -7,7 +7,7 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 35 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 36 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
 <li><a href="#accuracy">Accuracy <span>11</span></a></li>
@@ -15,7 +15,7 @@ aside: false
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
 <li><a href="#cookbook">Cookbook <span>4</span></a></li>
-<li><a href="#concepts">Concepts <span>3</span></a></li>
+<li><a href="#concepts">Concepts <span>4</span></a></li>
 <li><a href="#performance">Performance <span>2</span></a></li>
 </ul>
 
@@ -146,6 +146,8 @@ The box, the layouts and the registers: the rules a kernel and a stepper follow.
 [![The box](/guide/conv-box.png)<strong>Concepts · The box</strong><span>The box</span>](/guide/concepts#the-box)
 
 [![Register maps](/guide/conv-registers.png)<strong>Concepts · Storage forms</strong><span>Register maps</span>](/guide/concepts#storage-forms)
+
+[![An implicit stage with the caller's solver](/guide/conv-implicit.png)<strong>Stepper · Implicit Runge–Kutta stages</strong><span>An implicit stage with the caller's solver</span>](/reference/stepper#implicit-runge–kutta-stages)
 
 </div>
 

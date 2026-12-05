@@ -66,6 +66,10 @@ The **stage contract** is the agreement that makes this safe:
 4. `rhs_register()` is written by the caller only, in the cells of the box, and is never the stage state. Outside the
    window, `rhs_register()` and `stage_state()` are null: fetch them again at every stage.
 5. After `finish_step` the registers are scratch.
+6. In an implicit stage (`stage_gamma(k)` $\ne 0$) the caller may also write the cells of the box of the stage
+   state: the solved stage, $U = E + \gamma R(U)$ ([fixed-point stages](/reference/stepper#fixed-point-stages),
+   [implicit Runge–Kutta stages](/reference/stepper#implicit-runge–kutta-stages)). In every other stage the stage
+   state's cells of the box are the stepper's.
 
 `stage_weight(k)` is the effective Butcher weight $b_k$ of stage $k$ in every Runge–Kutta form, the weight a flux
 register needs ([Tutorial 8](/tutorial/08-flux-register)). Every clause is tested ([C3](/verification/contracts/stage-contract)).

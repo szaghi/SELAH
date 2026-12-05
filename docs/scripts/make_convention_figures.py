@@ -6,7 +6,8 @@ what during a stage and which register holds what in each storage form. These ar
 box of selah_box.F90, the slot logic of selah_stepper.F90), drawn here once and regenerated on demand, in the light
 and the dark theme (figure_theme.theme("dark") writes the <name>-dark.png twins).
 
-Outputs (docs/public/guide/): conv-box.png, conv-layouts.png, conv-contract.png, conv-registers.png and their twins.
+Outputs (docs/public/guide/): conv-box.png, conv-layouts.png, conv-contract.png, conv-implicit.png, conv-registers.png
+and their twins.
 
 Usage: make_convention_figures.py [--out DIR] [--theme {light,dark,both}]
 Needs numpy and matplotlib.
@@ -130,6 +131,33 @@ def contract_figure(out: Path) -> None:
     plt.close(fig)
 
 
+def implicit_figure(out: Path) -> None:
+    """One implicit stage of a DIRK with the caller's solver: E built, the stage solved, K recovered (#13, D1, D2)."""
+    fig, ax = plt.subplots(figsize=(12, 3.0))
+    lanes = {'stepper': 2.0, 'caller': 1.0}
+
+    def block(x0, w, lane, text, colour):
+        ax.add_patch(FancyBboxPatch((x0, lanes[lane] - 0.36), w, 0.72, boxstyle='round,pad=0.02,rounding_size=0.08',
+                                    facecolor=colour, edgecolor=C['ink'], lw=0.6, alpha=0.9))
+        ax.text(x0 + w / 2, lanes[lane], text, ha='center', va='center', fontsize=7.5, color='white')
+
+    block(0.0, 2.6, 'stepper', 'begin_stage(k)\nE_i into stage_state()', C['stepper'])
+    block(2.8, 1.7, 'caller', 'ghost fill', C['caller'])
+    block(4.7, 3.6, 'caller', 'solve U = E_i + h a_ii R(U)\ninto stage_state()', C['rhs'])
+    block(8.5, 2.2, 'caller', 'no residual\n(K_i is recovered)', C['ghost'])
+    ax.add_patch(Rectangle((2.7, 0.45), 8.1, 2.1, facecolor='none', edgecolor=C['ink'], lw=0.7, ls='--'))
+    ax.text(6.75, 2.62, "stage i: the caller's window (stage_gamma(k) = a_ii)", ha='center', fontsize=7.5,
+            color=C['ink'])
+    block(11.0, 3.0, 'stepper', 'end_stage(k)\nK_i = (Y_i - E_i) / (h a_ii)', C['stepper'])
+    for lane, y in lanes.items():
+        ax.text(-0.3, y, lane, ha='right', va='center', fontsize=9, color=C['ink'])
+    ax.set_xlim(-1.6, 14.4)
+    ax.set_ylim(0.3, 3.0)
+    ax.axis('off')
+    fig.savefig(out / 'conv-implicit.png', dpi=DPI, bbox_inches='tight')
+    plt.close(fig)
+
+
 def registers_figure(out: Path) -> None:
     """What each register holds during stage k, per form: the slot logic of selah_stepper.F90."""
     forms = [
@@ -183,7 +211,7 @@ def main() -> int:
     for th in themes(args.theme):
         palette(th == 'dark')
         with theme(th):
-            for job in (box_figure, layouts_figure, contract_figure, registers_figure):
+            for job in (box_figure, layouts_figure, contract_figure, implicit_figure, registers_figure):
                 print(f'{job.__name__} ({th})')
                 job(args.out)
     return 0

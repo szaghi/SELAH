@@ -444,6 +444,78 @@ does (D9 of #10): no callback, the stage contract unchanged.
 - **Registers.** Two stage registers and $E$ on top of the rings: `am-1`, 4 (`registers_needed`). The start-up, the
   history, checkpoints and a change of `dt` are those of [the history](#the-history).
 
+## Implicit Runge–Kutta stages
+
+::: info The contract of #13, implemented from its step 2.1
+This section fixes the contract of the diagonally implicit Runge–Kutta schemes (DIRK, SDIRK, ESDIRK) before the code
+(#13, decisions D1, D2, D6). Until step 2.1 of #13 lands, no scheme of the catalogue is implicit and these calls behave
+as for the explicit schemes.
+:::
+
+A DIRK's stage $i$ solves $Y_i = E_i + h\,a_{ii}\,R(t^n + c_i h, Y_i)$, with $E_i = q^n + h\sum_{j<i} a_{ij} K_j$ and
+$K_j$ the stage derivatives of the earlier stages. It is the equation of a [fixed-point stage](#fixed-point-stages),
+one per row of the tableau, and SELAH poses it the same way (D1): the stepper builds $E_i$, the caller solves, the
+stepper never calls back.
+
+![An implicit stage with the caller's solver](/guide/conv-implicit.png)
+
+*An implicit stage with your solver: the stepper builds $E_i$, you solve the stage in place, the stepper recovers
+$K_i$ (`docs/scripts/make_convention_figures.py`).* Each implicit stage runs in one of two modes, chosen at `initialize` by `iterations`:
+
+- **Your solver** (`iterations=0`). Stage $i$ is one stage of the step. `begin_stage` writes $E_i$ into
+  `stage_state()` (the solver's initial guess) and into `explicit_part()`; `stage_gamma(k)` is $a_{ii}$. Your solver
+  (`newton_solver`, `anderson_mixing`, `newton_krylov`, or your own) solves $U = E + \gamma R(U)$,
+  $\gamma = \Delta t$ `stage_gamma(k)`, and writes the solution into `stage_state()`. No residual is written:
+  `stage_needs_residual(k)` is false, and `end_stage` recovers $K_i = (Y_i - E_i)/(\Delta t\,a_{ii})$ (D2), which
+  satisfies the stage equation the solver met, without amplifying the solver's error by the stiffness
+  (`notes/dirk-imex.md`, §2).
+- **Fixed-point iterations** (`iterations=m`, $m \ge 1$, the default $m = p$): stage $i$ is $m$ stages of the step,
+  each a fixed-point iteration $U_l = E_i + \gamma R(U_{l-1})$ from $U_0 = E_i$, each with your residual in
+  `rhs_register()`, as the implicit multistep schemes do (D6). They converge where $\lvert\gamma\lambda\rvert < 1$ for
+  the eigenvalues $\lambda$ of the residual's Jacobian: a non-stiff default that needs no solver. Every stiff use goes
+  through your solver.
+
+A stage with $a_{ii} = 0$ (the explicit first stage of an ESDIRK) is an explicit stage in both modes: its state is
+$E_i$, its residual is evaluated, `stage_gamma(k)` is 0.
+
+| Query, stage `k` | your solver (`iterations=0`) | fixed-point iterations (`iterations=m`) |
+|---|---|---|
+| `stages()` | $s$ | the explicit stages, plus $m$ per implicit stage |
+| `stage_state()` after `begin_stage(k)` | $E_i$, to be overwritten by the solved $Y_i$ | $U_{l-1}$ |
+| `stage_gamma(k)` | $a_{ii}$ | $a_{ii}$ |
+| `explicit_part()` | $E_i$, from `begin_stage(k)` to `end_stage(k)` | $E_i$, over row $i$'s iterations |
+| `stage_needs_residual(k)` | false on an implicit stage | true |
+| `stage_time(k)` | $c_i$ | $c_i$ on every iteration of row $i$ |
+| `stage_weight(k)` | $b_i$ | $b_i$ on row $i$'s last iteration (its residual is $K_i$), 0 on the earlier ones |
+
+The Butcher form keeps $s + 2$ registers: the stage state, $s$ stage derivatives and $E_i$, which the recovery needs
+until `end_stage` and which is rebuilt for every stage. A flux register that refluxes the stage fluxes needs the flux
+at the solved $Y_i$: with your solver, evaluate it there (the residual is not needed for the step, only for the
+register).
+
+## IMEX stages
+
+::: info The contract of #13, implemented from its step 3.1
+:::
+
+An implicit–explicit (additive) pair integrates $y' = R^{\mathrm E} + R^{\mathrm I}$ with an explicit tableau on
+$R^{\mathrm E}$ and a DIRK on $R^{\mathrm I}$, on the same stages (D3). Stage $i$ solves
+$Y_i = E_i + h\,a^{\mathrm I}_{ii}R^{\mathrm I}(Y_i)$ with
+$E_i = q^n + h\sum_{j<i}(a^{\mathrm E}_{ij}K^{\mathrm E}_j + a^{\mathrm I}_{ij}K^{\mathrm I}_j)$, then evaluates
+$K^{\mathrm E}_i = R^{\mathrm E}(Y_i)$; the step is
+$q^{n+1} = q^n + h\sum_i(b^{\mathrm E}_iK^{\mathrm E}_i + b^{\mathrm I}_iK^{\mathrm I}_i)$.
+
+- `rhs_register()` takes the explicit residual $R^{\mathrm E}$, and a new `rhs_implicit_register()` the implicit one
+  $R^{\mathrm I}$ (null for a scheme that is not a pair).
+- With your solver (`iterations=0`) you write the solved $Y_i$ into `stage_state()` and $R^{\mathrm E}(Y_i)$ into
+  `rhs_register()`; $K^{\mathrm I}_i$ is recovered as for a DIRK. With fixed-point iterations each iteration stage
+  takes $R^{\mathrm I}$, and the last of row $i$ also $R^{\mathrm E}$: `stage_needs_explicit_residual(k)` says which.
+- `stage_time(k)` is $c^{\mathrm E}_i$ and `stage_time_implicit(k)` $c^{\mathrm I}_i$, equal in every pair whose
+  abscissae are shared.
+- `stage_weight(k)` is $b^{\mathrm E}_i$ and `stage_weight_implicit(k)` $b^{\mathrm I}_i$ (D7), equal where the pair
+  shares its weights (the Kennedy–Carpenter pairs; the first family of Ascher, Ruuth and Spiteri).
+- Registers, Butcher form: $2s + 2$; the low-storage forms of phase 4 fewer.
+
 ## Forms
 
 | Form | Registers | Schemes |
