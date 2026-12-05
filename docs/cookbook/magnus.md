@@ -36,9 +36,11 @@ Each scheme at 40 and 80 steps over $t \in [0, 10]$, against `cf4-3opt` at 5120:
 
 <<< @/examples/output/magnus-two-level.txt{text}
 
-Every scheme has order 4 (the error falls 16 times per halving); `cf4-3opt` and `cf4-4` are 30 to 40 times more
-accurate than `cf4-2` for one or two more exponentials. `cf4-4`'s exponentials all advance forward in time
-($a_j > 0$, Blanes, Casas & Thalhammer 2017): the one for a dissipative operator.
+The error falls 16 times per halving at order 4, 64 at order 6 and 13 at order 8 from 40 to 80 steps (it reaches the
+reference's round-off there). `cf4-3opt` and `cf4-4` are 30 to 40 times more accurate than `cf4-2` for one or two
+more exponentials; `cf8-11` reaches $5\cdot 10^{-14}$ in 80 steps of 11 exponentials. `cf4-4`'s exponentials all
+advance forward in time ($a_j > 0$, Blanes, Casas & Thalhammer 2017): the one for a dissipative operator; the schemes
+of order 6 and 8 each have one running backwards, harmless here, where $A$ is skew-symmetric.
 
 ## The norm against a Runge–Kutta scheme
 

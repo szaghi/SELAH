@@ -696,8 +696,9 @@ class Figures:
             name, prob = r[0], int(r[1])
             steps, errs = pairs(r, 2, 6)
             i = names.index(name)
-            ls = '--' if name == 'adam-cfm4' else '-'
-            axs[prob - 1].loglog(steps, errs, self.MG_MARK[i % len(self.MG_MARK)] + ls, color=self.line_colour(i),
+            ls = {2: '--', 4: '-', 6: '-.', 8: ':'}[self.MG_ORDER.get(name, 4)]   # the line style: the order
+            colours = LINES_DARK if self.dark else LINES_LIGHT
+            axs[prob - 1].loglog(steps, errs, self.MG_MARK[i % len(self.MG_MARK)] + ls, color=colours[i % len(colours)],
                                  mfc='none', ms=5, lw=1.1, label=name)
             obs = orders(steps, errs)
             body.append([f'`{name}`', self.MG_SYSTEM[prob], str(self.MG_ORDER.get(name, '—'))] +
@@ -713,8 +714,9 @@ class Figures:
         self.table('magnus-orders', ['Scheme', 'System', 'Declared', '8→16', '16→32', '32→64', '64→128', '128→256',
                                      'Error at 256 steps'], body,
                    'The observed order of each halving; — where the finer error is below 1e-13 (round-off). '
-                   "`adam-cfm4`: ADAM's CFM-4, each exponential a forward-Euler step (dashed). The bound: within 0.15 "
-                   'of the declared order at 32→64 (`selah_vv_magnus`).')
+                   "`adam-cfm4`: ADAM's CFM-4, each exponential a forward-Euler step (dashed); order 4 solid, 6 "
+                   'dash-dotted, 8 dotted. The bound: within 0.15 of the declared order at 32→64 (order 4) and 16→32 '
+                   '(orders 6 and 8), the finer error above 1e-13 (`selah_vv_magnus`).')
 
 
 def main() -> int:

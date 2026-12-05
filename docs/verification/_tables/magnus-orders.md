@@ -8,6 +8,14 @@
 | `cf4-3opt` | driven two-level system | 4 | 4.19 | 4.01 | 4.00 | 4.00 | 4.00 | 3.30e-11 |
 | `cf4-4` | rotation, turning axis | 4 | 3.20 | 3.85 | 3.96 | 3.99 | 4.00 | 5.05e-11 |
 | `cf4-4` | driven two-level system | 4 | 3.72 | 3.93 | 3.98 | 4.00 | 4.00 | 2.16e-11 |
+| `cf6-5` | rotation, turning axis | 6 | 5.98 | 5.99 | 6.00 | 6.00 | — | 3.16e-14 |
+| `cf6-5` | driven two-level system | 6 | 6.02 | 6.00 | 6.00 | 6.01 | — | 1.52e-14 |
+| `cf6-5b` | rotation, turning axis | 6 | 5.98 | 6.00 | 6.00 | 6.00 | — | 3.11e-14 |
+| `cf6-5b` | driven two-level system | 6 | 6.33 | 5.98 | 6.01 | 6.00 | — | 1.98e-14 |
+| `cf6-5opt` | rotation, turning axis | 6 | 5.92 | 5.99 | 5.99 | 5.96 | — | 1.61e-14 |
+| `cf6-5opt` | driven two-level system | 6 | 5.98 | 5.99 | 6.00 | — | — | 1.39e-14 |
+| `cf8-11` | rotation, turning axis | 8 | 7.98 | 8.00 | — | — | — | 1.95e-14 |
+| `cf8-11` | driven two-level system | 8 | 8.88 | 8.08 | — | — | — | 1.43e-14 |
 | `adam-cfm4` | driven two-level system | 2 | 2.40 | 2.11 | 2.00 | 1.98 | 1.99 | 2.01e-04 |
 
-The observed order of each halving; — where the finer error is below 1e-13 (round-off). `adam-cfm4`: ADAM's CFM-4, each exponential a forward-Euler step (dashed). The bound: within 0.15 of the declared order at 32→64 (`selah_vv_magnus`).
+The observed order of each halving; — where the finer error is below 1e-13 (round-off). `adam-cfm4`: ADAM's CFM-4, each exponential a forward-Euler step (dashed); order 4 solid, 6 dash-dotted, 8 dotted. The bound: within 0.15 of the declared order at 32→64 (order 4) and 16→32 (orders 6 and 8), the finer error above 1e-13 (`selah_vv_magnus`).

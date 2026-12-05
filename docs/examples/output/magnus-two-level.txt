@@ -6,4 +6,12 @@ $ cookbook_magnus two-level
   cf4-3opt    4         3         3       80        9.54E-09
      cf4-4    4         4         3       40        1.22E-07
      cf4-4    4         4         3       80        7.74E-09
+     cf6-5    6         5         3       40        2.90E-09
+     cf6-5    6         5         3       80        4.54E-11
+    cf6-5b    6         5         3       40        1.87E-09
+    cf6-5b    6         5         3       80        2.93E-11
+  cf6-5opt    6         5         4       40        2.90E-10
+  cf6-5opt    6         5         4       80        4.54E-12
+    cf8-11    8        11         4       40        6.30E-13
+    cf8-11    8        11         4       80        4.82E-14
  upper-level population at t = 10:   0.275872

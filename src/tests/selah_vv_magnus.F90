@@ -12,8 +12,9 @@ program selah_vv_magnus
 !<  y = (u, v) in R^4, A = [[0, H], [-H, 0]].
 !<
 !< The reference is feagin-108 (order 10) at 32 sub-steps per step. Checks (R8P):
-!<+ **Orders.** The largest error over t in [0, 4] (at the step points, every cell) at N and 2N steps: the observed
-!<  order within 0.15 of the scheme's for every scheme of the catalogue on both systems (errors above 1e-13).
+!<+ **Orders.** The largest error over t in [0, 4] (at the step points, every cell) at N and 2N steps (N = 32 for
+!<  order 4, 16 for orders 6 and 8: R8P's round-off stops them below 1e-13 at 64): the observed order within 0.15 of
+!<  the scheme's for every scheme of the catalogue on both systems (the finer error above 1e-13).
 !<+ **ADAM's CFM-4** (adam_cfm_object.F90, ba801226): each exponential a forward-Euler step, an explicit 4-stage
 !<  Runge-Kutta with A = its s_coeffs and b = its e_coeffs: order 2.0 within 0.15 on the two-level system.
 !<+ **The norm.** 1000 steps of h = 0.05: | ||y^n|| - ||y^0|| | <= 64 eps n at every step, both systems, every scheme;
@@ -50,7 +51,6 @@ print '(A)', 'selah_vv_magnus: ok'
 contains
    subroutine orders
    !< The observed orders of every scheme on both systems.
-   integer(I4P), parameter :: N1 = 32_I4P
    integer(I4P)            :: s, prob, n
    real(R_P)               :: e1, e2, p
    type(magnus_scheme)     :: ms
@@ -60,7 +60,7 @@ contains
    do s=1, size(MAGNUS_SCHEMES)
       ms = magnus(trim(MAGNUS_SCHEMES(s)))
       do prob=ROT, TWO
-         n = N1
+         n = merge(32_I4P, 16_I4P, ms%order == 4_I4P) ! the asymptotic range above R8P's round-off
          e1 = magnus_error(trim(MAGNUS_SCHEMES(s)), prob, n, TEND)
          e2 = magnus_error(trim(MAGNUS_SCHEMES(s)), prob, 2 * n, TEND)
          p = log(e1 / e2) / log(2._R_P)
