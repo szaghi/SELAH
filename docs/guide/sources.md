@@ -235,6 +235,11 @@ two-coloured trees.
 - L. Pareschi, G. Russo, *Implicit–explicit Runge–Kutta schemes and applications to hyperbolic systems with
   relaxation*, J. Sci. Comput. 25 (2005) 129–155; arXiv:1009.2757, §3 (Tables 1–6). `pr-ssp2-222`, `pr-ssp2-322`,
   `pr-ssp2-332`, `pr-ssp3-332`, `pr-ssp3-433` (polished from its 13 digits).
+- D. Cavaglieri, T. Bewley, *Low-storage implicit/explicit Runge–Kutta schemes for the simulation of stiff
+  high-dimensional ODE systems*, J. Comput. Phys. 286 (2015) 172–193; read from D. Cavaglieri, PhD dissertation, UC San
+  Diego (2016), ch. 2 (the paper's text), cross-checked with A. Guesmi, S. Grotteschi, J. Stiller, arXiv:2112.04167,
+  App. A. `cb-2`, `cb-3a`, `cb-3b`, `cb-3c`, `cb-3d`, `cb-3e`, `cb-3f`, `cb-4`, the low-storage form
+  `FORM_IMEX_LOW_STORAGE`; and `cn-rkw3`, H. Le and P. Moin's CN/RKW3 (J. Comput. Phys. 92 (1991) 369–379) as they reprint it.
 
 ## Commutator-free Magnus integrators (issue #6)
 

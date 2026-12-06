@@ -1,0 +1,112 @@
+{
+ "name": "cn-rkw3-lm91",
+ "scheme": "cn-rkw3",
+ "title": "CN/RKW3 (Le & Moin 1991; RKW3 of Wray): Crank-Nicolson per substep + RKW3, [2R] IMEX pair, order 2, A-stable",
+ "source": "H. Le and P. Moin (1991), An improvement of fractional step methods for the incompressible Navier-Stokes equations, J. Comput. Phys. 92, 369-379, with A. Wray, Minimal-storage time advancement schemes for spectral methods (RKW3) -- AS REPRINTED in Cavaglieri & Bewley (2015), Sec. 2.2, eq. (2.23); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, eq. (2.23), printed p. 27 (PDF p. 49); incremental form (3.4), Ch. 3, printed p. 56 (PDF p. 78)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Not read from Le & Moin (1991) itself. The incremental coefficients (3.4) are from Ch. 3 of the dissertation (the manuscript \"Low-storage IMEX Runge-Kutta schemes for the simulation of the Navier-Stokes Equations, Part 1: Theory\", submitted to J. Comput. Phys. 2016), not from the 2015 paper. Stated properties: Table 2.1 (printed p. 10, PDF p. 32) and the text of pp. 27-28.",
+ "exact": true,
+ "digits": null,
+ "symbols": {},
+ "stages": 4,
+ "order": 2,
+ "embedded_order": 0,
+ "type": "II",
+ "c_ex": [
+  "0",
+  "8/15",
+  "2/3",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "8/15"
+  ],
+  [
+   "1/4",
+   "5/12"
+  ],
+  [
+   "1/4",
+   "0",
+   "3/4"
+  ]
+ ],
+ "b_ex": [
+  "1/4",
+  "0",
+  "3/4",
+  "0"
+ ],
+ "c_im": [
+  "0",
+  "8/15",
+  "2/3",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "4/15",
+   "4/15"
+  ],
+  [
+   "4/15",
+   "1/3",
+   "1/15"
+  ],
+  [
+   "4/15",
+   "1/3",
+   "7/30",
+   "1/6"
+  ]
+ ],
+ "b_im": [
+  "4/15",
+  "1/3",
+  "7/30",
+  "1/6"
+ ],
+ "stated": {
+  "stage_order": null,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "-1",
+  "order_im": null,
+  "registers": "[2R]",
+  "stages_sI_sE": [
+   3,
+   3
+  ],
+  "sigma_zI_inf": "-1 (Table 2.1: A-stable [-1])",
+  "ERK_negative_real_axis": "-2.51 <= z_E <= 0 (RKW3, sigma_E = 1 + z + z^2/2 + z^3/6)",
+  "truncation_error": "A(3) = 0.0387",
+  "cost": "115N flops (3-reg), 127N flops (2-reg); 6 FFTs (3-reg)",
+  "order_ex": "3 (RKW3)",
+  "stage_order_text": "p. 52: \"IMEXRKCB3f, 4 have stage order two, whereas CN/RKW3 and our other schemes have stage order one\" (not entered as stage_order: the CN tableau itself satisfies C(2), see note)",
+  "order": 2
+ },
+ "low_storage": {
+  "registers": "[2R]",
+  "registers_stated": "two (127N flops) or three (115N flops) registers; Table 2.1: [2R]",
+  "printed_form": "Butcher form (2.23) \"in the low-storage IMEXRK Butcher tableaux form (2.16) (albeit with the b^I = b^E constraint relaxed)\"; incremental form (3.2) with coefficients (3.4)",
+  "printed": {
+   "(3.4) alpha^I_1 = beta^I_1": "4/15",
+   "beta^E_1": "8/15",
+   "alpha^I_2 = beta^I_2": "1/15",
+   "beta^E_2": "5/12",
+   "gamma^E_2": "-17/60",
+   "alpha^I_3 = beta^I_3": "1/6",
+   "beta^E_3": "3/4",
+   "gamma^E_3": "-5/12"
+  },
+  "recurrence": "Incremental form (3.2), Ch. 3 p. 55: u(1) = u_n + dt (alpha^I_1 L u(1) + beta^I_1 L u_n + beta^E_1 N(u_n)); u(2) = u(1) + dt (alpha^I_2 L u(2) + beta^I_2 L u(1) + beta^E_2 N(u(1)) + gamma^E_2 N(u_n)); u_{n+1} = u(2) + dt (alpha^I_3 L u_{n+1} + beta^I_3 L u(2) + beta^E_3 N(u(2)) + gamma^E_3 N(u(1))). Mapping to Butcher, (3.5) p. 57: implicit row i+1 = (beta^I_1, beta^I_2 + alpha^I_1, ..., beta^I_i + alpha^I_{i-1}, alpha^I_i), b^I = last row; explicit row i+1 = (beta^E_1 + gamma^E_2, ..., beta^E_{i-1} + gamma^E_i, beta^E_i), b^E = (..., beta^E_{s-1}, 0). Applied to (3.4) this reproduces (2.23) exactly. Register implementations: (2.19)/(2.20), see the cb-2 file."
+ },
+ "note": "Butcher tableaux (2.23) printed in full, implicit left, explicit right; b^I != b^E (the only scheme of the chapter without shared b). Implicit part: Crank-Nicolson over the three substeps (8/15, 2/15, 1/3), first stage explicit, last row = b^I. Explicit part: RKW3 (2.13), b^E_s = 0. Derived check: the (3.5) mapping of the Ch. 3 incremental coefficients (3.4) gives exactly (2.23). The CN tableau satisfies C(2) on every row (a^I c = c^2/2: 32/225, 2/9, 1/2), so its stage order is 2, while the paper (p. 52) says CN/RKW3 has stage order one -- presumably the pair (the RKW3 part has stage order one); the statement is recorded as text, not entered as stage_order.",
+ "cite": "Le & Moin (1991), as reprinted by Cavaglieri & Bewley (2015)"
+}

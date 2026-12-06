@@ -235,8 +235,9 @@ contains
       call record('dirk '//trim(DIRK_SCHEMES(s))//' fixed-point', rk_run(trim(DIRK_SCHEMES(s)), FORM_BUTCHER))
       call record('dirk '//trim(DIRK_SCHEMES(s))//' solve', dirk_solve_run(trim(DIRK_SCHEMES(s))))
    enddo
-   ! v12: the IMEX (additive) pairs (#13)
-   do s=1, size(IMEX_SCHEMES)
+   ! v12: the IMEX (additive) pairs of #13's phase 3, IMEX_SCHEMES' first 16 (the low-storage pairs of 4.1, added after
+   ! them, are not in v12: a file is never edited)
+   do s=1, 16
       call record('imex '//trim(IMEX_SCHEMES(s))//' fixed-point', imex_run(trim(IMEX_SCHEMES(s)), .false.))
       call record('imex '//trim(IMEX_SCHEMES(s))//' solve', imex_run(trim(IMEX_SCHEMES(s)), .true.))
    enddo

@@ -18,11 +18,12 @@ module selah_storage
 !<| `FORM_LEAPFROG`      | 2     | leapfrog, leapfrog-raw | the history (filtered U^{n-1}, kept across steps) and the residual |
 !<| `FORM_LINEAR_SSP_2R` | 2     | `lssp-<s>`, `lssp-<s>-1` | the running combination sum alpha_k u(k) and the residual (the chain is the solution) |
 !<| `FORM_MULTISTEP`     | mr + 1 + ms | `ab-<k>` (k) | the residual ring (R^n and the mr residual levels) and the solution ring (the ms solution levels), kept across steps |
+!<| `FORM_IMEX_LOW_STORAGE` | 2r | the IMEX pairs of depth r = 2, 3 (`cb-*`, `cn-rkw3`) | the stage state, E_i, K^E and K^I of the r - 1 stages before |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
 use selah_kind_parameters, only : SCHEME_NAME_LEN
-use selah_tableaux, only : butcher_tableau, is_explicit, is_additive
+use selah_tableaux, only : butcher_tableau, is_explicit, is_additive, imex_low_storage_depth
 use selah_schemes
 use selah_splittings
 use selah_leapfrog, only : LEAPFROG_SCHEMES
@@ -30,7 +31,7 @@ use selah_lmm, only : multistep_registers
 implicit none
 private
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
-public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP
+public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE
 public :: registers_needed
 
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
@@ -41,6 +42,7 @@ character(*), parameter :: FORM_SPLITTING     = 'splitting'     !< One partition
 character(*), parameter :: FORM_LEAPFROG      = 'leapfrog'      !< The history and the residual.
 character(*), parameter :: FORM_LINEAR_SSP_2R = 'linear-ssp-2r' !< The linear-SSP chain: the combination and the residual.
 character(*), parameter :: FORM_MULTISTEP     = 'multistep'     !< The rings of the history and the stage registers.
+character(*), parameter :: FORM_IMEX_LOW_STORAGE = 'imex-low-storage' !< An IMEX pair of depth 2 or 3 (#13, D5).
 
 contains
    pure function registers_needed(scheme, form) result(n)
@@ -77,6 +79,11 @@ contains
       if (lssp_stages(name) > 0_I4P) n = 2_I4P
    case(FORM_MULTISTEP)
       n = multistep_registers(name)
+   case(FORM_IMEX_LOW_STORAGE) ! the stage state, E_i, K^E and K^I of the r - 1 stages before (Cavaglieri & Bewley)
+      bt = butcher(name)
+      if (bt%stages > 0) then
+         if (any(imex_low_storage_depth(bt) == [2_I4P, 3_I4P])) n = 2_I4P * imex_low_storage_depth(bt)
+      endif
    endselect
    endfunction registers_needed
 endmodule selah_storage

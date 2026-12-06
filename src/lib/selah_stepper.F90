@@ -159,6 +159,12 @@ module selah_stepper
 !< c^E, `stage_time_implicit(k)` c^I); `stage_weight` and `stage_weight_implicit` give b^E and b^I (D7). The axis
 !< bounds are the explicit tableau's. Not with hermite_output either.
 !<
+!< **The low-storage IMEX form** (#13, 4.1). A pair of depth r = 2 or 3 (imex_low_storage_depth: a_ij = b_j for
+!< j < i - r + 1 in both tableaux, Cavaglieri & Bewley's [rR]) runs in FORM_IMEX_LOW_STORAGE with 2r registers: the
+!< stage state, E_i, and a ring of r - 1 pairs K^E, K^I; q holds q^n + dt sum_{j<i} (b^E_j K^E_j + b^I_j K^I_j) and
+!< advances at the end of each row, E_i = q + dt sum over the ring of (a_ij - b_j) K_j. The stage queries are the
+!< Butcher form's; no step_error, reject_step or dense output.
+!<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
 !< With `stages_on_q=.true.` the Butcher form does not copy q into its stage-state register for such a stage: the
 !< caller evaluates the residual on q, and `stage_state()` is null during that stage, so that a caller that does not
@@ -317,6 +323,12 @@ type :: stepper
    ! an IMEX (additive) pair in the Butcher form (#13; see "IMEX stages" above): K^E_i in slot 2i, K^I_i in slot 2i+1
    logical                     :: im = .false.            !< An additive pair (is_additive).
    integer(I4P)                :: nk = 0_I4P              !< Stage-derivative registers summed: s, or 2s for a pair.
+   ! a pair in the low-storage IMEX form (#13, 4.1; see "Forms" above): slot 1 the stage state, 2 E_i, then K^E and K^I
+   ! of the last r - 1 stages, a ring of pairs; q advances at the end of each row
+   logical                     :: ls = .false.            !< The low-storage IMEX form.
+   integer(I4P)                :: ls_r = 0_I4P            !< Its depth r (imex_low_storage_depth).
+   real(R_P),    pointer       :: ls_c_d(:,:) => null()   !< E_i's coefficients over the ring, per row, device.
+   real(R_P),    pointer       :: ls_w_d(:,:) => null()   !< The update's weights [b_i, b_i], per row, device.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -537,6 +549,8 @@ contains
       self%hs_base_s = 1_I4P ; self%hs_base_r = 2_I4P ; self%hs_period = 1_I4P ; self%hs_phase = 0_I4P
    case(FORM_MULTISTEP)
       call multistep_setup(self, iterations)
+   case(FORM_IMEX_LOW_STORAGE)
+      call imex_low_storage_setup(self, iterations)
    endselect
    if (self%form /= FORM_LEAPFROG .and. (present(nu) .or. present(alpha))) &
       error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
@@ -548,7 +562,7 @@ contains
    if (self%form == FORM_MULTISTEP) then ! stage 1 on U^n, the others in the stage-state register
       self%on_q = .false.
       self%on_q(1) = .true.
-   elseif (self%form == FORM_BUTCHER) then
+   elseif (self%form == FORM_BUTCHER .or. self%ls) then
       self%on_q = .false.
       if (present(stages_on_q)) then
          if (stages_on_q) then
@@ -1001,6 +1015,10 @@ contains
    if (allocated(self%dk_row)) deallocate(self%dk_row, self%dk_it)
    if (allocated(self%dk_a)) deallocate(self%dk_a)
    self%im = .false. ; self%nk = 0_I4P
+   self%ls = .false. ; self%ls_r = 0_I4P
+   if (associated(self%ls_c_d)) call dev_free(self%ls_c_d)
+   if (associated(self%ls_w_d)) call dev_free(self%ls_w_d)
+   self%ls_c_d => null() ; self%ls_w_d => null()
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
@@ -1066,7 +1084,7 @@ contains
       if (.not. self%on_q(k)) &
          call stage_state_exp_box(bx, k-1_I4P, dt, self%at_d(:,k), self%bt%c(k), q, self%regs(:,:,:,:,:,2:), decay, &
                                   self%regs(:,:,:,:,:,1))
-   elseif (self%form == FORM_BUTCHER .and. self%dk) then
+   elseif ((self%form == FORM_BUTCHER .or. self%ls) .and. self%dk) then
       if (.not. self%on_q(k)) call dirk_stage_state(self, k, bx, dt, q, mask, mask_comp)
    elseif (self%form == FORM_BUTCHER .and. .not. self%on_q(k)) then
       call selah_stage_state(bx, k-1_I4P, dt, self%at_d(:,k), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
@@ -1113,6 +1131,11 @@ contains
       if (self%dk) then
          if (self%dk_it(k) == -1_I4P) call dirk_recover(self, self%dk_row(k), bx, dt, mask, mask_comp)
       endif
+   case(FORM_IMEX_LOW_STORAGE) ! K^I_i recovered as in the Butcher form; at a row's end q = q + dt b_i (K^E_i + K^I_i)
+      if (self%dk_it(k) == -1_I4P) call dirk_recover(self, self%dk_row(k), bx, dt, mask, mask_comp)
+      if (self%dk_it(k) <= 0_I4P .or. self%dk_it(k) == self%dk_m) &
+         call selah_step_update(bx, 2_I4P, dt, self%ls_w_d(:,self%dk_row(k)), &
+                                self%regs(:,:,:,:,:,kslot_e(self, self%dk_row(k)):), q, mask=mask, mask_comp=mask_comp)
    case(FORM_SHU_OSHER_2R) ! q = a_k u^n + b_k q + dt c_k R [, and the error accumulator E = E + dt (b_k - b_hat_k) R]
       if (allocated(self%be_lo)) then
          call selah_shu_osher_2r_stage_err(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), self%be_lo(k), &
@@ -1877,7 +1900,7 @@ contains
    slot = 0_I4P
    if (self%k_active == 0_I4P) return
    if (self%on_q(self%k_active)) return
-   if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP) slot = 1_I4P
+   if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP .or. self%ls) slot = 1_I4P
    if (self%fp .and. history_ready(self)) slot = fp_state_slot(self, self%k_active) ! a fixed-point stage's
    endfunction state_slot
 
@@ -1889,7 +1912,7 @@ contains
    slot = 0_I4P
    if (self%k_active == 0_I4P) return
    select case(self%form)
-   case(FORM_BUTCHER) ! K^E_i of a pair
+   case(FORM_BUTCHER, FORM_IMEX_LOW_STORAGE) ! K^E_i of a pair
       slot = kslot_e(self, row_of(self, self%k_active))
    case(FORM_SPLITTING)
       slot = 1_I4P
@@ -2474,6 +2497,37 @@ contains
    enddo
    endsubroutine dirk_setup
 
+   subroutine imex_low_storage_setup(self, iterations)
+   !< An IMEX pair of depth r = 2 or 3 in the low-storage form (#13, 4.1; Cavaglieri & Bewley 2015): the stages of a
+   !< step are a DIRK's (dirk_setup), E_i is built from q, which holds q^n + dt sum_{j < i} b_j (K^E_j + K^I_j), and the
+   !< derivatives of the r - 1 stages before i, kept in a ring of register pairs, with the coefficients a_ij - b_j.
+   class(stepper), intent(inout)        :: self       !< Stepper.
+   integer(I4P),   intent(in), optional :: iterations !< Fixed-point iterations per implicit row, 0: the caller solves.
+   real(R_P), allocatable               :: c(:,:), w(:,:) !< E_i's coefficients, the update's weights.
+   integer(I4P)                         :: i, j, p    !< Row, stage, ring position.
+
+   if (.not. is_additive(self%bt)) error stop 'selah stepper: the low-storage IMEX form is the IMEX pairs'''
+   self%ls_r = imex_low_storage_depth(self%bt)
+   if (self%ls_r /= 2_I4P .and. self%ls_r /= 3_I4P) &
+      error stop 'selah stepper: the low-storage IMEX form needs a pair of depth 2 or 3 (Cavaglieri & Bewley''s [2R], [3R])'
+   self%nstages = self%bt%stages
+   self%im = .true. ; self%ls = .true. ; self%nk = 0_I4P
+   call dirk_setup(self, iterations)
+   self%dk_e = 2_I4P
+   allocate(c(2*(self%ls_r-1), self%nstages), w(2, self%nstages))
+   c = 0._R_P
+   do i=1, self%nstages
+      do j=max(1_I4P, i - self%ls_r + 1_I4P), i - 1_I4P ! the stage j sits in the ring's pair p
+         p = modulo(j - 1_I4P, self%ls_r - 1_I4P)
+         c(2*p+1,i) = self%bt%a(i,j) - self%bt%b(j)
+         c(2*p+2,i) = self%bt%a_im(i,j) - self%bt%b_im(j)
+      enddo
+      w(:,i) = [self%bt%b(i), self%bt%b_im(i)]
+   enddo
+   call dev_assign_to_device(dst=self%ls_c_d, src=c)
+   call dev_assign_to_device(dst=self%ls_w_d, src=w)
+   endsubroutine imex_low_storage_setup
+
    pure function row_of(self, k) result(i)
    !< The tableau row of stage k: k itself but for a DIRK, whose implicit rows may take several stages.
    class(stepper), intent(in) :: self !< Stepper.
@@ -2498,7 +2552,12 @@ contains
    integer(I4P)                         :: i                    !< Row.
 
    i = self%dk_row(k)
-   if (self%dk_it(k) <= 1_I4P) then ! a pair sums K^E_j and K^I_j, j < i, interleaved: 2(i - 1) registers
+   if (self%dk_it(k) <= 1_I4P .and. self%ls) then ! E_i = q + dt sum over the ring of (a_ij - b_j) K_j, q holding
+      call selah_stage_state(bx, 2_I4P * min(i - 1_I4P, self%ls_r - 1_I4P), dt, self%ls_c_d(:,i), q, &  ! the step's sum
+                             self%regs(:,:,:,:,:,3:), self%regs(:,:,:,:,:,1), mask, mask_comp, masked_q=self%masked_q)
+      if (self%dk_it(k) /= 0_I4P) &
+         call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,self%dk_e), mask, mask_comp)
+   elseif (self%dk_it(k) <= 1_I4P) then ! a pair sums K^E_j and K^I_j, j < i, interleaved: 2(i - 1) registers
       call selah_stage_state(bx, (i-1_I4P) * (self%nk / self%nstages), dt, self%at_d(:,i), q, self%regs(:,:,:,:,:,2:), &
                              self%regs(:,:,:,:,:,1), mask, mask_comp, masked_q=self%masked_q)
       if (self%dk_it(k) /= 0_I4P) &
@@ -2534,6 +2593,7 @@ contains
 
    slot = i + 1_I4P
    if (self%im) slot = 2_I4P * i
+   if (self%ls) slot = 3_I4P + 2_I4P * modulo(i - 1_I4P, self%ls_r - 1_I4P) ! the ring of the low-storage form
    endfunction kslot_e
 
    pure function kslot_i(self, i) result(slot)
@@ -2544,6 +2604,7 @@ contains
 
    slot = i + 1_I4P
    if (self%im) slot = 2_I4P * i + 1_I4P
+   if (self%ls) slot = 4_I4P + 2_I4P * modulo(i - 1_I4P, self%ls_r - 1_I4P)
    endfunction kslot_i
 
    pure function first_row_explicit(self) result(yes)
@@ -2840,7 +2901,7 @@ contains
    class(stepper), intent(in) :: self !< Stepper.
    logical                    :: yes  !< Aliasing.
 
-   yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP
+   yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP .and. self%form /= FORM_IMEX_LOW_STORAGE
    endfunction state_aliases_q
 
    pure function stage_state_is_q(self, k) result(yes)

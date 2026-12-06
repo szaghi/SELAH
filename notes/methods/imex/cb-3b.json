@@ -1,0 +1,111 @@
+{
+ "name": "cb-3b",
+ "scheme": "cb-3b",
+ "title": "Cavaglieri-Bewley IMEXRKCB3b: [2R] low-storage IMEX pair, ESDIRK implicit part, order 3, (3,4) stages, strongly A-stable",
+ "source": "Cavaglieri & Bewley (2015), Sec. 2.3.2, eqs. (2.26a)-(2.26b); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, Sec. 2.3.2, printed p. 34 (PDF p. 56)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Stated properties: Table 2.1 (printed p. 10, PDF p. 32).",
+ "exact": true,
+ "digits": null,
+ "symbols": {},
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "(1/2+sqrt(3)/6)",
+  "(1/2-sqrt(3)/6)",
+  "(1/2+sqrt(3)/6)"
+ ],
+ "a_ex": [
+  [],
+  [
+   "(1/2+sqrt(3)/6)"
+  ],
+  [
+   "0",
+   "(1/2-sqrt(3)/6)"
+  ],
+  [
+   "0",
+   "0",
+   "(1/2+sqrt(3)/6)"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "0",
+  "1/2",
+  "1/2"
+ ],
+ "c_im": [
+  "0",
+  "(1/2+sqrt(3)/6)",
+  "(1/2-sqrt(3)/6)",
+  "(1/2+sqrt(3)/6)"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "(1/2+sqrt(3)/6)"
+  ],
+  [
+   "0",
+   "-sqrt(3)/3",
+   "(1/2+sqrt(3)/6)"
+  ],
+  [
+   "0",
+   "0",
+   "0",
+   "(1/2+sqrt(3)/6)"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "0",
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "-0.732",
+  "order_im": null,
+  "registers": "[2R]",
+  "stages_sI_sE": [
+   3,
+   4
+  ],
+  "sigma_zI_inf": "-0.732 - 0.366 z_E (Table 2.1: strongly A-stable)",
+  "ERK_negative_real_axis": "-2.21 <= z_E <= 0",
+  "truncation_error": "A(4) = 0.186",
+  "cost": "130N flops (3-reg), 139N flops (2-reg); 8 FFTs (3-reg)",
+  "other": "ESDIRK",
+  "order": 3
+ },
+ "low_storage": {
+  "registers": "[2R]",
+  "registers_stated": "two or three registers; Table 2.1: [2R]",
+  "printed_form": "closed forms (2.26b) in the structure (2.26a)",
+  "printed": {
+   "gamma = c_2 = a^E_{2,1}": "1/2 + sqrt(3)/6",
+   "c_3 = a^E_{3,2}": "1/2 - sqrt(3)/6",
+   "c_4 = a^E_{4,3}": "1/2 + sqrt(3)/6",
+   "a^I_{3,2}": "-sqrt(3)/3",
+   "a^I_{4,3}": "0",
+   "b_3 = b_4": "1/2",
+   "b_1 = b_2": "0",
+   "a^I_{i,i} (i = 2,3,4)": "gamma"
+  },
+  "recurrence": "[2R] structure (2.16), printed p. 22: a_im(i,j) = a_ex(i,j) = b_j for j < i-1, b_im = b_ex = b, c_im = c_ex = c; free per stage k: a^I_{k,k-1}, a^I_{k,k}, a^E_{k,k-1}, b_k (b_hat^I_k, b_hat^E_k). Three-register implementation (2.19), p. 23, stiff part f = A x linear: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt z + (a^E_{k,k-1} - b^E_{k-1}) dt y end; z = (I - a^I_{k,k} dt A)^-1 A y; y <- g(y + a^I_{k,k} dt z, t_n + c^E_k dt); x <- x + b^I_k dt z + b^E_k dt y; x_hat <- x_hat + b_hat^I_k dt z + b_hat^E_k dt y }  (z holds the implicit RHS, y the explicit RHS of the stage). Two-register implementation (2.20), p. 24, via the matrix inversion lemma: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt A y + (a^E_{k,k-1} - b^E_{k-1}) dt g(y, t_n + c^E_{k-1} dt) end; y <- (I - a^I_{k,k} dt A)^-1 y; x <- x + b^I_k dt A y + b^E_k dt g(y, t_n + c^E_k dt); x_hat <- x_hat + b_hat^I_k dt A y + b_hat^E_k dt g(y, t_n + c^E_k dt) }."
+ },
+ "note": "Structure (2.26a): implicit rows (0), (0, gamma), (0, a^I_32, gamma), (0, 0, a^I_43, gamma); explicit rows (), (a^E_21), (0, a^E_32), (0, 0, a^E_43); b = (0, 0, b3, b4) shared; b_1 = b_2 = 0. Parameters (2.26b): one of the two closed-form solutions of the five conditions on p. 34 (the A-stable one). Explicit-first-stage SDIRK (ESDIRK) with diagonal gamma = 1/2 + sqrt(3)/6. No embedded scheme.",
+ "cite": "Cavaglieri & Bewley (2015)"
+}

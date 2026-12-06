@@ -1,0 +1,139 @@
+{
+ "name": "cb-2",
+ "scheme": "cb-2",
+ "title": "Cavaglieri-Bewley IMEXRKCB2: [2R] low-storage IMEX pair, order 2(1), (2,3) stages, L-stable, SSP",
+ "source": "Cavaglieri & Bewley (2015), Sec. 2.2, eq. (2.24); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, Sec. 2.2, eq. (2.24), printed p. 31 (PDF p. 53)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Stated properties: Table 2.1 (printed p. 10, PDF p. 32) and the text of p. 31.",
+ "exact": true,
+ "digits": null,
+ "symbols": {},
+ "stages": 3,
+ "order": 2,
+ "embedded_order": 1,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "2/5",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "2/5"
+  ],
+  [
+   "0",
+   "1"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "5/6",
+  "1/6"
+ ],
+ "b_hat_ex": [
+  "0",
+  "4/5",
+  "1/5"
+ ],
+ "c_im": [
+  "0",
+  "2/5",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "2/5"
+  ],
+  [
+   "0",
+   "5/6",
+   "1/6"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "5/6",
+  "1/6"
+ ],
+ "b_hat_im": [
+  "0",
+  "4/5",
+  "1/5"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "order_im": null,
+  "registers": "[2R] (two- or three-register implementation)",
+  "stages_sI_sE": [
+   2,
+   3
+  ],
+  "sigma_zI_inf": "0 (Table 2.1: L-stable [0])",
+  "SSP_c": "1 (maximum possible)",
+  "ERK_negative_real_axis": "-5.81 <= z_E <= 0",
+  "truncation_error": "A(3) = 0.114",
+  "cost": "90N flops (3-reg), 101N flops (2-reg); 6 FFTs (3-reg)",
+  "FSAL": true,
+  "order": 2
+ },
+ "low_storage": {
+  "registers": "[2R]",
+  "registers_stated": "two registers (2.20) or three registers (2.19); Table 2.1: [2R]",
+  "printed_form": "full Butcher tableaux only (2.24); the [2R] parameters are read off them",
+  "printed": {
+   "a^I_{k,k}": [
+    "0",
+    "2/5",
+    "1/6"
+   ],
+   "a^I_{k,k-1}": [
+    "-",
+    "0",
+    "5/6"
+   ],
+   "a^E_{k,k-1}": [
+    "-",
+    "2/5",
+    "1"
+   ],
+   "b": [
+    "0",
+    "5/6",
+    "1/6"
+   ],
+   "b_hat^I": [
+    "0",
+    "4/5",
+    "1/5"
+   ],
+   "b_hat^E": [
+    "0",
+    "4/5",
+    "1/5"
+   ]
+  },
+  "increments": {
+   "a^I_{k,k-1} - b_{k-1}": [
+    "0",
+    "0"
+   ],
+   "a^E_{k,k-1} - b_{k-1}": [
+    "2/5",
+    "1/6"
+   ]
+  },
+  "recurrence": "[2R] structure (2.16), printed p. 22: a_im(i,j) = a_ex(i,j) = b_j for j < i-1, b_im = b_ex = b, c_im = c_ex = c; free per stage k: a^I_{k,k-1}, a^I_{k,k}, a^E_{k,k-1}, b_k (b_hat^I_k, b_hat^E_k). Three-register implementation (2.19), p. 23, stiff part f = A x linear: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt z + (a^E_{k,k-1} - b^E_{k-1}) dt y end; z = (I - a^I_{k,k} dt A)^-1 A y; y <- g(y + a^I_{k,k} dt z, t_n + c^E_k dt); x <- x + b^I_k dt z + b^E_k dt y; x_hat <- x_hat + b_hat^I_k dt z + b_hat^E_k dt y }  (z holds the implicit RHS, y the explicit RHS of the stage). Two-register implementation (2.20), p. 24, via the matrix inversion lemma: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt A y + (a^E_{k,k-1} - b^E_{k-1}) dt g(y, t_n + c^E_{k-1} dt) end; y <- (I - a^I_{k,k} dt A)^-1 y; x <- x + b^I_k dt A y + b^E_k dt g(y, t_n + c^E_k dt); x_hat <- x_hat + b_hat^I_k dt A y + b_hat^E_k dt g(y, t_n + c^E_k dt) }."
+ },
+ "note": "Both tableaux printed in full in (2.24), implicit on the left, explicit on the right; the first weight row is b (shared), the second the first-order embedded b_hat (shared, (0, 4/5, 1/5)). Implicit first column zero (b_1 = a^I_{2,1} = 0), so the DIRK has 2 implicit stages and the pair is FSAL; stiffly accurate (a^I_{s,i} = b_i, text p. 31). The low-storage form IS the Butcher form restricted by (2.16): no separate low-storage coefficients are printed, so nothing can disagree between the two.",
+ "cite": "Cavaglieri & Bewley (2015)"
+}

@@ -1,0 +1,144 @@
+{
+ "name": "cb-3f",
+ "scheme": "cb-3f",
+ "title": "Cavaglieri-Bewley IMEXRKCB3f: [3R] low-storage IMEX pair, order 3(2), (4,4) stages, L-stable, stage order 2",
+ "source": "Cavaglieri & Bewley (2015), Sec. 2.4, structure (2.32a), parameters (2.32c)-(2.32d); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, Sec. 2.4, printed pp. 41-43 (PDF pp. 63-65)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Stated properties: Table 2.1 (printed p. 10, PDF p. 32) and the text.",
+ "exact": true,
+ "digits": 23,
+ "symbols": {},
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 2,
+ "type": "II",
+ "c_ex": [
+  "0",
+  "49/50",
+  "1/25",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "49/50"
+  ],
+  [
+   "13244205847/647648310246",
+   "13419997131/686433909488"
+  ],
+  [
+   "-2179897048956/603118880443",
+   "231677526244/1085522130027",
+   "3007879347537/683461566472"
+  ]
+ ],
+ "b_ex": [
+  "-2179897048956/603118880443",
+  "99189146040/891495457793",
+  "6064140186914/1415701440113",
+  "146791865627/668377518349"
+ ],
+ "b_hat_ex": [
+  "0",
+  "0",
+  "25/48",
+  "23/48"
+ ],
+ "c_im": [
+  "0",
+  "49/50",
+  "1/25",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "49/100",
+   "49/100"
+  ],
+  [
+   "-785157464198/1093480182337",
+   "-30736234873/978681420651",
+   "983779726483/1246172347126"
+  ],
+  [
+   "-2179897048956/603118880443",
+   "99189146040/891495457793",
+   "6064140186914/1415701440113",
+   "146791865627/668377518349"
+  ]
+ ],
+ "b_im": [
+  "-2179897048956/603118880443",
+  "99189146040/891495457793",
+  "6064140186914/1415701440113",
+  "146791865627/668377518349"
+ ],
+ "b_hat_im": [
+  "0",
+  "337712514207/759004992869",
+  "311412265155/608745789881",
+  "52826596233/1214539205236"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "order_im": null,
+  "registers": "[3R]",
+  "stages_sI_sE": [
+   4,
+   4
+  ],
+  "sigma_zI_inf": "0 (Table 2.1: L-stable [0])",
+  "ERK_negative_real_axis": "-6.00 <= z_E <= 0 (coincides with IMEXRKCB3c)",
+  "truncation_error": "A(4) = 0.107",
+  "cost": "162N flops (4-reg), 266N flops (3-reg); 8 FFTs (4-reg)",
+  "SSP": false,
+  "delta_sum_b_aE_aE_c": "1/54 (constraint (C) chosen, p. 41)",
+  "FSAL": true,
+  "order": 3
+ },
+ "low_storage": {
+  "registers": "[3R]",
+  "registers_stated": "three registers (2.22) or four registers (2.21); Table 2.1: [3R]",
+  "printed_form": "the [3R] parameters (2.32c)-(2.32d) in the structure (2.32a)",
+  "printed": {
+   "c_2": "49/50",
+   "c_3": "1/25",
+   "a^I_{2,1} = a^I_{2,2}": "c_2/2",
+   "a^E_{2,1}": "c_2",
+   "a^I_{3,1}": "-785157464198/1093480182337",
+   "a^I_{3,2}": "-30736234873/978681420651",
+   "a^I_{3,3}": "983779726483/1246172347126",
+   "a^E_{3,1}": "13244205847/647648310246",
+   "a^E_{3,2}": "13419997131/686433909488",
+   "a^E_{4,2}": "231677526244/1085522130027",
+   "a^E_{4,3}": "3007879347537/683461566472",
+   "b_1": "-2179897048956/603118880443",
+   "b_2": "99189146040/891495457793",
+   "b_3": "6064140186914/1415701440113",
+   "b_4": "146791865627/668377518349",
+   "b_hat^I": [
+    "0",
+    "337712514207/759004992869",
+    "311412265155/608745789881",
+    "52826596233/1214539205236"
+   ],
+   "b_hat^E": [
+    "0",
+    "0",
+    "25/48",
+    "23/48"
+   ]
+  },
+  "recurrence": "[3R] structure (2.17), printed p. 22: a_im(i,j) = a_ex(i,j) = b_j for j < i-2, b_im = b_ex = b, c shared; free per stage k: a^I_{k,k-2}, a^I_{k,k-1}, a^I_{k,k}, a^E_{k,k-2}, a^E_{k,k-1}, b_k. Four-register implementation (2.21), p. 25: for k = 1:s { if k == 1, y <- x, z^I = x, z^E <- x, else z^E <- y + a^E_{k,k-1} dt z^E; if k < s, y <- x + (a^I_{k+1,k-1} - b^I_{k-1}) dt z^I + (a^E_{k+1,k-1} - b^E_{k-1}) (z^E - y)/a^E_{k,k-1}, end; z^E <- z^E + a^I_{k,k-1} dt z^I end; z^I = (I - a^I_{k,k} dt A)^-1 A z^E; z^E <- g(z^E + a^I_{k,k} dt z^I, t_n + c^E_k dt); x <- x + b^I_k dt z^I + b^E_k dt z^E; x_hat <- x_hat + b_hat^I_k dt z^I + b_hat^E_k dt z^E }. Three-register implementation (2.22), p. 26 (needs A invertible): for k = 1:s { if k == 1, y <- x, z <- x, else if k < s { z <- y + a^I_{k,k-1} dt A z; y <- A^-1 (z - y)/(a^I_{k,k-1} dt); z <- z + a^E_{k,k-1} dt g(y, t_n + c^E_{k-1} dt); y <- x + (a^I_{k+1,k-1} - b^I_{k-1}) dt A y + (a^E_{k+1,k-1} - b^E_{k-1}) dt g(y, t_n + c^E_{k-1} dt) } else { z <- y + a^I_{k,k-1} dt A z + a^E_{k,k-1} dt g(y, t_n + c^E_{k-1} dt) } end; z <- (I - a^I_{k,k} dt A)^-1 z; x <- x + b^I_k dt A z + b^E_k dt g(z, t_n + c^E_k dt); x_hat <- x_hat + b_hat^I_k dt A z + b_hat^E_k dt g(z, t_n + c^E_k dt) }. Explicit-only [3R] form (2.14), p. 20, prints the y-update as y <- x + (a_{k+1,k-1} - b_{k-1}) g(y, ...) with no dt factor (an apparent omission; (2.21) carries it)."
+ },
+ "note": "Structure (2.32a) (p. 41): implicit rows (0), (a^I_21, a^I_22), (a^I_31, a^I_32, a^I_33), (b1, b2, b3, b4) (stiffly accurate); explicit rows (), (a^E_21), (a^E_31, a^E_32), (b1, a^E_42, a^E_43); b shared. Parameters (2.32c) p. 42 (PDF p. 64), with a^I_21 = a^I_22 = c2/2 = 49/100 and a^E_21 = c2 = 49/50 \"from stage-order conditions\"; embedded (2.32d) p. 43 (PDF p. 65). Stage order 2 imposed on the implicit part by (2.31). Type II: explicit first implicit stage, a^I_21 nonzero. The printed rationals approximate the designed coefficients: c = A 1 and the order conditions hold only to about 3e-24, so they are checked with \"digits\": 23 (tolerance 1e-22).",
+ "cite": "Cavaglieri & Bewley (2015)"
+}

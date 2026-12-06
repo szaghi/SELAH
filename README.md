@@ -100,6 +100,8 @@ Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_
   - *Ascher, Ruuth and Spiteri*: `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.
   - *Kennedy and Carpenter, with an embedded estimate*: `kc-ark-3`, `kc-ark-4`, `kc-ark-5`.
   - *Pareschi and Russo, the explicit part SSP*: `pr-ssp2-222`, `pr-ssp2-322`, `pr-ssp2-332`, `pr-ssp3-332`, `pr-ssp3-433`.
+  - *Cavaglieri and Bewley, built for the low-storage form*: `cb-2`, `cb-3a`, `cb-3b`, `cb-3c`, `cb-3d`, `cb-3e`, `cb-3f`,
+    `cb-4`; `cn-rkw3`.
 - **[Second-order systems](https://szaghi.github.io/SELAH/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](https://szaghi.github.io/SELAH/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
   - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).

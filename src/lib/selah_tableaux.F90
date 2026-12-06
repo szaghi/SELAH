@@ -30,6 +30,7 @@ public :: butcher_from_williamson_2n
 public :: shu_osher_from_2r
 public :: is_explicit
 public :: is_additive
+public :: imex_low_storage_depth
 public :: ssp_coefficient
 public :: euler_step_fractions
 public :: stability_polynomial
@@ -195,6 +196,29 @@ contains
       endif
    enddo
    endfunction is_explicit
+
+   pure function imex_low_storage_depth(bt) result(r)
+   !< The low-storage depth of an additive pair (Cavaglieri & Bewley 2015, [rR]): the smallest r >= 2 with
+   !< a(i,j) = b_j and a_im(i,j) = b_im(j) for every j < i - r + 1 (each tableau with its own weights); a stage then needs
+   !< only the derivatives of the r - 1 stages before it beyond the running sum q^n + dt sum_j (b_j K^E_j + b_im(j)
+   !< K^I_j). 0 for a scheme that is not a pair.
+   type(butcher_tableau), intent(in) :: bt  !< Butcher tableau.
+   integer(I4P)                      :: r   !< Depth.
+   integer(I4P)                      :: i, j !< Counters.
+   logical                           :: ok  !< Structure holds.
+
+   r = 0_I4P
+   if (.not. allocated(bt%a_im)) return
+   do r=2_I4P, max(2_I4P, bt%stages)
+      ok = .true.
+      do i=1, bt%stages
+         do j=1, i - r
+            ok = ok .and. bt%a(i,j) == bt%b(j) .and. bt%a_im(i,j) == bt%b_im(j)
+         enddo
+      enddo
+      if (ok) return
+   enddo
+   endfunction imex_low_storage_depth
 
    pure function is_additive(bt) result(yes)
    !< True for an additive (IMEX) pair: the tableau carries an implicit tableau (a_im, b_im, c_im) besides a, b, c.

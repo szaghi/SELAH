@@ -18,5 +18,14 @@
 | `pr-ssp2-332` | 2 | 2.01 | 7.54e-06 | 2.03 | 2.25e-05 |
 | `pr-ssp3-332` | 2 | 3.02 | 5.92e-08 | 3.05 | 2.58e-07 |
 | `pr-ssp3-433` | 3 | 3.02 | 5.92e-08 | 2.03 | 2.64e-05 |
+| `cb-2` | 2 | 2.00 | 9.00e-06 | 2.01 | 1.33e-05 |
+| `cb-3a` | 3 | 3.05 | 1.04e-07 | 2.06 | 5.25e-06 |
+| `cb-3b` | 3 | 3.04 | 3.47e-08 | 2.06 | 5.73e-06 |
+| `cb-3c` | 3 | 3.02 | 7.07e-08 | 2.02 | 6.58e-06 |
+| `cb-3d` | 3 | 2.95 | 6.62e-08 | 1.01 | 8.04e-07 |
+| `cb-3e` | 3 | 4.01 | 7.65e-10 | 3.01 | 8.54e-08 |
+| `cb-3f` | 3 | 3.01 | 5.58e-08 | 2.02 | 7.69e-06 |
+| `cb-4` | 4 | 3.01 | 2.23e-09 | 2.01 | 5.24e-06 |
+| `cn-rkw3` | 2 | 3.11 | 5.46e-08 | 4.64 | 1.11e-08 |
 
 Kaps' problem at eps = 1e-6, t in [0, 1], the observed order from 32 to 64 steps (finer, the fourth-order pairs reach the floor of Newton's tolerance), each implicit stage solved by newton_solver (`selah_vv_imex`).

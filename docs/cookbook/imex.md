@@ -43,6 +43,9 @@ $10^5$ times more:
   with the residual written into `rhs_implicit_register()`.
 - **Without a solver**, the default `iterations` makes $p$ fixed-point stages per implicit row, each taking
   $R^{\mathrm I}$, the last also $R^{\mathrm E}$: a non-stiff default.
+- **Low storage.** A pair of low-storage depth 2 or 3 (`cb-*`, `cn-rkw3`, and the small `ars-*` and `pr-*` pairs) runs
+  the same loop in `FORM_IMEX_LOW_STORAGE`: 4 or 6 registers instead of $2s + 2$, the same steps to rounding
+  ([Forms](/reference/stepper#forms)).
 
 ## The stage table
 

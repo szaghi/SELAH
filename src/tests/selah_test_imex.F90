@@ -28,6 +28,11 @@ program selah_test_imex
 !<+ **A rejected step** begun again: a pair whose first row is zero in both tableaux keeps stage 1's residuals; one
 !<  whose first row is implicit (pr-ssp2-222) evaluates them again.
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
+!<+ **The low-storage form** (#13, 4.1): every pair of depth 2 or 3 (imex_low_storage_depth) has registers_needed =
+!<  2r in FORM_IMEX_LOW_STORAGE (the stage state, E_i, K^E and K^I of the r - 1 stages before), the others -1; over
+!<  40 steps of 1/8 on u' = -u/2 - 2u (the stage solved exactly by the caller) and of 1/32 with the default fixed-point
+!<  stages, its solution equals the Butcher form's within 64 eps relative, in both precisions (the sums ordered
+!<  otherwise: about 35 ulps after 40 steps, R8P 8.3e-15, R4P 4.2e-6).
 !<+ **Conservation** (#13, G3; P4): a flux form u_t + (F^E + F^I)_x = 0 on 16 cells, inflow u = 1 on the left, outflow
 !<  on the right, F^E the face value (GIDEON's centred face, (u_L + u_R)/2) explicit and F^I a quarter of it implicit,
 !<  by the default fixed-point stages, u0 = 1 + sin(2 pi x)/2, 4 steps of 1/32: the mass changes by
@@ -71,6 +76,9 @@ call registers
 call rejected
 call conservation('kc-ark-3')
 call conservation('ars-222')
+do n=1, size(IMEX_SCHEMES)
+   call low_storage(trim(IMEX_SCHEMES(n)))
+enddo
 if (failures > 0) error stop 'selah_test_imex: failed'
 print '(A)', 'selah_test_imex: ok'
 
@@ -359,6 +367,95 @@ contains
    call st%destroy
    call dev_free(q)
    endsubroutine rejected
+
+   subroutine low_storage(scheme)
+   !< The low-storage form of a pair of depth 2 or 3: its registers, and its steps equal to the Butcher form's.
+   character(*), intent(in) :: scheme !< Scheme.
+   type(butcher_tableau)    :: bt     !< Its tableaux.
+   real(R_P)                :: qb(M), ql(M), dev(2) !< The two forms' solutions, the deviations.
+   integer(I4P)             :: r, mode !< Depth, mode.
+
+   bt = butcher(scheme)
+   r = imex_low_storage_depth(bt)
+   if (r /= 2_I4P .and. r /= 3_I4P) then
+      call check(registers_needed(scheme, FORM_IMEX_LOW_STORAGE) == -1_I4P, scheme//': depth above 3 or none, no '// &
+                 'low-storage form')
+      return
+   endif
+   call check(registers_needed(scheme, FORM_IMEX_LOW_STORAGE) == 2_I4P * r, scheme//': registers_needed = 2r in the '// &
+              'low-storage form (the stage state, E_i, K^E and K^I of the r - 1 stages before)')
+   do mode=1, 2 ! 1: the caller's exact solve, 1/8; 2: the default fixed-point stages, 1/32
+      call forty(scheme, FORM_BUTCHER, mode == 1, qb)
+      call forty(scheme, FORM_IMEX_LOW_STORAGE, mode == 1, ql)
+      dev(mode) = maxval(abs(ql - qb)) / maxval(abs(qb))
+   enddo
+   print '(A,A12,A,I2,A,2ES9.1)', '        ', scheme, ' low-storage, depth', r, ': relative deviation from the '// &
+         'Butcher form (solve, fixed-point)', dev
+   call check(all(dev <= 64._R_P * epsilon(1._R_P)), scheme//': the low-storage form''s 40 steps equal the Butcher '// &
+              'form''s within 64 eps, both modes')
+   endsubroutine low_storage
+
+   subroutine forty(scheme, form, solve, qout)
+   !< 40 steps of u' = -u/2 (explicit) - 2u (implicit) per cell in the form given.
+   character(*), intent(in)  :: scheme  !< Scheme.
+   character(*), intent(in)  :: form    !< Storage form.
+   logical,      intent(in)  :: solve   !< The caller's exact solve (dt 1/8), else fixed-point stages (1/32).
+   real(R_P),    intent(out) :: qout(M) !< The solution.
+   type(stepper)             :: st      !< Stepper.
+   type(box)                 :: bx      !< Box.
+   real(R_P), pointer        :: q(:) => null(), r(:), ri(:), us(:), e(:) !< Solution, residuals, stage state, E.
+   real(R_P)                 :: qh(1-NG:M+NG), dt !< Host data, step.
+   integer(I4P)              :: step, k, i, ierr !< Counters, status.
+
+   bx = box_interior(lb=[1_I4P-NG], ub=[M+NG], ngc=NG, components=.false.)
+   qh = SQ ; qh(1:M) = [(0.5_R_P + 0.0625_R_P * (i - 1), i=1, M)]
+   call dev_alloc(fptr_dev=q, ubounds=[M+NG], lbounds=[1_I4P-NG], ierr=ierr)
+   call dev_memcpy_to_device(dst=q, src=qh)
+   if (solve) then
+      call st%initialize(scheme, form, lb=[1_I4P-NG], ub=[M+NG], components=.false., iterations=0_I4P)
+      dt = 0.125_R_P
+   else
+      call st%initialize(scheme, form, lb=[1_I4P-NG], ub=[M+NG], components=.false.)
+      dt = 0.03125_R_P
+   endif
+   do step=1, 40
+      call st%begin_step(bx, q)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt, q)
+         call st%rhs_register_view(r)
+         call st%rhs_implicit_register_view(ri)
+         call st%stage_state_view(us)
+         if (st%stage_needs_residual(k)) then
+            call residual(M, -2._R_P, us, ri)
+         else
+            call st%explicit_part_view(e)
+            call solve_stage(M, -2._R_P * dt * st%stage_gamma(k), e, us)
+         endif
+         if (st%stage_needs_explicit_residual(k)) call residual(M, -0.5_R_P, us, r)
+         call st%end_stage(k, bx, dt, q)
+      enddo
+      call st%finish_step(bx, dt, q)
+   enddo
+   call dev_memcpy_from_device(dst=qh, src=q)
+   qout = qh(1:M)
+   call dev_free(q)
+   call st%destroy
+   endsubroutine forty
+
+   subroutine solve_stage(n, g, e, u)
+   !< U = E + g U solved: U = E / (1 - g) (g = gamma lambda_I dt, the residuals here in units of 1/dt).
+   integer(I4P), intent(in)    :: n           !< Cells.
+   real(R_P),    intent(in)    :: g           !< gamma lambda_I dt.
+   real(R_P),    intent(in)    :: e(1-NG:)    !< Explicit part.
+   real(R_P),    intent(inout) :: u(1-NG:)    !< Stage state.
+   integer(I4P)                :: j           !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(e, u)
+   !$omp OMPLOOP DEVICEPTR(e, u)
+   do j=1, n
+      u(j) = e(j) / (1._R_P - g)
+   enddo
+   endsubroutine solve_stage
 
    subroutine conservation(scheme)
    !< The flux form of an IMEX pair: the mass changes by the weighted boundary fluxes, each part with its own weight.

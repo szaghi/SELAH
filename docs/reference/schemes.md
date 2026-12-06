@@ -396,6 +396,15 @@ in `a_im`, `b_im`, `c_im`; `is_additive` true, `is_explicit` false).
 | `pr-ssp2-332` | 3 | 2 | L-stable, stiffly accurate | shared | 0 | IMEX-SSP2(3,3,2); $C = 2$ |
 | `pr-ssp3-332` | 3 | 2 | SDIRK, $\gamma = 1 - 1/\sqrt2$, L-stable | shared | 0 | IMEX-SSP3(3,3,2); $C = 1$ |
 | `pr-ssp3-433` | 4 | 3 | SDIRK, $\gamma \approx 0.2417$, L-stable | shared | 0 | IMEX-SSP3(4,3,3); $C = 1$ |
+| `cb-2` | 3 | 2(1) | L-stable, stiffly accurate | shared | 0 | Cavaglieri & Bewley (2015), IMEXRKCB2, [2R] |
+| `cb-3a` | 3 | 3 | A-stable, $R(-\infty) = -0.738$ | shared | 0 | IMEXRKCB3a, [2R] (its $a^{\mathrm I}_{32}$'s sign corrected, below) |
+| `cb-3b` | 4 | 3 | A-stable, $R(-\infty) = -0.732$ | shared | $-0.366$ | IMEXRKCB3b, [2R] |
+| `cb-3c` | 4 | 3(2) | L-stable, stiffly accurate | shared | 0 | IMEXRKCB3c, [2R] |
+| `cb-3d` | 4 | 3(2) | L-stable, stiffly accurate | shared | 0 | IMEXRKCB3d, [2R] |
+| `cb-3e` | 4 | 3 | L-stable, stiffly accurate | shared | 0 | IMEXRKCB3e, [2R] |
+| `cb-3f` | 4 | 3(2) | ESDIRK, stage order 2, L-stable | shared | 0 | IMEXRKCB3f, [3R] |
+| `cb-4` | 6 | 4(3) | ESDIRK, stage order 2, L-stable | shared | 0 | IMEXRKCB4, [3R] |
+| `cn-rkw3` | 4 | 2 | Crank–Nicolson, A-stable, $R(-\infty) = -1$ | $b^{\mathrm E} \ne b^{\mathrm I}$ | $-1$ | Le & Moin (1991) with Wray's RKW3, as Cavaglieri & Bewley (2015) reprint it, [2R] |
 
 The stage count of the `ars-*` pairs is the padded one Ascher, Ruuth and Spiteri print: the implicit tableau gains a
 zero first row and column, so stage 1 is explicit in both tableaux, on $q^n$. Kennedy and Carpenter's pairs share
@@ -407,7 +416,16 @@ part is SSP, $C$ its coefficient (computed by `notes/dirk-imex-check.py`, which 
 `ssp_coefficient()` is 0 for a pair, whose implicit part decides its strong stability too). `pr-ssp3-433` is printed to
 13 digits: its three parameters $\alpha$, $\beta$, $\eta$ are the printed ones moved by at most $4.2\cdot10^{-15}$ onto
 every order condition of the pair and $R_{\mathrm I}(-\infty) = 0$, by a Gauss–Newton step in 100 digits, so that they
-meet them in double precision. Every abscissa of the `ars-*` and `kc-ark-*` pairs is shared.
+meet them in double precision. Every abscissa of the `ars-*` and `kc-ark-*` pairs is shared. Cavaglieri and Bewley's pairs (and `cn-rkw3`, which they reprint) are built for
+low storage: $a_{ij} = b_j$ below the first ([2R]) or second ([3R]) subdiagonal of both tableaux, so that
+`FORM_IMEX_LOW_STORAGE` runs them in 4 or 6 registers whatever their stages ([Stepper: forms](./stepper#forms); every pair
+of depth 2 or 3, `imex_low_storage_depth`, runs there, 19 of the 25). They were read from Cavaglieri's dissertation (UC
+San Diego, 2016), whose chapter 2 is the authors' text of the 2015 paper, and agree with Guesmi, Grotteschi and
+Stiller's reprint (arXiv:2112.04167). The checker found two misprints there: IMEXRKCB3a prints $a^{\mathrm I}_{32} =
+a^{\mathrm I}_{33} - c_3$, which breaks $c = A\mathbf 1$ by 0.747 and the scheme's own conditions, where
+$c_3 - a^{\mathrm I}_{33}$ meets them to $10^{-102}$; and IMEXRKCB3c labels its $a^{\mathrm E}_{43}$ as
+$a^{\mathrm I}_{43}$ (Guesmi et al. report the same). `notes/methods/imex/cb-3a-misprint.json` and
+`cb-3c-misprint.json` keep the printed readings, which the checker must reject.
 Where the weights are shared, `stage_weight(k)` and `stage_weight_implicit(k)` are equal and a flux register needs one
 weight per stage (D7 of #13). The last column is the step's factor on $y' = \lambda_{\mathrm E}y + \lambda_{\mathrm I}y$
 at $\lambda_{\mathrm E}\Delta t = -1$ in the stiff limit of the implicit term: 0 when the pair damps the stiff mode

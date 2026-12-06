@@ -1,0 +1,97 @@
+{
+ "name": "cb-3a",
+ "scheme": "cb-3a",
+ "title": "Cavaglieri-Bewley IMEXRKCB3a: [2R] low-storage IMEX pair, order 3, (2,3) stages, strongly A-stable",
+ "source": "Cavaglieri & Bewley (2015), Sec. 2.3.1, eqs. (2.25a)-(2.25b); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, Sec. 2.3.1, printed pp. 32-33 (PDF pp. 54-55)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Stated properties: Table 2.1 (printed p. 10, PDF p. 32).",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "c2": "(27+(2187-1458*sqrt(2))**(1/3)+9*(3+2*sqrt(2))**(1/3))/54"
+ },
+ "stages": 3,
+ "order": 3,
+ "embedded_order": 0,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "c2",
+  "(c2/(6*c2**2-3*c2+1))"
+ ],
+ "a_ex": [
+  [],
+  [
+   "c2"
+  ],
+  [
+   "0",
+   "(c2/(6*c2**2-3*c2+1))"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "((3*c2-1)/(6*c2**2))",
+  "((6*c2**2-3*c2+1)/(6*c2**2))"
+ ],
+ "c_im": [
+  "0",
+  "c2",
+  "(c2/(6*c2**2-3*c2+1))"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "c2"
+  ],
+  [
+   "0",
+   "((c2/(6*c2**2-3*c2+1))-((1/6-((3*c2-1)/(6*c2**2))*c2**2-((6*c2**2-3*c2+1)/(6*c2**2))*c2*(c2/(6*c2**2-3*c2+1)))/(((6*c2**2-3*c2+1)/(6*c2**2))*((c2/(6*c2**2-3*c2+1))-c2))))",
+   "((1/6-((3*c2-1)/(6*c2**2))*c2**2-((6*c2**2-3*c2+1)/(6*c2**2))*c2*(c2/(6*c2**2-3*c2+1)))/(((6*c2**2-3*c2+1)/(6*c2**2))*((c2/(6*c2**2-3*c2+1))-c2)))"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "((3*c2-1)/(6*c2**2))",
+  "((6*c2**2-3*c2+1)/(6*c2**2))"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "-0.738",
+  "order_im": null,
+  "registers": "[2R]",
+  "stages_sI_sE": [
+   2,
+   3
+  ],
+  "sigma_zI_inf": "-0.738 (Table 2.1: strongly A-stable)",
+  "ERK_negative_real_axis": "-2.51 <= z_E <= 0 (that of RKW3)",
+  "truncation_error": "A(4) = 0.226",
+  "cost": "90N flops (3-reg), 101N flops (2-reg); 6 FFTs (3-reg)",
+  "order": 3
+ },
+ "low_storage": {
+  "registers": "[2R]",
+  "registers_stated": "two or three registers; Table 2.1: [2R]",
+  "printed_form": "closed forms of the [2R] parameters (2.25b) in the structure (2.25a)",
+  "printed": {
+   "c_2 = a^I_{2,2} = a^E_{2,1}": "(27 + (2187 - 1458 sqrt(2))^(1/3) + 9 (3 + 2 sqrt(2))^(1/3))/54",
+   "c_3 = a^E_{3,2}": "c_2/(6 c_2^2 - 3 c_2 + 1)",
+   "b_2": "(3 c_2 - 1)/(6 c_2^2)",
+   "b_3": "(6 c_2^2 - 3 c_2 + 1)/(6 c_2^2)",
+   "a^I_{3,3}": "(1/6 - b_2 c_2^2 - b_3 c_2 c_3)/[b_3 (c_3 - c_2)]",
+   "a^I_{3,2}": "a^I_{3,3} - c_3",
+   "b_1": "0",
+   "a^I_{2,1}": "0"
+  },
+  "recurrence": "[2R] structure (2.16), printed p. 22: a_im(i,j) = a_ex(i,j) = b_j for j < i-1, b_im = b_ex = b, c_im = c_ex = c; free per stage k: a^I_{k,k-1}, a^I_{k,k}, a^E_{k,k-1}, b_k (b_hat^I_k, b_hat^E_k). Three-register implementation (2.19), p. 23, stiff part f = A x linear: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt z + (a^E_{k,k-1} - b^E_{k-1}) dt y end; z = (I - a^I_{k,k} dt A)^-1 A y; y <- g(y + a^I_{k,k} dt z, t_n + c^E_k dt); x <- x + b^I_k dt z + b^E_k dt y; x_hat <- x_hat + b_hat^I_k dt z + b_hat^E_k dt y }  (z holds the implicit RHS, y the explicit RHS of the stage). Two-register implementation (2.20), p. 24, via the matrix inversion lemma: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt A y + (a^E_{k,k-1} - b^E_{k-1}) dt g(y, t_n + c^E_{k-1} dt) end; y <- (I - a^I_{k,k} dt A)^-1 y; x <- x + b^I_k dt A y + b^E_k dt g(y, t_n + c^E_k dt); x_hat <- x_hat + b_hat^I_k dt A y + b_hat^E_k dt g(y, t_n + c^E_k dt) }."
+ },
+ "note": "Structure (2.25a): implicit rows (0), (0, a^I_22), (0, a^I_32, a^I_33), explicit rows (), (a^E_21), (0, a^E_32), shared b = (0, b2, b3), with b_1 = a^I_21 = 0; parameters (2.25b) substituted. c_2 is \"the sole real root of 18 c2^3 - 27 c2^2 + 12 c2 - 2 = 0\" (p. 32) = 0.8925502329346866516...; the printed closed form is used as the symbol and agrees with that root to 50 digits (checked). a^I_33 = 1 - c_3 = 0.7122870561... numerically. No embedded scheme. Table 2.1 states sigma(z_I -> inf; z_E) = [-0.738] with no z_E term; computed in 100 digits it is -0.7378 (1 + z_E) (0 at z_E = -1, -0.369 at z_E = -1/2), so only its z_E = 0 value is the table entry (cf. ARS(2,3,3) in the same table: [-0.732 - 0.732 z_E]). MISPRINT CORRECTED: (2.25b) prints a^I_{3,2} = a^I_{3,3} - c_3; stage order one (2.15) and the paper's own fifth condition on p. 32, b2 c2^2 + b3 a^I_33 c3 + b3 (c3 - a^I_33) c2 - 1/6 = 0, both need a^I_{3,2} = c_3 - a^I_{3,3} (= -0.4245741122...), which is used here; the literal reading is kept in cb-3a-misprint.json (expect: fail).",
+ "cite": "Cavaglieri & Bewley (2015)"
+}

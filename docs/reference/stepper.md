@@ -519,7 +519,8 @@ $E_i$, the caller solves, nothing is called back.
 - `stage_gamma(k)` is $a^{\mathrm I}_{ii}$, `explicit_part()` is $E_i$, `real_axis_bound()` and `imag_axis_bound()`
   are the explicit tableau's (the bound on $R^{\mathrm E}$'s eigenvalues).
 - Registers, Butcher form: $2s + 2$, the stage state, $K^{\mathrm E}_j$ and $K^{\mathrm I}_j$ interleaved (so that
-  $E_i$ is one pass over $2(i-1)$ registers) and $E_i$.
+  $E_i$ is one pass over $2(i-1)$ registers) and $E_i$. A pair of depth 2 or 3 also runs in `FORM_IMEX_LOW_STORAGE`,
+  $2r$ registers whatever its stages ([Forms](#forms)).
 
 | Query, stage `k` of row $i$ | your solver (`iterations=0`) | fixed-point iterations (`iterations=m`) |
 |---|---|---|
@@ -543,6 +544,7 @@ per stage). A rejected step begun again keeps stage 1's two residuals when row 1
 | `FORM_LEAPFROG` | 2 | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
 | `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>`, `abm-<k>`, `bdf-<k>` |
+| `FORM_IMEX_LOW_STORAGE` | $2r$: 4 or 6 | the IMEX pairs of depth $r = 2, 3$ (`imex_low_storage_depth`): the `cb-*` pairs, `cn-rkw3` ([C2](/verification/contracts/forms#the-low-storage-imex-form-13)) |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).
 

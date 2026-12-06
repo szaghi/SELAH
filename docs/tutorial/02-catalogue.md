@@ -43,8 +43,9 @@ nonzero diagonal somewhere in $A$ (`is_explicit` false) and two more registers i
 <<< @/examples/snippets/catalogue-dirk.F90{fortran}
 
 The IMEX pairs, `IMEX_SCHEMES`, carry two tableaux in one `butcher_tableau`: the explicit one in `a`, `b`, `c`, the
-implicit one in `a_im`, `b_im`, `c_im` (`is_additive` true), and $2s + 2$ registers in the Butcher form
-([IMEX pairs](/cookbook/imex)):
+implicit one in `a_im`, `b_im`, `c_im` (`is_additive` true), and $2s + 2$ registers in the Butcher form; those of
+low-storage depth 2 or 3 (`imex_low_storage_depth`, the stages before each whose derivatives it needs, plus one) run
+in $2r$ registers in `FORM_IMEX_LOW_STORAGE` ($-1$: no such form) ([IMEX pairs](/cookbook/imex)):
 
 <<< @/examples/snippets/catalogue-imex.F90{fortran}
 

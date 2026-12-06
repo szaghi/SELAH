@@ -38,6 +38,7 @@ What the case catches:
 | Van der Pol | $y_1' = y_2$ explicit, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$ implicit, $y_1(0) = 2$, $y_2(0)$ on the slow manifold, $t \in [0, 1/2]$, $\varepsilon = 1, 10^{-2}, 10^{-4}, 10^{-6}$; against `kc-ark-5` at 4096 steps; at $\varepsilon = 1$ the order of both variables within 0.3, on the last refinement from 8 steps whose finer error is above $10^{-11}$ (R8P only) |
 | Advection–diffusion | $u_t + a u_x = \mu u_{xx}$, periodic, 512 cells, $a = 1$, $\mu = 2$, upwind transport explicit (GIDEON's first-order face), central diffusion implicit by `newton_krylov` preconditioned with the exact periodic tridiagonal solve (rtol $10^{-12}$); $u(0) = \sin 2\pi x$, $t \in [0, 0.05]$, 32 to 256 steps: Courant 0.8 to 0.1, diffusion numbers $\mu h/\Delta x^2$ = 819 to 102, while $4\mu h/\Delta x^2 \ge 409$ exceeds the explicit tableau's real-axis bound; against the semi-discrete mode's exact solution; the order within 0.3 (R8P only) |
 | A stiff relaxation | Jin–Xin: $u_t + v_x = 0$, $v_t + u_x = -(v - bu)/\varepsilon$, $b = 1/2$, periodic, 64 cells, central transport explicit, the relaxation implicit (`newton_solver`, $2\times2$ per cell), $v(0) = b\,u(0)$, $t \in [0, 1/2]$, 32 to 256 steps ($h$ by the transport alone, Courant 1 to 1/8), the pairs whose explicit tableau is stable on the imaginary axis; against the semi-discrete exact solution of the $2\times2$ system per mode. $\varepsilon = 10^{-6}$ ($h/\varepsilon$ up to $1.6\cdot10^4$): stable and at least first order; $\varepsilon = 10^{-12}$, the relaxed limit: at least the pair's order, less 0.3 (R8P only) |
+| The low-storage form | every pair of depth 2 or 3 in `FORM_IMEX_LOW_STORAGE` (#13, 4.1): its registers, its steps against the Butcher form's ([C2](/verification/contracts/forms#the-low-storage-imex-form-13)), its order with `newton_solver` on the split problem within 0.1 |
 | Coefficients | each stored tableau in quadruple precision on its own rooted trees up to the pair's order (as [A1](./order-conditions)), within 64 ε scaled; the coupling conditions in 100 digits before generation; `pr-ssp3-433`, printed to 13 digits, polished onto its conditions ([Schemes](/reference/schemes#imex-schemes)) |
 
 ## Program
@@ -90,8 +91,9 @@ transport alone:
 
 Every pair is stable and at its order on advection–diffusion, where the explicit tableau alone would need a step 160
 to 1300 times smaller. On the relaxation in its limit ($\varepsilon = 10^{-12}$) every pair tested converges at least
-at its order: the step is then its explicit tableau's on the limit equation, whose order may be higher (`ars-232`
-shows 3). At $\varepsilon = 10^{-6}$, between the two regimes, the error takes Kennedy and Carpenter's form
+at its order up to 3 (the check: at least $\min(p, 3)$ less 0.3): the order of the limit is the pair's on the
+reduced problem, measured here, not predicted: `ars-232` shows 3 above its order 2, `kc-ark-4` keeps 4, `cb-4` falls
+to 3. At $\varepsilon = 10^{-6}$, between the two regimes, the error takes Kennedy and Carpenter's form
 $c_1h^p + c_2\varepsilon h^q$: for `kc-ark-4` the $\varepsilon$ term dominates over these steps and the slope is 2
 (its errors are still below $10^{-8}$), for `pr-ssp3-433` and `pr-ssp3-332` the slope falls from 3 toward 1.5. The
 reference is the relaxation system's own exact solution: the limit equation's differs from it by
@@ -109,6 +111,9 @@ tutorial runs the same advection–diffusion with a direct solve of its own: [16
   variable keeps the pair's order (`kc-ark-5`: 4), and two second-order pairs reach 3 there (`ars-232`,
   `pr-ssp3-332`); the algebraic one falls to 2 for the third-order pairs and to 3 for `kc-ark-4` and `kc-ark-5`. The
   exceptions measured, not explained here: `ars-443` keeps 3 in $y_1$, `pr-ssp3-332` reaches 3.
+- **The low-storage form keeps the orders.** Every pair of depth 2 or 3 runs in `FORM_IMEX_LOW_STORAGE`, 4 or 6
+  registers, at the same observed orders as in the Butcher form, its steps within 64 ε of the Butcher form's
+  ([C2](/verification/contracts/forms#the-low-storage-imex-form-13)).
 - **Between the regimes, order reduction.** A relaxation at $\varepsilon = 10^{-6}$ shows the $\varepsilon h^q$ term
   of the pairs' error for steps near $\sqrt\varepsilon$; the plan's expectation, the pair's order at
   $\varepsilon = 10^{-6}$, holds for the ARS pairs and `kc-ark-3`, not for `kc-ark-4` and the third-order SSP pairs,

@@ -18,5 +18,14 @@
 | `pr-ssp2-332` | 2 | 2.00 | 3.98e-05 | - | - | - |
 | `pr-ssp3-332` | 2 | 2.00 | 3.82e-05 | 1.84 | 3.00 | 1.50e-08 |
 | `pr-ssp3-433` | 3 | 2.99 | 3.80e-08 | 1.48 | 3.00 | 1.50e-08 |
+| `cb-2` | 2 | 2.00 | 4.79e-05 | - | - | - |
+| `cb-3a` | 3 | 2.98 | 1.33e-06 | 3.00 | 3.00 | 3.67e-08 |
+| `cb-3b` | 3 | 2.98 | 1.29e-06 | - | - | - |
+| `cb-3c` | 3 | 2.98 | 7.62e-07 | 3.00 | 2.99 | 1.44e-08 |
+| `cb-3d` | 3 | 2.98 | 1.33e-06 | 1.81 | 3.00 | 1.48e-08 |
+| `cb-3e` | 3 | 2.99 | 4.06e-07 | 3.44 | 3.99 | 1.19e-10 |
+| `cb-3f` | 3 | 2.98 | 5.92e-07 | 3.00 | 2.99 | 5.62e-09 |
+| `cb-4` | 4 | 3.98 | 2.07e-10 | 3.01 | 3.00 | 1.35e-09 |
+| `cn-rkw3` | 2 | 2.00 | 1.52e-05 | 1.02 | 3.00 | 1.50e-08 |
 
 Against the semi-discrete exact solutions; the observed order of the last halving (of the first, where the finer error is below 1e-10, the solves' floor); the relaxation for the pairs whose explicit tableau is stable on the imaginary axis (`selah_vv_imex`).

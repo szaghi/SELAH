@@ -40,7 +40,8 @@ public :: I4P, I8P, R4P, R8P, R_P, SCHEME_NAME_LEN, FORM_NAME_LEN
 ! coefficient forms and conversions
 public :: butcher_tableau, shu_osher_form, shu_osher_2r_form, williamson_2n_form
 public :: butcher_from_shu_osher, butcher_from_shu_osher_2r, butcher_from_williamson_2n, shu_osher_from_2r
-public :: is_explicit, is_additive, ssp_coefficient, euler_step_fractions, stability_polynomial, imag_axis_bound
+public :: is_explicit, is_additive, imex_low_storage_depth, ssp_coefficient, euler_step_fractions, stability_polynomial
+public :: imag_axis_bound
 public :: real_axis_bound
 public :: embedded_step_size, dense_weights
 ! event location, implicit-stage solvers
@@ -96,7 +97,7 @@ public :: BDF_MAX_STEPS, bdf_name, bdf_steps
 public :: fixed_point_real_axis_bound, fixed_point_imag_axis_bound
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
-public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, LSSP_MAX_STAGES, lssp_name
+public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE, LSSP_MAX_STAGES, lssp_name
 public :: registers_needed
 public :: selah_scheme_name
 ! L1: box and kernels

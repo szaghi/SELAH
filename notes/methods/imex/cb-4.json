@@ -1,0 +1,193 @@
+{
+ "name": "cb-4",
+ "scheme": "cb-4",
+ "title": "Cavaglieri-Bewley IMEXRKCB4: [3R] low-storage IMEX pair, order 4(3), (6,6) stages, L-stable, stage order 2",
+ "source": "Cavaglieri & Bewley (2015), Sec. 2.5, structure (2.33a), parameters (2.33b)-(2.33d); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, Sec. 2.5, printed pp. 44-45 (PDF pp. 66-67)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Stated properties: Table 2.1 (printed p. 10, PDF p. 32) and the text.",
+ "exact": true,
+ "digits": 23,
+ "symbols": {},
+ "stages": 6,
+ "order": 4,
+ "embedded_order": 3,
+ "type": "II",
+ "c_ex": [
+  "0",
+  "1/4",
+  "3/4",
+  "3/8",
+  "1/2",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "1/4"
+  ],
+  [
+   "153985248130/1004999853329",
+   "902825336800/1512825644809"
+  ],
+  [
+   "232049084587/1377130630063",
+   "99316866929/820744730663",
+   "82888780751/969573940619"
+  ],
+  [
+   "232049084587/1377130630063",
+   "322009889509/2243393849156",
+   "57501241309/765040883867",
+   "76345938311/676824576433"
+  ],
+  [
+   "232049084587/1377130630063",
+   "322009889509/2243393849156",
+   "-195109672787/1233165545817",
+   "-4099309936455/6310162971841",
+   "1395992540491/933264948679"
+  ]
+ ],
+ "b_ex": [
+  "232049084587/1377130630063",
+  "322009889509/2243393849156",
+  "-195109672787/1233165545817",
+  "-340582416761/705418832319",
+  "463396075661/409972144477",
+  "323177943294/1626646580633"
+ ],
+ "b_hat_ex": [
+  "5590918588/49191225249",
+  "92380217342/122399335103",
+  "-29257529014/55608238079",
+  "-126677396901/66917692409",
+  "384446411890/169364936833",
+  "58325237543/207682037557"
+ ],
+ "c_im": [
+  "0",
+  "1/4",
+  "3/4",
+  "3/8",
+  "1/2",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "1/8",
+   "1/8"
+  ],
+  [
+   "216145252607/961230882893",
+   "257479850128/1143310606989",
+   "30481561667/101628412017"
+  ],
+  [
+   "232049084587/1377130630063",
+   "-381180097479/1276440792700",
+   "-54660926949/461115766612",
+   "344309628413/552073727558"
+  ],
+  [
+   "232049084587/1377130630063",
+   "322009889509/2243393849156",
+   "-100836174740/861952129159",
+   "-250423827953/1283875864443",
+   "1/2"
+  ],
+  [
+   "232049084587/1377130630063",
+   "322009889509/2243393849156",
+   "-195109672787/1233165545817",
+   "-340582416761/705418832319",
+   "463396075661/409972144477",
+   "323177943294/1626646580633"
+  ]
+ ],
+ "b_im": [
+  "232049084587/1377130630063",
+  "322009889509/2243393849156",
+  "-195109672787/1233165545817",
+  "-340582416761/705418832319",
+  "463396075661/409972144477",
+  "323177943294/1626646580633"
+ ],
+ "b_hat_im": [
+  "5590918588/49191225249",
+  "92380217342/122399335103",
+  "-29257529014/55608238079",
+  "-126677396901/66917692409",
+  "384446411890/169364936833",
+  "58325237543/207682037557"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "order_im": null,
+  "registers": "[3R]",
+  "stages_sI_sE": [
+   6,
+   6
+  ],
+  "sigma_zI_inf": "0 (Table 2.1: L-stable [0])",
+  "ERK_negative_real_axis": "-6.32 <= z_E <= 0",
+  "truncation_error": "A(5) = 0.0157",
+  "cost": "253N flops (4-reg), 458N flops (3-reg); 12 FFTs (4-reg)",
+  "SSP": false,
+  "FSAL": true,
+  "order": 4
+ },
+ "low_storage": {
+  "registers": "[3R]",
+  "registers_stated": "three registers (2.22) or four registers (2.21); Table 2.1: [3R]",
+  "printed_form": "the [3R] parameters (2.33b)-(2.33d) in the structure (2.33a)",
+  "printed": {
+   "c_2": "1/4",
+   "c_3": "3/4",
+   "c_4": "3/8",
+   "c_5": "1/2",
+   "a^I_{5,5}": "1/2",
+   "a^E_{2,1}": "c_2",
+   "a^I_{2,1} = a^I_{2,2}": "c_2/2",
+   "a^I_{3,1}": "216145252607/961230882893",
+   "a^I_{3,2}": "257479850128/1143310606989",
+   "a^I_{3,3}": "30481561667/101628412017",
+   "a^I_{4,2}": "-381180097479/1276440792700",
+   "a^I_{4,3}": "-54660926949/461115766612",
+   "a^I_{4,4}": "344309628413/552073727558",
+   "a^I_{5,3}": "-100836174740/861952129159",
+   "a^I_{5,4}": "-250423827953/1283875864443",
+   "a^E_{3,1}": "153985248130/1004999853329",
+   "a^E_{3,2}": "902825336800/1512825644809",
+   "a^E_{4,2}": "99316866929/820744730663",
+   "a^E_{4,3}": "82888780751/969573940619",
+   "a^E_{5,3}": "57501241309/765040883867",
+   "a^E_{5,4}": "76345938311/676824576433",
+   "a^E_{6,4}": "-4099309936455/6310162971841",
+   "a^E_{6,5}": "1395992540491/933264948679",
+   "b_1": "232049084587/1377130630063",
+   "b_2": "322009889509/2243393849156",
+   "b_3": "-195109672787/1233165545817",
+   "b_4": "-340582416761/705418832319",
+   "b_5": "463396075661/409972144477",
+   "b_6": "323177943294/1626646580633",
+   "b_hat (shared)": [
+    "5590918588/49191225249",
+    "92380217342/122399335103",
+    "-29257529014/55608238079",
+    "-126677396901/66917692409",
+    "384446411890/169364936833",
+    "58325237543/207682037557"
+   ]
+  },
+  "recurrence": "[3R] structure (2.17), printed p. 22: a_im(i,j) = a_ex(i,j) = b_j for j < i-2, b_im = b_ex = b, c shared; free per stage k: a^I_{k,k-2}, a^I_{k,k-1}, a^I_{k,k}, a^E_{k,k-2}, a^E_{k,k-1}, b_k. Four-register implementation (2.21), p. 25: for k = 1:s { if k == 1, y <- x, z^I = x, z^E <- x, else z^E <- y + a^E_{k,k-1} dt z^E; if k < s, y <- x + (a^I_{k+1,k-1} - b^I_{k-1}) dt z^I + (a^E_{k+1,k-1} - b^E_{k-1}) (z^E - y)/a^E_{k,k-1}, end; z^E <- z^E + a^I_{k,k-1} dt z^I end; z^I = (I - a^I_{k,k} dt A)^-1 A z^E; z^E <- g(z^E + a^I_{k,k} dt z^I, t_n + c^E_k dt); x <- x + b^I_k dt z^I + b^E_k dt z^E; x_hat <- x_hat + b_hat^I_k dt z^I + b_hat^E_k dt z^E }. Three-register implementation (2.22), p. 26 (needs A invertible): for k = 1:s { if k == 1, y <- x, z <- x, else if k < s { z <- y + a^I_{k,k-1} dt A z; y <- A^-1 (z - y)/(a^I_{k,k-1} dt); z <- z + a^E_{k,k-1} dt g(y, t_n + c^E_{k-1} dt); y <- x + (a^I_{k+1,k-1} - b^I_{k-1}) dt A y + (a^E_{k+1,k-1} - b^E_{k-1}) dt g(y, t_n + c^E_{k-1} dt) } else { z <- y + a^I_{k,k-1} dt A z + a^E_{k,k-1} dt g(y, t_n + c^E_{k-1} dt) } end; z <- (I - a^I_{k,k} dt A)^-1 z; x <- x + b^I_k dt A z + b^E_k dt g(z, t_n + c^E_k dt); x_hat <- x_hat + b_hat^I_k dt A z + b_hat^E_k dt g(z, t_n + c^E_k dt) }. Explicit-only [3R] form (2.14), p. 20, prints the y-update as y <- x + (a_{k+1,k-1} - b_{k-1}) g(y, ...) with no dt factor (an apparent omission; (2.21) carries it)."
+ },
+ "note": "Structure (2.33a) (p. 44): implicit rows (0), (a21, a22), (a31, a32, a33), (b1, a42, a43, a44), (b1, b2, a53, a54, a55), (b1..b6); explicit rows (), (a21), (a31, a32), (b1, a42, a43), (b1, b2, a53, a54), (b1, b2, b3, a64, a65); b and b_hat shared (\"the coordination assumption b_hat^E = b_hat^I = b_hat is again imposed\"). (2.33b) p. 45 fixes c2..c5 and a^I_55 = 1/2; a^E_21 = c2, a^I_21 = a^I_22 = c2/2 from the stage-order conditions; (2.33c)-(2.33d) p. 45 (PDF p. 67). Cross-checked against the reprint in Guesmi, Grotteschi & Stiller, arXiv:2112.04167v2, App. A.5 (identical). The printed rationals approximate the designed coefficients: c = A 1 and the order conditions hold only to about 1e-23 (the embedded weights, 1e-23 at order 1), so they are checked with \"digits\": 23 (tolerance 1e-22).",
+ "cite": "Cavaglieri & Bewley (2015)"
+}

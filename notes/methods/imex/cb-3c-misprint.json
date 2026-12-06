@@ -1,0 +1,152 @@
+{
+ "name": "cb-3c-misprint",
+ "title": "Cavaglieri-Bewley IMEXRKCB3c: [2R] low-storage IMEX pair, order 3(2), (3,4) stages, L-stable, stiffly accurate, SSP",
+ "source": "Cavaglieri & Bewley (2015), Sec. 2.3.3, structure (2.27) and parameters (2.28a)-(2.28b); here read as D. Cavaglieri (2016), New numerical methods for Computational Fluid Dynamics, Forecast and Control, PhD dissertation, UC San Diego, eScholarship ark qt9kf0p2ss, Ch. 2, Sec. 2.3.3, (2.27) printed p. 35 (PDF p. 57), (2.28a)-(2.28b) printed p. 38 (PDF p. 60)",
+ "provenance": "https://escholarship.org/uc/item/9kf0p2ss (direct PDF blocked by CloudFront; read the Wayback copy https://web.archive.org/web/20240704211909id_/https://escholarship.org/content/qt9kf0p2ss/qt9kf0p2ss.pdf, 248 pp., born-digital dvips PDF with Type 1C fonts: page images read at 130-220 dpi and checked against the text layer, which agrees digit for digit). Chapter 2 of the dissertation is the author's text of D. Cavaglieri and T. R. Bewley (2015), Low-storage implicit/explicit Runge-Kutta schemes for the simulation of stiff high-dimensional ODE systems, J. Comput. Phys. 286, 172-193 (doi:10.1016/j.jcp.2015.01.031; the journal PDF is closed access, OpenAlex and Semantic Scholar list no open copy); its acknowledgement (printed p. 52) says the chapter contains that publication. Printed page = PDF page - 22. Stated properties: Table 2.1 (printed p. 10, PDF p. 32) and the text.",
+ "exact": true,
+ "digits": 23,
+ "symbols": {},
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 2,
+ "type": "ARS",
+ "c_ex": [
+  "0",
+  "3375509829940/4525919076317",
+  "272778623835/1039454778728",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "3375509829940/4525919076317"
+  ],
+  [
+   "0",
+   "272778623835/1039454778728"
+  ],
+  [
+   "0",
+   "673488652607/2334033219546",
+   "493801219040/853653026979"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "673488652607/2334033219546",
+  "493801219040/853653026979",
+  "184814777513/1389668723319"
+ ],
+ "b_hat_ex": [
+  "449556814708/1155810555193",
+  "0",
+  "210901428686/1400818478499",
+  "480175564215/1042748212601"
+ ],
+ "c_im": [
+  "0",
+  "3375509829940/4525919076317",
+  "272778623835/1039454778728",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "0",
+   "3375509829940/4525919076317"
+  ],
+  [
+   "0",
+   "-11712383888607531889907/32694570495602105556248",
+   "566138307881/912153721139"
+  ],
+  [
+   "0",
+   "673488652607/2334033219546",
+   "1660544566939/2334033219546",
+   "184814777513/1389668723319"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "673488652607/2334033219546",
+  "493801219040/853653026979",
+  "184814777513/1389668723319"
+ ],
+ "b_hat_im": [
+  "0",
+  "366319659506/1093160237145",
+  "270096253287/480244073137",
+  "104228367309/1017021570740"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": null,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "order_im": null,
+  "registers": "[2R]",
+  "stages_sI_sE": [
+   3,
+   4
+  ],
+  "sigma_zI_inf": "0 (Table 2.1: L-stable [0])",
+  "FSAL": true,
+  "SSP_c": "0.7027915 (0.7703947 with (C) replaced by (C'))",
+  "delta_sum_b_aE_aE_c": "1/54 (constraint (C))",
+  "ERK_negative_real_axis": "-6.00 <= z_E <= 0",
+  "truncation_error": "A(4) = 0.113",
+  "cost": "133N flops (3-reg), 157N flops (2-reg); 8 FFTs (3-reg)",
+  "order": 3
+ },
+ "low_storage": {
+  "registers": "[2R]",
+  "registers_stated": "two or three registers; Table 2.1: [2R]",
+  "printed_form": "the [2R] parameters (2.28a)-(2.28b) in the structure (2.27)",
+  "printed": {
+   "a^I_{2,2}": "3375509829940/4525919076317",
+   "a^I_{3,2}": "-11712383888607531889907/32694570495602105556248",
+   "a^I_{3,3}": "566138307881/912153721139",
+   "b_1": "0",
+   "b_2": "673488652607/2334033219546",
+   "b_3": "493801219040/853653026979",
+   "b_4": "184814777513/1389668723319",
+   "c_2 = a^E_{2,1}": "3375509829940/4525919076317",
+   "c_3 = a^E_{3,2}": "272778623835/1039454778728",
+   "a^I_{4,3} [sic: is a^E_{4,3}]": "1660544566939/2334033219546",
+   "b_hat^I": [
+    "0",
+    "366319659506/1093160237145",
+    "270096253287/480244073137",
+    "104228367309/1017021570740"
+   ],
+   "b_hat^E": [
+    "449556814708/1155810555193",
+    "0",
+    "210901428686/1400818478499",
+    "480175564215/1042748212601"
+   ]
+  },
+  "increments": {
+   "a^I_{k,k-1} - b_{k-1}": [
+    "0",
+    "-24678257653366487489047077501430379/38155106817761921632613027318011704",
+    "9814090626271825299683/73794611960554954375242"
+   ],
+   "a^E_{k,k-1} - b_{k-1}": [
+    "3375509829940/4525919076317",
+    "-31693314379247870932493/1213060991883494437308744",
+    "0"
+   ]
+  },
+  "recurrence": "[2R] structure (2.16), printed p. 22: a_im(i,j) = a_ex(i,j) = b_j for j < i-1, b_im = b_ex = b, c_im = c_ex = c; free per stage k: a^I_{k,k-1}, a^I_{k,k}, a^E_{k,k-1}, b_k (b_hat^I_k, b_hat^E_k). Three-register implementation (2.19), p. 23, stiff part f = A x linear: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt z + (a^E_{k,k-1} - b^E_{k-1}) dt y end; z = (I - a^I_{k,k} dt A)^-1 A y; y <- g(y + a^I_{k,k} dt z, t_n + c^E_k dt); x <- x + b^I_k dt z + b^E_k dt y; x_hat <- x_hat + b_hat^I_k dt z + b_hat^E_k dt y }  (z holds the implicit RHS, y the explicit RHS of the stage). Two-register implementation (2.20), p. 24, via the matrix inversion lemma: for k = 1:s { if k == 1, y <- x, else y <- x + (a^I_{k,k-1} - b^I_{k-1}) dt A y + (a^E_{k,k-1} - b^E_{k-1}) dt g(y, t_n + c^E_{k-1} dt) end; y <- (I - a^I_{k,k} dt A)^-1 y; x <- x + b^I_k dt A y + b^E_k dt g(y, t_n + c^E_k dt); x_hat <- x_hat + b_hat^I_k dt A y + b_hat^E_k dt g(y, t_n + c^E_k dt) }."
+ },
+ "note": "Structure (2.27) (p. 35): implicit rows (0), (a^I_21, a^I_22), (b1, a^I_32, a^I_33), (b1, b2, b3, b4) (stiffly accurate, c4 = 1); explicit rows (), (a^E_21), (b1, a^E_32), (b1, b2, a^E_43); b shared; b_1 = a^I_21 = 0 imposed (p. 36) for L-stability, so the implicit first column is zero. Stage order one: c2 = a^I_22 = a^E_21 and c3 = a^E_32 as printed. THIS FILE IS THE LITERAL MISPRINT: the value printed as a^I_{4,3} is put in the implicit (4,3) slot (replacing b3 of the stiffly accurate row) and the explicit (4,3) slot takes b3, i.e. a^I_43 and a^E_43 swapped as arXiv:2112.04167 describes; cb-3c.json holds the corrected reading. The printed rationals approximate the designed coefficients: c = A 1 and the order conditions hold only to about 1e-24, so they are checked with \"digits\": 23 (tolerance 1e-22), as the Kennedy-Carpenter files are.",
+ "cite": "Cavaglieri & Bewley (2015)",
+ "expect": "fail",
+ "suspect": "(2.28a) labels a^E_{4,3} as a^I_{4,3}: read literally (swapped), implicit row 4 sums to 1.133 and explicit row 4 to 0.867, not c4 = 1"
+}
