@@ -17,7 +17,10 @@ interface Pick {
   n: string; family: string; g: string; ev: number | null; o: number; C: number; bi: number | null; br: number | null
   reg: number; form: string; split: boolean; note: string
 }
-const picks: Pick[] = schemes.filter((s) => !s.additiveOnly).map((s) => {
+// the implicit families (DIRK, IMEX) are not ranked here: a step bound by stability is the explicit schemes' question;
+// they are listed below, with the families the picker does not rank
+const ranked = schemes.filter((s) => !s.additiveOnly && s.family !== 'dirk' && s.family !== 'imex')
+const picks: Pick[] = ranked.map((s) => {
   const best = cheapest(s)
   let note = ''
   if (s.family === 'leapfrog') {
@@ -31,7 +34,7 @@ const picks: Pick[] = schemes.filter((s) => !s.additiveOnly).map((s) => {
     split: s.family === 'splitting', note }
 })
 const orders = [...new Set(picks.map((p) => p.o))].sort((a, b) => a - b)
-const regMax = Math.max(...picks.map((p) => p.reg), ...schemes.flatMap((s) => Object.values(s.registers)))
+const regMax = Math.max(...picks.map((p) => p.reg), ...ranked.flatMap((s) => Object.values(s.registers)))
 const biMax = Math.ceil(Math.max(...picks.map((p) => p.bi ?? 0)))
 const brMax = Math.ceil(Math.max(...picks.map((p) => p.br ?? 0)))
 

@@ -1121,6 +1121,37 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
         schemes.append({'name': name, 'constant': e, 'family': 'multistep', 'steps': int(r[1]), 'order': int(r[2]),
                         'variableStep': r[3] == 'T', 'evaluations': 1, 'ssp': float(r[4]), 'real': float(r[5]),
                         'imag': float(r[6]), 'registers': {'multistep': int(r[7])}})
+
+    # the diagonally implicit schemes and the IMEX pairs (#13): stages, order and the registers of their forms, from
+    # the library's own print (catalogue.txt's implicit and imex sections), every name of DIRK_SCHEMES and IMEX_SCHEMES
+    # and none else; a pair's low-storage form only where registers_needed gives it (depth 2 or 3)
+    section, printed = None, {'dirk': {}, 'imex': {}}
+    for ln in _example_lines(root, 'catalogue.txt'):
+        t = ln.split()
+        if ln.startswith('implicit '):
+            section = 'dirk'
+        elif ln.startswith('imex pair '):
+            section = 'imex'
+        elif not t:
+            section = None
+        elif section and len(t) >= 4 and t[1].isdigit():
+            printed[section][t[0]] = t
+    for fam, array in (('dirk', 'DIRK_SCHEMES'), ('imex', 'IMEX_SCHEMES')):
+        names = [consts.get(e.upper(), e).strip("'\"") for e in array_elements(lib / 'selah_schemes.F90', array)]
+        if not names:
+            out.append(f'facts: {array} not found in selah_schemes.F90')
+        for name in sorted(set(printed[fam]) - set(names)):
+            out.append(f'facts: {name} is printed in {EXAMPLES_OUT}/catalogue.txt but is not in {array}')
+        for name in names:
+            t = printed[fam].get(name)
+            if t is None:
+                out.append(f'facts: {name} ({array}) is not in {EXAMPLES_OUT}/catalogue.txt')
+                continue
+            regs = {'butcher': int(t[3])}
+            if fam == 'imex' and int(t[5]) > 0:
+                regs['imex-low-storage'] = int(t[5])
+            schemes.append({'name': name, 'constant': None, 'family': fam, 'stages': int(t[1]), 'order': int(t[2]),
+                            'registers': regs})
     d['schemes'] = schemes
 
     # the verification cases: the sidebar (id, title, link), each page's header table (ID, Group) and heading; new

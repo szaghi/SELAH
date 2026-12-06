@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // I2 · The catalogue (SELAH issue #7, step 3.2; the approved mockup of step 3.1): every scheme against every storage
 // form, a ring sized by the registers the form allocates (registers_needed, the residual buffer included), the fewest
-// for the scheme filled. The schemes, stages, orders, SSP coefficients, forms and register counts are facts.json's
+// for the scheme filled; the diagonally implicit schemes and the IMEX pairs (#13) in the Butcher form, a pair of depth
+// 2 or 3 also in the low-storage IMEX form. The schemes, stages, orders, SSP coefficients, forms and register counts are facts.json's
 // (derived from the library's own prints and checked by scripts/check_docs.py --facts). A table: wider than a phone,
 // it scrolls inside its frame. Colours from the theme tokens only (custom.css, .selah-infographic).
 import { useId } from 'vue'
@@ -74,7 +75,8 @@ const title = `${Word(schemes.length)} schemes, ${word(forms.length)} storage fo
             <td>{{ order(r.s)[0] }}<span v-if="order(r.s)[1]" class="sub">{{ order(r.s)[1] }}</span></td>
             <td>
               <span v-if="r.s.ssp" class="pill ok">{{ num(r.s.ssp) }}</span>
-              <span v-else class="none"><span aria-hidden="true">—</span><span class="sr">not SSP</span></span>
+              <span v-else class="none"><span aria-hidden="true">—</span><span class="sr">{{ r.s.family === 'dirk' ||
+                r.s.family === 'imex' ? 'no SSP coefficient in the tableau' : 'not SSP' }}</span></span>
             </td>
             <td v-if="r.s.additiveOnly" :colspan="forms.length" class="note">composes the field step with a flow of
               yours: <code>additive_splitting</code> only, no storage form</td>
