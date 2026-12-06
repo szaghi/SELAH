@@ -23,7 +23,7 @@ and since v4 the Runge–Kutta schemes ported from FOODIE (#10).
 |---|---|
 | Cases | 160 (v2's 41, v3's 76, then v4's 43). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v12.txt` (R8P) and `selah_golden_r4_v12.txt` (R4P), 13120 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v11's 378 lines are v12's first 378, byte for byte, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v11.txt`, `selah_golden_r4_v11.txt`, 12096 values; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v13.txt` (R8P) and `selah_golden_r4_v13.txt` (R4P), 15168 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v12's 410 lines are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v12.txt`, `selah_golden_r4_v12.txt`, 13120 values; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
 | Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v4) and a new default path in the test |
 
@@ -50,11 +50,25 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v12.txt   # only for a deliberate change, new file
-./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v12.txt   # its R4P twin, from a tests-*-r4 build
+./exe/selah_test_golden write src/tests/golden/selah_golden_v13.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v13.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
+
+Measured on 2026-12-06, v13 (15168 values), optimised builds (#13's 4.3, the tree 21b11c3fbd90; every build's suite
+passed, 62/62 in R8P and 58/58 in R4P):
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 15168 / 15168 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 15113 / 15168 | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 13283 / 15168 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 10897 / 15168 | $5.6\cdot10^{-15}$ |
+| ifx 2026.2, R4P | 13509 / 15168 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 11066 / 15168 | $3.9\cdot10^{-6}$ |
+
+The 64 cases v13 adds bring no larger difference: each build's worst value is v12's, as v12's was v11's.
 
 Measured on 2026-12-06, v12 (13120 values), optimised builds (#13's G3, the tree e75c24ac939d):
 
@@ -177,6 +191,14 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
 
 ## Findings
 
+- **v13 (2026-12-06).** New cases, not new results: the schemes added after v12 and every low-storage IMEX form
+  (#13, 4.3). Kennedy and Carpenter's 2019 ESDIRKs (`kc-esdirk-437`, `kc-esdirk-548`) as v11's two cases; the nine
+  pairs of 4.1 (`cb-2` to `cb-4`, `cn-rkw3`) and Kennedy and Carpenter's 2019 pairs (`kc-ark-437`, `kc-ark-548`) as
+  v12's two cases; and each of the 19 pairs of depth 2 or 3 once more in `FORM_IMEX_LOW_STORAGE`, the same two cases
+  (`imex <name> low-storage fixed-point`, `imex <name> low-storage solve`): 64 lines. The low-storage lines pin the
+  ring of $K^{\mathrm E}$, $K^{\mathrm I}$ registers and the running sum themselves; `selah_test_imex` compares that
+  form to the Butcher form within 64 $\varepsilon$, a check both forms pass if they drift together. v12's 410 lines are
+  v13's first 410 byte for byte, in both precisions; gfortran reproduces v13 bitwise in both.
 - **v12 (2026-12-06).** New cases, not new results: the IMEX pairs of #13 (`IMEX_SCHEMES`), two cases each, three
   steps of 1/16 of $y' = Ly - 4y$ with $L$ the linear system's operator taken explicitly (`rhs_register()`) and
   $-4y$ implicitly (`rhs_implicit_register()`): with the default fixed-point stages (the interleaved registers, the

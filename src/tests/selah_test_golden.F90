@@ -61,7 +61,13 @@ program selah_test_golden
 !< with the default fixed-point stages ('imex <name> fixed-point'), and with the caller's exact solve of every implicit
 !< stage, U = E / (1 + 4 dt a_ii), then L U ('imex <name> solve').
 !<
-!< The golden file is src/tests/golden/selah_golden_v12.txt (R8P) or selah_golden_r4_v12.txt (R4P), looked up from the
+!< v13 (2026-12-06, #13 4.3): v12's 410 lines unchanged and first, then the schemes added after v12: the DIRKs after
+!< DIRK_SCHEMES' first 19 (Kennedy and Carpenter's 2019 ESDIRKs) as v11's two cases, the IMEX pairs after
+!< IMEX_SCHEMES' first 16 (the low-storage pairs of 4.1, Kennedy and Carpenter's 2019 pairs) as v12's two cases, and
+!< every pair of depth 2 or 3 (imex_low_storage_depth) once more in FORM_IMEX_LOW_STORAGE, the same two cases ('imex
+!< <name> low-storage fixed-point', 'imex <name> low-storage solve').
+!<
+!< The golden file is src/tests/golden/selah_golden_v13.txt (R8P) or selah_golden_r4_v13.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -72,9 +78,9 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v12.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v12.txt'
-integer,      parameter   :: MAXREC=450
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v13.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v13.txt'
+integer,      parameter   :: MAXREC=480
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -242,28 +248,48 @@ contains
       call record('imex '//trim(IMEX_SCHEMES(s))//' fixed-point', imex_run(trim(IMEX_SCHEMES(s)), .false.))
       call record('imex '//trim(IMEX_SCHEMES(s))//' solve', imex_run(trim(IMEX_SCHEMES(s)), .true.))
    enddo
+   ! v13: the schemes added after v12 (#13's 4.1, Kennedy and Carpenter's 2019 pairs and ESDIRKs), then every pair of
+   ! depth 2 or 3 in the low-storage form (the loops fixed to v13's schemes: a file is never edited)
+   do s=20, 21
+      call record('dirk '//trim(DIRK_SCHEMES(s))//' fixed-point', rk_run(trim(DIRK_SCHEMES(s)), FORM_BUTCHER))
+      call record('dirk '//trim(DIRK_SCHEMES(s))//' solve', dirk_solve_run(trim(DIRK_SCHEMES(s))))
+   enddo
+   do s=17, 27
+      call record('imex '//trim(IMEX_SCHEMES(s))//' fixed-point', imex_run(trim(IMEX_SCHEMES(s)), .false.))
+      call record('imex '//trim(IMEX_SCHEMES(s))//' solve', imex_run(trim(IMEX_SCHEMES(s)), .true.))
+   enddo
+   do s=1, 27
+      if (registers_needed(trim(IMEX_SCHEMES(s)), FORM_IMEX_LOW_STORAGE) < 0) cycle
+      call record('imex '//trim(IMEX_SCHEMES(s))//' low-storage fixed-point', &
+                  imex_run(trim(IMEX_SCHEMES(s)), .false., FORM_IMEX_LOW_STORAGE))
+      call record('imex '//trim(IMEX_SCHEMES(s))//' low-storage solve', &
+                  imex_run(trim(IMEX_SCHEMES(s)), .true., FORM_IMEX_LOW_STORAGE))
+   enddo
    endsubroutine compute_all
 
-   function imex_run(name, solve) result(v)
+   function imex_run(name, solve, form) result(v)
    !< 3 steps of y' = L y - 4 y, dt = 1/16, L the linear system's operator (explicit, rhs_register) and -4 y implicit
    !< (rhs_implicit_register): with solve, each implicit stage solved exactly by the caller, U = E / (1 + 4 dt a_ii), no
-   !< implicit residual written; else the default fixed-point stages.
-   character(*), intent(in)       :: name
-   logical,      intent(in)       :: solve
+   !< implicit residual written; else the default fixed-point stages. In the Butcher form, or the form given (v13).
+   character(*), intent(in)           :: name
+   logical,      intent(in)           :: solve
+   character(*), intent(in), optional :: form
    real(R_P)                      :: v(N)
    real(R_P), allocatable, target :: y(:,:,:,:,:)
    real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:), ri(:,:,:,:,:), e(:,:,:,:,:)
    type(stepper)                  :: st
    type(box)                      :: bx
    integer(I4P)                   :: step, k
+   character(FORM_NAME_LEN)       :: fm
 
    allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
    y(1,1:N,1,1,1) = [(dyadic(int(k), 3), k=1, N)]
    bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   fm = FORM_BUTCHER ; if (present(form)) fm = form
    if (solve) then
-      call st%initialize(name, FORM_BUTCHER, lb=lbound(y), ub=ubound(y), iterations=0_I4P)
+      call st%initialize(name, trim(fm), lb=lbound(y), ub=ubound(y), iterations=0_I4P)
    else
-      call st%initialize(name, FORM_BUTCHER, lb=lbound(y), ub=ubound(y))
+      call st%initialize(name, trim(fm), lb=lbound(y), ub=ubound(y))
    endif
    do step=1, 3
       call st%begin_step(bx, y)

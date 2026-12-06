@@ -1064,10 +1064,10 @@
  ],
  "mutants": {"count": 148, "killed": 148, "date": "2026-12-06", "onPreviousRelease": 126},
  "golden": {
-  "file": "selah_golden_v12.txt",
-  "version": 12,
-  "cases": 410,
-  "values": 13120,
+  "file": "selah_golden_v13.txt",
+  "version": 13,
+  "cases": 474,
+  "values": 15168,
   "kinds": {
    "rk": 79,
    "split": 4,
@@ -1082,8 +1082,8 @@
    "nystrom": 6,
    "stormer": 32,
    "magnus": 9,
-   "dirk": 38,
-   "imex": 32
+   "dirk": 42,
+   "imex": 92
   }
  },
  "goldenMissing": [],
