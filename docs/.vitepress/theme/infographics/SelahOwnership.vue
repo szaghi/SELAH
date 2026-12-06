@@ -94,7 +94,7 @@ const seamCalls = [names.slice(0, 2).join(' · '), names.slice(2).join(' · ')]
   margin: 0;
   font-family: var(--selah-font-display);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--sumi-font-display-weight);
   line-height: 1.2;
 }
 .selah-infographic .own ul { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }

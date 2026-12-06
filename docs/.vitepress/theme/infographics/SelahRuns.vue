@@ -109,7 +109,7 @@ const rows = columns.map((c) => ({
   vertical-align: top;
 }
 .selah-infographic .runs thead th.lead { vertical-align: bottom; }
-.comp { display: block; font-family: var(--selah-font-display); font-size: 16px; font-weight: 800; line-height: 1.2; }
+.comp { display: block; font-family: var(--selah-font-display); font-size: 16px; font-weight: var(--sumi-font-display-weight); line-height: 1.2; }
 .ver { display: block; color: var(--muted); font-family: var(--vp-font-family-mono); font-size: 12px; }
 .selah-infographic .runs td.c {
   padding: 8px 10px;

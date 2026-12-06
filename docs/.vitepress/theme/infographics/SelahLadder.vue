@@ -150,7 +150,7 @@ const gaps = rungs.some((r) => r.pills?.some((p) => p.cls === 'gap'))
   font-size: 12px;
   font-weight: 600;
 }
-.selah-infographic .rname { font-family: var(--selah-font-display); font-size: 18px; font-weight: 800; line-height: 1.25; }
+.selah-infographic .rname { font-family: var(--selah-font-display); font-size: 18px; font-weight: var(--sumi-font-display-weight); line-height: 1.25; }
 .selah-infographic .rtext { color: var(--muted); font-size: 14px; line-height: 1.5; }
 .selah-infographic .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pills .pill { white-space: normal; }

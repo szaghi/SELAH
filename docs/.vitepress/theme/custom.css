@@ -3,12 +3,9 @@
    Dayflower blue #6fb8ff is the night ink; on washi it deepens to #1f6fc0 (drop, seal)
    and #1b62aa (links, primary button). The tokens are the identity bundle's (docs/brand/tokens.json); the layout rules
    after them are SELAH's own (galleries, casts, catalogue cards, home sections, the figures' dark twins). */
-@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-  --vp-font-family-base: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --selah-font-display: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
+  --selah-font-display: var(--sumi-font-display);
   /* ground */
   --vp-c-bg: #f3ede1;
   --vp-c-bg-alt: #ebe3d3;
@@ -121,13 +118,13 @@
   --vp-code-bg: var(--vp-c-default-soft);
 }
 
-/* names in the display face, tracked wide */
+/* names in the display face */
 .VPNavBarTitle .title,
 .VPHero .name,
 .VPHero .name .clip {
   font-family: var(--selah-font-display);
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-weight: var(--sumi-font-display-weight);
+  letter-spacing: var(--sumi-font-display-tracking);
 }
 .VPHero .name .clip {
   background: none;
@@ -407,8 +404,8 @@
 }
 .selah-about-hero .selah-about-name {
   font-family: var(--selah-font-display);
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-weight: var(--sumi-font-display-weight);
+  letter-spacing: var(--sumi-font-display-tracking);
   font-size: 2.6rem;
   line-height: 1.15;
   color: var(--vp-home-hero-name-color);
@@ -563,7 +560,7 @@
   padding: 0;
   border: 0;
   font-family: var(--selah-font-display);
-  font-weight: 800;
+  font-weight: var(--sumi-font-display-weight);
   font-size: 26px;
   line-height: 1.2;
   letter-spacing: normal;

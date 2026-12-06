@@ -5,7 +5,7 @@
 // drawn by docs/scripts/figure_theme.py, when it exists (dark-figures.data.ts), and stays a washi card otherwise
 // (custom.css). The verification catalog, cards and casts are styled in custom.css. Wide Mermaid diagrams shrink to the
 // column down to 0.75 of their size, and scroll past it (floorDiagrams).
-import DefaultTheme from 'vitepress/theme'
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import { h, nextTick, watch } from 'vue'
 import { onContentUpdated, useData, useRoute, withBase } from 'vitepress'
 import { pageRedirects } from './redirects'
@@ -17,6 +17,7 @@ import SelahOwnership from './infographics/SelahOwnership.vue'
 import SelahLadder from './infographics/SelahLadder.vue'
 import SelahRuns from './infographics/SelahRuns.vue'
 import SelahPicker from './infographics/SelahPicker.vue'
+import './fonts.css'
 import './custom.css'
 
 // The twins are swapped on the client only, after the content is mounted (the server-rendered page always carries the

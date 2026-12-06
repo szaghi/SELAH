@@ -41,8 +41,8 @@ BSD 3-Clause or MIT license for closed-source or commercial use.
   are SELAH's own, generated geometry drawn by the scripts of `docs/brand/source/`;
   [`docs/brand/IDENTITY.md`](https://github.com/szaghi/SELAH/blob/main/docs/brand/IDENTITY.md) lists the files and
   the rules for their use.
-- **Fonts:** Shippori Mincho (the display face), Inter (the text) and JetBrains Mono (the code), loaded from Google
-  Fonts by the theme's stylesheet, not shipped in this repository; all three are released under the SIL Open Font
-  License 1.1.
+- **Fonts:** IBM Plex Sans (the display face and the text) and IBM Plex Mono (the code), the family's fonts
+  (`docs/.vitepress/theme/fonts.css`), bundled into the site from the @fontsource packages, not shipped in this
+  repository; both are released under the SIL Open Font License 1.1.
 
 © 2026 [Stefano Zaghi](https://github.com/szaghi)

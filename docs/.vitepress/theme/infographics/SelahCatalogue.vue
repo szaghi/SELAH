@@ -164,7 +164,7 @@ const title = `${Word(schemes.length)} schemes, ${word(forms.length)} storage fo
   color: var(--ink);
   font-family: var(--selah-font-display);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: var(--sumi-font-display-weight);
   text-align: left;
 }
 .selah-infographic .cat .none { color: var(--mesh); }

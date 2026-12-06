@@ -237,7 +237,7 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
 .seg label:has(input:checked) { border-color: var(--drop-text); background: var(--drop-text); color: var(--raised); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--drop); outline-offset: 2px; }
 .res { display: flex; flex-direction: column; gap: 10px; }
-.selah-infographic .rh { margin-top: 4px; font-family: var(--selah-font-display); font-size: 20px; font-weight: 800; line-height: 1.2; }
+.selah-infographic .rh { margin-top: 4px; font-family: var(--selah-font-display); font-size: 20px; font-weight: var(--sumi-font-display-weight); line-height: 1.2; }
 .rh span { color: var(--drop-text); }
 .selah-infographic .cards {
   display: grid;
