@@ -61,6 +61,8 @@ EXCLUDED: dict[str, str] = {
     'favicon-dark.svg': "the favicon, silver ink (config.mts's head)",
     'favicon-16.png': "the favicon's PNG fallback (config.mts's head)",
     'favicon-32.png': "the favicon's PNG fallback (config.mts's head)",
+    'og.png': "the Open Graph card (config.mts's head, og:image; also the GitHub social preview), made by "
+              "scripts/og_card.py",
     'logo.svg': 'the hero mark of the landing and About pages, washi (docs/brand/IDENTITY.md)',
     'logo-dark.svg': 'the hero mark, silver ink (docs/brand/IDENTITY.md)',
     'logo-nav.svg': "the navbar mark, washi (config.mts's themeConfig.logo)",
