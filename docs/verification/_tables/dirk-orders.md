@@ -21,5 +21,7 @@
 | `wso-744` | 4 | 3.99 | 4.22e-14 | 4.00 | 2.62e-13 |
 | `wso-1254` | 5 | 4.95 | 3.02e-14 | 4.34 | 3.55e-15 |
 | `wso-1255` | 5 | 4.97 | 3.06e-14 | 4.94 | 1.91e-14 |
+| `kc-esdirk-437` | 4 | 4.00 | 3.77e-14 | 4.04 | 2.26e-14 |
+| `kc-esdirk-548` | 5 | 4.96 | 6.22e-15 | 4.91 | 4.44e-16 |
 
 The observed order of the last halving whose finer error is above 1e-12 (Newton's tolerance is 1e-13), and 128 -> 256 with fixed-point stages; y' = -(y^2 - g^2) + g' on [0, 1] (`selah_vv_dirk`).

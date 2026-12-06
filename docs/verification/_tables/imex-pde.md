@@ -27,5 +27,7 @@
 | `cb-3f` | 3 | 2.98 | 5.92e-07 | 3.00 | 2.99 | 5.62e-09 |
 | `cb-4` | 4 | 3.98 | 2.07e-10 | 3.01 | 3.00 | 1.35e-09 |
 | `cn-rkw3` | 2 | 2.00 | 1.52e-05 | 1.02 | 3.00 | 1.50e-08 |
+| `kc-ark-437` | 4 | 4.00 | 4.43e-11 | 2.60 | 3.99 | 4.01e-11 |
+| `kc-ark-548` | 5 | 4.96 | 4.96e-12 | - | - | - |
 
 Against the semi-discrete exact solutions; the observed order of the last halving (of the first, where the finer error is below 1e-10, the solves' floor); the relaxation for the pairs whose explicit tableau is stable on the imaginary axis (`selah_vv_imex`).

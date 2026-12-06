@@ -1,0 +1,99 @@
+{
+ "name": "kc-esdirk-437",
+ "title": "The ESDIRK of Kennedy-Carpenter ARK4(3)7L[2]SA1: 7-stage ERK + ESDIRK additive pair, alone",
+ "source": "C. A. Kennedy and M. H. Carpenter (2019), Higher-order additive Runge-Kutta schemes for ordinary differential equations, Appl. Numer. Math. 136 (2019) 183-205, doi:10.1016/j.apnum.2018.10.007, Appendix A, Table 8 (printed p. 203, PDF p. 21; the whole table is on that page), with the inference relations (A.1) (p. 203)",
+ "provenance": "The implicit tableau of notes/methods/imex/ark4-kc19.json (same transcription), used alone. Version of record (born-digital PDF, 23 pages; printed page = PDF page + 182), read from the 300 dpi page image of PDF p. 21 (pdftoppm -r 300): every rational read from the image, then confirmed digit by digit against the PDF text layer (no disagreement). Stated values from Table 1 (p. 185, the array form: a_sj^[I] = b_j, diagonal gamma, a11^[I] = 0), Sec. 2.4 eqs. (14)-(17) (pp. 187-188), Sec. 3.2.3 eqs. (32)-(34) and the text below them (p. 192), Table 5 (p. 191, column 4(3)7L[2]SA1; its caption reads q2^[E](2) != 0 in the image, the text layer drops the \"not\"), abstract (p. 183)",
+ "exact": true,
+ "digits": 25,
+ "stages": 7,
+ "order": 4,
+ "embedded_order": 3,
+ "c": [
+  "0",
+  "247/1000",
+  "4276536705230/10142255878289",
+  "67/200",
+  "3/40",
+  "7/10",
+  "1"
+ ],
+ "a": [
+  [
+   "0"
+  ],
+  [
+   "1235/10000",
+   "1235/10000"
+  ],
+  [
+   "624185399699/4186980696204",
+   "624185399699/4186980696204",
+   "1235/10000"
+  ],
+  [
+   "1258591069120/10082082980243",
+   "1258591069120/10082082980243",
+   "-322722984531/8455138723562",
+   "1235/10000"
+  ],
+  [
+   "-436103496990/5971407786587",
+   "-436103496990/5971407786587",
+   "-2689175662187/11046760208243",
+   "4431412449334/12995360898505",
+   "1235/10000"
+  ],
+  [
+   "-2207373168298/14430576638973",
+   "-2207373168298/14430576638973",
+   "242511121179/3358618340039",
+   "3145666661981/7780404714551",
+   "5882073923981/14490790706663",
+   "1235/10000"
+  ],
+  [
+   "0",
+   "0",
+   "9164257142617/17756377923965",
+   "-10812980402763/74029279521829",
+   "1335994250573/5691609445217",
+   "2273837961795/8368240463276",
+   "1235/10000"
+  ]
+ ],
+ "b": [
+  "0",
+  "0",
+  "9164257142617/17756377923965",
+  "-10812980402763/74029279521829",
+  "1335994250573/5691609445217",
+  "2273837961795/8368240463276",
+  "247/2000"
+ ],
+ "b_hat": [
+  "0",
+  "0",
+  "4469248916618/8635866897933",
+  "-621260224600/4094290005349",
+  "696572312987/2942599194819",
+  "1532940081127/5565293938103",
+  "2441/20000"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "stiffly_accurate": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "R_int_minus_inf_stages": [
+   "+1.000",
+   "-1.0",
+   "0.0",
+   "0.0",
+   "0.0",
+   "0.0",
+   "0.0"
+  ]
+ },
+ "note": "Kennedy & Carpenter (2019) design the ESDIRK of each pair as an L-stable, stiffly accurate, stage-order-2 method of the pair's order on its own (Sec. 4.3 p. 194: \"Since c4 and c5 are available to optimize ... they are employed to optimize the ESDIRK\"; Table 5/7 rows R(z[I] -> -inf) = 0, I-stable, stiffly accurate, C^[I](2), and the embedded \"I-stable DIRK\" row). Omitted entries filled from (A.1) and Table 1 as in the pair file: a_i1 = a_i2, a21 = a_ii = gamma, a11 = 0, b1 = b2 = 0, b^1 = b^2 = 0, c1 = 0, c_s = 1. The printed rationals approximate the designed coefficients: checked with \"digits\": 25.",
+ "cite": "Kennedy & Carpenter (2019)"
+}

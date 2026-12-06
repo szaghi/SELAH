@@ -340,6 +340,8 @@ not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 | `wso-744` | 7 | 4 | 1, weak 4 | yes | L-stable | 0 | Biswas, Ketcheson, Seibold & Shirokoff (2023), App. A, DIRK-(7,4,4) |
 | `wso-1254` | 12 | 5 | 1, weak 4 | yes | L-stable | 0 | Biswas et al. (2023), DIRK-(12,5,4) |
 | `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | Biswas et al. (2023), DIRK-(12,5,5) |
+| `kc-esdirk-437` | 7 | 4(3) | 2 | yes | L-stable | 0 | the ESDIRK of Kennedy & Carpenter's ARK4(3)7L[2]SA1 (2019, Table 8), alone; $\gamma = 0.1235$, internally L-stable from stage 3 |
+| `kc-esdirk-548` | 8 | 5(4) | 2 | yes | L-stable | 0 | the ESDIRK of ARK5(4)8L[2]SA2 (2019, Table 8), $\gamma = 2/9$ |
 
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
@@ -405,6 +407,8 @@ in `a_im`, `b_im`, `c_im`; `is_additive` true, `is_explicit` false).
 | `cb-3f` | 4 | 3(2) | ESDIRK, stage order 2, L-stable | shared | 0 | IMEXRKCB3f, [3R] |
 | `cb-4` | 6 | 4(3) | ESDIRK, stage order 2, L-stable | shared | 0 | IMEXRKCB4, [3R] |
 | `cn-rkw3` | 4 | 2 | Crank–Nicolson, A-stable, $R(-\infty) = -1$ | $b^{\mathrm E} \ne b^{\mathrm I}$ | $-1$ | Le & Moin (1991) with Wray's RKW3, as Cavaglieri & Bewley (2015) reprint it, [2R] |
+| `kc-ark-437` | 7 | 4(3) | `kc-esdirk-437`: ESDIRK, $\gamma = 0.1235$, stage order 2, L-stable, stiffly accurate | shared | 0 | Kennedy & Carpenter (2019), ARK4(3)7L[2]SA1 |
+| `kc-ark-548` | 8 | 5(4) | `kc-esdirk-548`: $\gamma = 2/9$ | shared | 0 | Kennedy & Carpenter (2019), ARK5(4)8L[2]SA2 |
 
 The stage count of the `ars-*` pairs is the padded one Ascher, Ruuth and Spiteri print: the implicit tableau gains a
 zero first row and column, so stage 1 is explicit in both tableaux, on $q^n$. Kennedy and Carpenter's pairs share
@@ -416,10 +420,17 @@ part is SSP, $C$ its coefficient (computed by `notes/dirk-imex-check.py`, which 
 `ssp_coefficient()` is 0 for a pair, whose implicit part decides its strong stability too). `pr-ssp3-433` is printed to
 13 digits: its three parameters $\alpha$, $\beta$, $\eta$ are the printed ones moved by at most $4.2\cdot10^{-15}$ onto
 every order condition of the pair and $R_{\mathrm I}(-\infty) = 0$, by a Gauss–Newton step in 100 digits, so that they
-meet them in double precision. Every abscissa of the `ars-*` and `kc-ark-*` pairs is shared. Cavaglieri and Bewley's pairs (and `cn-rkw3`, which they reprint) are built for
+meet them in double precision. Every abscissa of the `ars-*` and `kc-ark-*` pairs is shared. Kennedy and Carpenter's 2019 pairs, `kc-ark-437` and
+`kc-ark-548`, are their successors: a seventh stage buys the fourth-order pair a diagonal of 0.1235 (half the 2003
+pair's), the fifth-order one improves ARK5(4)8L[2]SA1 of 2003; both have ESDIRKs internally L-stable from stage 3.
+Their coefficients were read from Table 8 of the paper and agree, value for value, with
+SUNDIALS' transcription; one printed slip: for ARK5(4)8L[2]SA2 the explicit tableau's sums of eqs. (51)–(52) and its
+stability limits in Table 7 are not those of the Table 8 coefficients (which meet every order condition and every
+other value the paper prints), so the limits `imag_axis_bound()` and `real_axis_bound()` report are computed from the
+coefficients. Cavaglieri and Bewley's pairs (and `cn-rkw3`, which they reprint) are built for
 low storage: $a_{ij} = b_j$ below the first ([2R]) or second ([3R]) subdiagonal of both tableaux, so that
 `FORM_IMEX_LOW_STORAGE` runs them in 4 or 6 registers whatever their stages ([Stepper: forms](./stepper#forms); every pair
-of depth 2 or 3, `imex_low_storage_depth`, runs there, 19 of the 25). They were read from Cavaglieri's dissertation (UC
+of depth 2 or 3, `imex_low_storage_depth`, runs there, 19 of the 27). They were read from Cavaglieri's dissertation (UC
 San Diego, 2016), whose chapter 2 is the authors' text of the 2015 paper, and agree with Guesmi, Grotteschi and
 Stiller's reprint (arXiv:2112.04167). The checker found two misprints there: IMEXRKCB3a prints $a^{\mathrm I}_{32} =
 a^{\mathrm I}_{33} - c_3$, which breaks $c = A\mathbf 1$ by 0.747 and the scheme's own conditions, where

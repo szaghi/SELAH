@@ -17,7 +17,9 @@ program selah_test_dirk
 !<  R(lambda dt) u^n, R the tableau's stability function by forward substitution, at lambda dt = -1/2, -10 and -1e6,
 !<  within 64 eps (u^n + sum_i |b_i K_i|) per cell (R4P: 2e-6): the rounding of the step's sum, whose terms reach
 !<  |lambda dt| u^n (the trapezoid's explicit first stage) while an L-stable R(-1e6) is near 1e-6; explicit_part() at an
-!<  implicit stage is E_i.
+!<  implicit stage is E_i = u^n + sum_j a_ij K_j with the derivatives the stepper holds (evaluated, or recovered from the
+!<  stage states read back): built from the exact derivatives instead, the recovery's rounding grows by about |a| / a_ii
+!<  per stage at lambda dt = -1e6, past 64 k eps for kc-esdirk-437 (seven stages, a_ii = 0.1235).
 !<+ **Fixed-point stages.** With iterations=40 at lambda dt = -1/10 (|gamma lambda dt| < 1), the step converges to the
 !<  same R(lambda dt) u^n within 1e-13 relative (R4P: 2e-6).
 !<+ **The recovered derivative (D2).** Backward Euler at lambda dt = -1e2 and -1e6, the stage solved with a relative
@@ -143,7 +145,7 @@ contains
    type(box)                :: bx     !< Box.
    type(butcher_tableau)    :: bt     !< Its tableau.
    real(R_P), pointer       :: q(:) => null(), r(:), us(:), e(:) !< Solution, residual, stage state, E.
-   real(R_P)                :: u0(M), qh(1-NG:M+NG), eh(1-NG:M+NG), amp, ee(M), kk(M, 20), escale(M) !< Host data.
+   real(R_P)                :: u0(M), qh(1-NG:M+NG), eh(1-NG:M+NG), yh(1-NG:M+NG), amp, ee(M), kk(M, 20), escale(M) !< Host.
    integer(I4P)             :: k, i, j, ierr  !< Counters, status.
    logical                  :: e_ok           !< explicit_part() = E_i.
 
@@ -165,13 +167,14 @@ contains
       else
          call st%stage_state_view(us)
       endif
-      ee = u0 ! E_i on the host, from the derivatives K_j = lambda Y_j of the earlier stages (dt = 1, lambda = z)
-      do j=1, k-1
+      ee = u0 ! E_i on the host, from the derivatives the stepper holds for the earlier stages (dt = 1, lambda = z):
+      do j=1, k-1 ! lambda Y_j evaluated, or (Y_j - E_j) / a_jj recovered, from the stage states read back
          ee = ee + bt%a(k,j) * kk(:,j)
       enddo
       if (st%stage_needs_residual(k)) then
          call residual(M, z, us, r)
-         kk(:,k) = z * ee
+         call dev_memcpy_from_device(dst=eh, src=us)
+         kk(:,k) = z * eh(1:M)
       else
          call st%explicit_part_view(e)
          call dev_memcpy_from_device(dst=eh, src=e)
@@ -181,7 +184,8 @@ contains
          enddo
          e_ok = e_ok .and. all(abs(eh(1:M) - ee) <= tol * k * escale) ! the rounding of the sum's k terms
          call solve(M, z * st%stage_gamma(k), e, us)
-         kk(:,k) = z * ee / (1._R_P - z * bt%a(k,k))
+         call dev_memcpy_from_device(dst=yh, src=us)
+         kk(:,k) = (yh(1:M) - eh(1:M)) / bt%a(k,k) ! the recovered derivative, as the stepper forms it (D2)
       endif
       call st%end_stage(k, bx, 1._R_P, q)
    enddo

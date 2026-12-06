@@ -27,5 +27,7 @@
 | `cb-3f` | 3 | 3.01 | 5.58e-08 | 2.02 | 7.69e-06 |
 | `cb-4` | 4 | 3.01 | 2.23e-09 | 2.01 | 5.24e-06 |
 | `cn-rkw3` | 2 | 3.11 | 5.46e-08 | 4.64 | 1.11e-08 |
+| `kc-ark-437` | 4 | 4.12 | 4.51e-10 | 3.05 | 8.07e-08 |
+| `kc-ark-548` | 5 | 1.82 | 3.13e-12 | 3.03 | 8.51e-08 |
 
 Kaps' problem at eps = 1e-6, t in [0, 1], the observed order from 32 to 64 steps (finer, the fourth-order pairs reach the floor of Newton's tolerance), each implicit stage solved by newton_solver (`selah_vv_imex`).

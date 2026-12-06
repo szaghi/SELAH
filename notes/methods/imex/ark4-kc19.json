@@ -1,0 +1,220 @@
+{
+ "name": "ark4-kc19",
+ "scheme": "kc-ark-437",
+ "title": "Kennedy-Carpenter ARK4(3)7L[2]SA1: 7-stage ERK + ESDIRK additive pair, order 4(3), L-stable, stiffly accurate, stage order 2, gamma = 1235/10000",
+ "source": "C. A. Kennedy and M. H. Carpenter (2019), Higher-order additive Runge-Kutta schemes for ordinary differential equations, Appl. Numer. Math. 136 (2019) 183-205, doi:10.1016/j.apnum.2018.10.007, Appendix A, Table 8 (printed p. 203, PDF p. 21; the whole table is on that page), with the inference relations (A.1) (p. 203)",
+ "provenance": "Version of record (born-digital PDF, 23 pages; printed page = PDF page + 182), read from the 300 dpi page image of PDF p. 21 (pdftoppm -r 300): every rational read from the image, then confirmed digit by digit against the PDF text layer (no disagreement). Stated values from Table 1 (p. 185, the array form: a_sj^[I] = b_j, diagonal gamma, a11^[I] = 0), Sec. 2.4 eqs. (14)-(17) (pp. 187-188), Sec. 3.2.3 eqs. (32)-(34) and the text below them (p. 192), Table 5 (p. 191, column 4(3)7L[2]SA1; its caption reads q2^[E](2) != 0 in the image, the text layer drops the \"not\"), abstract (p. 183)",
+ "exact": true,
+ "digits": 25,
+ "symbols": {},
+ "stages": 7,
+ "order": 4,
+ "embedded_order": 3,
+ "type": "II",
+ "c_ex": [
+  "0",
+  "247/1000",
+  "4276536705230/10142255878289",
+  "67/200",
+  "3/40",
+  "7/10",
+  "1"
+ ],
+ "a_ex": [
+  [],
+  [
+   "247/1000"
+  ],
+  [
+   "247/4000",
+   "2694949928731/7487940209513"
+  ],
+  [
+   "464650059369/8764239774964",
+   "878889893998/2444806327765",
+   "-952945855348/12294611323341"
+  ],
+  [
+   "476636172619/8159180917465",
+   "-1271469283451/7793814740893",
+   "-859560642026/4356155882851",
+   "1723805262919/4571918432560"
+  ],
+  [
+   "6338158500785/11769362343261",
+   "-4970555480458/10924838743837",
+   "3326578051521/2647936831840",
+   "-880713585975/1841400956686",
+   "-1428733748635/8843423958496"
+  ],
+  [
+   "760814592956/3276306540349",
+   "760814592956/3276306540349",
+   "-47223648122716/6934462133451",
+   "71187472546993/9669769126921",
+   "-13330509492149/9695768672337",
+   "11565764226357/8513123442827"
+  ]
+ ],
+ "b_ex": [
+  "0",
+  "0",
+  "9164257142617/17756377923965",
+  "-10812980402763/74029279521829",
+  "1335994250573/5691609445217",
+  "2273837961795/8368240463276",
+  "247/2000"
+ ],
+ "b_hat_ex": [
+  "0",
+  "0",
+  "4469248916618/8635866897933",
+  "-621260224600/4094290005349",
+  "696572312987/2942599194819",
+  "1532940081127/5565293938103",
+  "2441/20000"
+ ],
+ "c_im": [
+  "0",
+  "247/1000",
+  "4276536705230/10142255878289",
+  "67/200",
+  "3/40",
+  "7/10",
+  "1"
+ ],
+ "a_im": [
+  [
+   "0"
+  ],
+  [
+   "1235/10000",
+   "1235/10000"
+  ],
+  [
+   "624185399699/4186980696204",
+   "624185399699/4186980696204",
+   "1235/10000"
+  ],
+  [
+   "1258591069120/10082082980243",
+   "1258591069120/10082082980243",
+   "-322722984531/8455138723562",
+   "1235/10000"
+  ],
+  [
+   "-436103496990/5971407786587",
+   "-436103496990/5971407786587",
+   "-2689175662187/11046760208243",
+   "4431412449334/12995360898505",
+   "1235/10000"
+  ],
+  [
+   "-2207373168298/14430576638973",
+   "-2207373168298/14430576638973",
+   "242511121179/3358618340039",
+   "3145666661981/7780404714551",
+   "5882073923981/14490790706663",
+   "1235/10000"
+  ],
+  [
+   "0",
+   "0",
+   "9164257142617/17756377923965",
+   "-10812980402763/74029279521829",
+   "1335994250573/5691609445217",
+   "2273837961795/8368240463276",
+   "1235/10000"
+  ]
+ ],
+ "b_im": [
+  "0",
+  "0",
+  "9164257142617/17756377923965",
+  "-10812980402763/74029279521829",
+  "1335994250573/5691609445217",
+  "2273837961795/8368240463276",
+  "247/2000"
+ ],
+ "b_hat_im": [
+  "0",
+  "0",
+  "4469248916618/8635866897933",
+  "-621260224600/4094290005349",
+  "696572312987/2942599194819",
+  "1532940081127/5565293938103",
+  "2441/20000"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "orders_p_phat": [
+   4,
+   3
+  ],
+  "s_sI": [
+   7,
+   6
+  ],
+  "gamma": "1235/10000 = 247/2000 = 0.1235",
+  "I_stable": true,
+  "C_I_2": true,
+  "C_E_2": "yes* (q2^[E](2) != 0: C(2) on stages 3..7 only)",
+  "tau_DAE": "0",
+  "E_A5": "0.00195",
+  "I_A5": "0.00163",
+  "C_A5": "0.00238",
+  "A5": "0.00348",
+  "A6": "0.00677",
+  "D": "7.36",
+  "min_eig_M_DIRK": "-0.384",
+  "min_eig_Mint_DIRK": "-0.279",
+  "min_eig_M_ARK": "-2.24",
+  "ERK_stability_maxIm_minRe": [
+   "4.695",
+   "6.762"
+  ],
+  "ERK_hat_stability_maxIm_minRe": [
+   "4.768",
+   "4.825"
+  ],
+  "R_zE_zI_minus_inf": "0",
+  "R_int_minus_inf_stages": [
+   "+1.000",
+   "-1.0",
+   "0.0",
+   "0.0",
+   "0.0",
+   "0.0",
+   "0.0"
+  ],
+  "internal_I_stable_stages_2_to_7": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "ERK_tall_trees": "b^T (A^E)^k c = 1/135, 1/990, 1/14200 for k = 3, 4, 5 (eq. 33)",
+  "c3_design": "(2 + sqrt(2)) gamma (text below eq. 34)",
+  "embedded": {
+   "E_Ahat4": "0.000223",
+   "I_Ahat4": "0.000172",
+   "C_Ahat4": "0.000051",
+   "Ahat4": "0.000286",
+   "B5": "11.5",
+   "C5": "1.27",
+   "E5": "12.1",
+   "Rhat_minus_inf": "0.0 - 0.056 z[E]",
+   "I_stable": true
+  },
+  "where": "Table 5 (p. 191): (p, p^) = (4, 3), gamma, E/I/C A(5), A(5), A(6), R(z[I] -> -inf) = 0, I-stable, stiffly accurate, C^[I](2), C^[E](2)*, tau_DAE, D, Min. Eig(M), (Max Im z[E], Min Re z[E]) for the main and embedded ERK, embedded A^(4), B(5), C(5), E(5), R^(z[I] -> -inf), embedded I-stable, (I-stable, R_int^(i)) for i = 2..7; L-stable from the name (nomenclature p. 185: L = L-stable, [2] = stage order of the implicit method, SA = stiffly accurate) and eq. (32) R_int^(3,4,5,6) = 0, p6,0 = p6,1 = 0; R(z[E], z[I] -> -inf) = 0 from eq. (17) with p6,0 = p6,1 = 0 and the text below eq. (34) (p. 192); gamma, c4, c5, c6 from eq. (34); stage 1 of R_int is not tabulated (+1 identically, explicit first stage), added so the list starts at stage 1 as the checker reads it"
+ },
+ "note": "Table 8 prints one column per method with the rows gamma, a_ij^[I] (j >= 2), a_ij^[E], b_i (i >= 2), c_i (i >= 2) and b^_i (i >= 2); b, b^ and c are shared by the two tableaux (b_ex = b_im, b_hat_ex = b_hat_im, c_ex = c_im; Table 1, p. 185). Every printed rational is kept as printed (sign, numerator, denominator; none is reduced or rewritten). Entries the table omits are filled from (A.1): a_i1^[I] = a_i2^[I] (i = 2..s; with a_22^[I] = gamma this gives a_21^[I] = gamma), b1 = b2 (= 0, so b1 = a_s1^[I] = 0), b^1 = b^2 (= 0), a21^[E] = c2, a_s1^[E] = a_s2^[E], c1 = 0, c_s = 1; and from the ESDIRK array of Table 1: a11^[I] = 0 and a_ii^[I] = gamma (i >= 2). ARK4(3)7L[2]SA1 specifics: Table 8 prints row 7 of A^[I] (a72^[I] = 0, a73..a76^[I] identical to b3..b6), b7 = 247/2000 (= gamma), c7 = 1, and both a71^[E] and a72^[E] (equal, as (A.1) says); (A.1) \"b8 = gamma\" does not apply to this 7-stage method. gamma is printed 1235/10000 and b7, c2 as 247/2000, 247/1000 (kept as printed); the diagonal a_ii^[I] (i >= 2) and a21^[I], which Table 8 does not print, are written as gamma is printed, 1235/10000 (= 247/2000). c3 = (2 + sqrt(2)) gamma is irrational and printed as a 13-digit rational, as are most coefficients: the printed rationals approximate the designed coefficients, so the order conditions hold to about 1e-25 and are checked with \"digits\": 25. Table 5 prints R_int for i = 2..7 only, to one decimal (-1.0, then 0.0); stage 1 (+1, the explicit first stage) is added in R_int_minus_inf_stages. The 2019 text (p. 191) restates the 2003 ARK4(3)6L[2]SA1 abscissa as c4 = 61/100 where the 2003 tables print 31/50 = 62/100: a slip about the older method, not about this one. Checked here from the coefficients (independently of the 100-digit checker): eq. (33) tall trees 1/135, 1/990, 1/14200 exact; E A(5) = 0.00195, I A(5) = 0.00163, D = 7.36 (a74^[E]); ERK limits (4.695, 6.762); embedded ERK limits (4.768, 4.826; Table 5 prints 4.825, truncated), with |R^(iy)| exceeding 1 by < 1e-7 for 0 < y < 0.489, an excursion the table ignores (Sec. 2.4 warns the imaginary-axis limit is precision sensitive); R^(z[E], z[I] -> -inf) = 0.000 - 0.056 z[E].",
+ "cite": "Kennedy & Carpenter (2019)"
+}

@@ -51,7 +51,7 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   ([Stiff terms](/cookbook/stiff#a-dirk-step)).
   - *L-stable, stiffly accurate*: `backward-euler`, `alexander-2`, `alexander-3`, `kc-sdirk-3`.
   - *With an embedded estimate*: `hw-sdirk-43`, `kc-sdirk-43`, and the ESDIRKs of Kennedy and Carpenter's additive
-    pairs, `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5` (stage order 2).
+    pairs, `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`, `kc-esdirk-437`, `kc-esdirk-548` (stage order 2).
   - *Fifth order*: `kc-sdirk-5`.
   - *Weak stage order, no order reduction on stiff problems*: `wso-432`, `wso-433`, `wso-643`, `wso-744`, `wso-1254`,
     `wso-1255` ([Order reduction](/verification/properties/order-reduction)).
@@ -60,7 +60,8 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   a stiff one implicit on the same stages; the implicit part solved as a DIRK's ([IMEX pairs](/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111` (forward–backward Euler), `ars-121`, `ars-122`, `ars-222`, `ars-232`,
     `ars-233`, `ars-343`, `ars-443`.
-  - *Kennedy and Carpenter, with an embedded estimate*: `kc-ark-3`, `kc-ark-4`, `kc-ark-5`.
+  - *Kennedy and Carpenter, with an embedded estimate*: `kc-ark-3`, `kc-ark-4`, `kc-ark-5`; their successors
+    `kc-ark-437`, `kc-ark-548`.
   - *Pareschi and Russo, the explicit part SSP*: `pr-ssp2-222`, `pr-ssp2-322`, `pr-ssp2-332`, `pr-ssp3-332`, `pr-ssp3-433`.
   - *Cavaglieri and Bewley, built for the low-storage form*: `cb-2`, `cb-3a`, `cb-3b`, `cb-3c`, `cb-3d`, `cb-3e`, `cb-3f`,
     `cb-4`; `cn-rkw3`.

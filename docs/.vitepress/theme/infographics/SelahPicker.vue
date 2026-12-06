@@ -70,9 +70,9 @@ const result = computed(() => {
 const others = [
   { label: 'Implicit multistep', what: 'am-<k>, abm-<k>, bdf-<k>; the Nordsieck form at a changing step and order',
     link: '/reference/schemes#the-implicit-multistep-schemes', why: 'stiff terms: an implicit stage, its solver yours' },
-  { label: 'Diagonally implicit Runge–Kutta', what: 'backward-euler, gauss-1, trapezoid, alexander-2/3, crouzeix-3, kc-sdirk-3/43/5, hw-sdirk-43, kc-esdirk-3/4/5, wso-432/433/643/744/1254/1255',
+  { label: 'Diagonally implicit Runge–Kutta', what: 'backward-euler, gauss-1, trapezoid, alexander-2/3, crouzeix-3, kc-sdirk-3/43/5, hw-sdirk-43, kc-esdirk-3/4/5/437/548, wso-432/433/643/744/1254/1255',
     link: '/reference/schemes#diagonally-implicit-runge–kutta-schemes', why: 'stiff terms: each stage solved, by your solver or fixed-point stages' },
-  { label: 'IMEX pairs', what: 'ars-111 .. ars-443; kc-ark-3, kc-ark-4, kc-ark-5 (embedded); pr-ssp2-222 .. pr-ssp3-433 (SSP explicit part); cb-2 .. cb-4, cn-rkw3 (low storage)',
+  { label: 'IMEX pairs', what: 'ars-111 .. ars-443; kc-ark-3, kc-ark-4, kc-ark-5, kc-ark-437, kc-ark-548 (embedded); pr-ssp2-222 .. pr-ssp3-433 (SSP explicit part); cb-2 .. cb-4, cn-rkw3 (low storage)',
     link: '/reference/schemes#imex-schemes', why: 'a stiff term beside a non-stiff one: the stiff one solved, the other explicit' },
   { label: 'Explicit multistep', what: 'ab-<k>', link: '/reference/schemes#linear-multistep-schemes',
     why: 'one residual per step from a history' },

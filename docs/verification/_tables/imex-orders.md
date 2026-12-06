@@ -27,5 +27,7 @@
 | `cb-3f` | 3 | 3.00 | 8.57e-10 | 3.00 | 2.57e-09 |
 | `cb-4` | 4 | 4.00 | 5.82e-13 | 4.00 | 5.76e-13 |
 | `cn-rkw3` | 2 | 1.98 | 1.43e-07 | 1.98 | 1.47e-07 |
+| `kc-ark-437` | 4 | 4.00 | 6.47e-13 | 4.00 | 6.49e-13 |
+| `kc-ark-548` | 5 | 5.01 | 3.11e-15 | 4.58 | 1.78e-15 |
 
 The observed order of the last halving whose finer error is above 1e-12, and 128 -> 256 with fixed-point stages; y' = [-(y^2 - g^2)/5 + 3g'/4] + [-(y^3 - g^3)/45 + g'/4] on [0, 1] (`selah_vv_imex`).

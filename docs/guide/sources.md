@@ -235,6 +235,10 @@ two-coloured trees.
 - L. Pareschi, G. Russo, *Implicit–explicit Runge–Kutta schemes and applications to hyperbolic systems with
   relaxation*, J. Sci. Comput. 25 (2005) 129–155; arXiv:1009.2757, §3 (Tables 1–6). `pr-ssp2-222`, `pr-ssp2-322`,
   `pr-ssp2-332`, `pr-ssp3-332`, `pr-ssp3-433` (polished from its 13 digits).
+- C. A. Kennedy, M. H. Carpenter, *Higher-order additive Runge–Kutta schemes for ordinary differential equations*,
+  Appl. Numer. Math. 136 (2019) 183–205, [doi:10.1016/j.apnum.2018.10.007](https://doi.org/10.1016/j.apnum.2018.10.007),
+  App. A, Table 8. `kc-ark-437` (ARK4(3)7L[2]SA1), `kc-ark-548` (ARK5(4)8L[2]SA2), and their ESDIRKs alone,
+  `kc-esdirk-437`, `kc-esdirk-548`.
 - D. Cavaglieri, T. Bewley, *Low-storage implicit/explicit Runge–Kutta schemes for the simulation of stiff
   high-dimensional ODE systems*, J. Comput. Phys. 286 (2015) 172–193; read from D. Cavaglieri, PhD dissertation, UC San
   Diego (2016), ch. 2 (the paper's text), cross-checked with A. Guesmi, S. Grotteschi, J. Stiller, arXiv:2112.04167,

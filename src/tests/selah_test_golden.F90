@@ -230,8 +230,9 @@ contains
    enddo
    call record('magnus cf4-2 krylov', magnus_krylov_run('cf4-2'))
    call record('magnus cf8-11 krylov', magnus_krylov_run('cf8-11'))
-   ! v11: the diagonally implicit Runge-Kutta schemes (#13)
-   do s=1, size(DIRK_SCHEMES)
+   ! v11: the diagonally implicit Runge-Kutta schemes of #13's phase 2, DIRK_SCHEMES' first 19 (those added after them are
+   ! not in v11: a file is never edited)
+   do s=1, 19
       call record('dirk '//trim(DIRK_SCHEMES(s))//' fixed-point', rk_run(trim(DIRK_SCHEMES(s)), FORM_BUTCHER))
       call record('dirk '//trim(DIRK_SCHEMES(s))//' solve', dirk_solve_run(trim(DIRK_SCHEMES(s))))
    enddo
