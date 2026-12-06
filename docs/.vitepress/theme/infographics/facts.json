@@ -1,7 +1,7 @@
 {
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
- "release": "v0.5.1",
- "previousRelease": "v0.5.0",
+ "release": "v0.6.0",
+ "previousRelease": "v0.5.1",
  "programs": {"total": 62, "regular": 55, "xfail": 7},
  "modes": {
   "tests-gnu": 62,
@@ -1097,7 +1097,7 @@
   {"id": "A7", "title": "Particle sub-flows", "group": "Accuracy", "link": "/verification/accuracy/particle-flows", "new": false},
   {"id": "A8", "title": "Particle pushers", "group": "Accuracy", "link": "/verification/accuracy/pushers", "new": false},
   {"id": "A9", "title": "Leapfrog", "group": "Accuracy", "link": "/verification/accuracy/leapfrog", "new": false},
-  {"id": "A10", "title": "Magnus schemes", "group": "Accuracy", "link": "/verification/accuracy/magnus", "new": true},
+  {"id": "A10", "title": "Magnus schemes", "group": "Accuracy", "link": "/verification/accuracy/magnus", "new": false},
   {"id": "A11", "title": "DIRK schemes", "group": "Accuracy", "link": "/verification/accuracy/dirk", "new": true},
   {"id": "A12", "title": "IMEX pairs", "group": "Accuracy", "link": "/verification/accuracy/imex", "new": true},
   {"id": "P1", "title": "Strong stability (TVD)", "group": "Properties", "link": "/verification/properties/ssp-tvd", "new": false},
@@ -1117,7 +1117,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 148, "killed": 148, "date": "2026-12-06", "onPreviousRelease": 126},
+ "mutants": {"count": 148, "killed": 148, "date": "2026-12-06", "onPreviousRelease": 138},
  "golden": {
   "file": "selah_golden_v13.txt",
   "version": 13,

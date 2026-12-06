@@ -205,7 +205,7 @@ repository" button reads it. There is no DOI yet: one comes with an archived rel
 @software{zaghi2026selah,
   author  = {Zaghi, Stefano},
   title   = {{SELAH}: Stage-wise Evolution Library for Accelerators and {HPC}},
-  version = {0.5.1},
+  version = {0.6.0},
   year    = {2026},
   month   = {12},
   url     = {https://github.com/szaghi/SELAH},

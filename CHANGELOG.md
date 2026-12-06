@@ -4,6 +4,49 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.0] — 2026-12-06
+### Added
+- **stepper**: Diagonally implicit Runge–Kutta stages
+
+- **schemes**: The DIRK, SDIRK and ESDIRK catalogue
+
+- **schemes**: DIRK schemes of high weak stage order, order reduction measured
+
+- **stepper**: IMEX additive Runge–Kutta stages
+
+- **schemes**: The Kennedy–Carpenter and the SSP IMEX pairs
+
+- **examples**: IMEX on advection–diffusion and a stiff relaxation
+
+- **stepper**: Low-storage IMEX forms
+
+- **schemes**: Kennedy & Carpenter's 2019 IMEX pairs and their ESDIRKs
+
+
+### Documentation
+- **guide**: The About page names every family, its scheme list repaired
+
+- **notes**: The DIRK and IMEX Runge–Kutta schemes, from the literature
+
+- **stepper**: The stage contract of implicit and IMEX Runge–Kutta stages
+
+- **infographics**: The catalogue with the diagonally implicit schemes and the IMEX pairs
+
+- The audit before v0.6.0
+
+- **og**: Add the Open Graph card and meta tags of the documentation site
+
+
+### Fixed
+- **docs**: The landing's mutant scope and the catalogue's output, CI green again
+
+- **docs**: The Open Graph card is a head asset, not a figure
+
+
+### Performance
+- **bench**: The implicit and IMEX stages on the A30
+
+
 ## [0.5.1] — 2026-12-05
 ### Added
 - **magnus**: The commutator-free Magnus integrator CF4:2

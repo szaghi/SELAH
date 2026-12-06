@@ -12,8 +12,8 @@ license:
   - BSD-2-Clause
   - BSD-3-Clause
   - MIT
-version: "0.5.1"
-date-released: "2026-12-05"
+version: "0.6.0"
+date-released: "2026-12-06"
 keywords:
   - Fortran
   - time integration
