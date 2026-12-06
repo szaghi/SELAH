@@ -98,6 +98,8 @@ Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_
 - **[IMEX pairs](https://szaghi.github.io/SELAH/reference/schemes#imex-schemes)**: a non-stiff term explicit and a stiff
   one implicit on the same stages, the stiff one solved by your solver or by fixed-point stages ([IMEX pairs](https://szaghi.github.io/SELAH/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.
+  - *Kennedy and Carpenter, with an embedded estimate*: `kc-ark-3`, `kc-ark-4`, `kc-ark-5`.
+  - *Pareschi and Russo, the explicit part SSP*: `pr-ssp2-222`, `pr-ssp2-322`, `pr-ssp2-332`, `pr-ssp3-332`, `pr-ssp3-433`.
 - **[Second-order systems](https://szaghi.github.io/SELAH/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](https://szaghi.github.io/SELAH/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
   - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).

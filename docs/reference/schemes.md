@@ -388,9 +388,26 @@ in `a_im`, `b_im`, `c_im`; `is_additive` true, `is_explicit` false).
 | `ars-233` | 3 | 3 | `crouzeix-3`'s, A-stable | shared | 0 | ARS (2,3,3) |
 | `ars-343` | 4 | 3 | `alexander-3`, L-stable, stiffly accurate | shared | $-0.106$ | ARS (3,4,3) |
 | `ars-443` | 5 | 3 | four stages of $\gamma = 1/2$, L-stable, stiffly accurate | $b^{\mathrm E} \ne b^{\mathrm I}$ | 0 | ARS (4,4,3) |
+| `kc-ark-3` | 4 | 3(2) | `kc-esdirk-3`: ESDIRK, $\gamma \approx 0.4359$, stage order 2, L-stable, stiffly accurate | shared | 0 | Kennedy & Carpenter (2003), ARK3(2)4L[2]SA |
+| `kc-ark-4` | 6 | 4(3) | `kc-esdirk-4`: $\gamma = 1/4$ | shared | 0 | Kennedy & Carpenter (2003), ARK4(3)6L[2]SA |
+| `kc-ark-5` | 8 | 5(4) | `kc-esdirk-5`: $\gamma = 41/200$ | shared | 0 | Kennedy & Carpenter (2003), ARK5(4)8L[2]SA |
+| `pr-ssp2-222` | 2 | 2 | SDIRK, $\gamma = 1 - 1/\sqrt2$, L-stable | shared | 0 | Pareschi & Russo (2005), IMEX-SSP2(2,2,2); explicit part SSP, $C = 1$ |
+| `pr-ssp2-322` | 3 | 2 | $\gamma = 1/2$, L-stable, stiffly accurate | shared | 0 | IMEX-SSP2(3,2,2); $C = 1$ |
+| `pr-ssp2-332` | 3 | 2 | L-stable, stiffly accurate | shared | 0 | IMEX-SSP2(3,3,2); $C = 2$ |
+| `pr-ssp3-332` | 3 | 2 | SDIRK, $\gamma = 1 - 1/\sqrt2$, L-stable | shared | 0 | IMEX-SSP3(3,3,2); $C = 1$ |
+| `pr-ssp3-433` | 4 | 3 | SDIRK, $\gamma \approx 0.2417$, L-stable | shared | 0 | IMEX-SSP3(4,3,3); $C = 1$ |
 
-The stage count is the padded one Ascher, Ruuth and Spiteri print: the implicit tableau gains a zero first row and
-column, so stage 1 is explicit in both tableaux, on $q^n$. Every abscissa is shared ($c^{\mathrm E} = c^{\mathrm I}$).
+The stage count of the `ars-*` pairs is the padded one Ascher, Ruuth and Spiteri print: the implicit tableau gains a
+zero first row and column, so stage 1 is explicit in both tableaux, on $q^n$. Kennedy and Carpenter's pairs share
+$c$, $b$ and $\hat b$, their implicit tableaux are the ESDIRKs `kc-esdirk-*`, and they carry embedded weights:
+`step_error` gives their estimate ([An adaptive step](/cookbook/adaptive-step)). Pareschi and Russo's pairs
+(IMEX-SSP$k$($s$,$\sigma$,$p$): $s$ implicit stages, $\sigma$ explicit, order $p$) have an implicit first stage, and
+their abscissae differ ($c^{\mathrm E} \ne c^{\mathrm I}$: evaluate each term at its own `stage_time`); their explicit
+part is SSP, $C$ its coefficient (computed by `notes/dirk-imex-check.py`, which they do not print; the stepper's
+`ssp_coefficient()` is 0 for a pair, whose implicit part decides its strong stability too). `pr-ssp3-433` is printed to
+13 digits: its three parameters $\alpha$, $\beta$, $\eta$ are the printed ones moved by at most $4.2\cdot10^{-15}$ onto
+every order condition of the pair and $R_{\mathrm I}(-\infty) = 0$, by a Gauss–Newton step in 100 digits, so that they
+meet them in double precision. Every abscissa of the `ars-*` and `kc-ark-*` pairs is shared.
 Where the weights are shared, `stage_weight(k)` and `stage_weight_implicit(k)` are equal and a flux register needs one
 weight per stage (D7 of #13). The last column is the step's factor on $y' = \lambda_{\mathrm E}y + \lambda_{\mathrm I}y$
 at $\lambda_{\mathrm E}\Delta t = -1$ in the stiff limit of the implicit term: 0 when the pair damps the stiff mode

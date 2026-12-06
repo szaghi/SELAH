@@ -4,7 +4,12 @@
  "source": "L. Pareschi, G. Russo (2005), Implicit-explicit Runge-Kutta schemes and applications to hyperbolic systems with relaxation, Journal of Scientific Computing 25, 129-155, Table 6 (arXiv p. 8)",
  "provenance": "arXiv:1009.2757v1 (14 Sep 2010) https://arxiv.org/pdf/1009.2757, Sec. 3, pp. 7-8; the published Springer PDF was not accessible (paywall), so the arXiv copy is the one read",
  "exact": false,
- "digits": 13,
+ "digits": 60,
+ "symbols": {
+  "al": "0.2416942607882083837938858655089804902962864341797775295295226482375074",
+  "be": "0.06042356519705209594847146637724512257407160854494438238238066205937684",
+  "et": "0.1291528696058958081030570672455097548518567829101112352352386758812463"
+ },
  "stages": 4,
  "order": 3,
  "embedded_order": 0,
@@ -37,29 +42,29 @@
   "2/3"
  ],
  "c_im": [
-  "0.24169426078821",
+  "al",
   "0",
   "1",
   "1/2"
  ],
  "a_im": [
   [
-   "0.24169426078821"
+   "al"
   ],
   [
-   "-0.24169426078821",
-   "0.24169426078821"
+   "-al",
+   "al"
   ],
   [
    "0",
-   "1-0.24169426078821",
-   "0.24169426078821"
+   "1-al",
+   "al"
   ],
   [
-   "0.06042356519705",
-   "0.12915286960590",
-   "1/2-0.06042356519705-0.12915286960590-0.24169426078821",
-   "0.24169426078821"
+   "be",
+   "et",
+   "1/2-be-et-al",
+   "al"
   ]
  ],
  "b_im": [
@@ -79,5 +84,33 @@
   "ssp_coefficient": null
  },
  "note": "Paper notation SSPk(s,sigma,p): s implicit stages, sigma explicit stages, p IMEX order; explicit tableau is SSPk. Text (Sec. 3, p. 7): 'In all these schemes the implicit tableau corresponds to an L-stable scheme, that is w^T A^-1 e = 1' (R_inf = 0). The SSP coefficient of the explicit part is NOT stated for any scheme (only the general definition c = min alpha_ik/beta_ik). Printed: alpha = 0.24169426078821, beta = 0.06042356519705, eta = 0.12915286960590 (14 decimals; beta has 13 significant digits, hence digits = 13). Entries printed as expressions in them (-alpha, 1-alpha, 1/2-beta-eta-alpha) are kept as such with the decimals inlined. Caption: 'L-stable scheme'. sigma = 3: explicit printed 4x4 with zero first row and column (Shu-Osher SSP3 on stages 2-4).",
- "cite": "Pareschi & Russo (2005)"
+ "cite": "Pareschi & Russo (2005)",
+ "a_im_printed": [
+  [
+   "0.24169426078821"
+  ],
+  [
+   "-0.24169426078821",
+   "0.24169426078821"
+  ],
+  [
+   "0",
+   "1-0.24169426078821",
+   "0.24169426078821"
+  ],
+  [
+   "0.06042356519705",
+   "0.12915286960590",
+   "1/2-0.06042356519705-0.12915286960590-0.24169426078821",
+   "0.24169426078821"
+  ]
+ ],
+ "c_im_printed": [
+  "0.24169426078821",
+  "0",
+  "1",
+  "1/2"
+ ],
+ "digits_printed": 13,
+ "polished": "minimum-norm Gauss-Newton on the three printed parameters alpha, beta, eta (14 decimals, 13 digits) onto every two-coloured order condition up to order 3 and R_I(-inf) = 0 (L-stability, stated): largest change 4.2e-15, conditions met to 2e-89 (scratch polish_pr433.py of the night of 2026-12-05/06)"
 }

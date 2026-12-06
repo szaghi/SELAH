@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A12 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P: orders up to 3) | no | `selah_test_imex`, `selah_vv_imex` |
+| A12 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P: orders up to 3) | yes | `selah_test_imex`, `selah_vv_imex` |
 
 ## Case and scope
 
@@ -33,13 +33,16 @@ What the case catches:
 | Fixed-point stages | 40 iterations per implicit row at $(z_{\mathrm E}, z_{\mathrm I}) = (-1/10, -1/10)$: the same $R$ within $10^{-13}$ |
 | Orders | $R^{\mathrm E} = -\kappa(y^2 - g^2) + \tfrac34 g'$ at `stage_time`, $R^{\mathrm I} = -\mu(y^3 - g^3)/9 + \tfrac14 g'$ at `stage_time_implicit`, $\kappa = \mu = 1/5$, $g = 2 + \sin(t + 1/2 + j/8)$ in cell $j$ (the exact solution), $t \in [0, 1]$, 8 to 256 steps; `newton_solver` on $R^{\mathrm I}$ (`NEWTON_BLOCK`, atol = rtol = $10^{-15}$, R4P $2\cdot10^{-7}$) and the default fixed-point stages; the last refinement whose finer error is above $10^{-12}$ within 0.1 of the order (R4P: above $2\cdot10^{-5}$, within 0.4, the pairs up to order 3; with Newton the pairs up to order 2, one-sided, at least the order less 0.4: the solve to $2\cdot10^{-7}$ leaves a plateau near $10^{-6}$ and only the coarse refinement before it) |
 | The contract | `registers_needed` $= 2s + 2$; `stages()`, `stage_gamma` ($a^{\mathrm I}_{ii}$), `stage_time` and `stage_time_implicit`, `stage_weight` and `stage_weight_implicit`, `stage_needs_residual` and `stage_needs_explicit_residual` in both modes; `rhs_implicit_register()` null for a DIRK and an explicit scheme; a rejected step keeps stage 1's two residuals |
-| Coefficients | each stored tableau in quadruple precision on its own rooted trees up to the pair's order (as [A1](./order-conditions)), within 64 ε scaled; the coupling conditions in 100 digits before generation |
+| Embedded estimates | the Kennedy–Carpenter pairs: `step_error` (atol 1, rtol 0) over one step at $h = 1/8 \dots 1/64$, the decay at least the embedded order + 1, less 0.15 (R8P only) |
+| Kaps' problem | $\varepsilon y_1' = -(1 + 2\varepsilon)y_1 + y_2^2$, $y_2' = y_1 - y_2 - y_2^2$, $y(0) = (1, 1)$, the exact solution $y_2 = e^{-t}$, $y_1 = y_2^2$ for every $\varepsilon$; the $\varepsilon^{-1}$ terms implicit, $R^{\mathrm I} = ((y_2^2 - y_1)/\varepsilon, 0)$, solved by `newton_solver` (`NEWTON_BLOCK`, $2\times2$, to $10^{-14}$); $\varepsilon = 10^{-6}$, $t \in [0, 1]$, 8 to 256 steps; the slopes of $y_2$ (differential) and $y_1$ (algebraic) from 32 to 64 steps within 0.3 of the exponents of Kennedy & Carpenter (2003), Table 15, for their three pairs (R8P only) |
+| Van der Pol | $y_1' = y_2$ explicit, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$ implicit, $y_1(0) = 2$, $y_2(0)$ on the slow manifold, $t \in [0, 1/2]$, $\varepsilon = 1, 10^{-2}, 10^{-4}, 10^{-6}$; against `kc-ark-5` at 4096 steps; at $\varepsilon = 1$ the order of both variables within 0.3, on the last refinement from 8 steps whose finer error is above $10^{-11}$ (R8P only) |
+| Coefficients | each stored tableau in quadruple precision on its own rooted trees up to the pair's order (as [A1](./order-conditions)), within 64 ε scaled; the coupling conditions in 100 digits before generation; `pr-ssp3-433`, printed to 13 digits, polished onto its conditions ([Schemes](/reference/schemes#imex-schemes)) |
 
 ## Program
 
 ```bash
 fobis build --mode tests-gnu && ./exe/selah_test_imex && ./exe/selah_vv_imex
-SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_imex      # report mode: imex-orders.dat
+SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_imex      # report mode: imex-orders.dat, imex-kaps.dat, imex-vdp.dat
 ```
 
 ## Results
@@ -48,18 +51,33 @@ The step with the caller's exact solve equals $R(z_{\mathrm E}, z_{\mathrm I})\,
 points (relative errors near $10^{-16}$), and each tableau alone gives its own stability function. The fixed-point
 stages converge to the same step.
 
-Observed orders, the order of the last refinement (gfortran, R8P; the largest error at $t = 1$ with 256 steps):
+Observed orders (gfortran, R8P), on the split problem in both modes and on Kaps' problem at $\varepsilon = 10^{-6}$:
 
-| Pair | Order | Newton | error | fixed-point | error |
-|---|---|---|---|---|---|
-| `ars-111` | 1 | 1.00 | $4.4\cdot10^{-4}$ | 1.00 | $4.9\cdot10^{-4}$ |
-| `ars-121` | 1 | 1.01 | $8.9\cdot10^{-4}$ | 1.01 | $1.2\cdot10^{-3}$ |
-| `ars-122` | 2 | 2.00 | $8.2\cdot10^{-7}$ | 2.00 | $7.7\cdot10^{-7}$ |
-| `ars-222` | 2 | 2.00 | $5.7\cdot10^{-7}$ | 2.00 | $4.7\cdot10^{-7}$ |
-| `ars-232` | 2 | 2.04 | $4.1\cdot10^{-8}$ | 2.02 | $1.1\cdot10^{-7}$ |
-| `ars-233` | 3 | 3.00 | $6.1\cdot10^{-10}$ | 3.00 | $1.1\cdot10^{-9}$ |
-| `ars-343` | 3 | 3.00 | $9.1\cdot10^{-10}$ | 3.00 | $9.9\cdot10^{-10}$ |
-| `ars-443` | 3 | 3.00 | $5.6\cdot10^{-10}$ | 3.00 | $4.5\cdot10^{-10}$ |
+![The observed orders of the IMEX pairs](/verification/imex-orders.png)
+
+<!--@include: ../_tables/imex-orders.md-->
+
+The embedded estimates of the Kennedy–Carpenter pairs decay at the embedded order + 1: `kc-ark-3` 2.99, `kc-ark-4`
+4.00, `kc-ark-5` 5.00.
+
+**Kaps' problem**, the stiff limit ($\varepsilon = 10^{-6} \ll h$):
+
+<!--@include: ../_tables/imex-kaps.md-->
+
+Kennedy and Carpenter's Table 15 gives, for $\varepsilon \le h$, the error forms $h^3 + \varepsilon h^2$ (differential)
+and $h^2 + \varepsilon h$ (algebraic) for ARK3(2)4L[2]SA, $h^4 + \varepsilon h^2$ and $h^3 + \varepsilon h$ for
+ARK4(3)6L[2]SA and ARK5(4)8L[2]SA: at $\varepsilon = 10^{-6}$ the $h$ terms dominate, the slopes 3/2, 4/3 and 4/3. SELAH
+measures 3.11/2.03, 3.83/2.98 and 4.07/3.28: the fifth-order pair is fourth order under stiffness, as they found.
+Finer than 64 steps the fourth-order pairs flatten: Newton's tolerance, $10^{-14}$ per stage, accumulates to near
+$10^{-12}$ in $y_2$ and $10^{-9}$ in $y_1$ (the recovered $K^{\mathrm I}$ carries the solve's error, D2).
+
+**Van der Pol**, the error in $y_1$ at 128 steps over $\varepsilon = 1, 10^{-2}, 10^{-4}, 10^{-6}$: the first-order
+pairs between $2\cdot10^{-4}$ and $9\cdot10^{-4}$, the second-order ones between $10^{-7}$ and $2.4\cdot10^{-6}$
+(`pr-ssp3-332` $3.7\cdot10^{-9}$ at $10^{-6}$), the third-order ones between $4\cdot10^{-10}$ and $2.3\cdot10^{-7}$,
+`kc-ark-4` and `kc-ark-5` between $2\cdot10^{-14}$ and $7\cdot10^{-11}$. The slopes from 64 to 128 steps are erratic
+at the intermediate stiffness $\varepsilon = 10^{-2}, 10^{-4}$ (from $-1.4$ to 4.6), where the steps resolve the
+boundary layers only in part: the order reduction Kennedy and Carpenter find at $\varepsilon \approx h$. Report data:
+`imex-vdp.dat`.
 
 ## Findings
 
@@ -68,4 +86,8 @@ Observed orders, the order of the last refinement (gfortran, R8P; the largest er
   along the solution, cancel exactly and it shows order 2.
 - **Fixed-point stages evaluate $R^{\mathrm E}$ once per row**, on the last iteration, at its state: the order stays
   $\min(p, m)$, $m$ the iterations (the default $p$).
+- **Stiff, the algebraic variable loses an order.** On Kaps' problem at $\varepsilon = 10^{-6}$ the differential
+  variable keeps the pair's order (`kc-ark-5`: 4), and two second-order pairs reach 3 there (`ars-232`,
+  `pr-ssp3-332`); the algebraic one falls to 2 for the third-order pairs and to 3 for `kc-ark-4` and `kc-ark-5`. The
+  exceptions measured, not explained here: `ars-443` keeps 3 in $y_1$, `pr-ssp3-332` reaches 3.
 - On a stiff relaxation, the order a pair keeps depends on its explicit tableau too: [IMEX pairs](/cookbook/imex#a-stiff-relaxation).

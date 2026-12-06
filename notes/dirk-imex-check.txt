@@ -96,12 +96,12 @@ wso-432: DIRK, 4 stages, c = A 1 within 2.74e-41
   b      order 3: largest scaled defect   6.69e-41 (tolerance 1.0e-37); order 4 missed by 0.64  ok
   implicit: stage order 1, weak stage order 2, stiffly accurate True, R(-inf) = -2.918e-40, A-stable True, L-stable True
   internal stability at -inf: (5.26e-39, -5.28e-39, -2.15e-39, -2.92e-40)
-  polished: within 6.37e-12 of the printed 10 digits  ok
+  polished: a, b, c within 6.37e-12 of the printed 10 digits  ok
 wso-433: DIRK, 4 stages, c = A 1 within 2.67e-40
   b      order 3: largest scaled defect   4.06e-41 (tolerance 1.0e-37); order 4 missed by 1.41  ok
   implicit: stage order 1, weak stage order 3, stiffly accurate True, R(-inf) = -3.833e-40, A-stable True, L-stable True
   internal stability at -inf: (7.27e-40, -1.33e-39, 1.08e-38, -3.83e-40)
-  polished: within 7.33e-11 of the printed 10 digits  ok
+  polished: a, b, c within 7.33e-11 of the printed 10 digits  ok
 wso-643: DIRK, 6 stages, c = A 1 within 6.97e-16
   b      order 4: largest scaled defect   6.97e-16 (tolerance 1.0e-13); order 5 missed by 0.224  ok
   implicit: stage order 1, weak stage order 3, stiffly accurate True, R(-inf) = 1.137e-39, A-stable True, L-stable True
@@ -124,6 +124,7 @@ ark3-kc-misprint-ob2025: pair (type II), 4 stages, c = A 1 within 0.187  FAIL
   stated L_stable = True, computed False  FAIL
   stated R(inf) = 0.00, computed -0.9567  FAIL
   stated internal stability (3 digits) reproduced within 0.43  FAIL
+  explicit tableau: SSP coefficient C = 0.0
   expected to fail (a known misprint: a_im(3,2) printed with a plus sign: row 3 sums to 0.787, not c_3 = 3/5): it fails, ok
 ark3-kc: pair (type II), 4 stages, c = A 1 within 8.76e-27
   b      order 3: largest scaled defect   7.34e-27 (tolerance 1.0e-24); order 4 missed by 1.39  ok
@@ -133,6 +134,7 @@ ark3-kc: pair (type II), 4 stages, c = A 1 within 8.76e-27
   R(z_E, -inf) at z_E = 0, -1, -1/2: -4.91e-27, 1.07e-26, 2.88e-27
   type II limit R_inf = e^T A_hat^-1 a_hat = 4.909e-27
   stated internal stability (3 digits) reproduced within 0.00033  ok
+  explicit tableau: SSP coefficient C = 0.0
 ark4-kc: pair (type II), 6 stages, c = A 1 within 2.48e-26
   b      order 4: largest scaled defect   1.24e-26 (tolerance 1.0e-24); order 5 missed by 0.974  ok
   b_hat  order 3: largest scaled defect   1.21e-26 (tolerance 1.0e-24); order 4 missed by 0.0685  ok
@@ -141,6 +143,7 @@ ark4-kc: pair (type II), 6 stages, c = A 1 within 2.48e-26
   R(z_E, -inf) at z_E = 0, -1, -1/2: 9.33e-40, 7.82e-27, 3.91e-27
   type II limit R_inf = e^T A_hat^-1 a_hat = 1.58e-101
   stated internal stability (3 digits) reproduced within 0.00048  ok
+  explicit tableau: SSP coefficient C = 0.0
 ark5-kc: pair (type II), 8 stages, c = A 1 within 1.73e-26
   b      order 5: largest scaled defect   7.57e-27 (tolerance 1.0e-24); order 6 missed by 1.81  ok
   b_hat  order 4: largest scaled defect   5.33e-27 (tolerance 1.0e-24); order 5 missed by 0.184  ok
@@ -149,79 +152,99 @@ ark5-kc: pair (type II), 8 stages, c = A 1 within 1.73e-26
   R(z_E, -inf) at z_E = 0, -1, -1/2: -3.58e-25, -7.43e-26, -2.16e-25
   type II limit R_inf = e^T A_hat^-1 a_hat = 3.585e-25
   stated internal stability (3 digits) reproduced within 0.00048  ok
+  explicit tableau: SSP coefficient C = 0.0
 ars-111: pair (type ARS), 2 stages, c = A 1 within 0.0
   b      order 1: largest scaled defect        0.0 (tolerance 1.0e-60); order 2 missed by 1.0  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 1.0e-40, A-stable True, L-stable True
   internal stability at -inf: (1.0, 1.0e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: 1.0e-40, 0.0, 5.0e-41
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 1.0
 ars-121: pair (type ARS), 2 stages, c = A 1 within 0.0
   b      order 1: largest scaled defect        0.0 (tolerance 1.0e-60); order 2 missed by 1.0  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = 1.0e-40, A-stable True, L-stable True
   internal stability at -inf: (1.0, 1.0e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: 1.0e-40, 1.0, 0.5
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 ars-122: pair (type ARS), 2 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -1.0, A-stable True, L-stable False
   internal stability at -inf: (1.0, 2.0e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -1.0, 1.0e-40, -0.5
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 ars-222: pair (type ARS), 3 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -4.828e-40, A-stable True, L-stable True
   internal stability at -inf: (1.0, 3.41e-40, -4.83e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, 5.83e-80, -2.41e-40
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 ars-232: pair (type ARS), 3 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.243  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -4.828e-40, A-stable True, L-stable True
   internal stability at -inf: (1.0, 3.41e-40, -4.83e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, -0.943, -0.471
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 ars-233: pair (type ARS), 3 stages, c = A 1 within 0.0
   b      order 3: largest scaled defect  3.57e-102 (tolerance 1.0e-60); order 4 missed by 2.15  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -0.7321, A-stable True, L-stable False
   internal stability at -inf: (1.0, 1.27e-40, 2.2e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -0.732, 4.64e-41, -0.366
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 ars-343: pair (type ARS), 4 stages, c = A 1 within 5.0e-101
   b      order 3: largest scaled defect  3.86e-101 (tolerance 1.0e-8); order 4 missed by 1.45  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.87e-40, A-stable True, L-stable True
   internal stability at -inf: (1.0, 2.29e-40, 8.1e-41, -2.87e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -2.87e-40, -0.106, -0.0529
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 ars-443: pair (type ARS), 5 stages, c = A 1 within 0.0
   b      order 3: largest scaled defect  4.02e-102 (tolerance 1.0e-60); order 4 missed by 1.75  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.667e-40, A-stable True, L-stable True
   internal stability at -inf: (1.0, 2.0e-40, 1.33e-40, 2.67e-40, -2.67e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -2.67e-40, -1.06e-40, -1.86e-40
   type II limit R_inf = e^T A_hat^-1 a_hat = 0.0
+  explicit tableau: SSP coefficient C = 0.0
 pr-ssp2-222: pair (type I), 2 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -4.828e-40, A-stable True, L-stable True
   internal stability at -inf: (3.41e-40, -1.41e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, 5.83e-80, -2.41e-40
+  explicit tableau: SSP coefficient C = 1.0
+  stated: the explicit part is SSP of order 2: C > 0  ok
 pr-ssp2-322: pair (type I), 3 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 1.0  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -2.0e-40, A-stable True, L-stable True
   internal stability at -inf: (2.0e-40, 4.0e-40, -2.0e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -2.0e-40, 1.0e-40, -5.0e-41
+  explicit tableau: SSP coefficient C = 1.0
+  stated: the explicit part is SSP of order 2: C > 0  ok
 pr-ssp2-332: pair (type I), 3 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.5  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate True, R(-inf) = -5.0e-40, A-stable True, L-stable True
   internal stability at -inf: (4.0e-40, 4.0e-40, -5.0e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -5.0e-40, -2.0e-40, -3.5e-40
+  explicit tableau: SSP coefficient C = 2.0
+  stated: the explicit part is SSP of order 2: C > 0  ok
 pr-ssp3-332: pair (type I), 3 stages, c = A 1 within 0.0
   b      order 2: largest scaled defect        0.0 (tolerance 1.0e-60); order 3 missed by 0.293  ok
   implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = -4.828e-40, A-stable True, L-stable True
   internal stability at -inf: (3.41e-40, -1.41e-40, 1.0e-40)
   R(z_E, -inf) at z_E = 0, -1, -1/2: -4.83e-40, -2.75e-40, -3.79e-40
+  explicit tableau: SSP coefficient C = 1.0
+  stated: the explicit part is SSP of order 3: C > 0  ok
 pr-ssp3-433: pair (type I), 4 stages, c = A 1 within 0.0
-  b      order 3: largest scaled defect   2.07e-15 (tolerance 1.0e-12); order 4 missed by 1.0  ok
-  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = 3.105e-13, A-stable True, L-stable True
+  b      order 3: largest scaled defect   6.67e-72 (tolerance 1.0e-59); order 4 missed by 1.0  ok
+  implicit: stage order 1, weak stage order 1, stiffly accurate False, R(-inf) = 8.266e-70, A-stable True, L-stable True
   internal stability at -inf: (4.14e-40, 8.27e-40, -2.18e-39, 4.89e-40)
-  R(z_E, -inf) at z_E = 0, -1, -1/2: 3.11e-13, 3.11e-13, 3.11e-13
+  R(z_E, -inf) at z_E = 0, -1, -1/2: 8.27e-70, -1.11e-39, -5.56e-40
+  polished: a_im, c_im within 4.19e-15 of the printed 13 digits  ok
+  explicit tableau: SSP coefficient C = 1.0
+  stated: the explicit part is SSP of order 3: C > 0  ok
 38 tableaux, 38 as expected, 0 not
 
 $ python3 -I notes/dirk-imex-check.py --summary

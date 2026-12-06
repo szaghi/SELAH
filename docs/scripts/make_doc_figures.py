@@ -823,6 +823,57 @@ class Figures:
                    "The observed order of the last halving whose finer error is above 1e-12 (Newton's tolerance is "
                    "1e-13), and 128 -> 256 with fixed-point stages; y' = -(y^2 - g^2) + g' on [0, 1] (`selah_vv_dirk`).")
 
+    def imex_orders(self) -> None:
+        """A12: the observed orders of the IMEX pairs in both modes, and Kaps' problem at eps = 1e-6 (R8P report data)."""
+        if not self.has('imex-orders.dat'):
+            return
+        rows = self.rows('imex-orders.dat')
+        kaps = {r[0]: r for r in self.rows('imex-kaps.dat')} if self.has('imex-kaps.dat') else {}
+        fig, axs = plt.subplots(1, 3, figsize=(15, 4.4))
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        body, kbody = [], []
+        for i, r in enumerate(rows):
+            name, p = r[0], int(r[1])
+            steps = [int(r[2 + 3 * k]) for k in range(6)]
+            en = [ffloat(r[3 + 3 * k]) for k in range(6)]
+            ef = [ffloat(r[4 + 3 * k]) for k in range(6)]
+            ls = {1: ':', 2: '--', 3: '-.', 4: '-', 5: '-'}[p]
+            mk = 'os^vD<>*'[i % 8]
+            for ax, e in ((axs[0], en), (axs[1], ef)):
+                ax.loglog(steps, e, mk + ls, color=colours[i % len(colours)], mfc='none', ms=4, lw=1.0,
+                          label=f'{name} ({p})')
+            on, of = orders(steps, en), orders(steps, ef)
+            last = max(k for k in range(5) if en[k + 1] > 1e-12)
+            body.append([f'`{name}`', str(p), f'{on[last]:.2f}', fmt(en[-1]), f'{of[-1]:.2f}', fmt(ef[-1])])
+            if name in kaps:
+                k = kaps[name]
+                e2 = [ffloat(k[3 + 3 * j]) for j in range(6)]
+                e1 = [ffloat(k[4 + 3 * j]) for j in range(6)]
+                axs[2].loglog(steps, e2, mk + '-', color=colours[i % len(colours)], mfc='none', ms=4, lw=1.0)
+                axs[2].loglog(steps, e1, mk + ':', color=colours[i % len(colours)], mfc='none', ms=4, lw=0.8)
+                kbody.append([f'`{name}`', str(p), f'{orders(steps, e2)[2]:.2f}', fmt(e2[3]),
+                              f'{orders(steps, e1)[2]:.2f}', fmt(e1[3])])
+        for ax, title in ((axs[0], 'newton_solver (iterations=0)'), (axs[1], 'fixed-point stages (iterations=p)'),
+                          (axs[2], "Kaps, eps = 1e-6: y2 (solid), y1 (dotted)")):
+            ax.set_title(title, fontsize=10)
+            ax.set_xlabel('steps')
+            ax.set_ylabel('largest error at the end')
+            ax.grid(alpha=0.3, which='both')
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        axs[1].legend(fontsize=7, loc='lower left', title='pair (order)', title_fontsize=7, ncol=2)
+        self.save(fig, 'imex-orders')
+        self.table('imex-orders', ['Pair', 'Order', 'Newton: observed', 'Newton: error at 256', 'Fixed-point: observed',
+                                   'Fixed-point: error at 256'], body,
+                   "The observed order of the last halving whose finer error is above 1e-12, and 128 -> 256 with "
+                   "fixed-point stages; y' = [-(y^2 - g^2)/5 + 3g'/4] + [-(y^3 - g^3)/45 + g'/4] on [0, 1] "
+                   "(`selah_vv_imex`).")
+        if kbody:
+            self.table('imex-kaps', ['Pair', 'Order', 'y2 (differential): observed', 'y2: error at 64',
+                                     'y1 (algebraic): observed', 'y1: error at 64'], kbody,
+                       "Kaps' problem at eps = 1e-6, t in [0, 1], the observed order from 32 to 64 steps (finer, the "
+                       "fourth-order pairs reach the floor of Newton's tolerance), each implicit stage solved by "
+                       "newton_solver (`selah_vv_imex`).")
+
     def stability_dirk(self) -> None:
         if not self.has('dirk-tableaux.dat'):
             return
@@ -944,6 +995,7 @@ def main() -> int:
         'dirk-orders': f.dirk_orders,
         'stability-dirk': f.stability_dirk,
         'order-reduction': f.order_reduction,
+        'imex-orders': f.imex_orders,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

@@ -228,6 +228,13 @@ two-coloured trees.
 - U. M. Ascher, S. J. Ruuth, R. J. Spiteri, *Implicit-explicit Runge–Kutta methods for time-dependent partial
   differential equations*, Appl. Numer. Math. 25 (1997) 151–167, §2 (read from the authors' preprint, the page
   images). `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.
+- C. A. Kennedy, M. H. Carpenter, *Additive Runge–Kutta schemes for convection–diffusion–reaction equations*,
+  NASA/TM-2001-211038 (2001), App. D; Appl. Numer. Math. 44 (2003) 139–181 (read from the TM's page images).
+  `kc-ark-3` (ARK3(2)4L[2]SA), `kc-ark-4` (ARK4(3)6L[2]SA), `kc-ark-5` (ARK5(4)8L[2]SA); Kaps' problem (§7.1), the Van
+  der Pol oscillator (§7.2) and the error forms of Table 15.
+- L. Pareschi, G. Russo, *Implicit–explicit Runge–Kutta schemes and applications to hyperbolic systems with
+  relaxation*, J. Sci. Comput. 25 (2005) 129–155; arXiv:1009.2757, §3 (Tables 1–6). `pr-ssp2-222`, `pr-ssp2-322`,
+  `pr-ssp2-332`, `pr-ssp3-332`, `pr-ssp3-433` (polished from its 13 digits).
 
 ## Commutator-free Magnus integrators (issue #6)
 

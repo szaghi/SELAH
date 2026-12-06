@@ -25,7 +25,8 @@ program selah_test_imex
 !<+ **Fixed-point stages.** With iterations=40 at (z_E, z_I) = (-1/10, -1/10), the step converges to R(z_E, z_I) u^n
 !<  within 1e-13 relative (R4P: 2e-6).
 !<+ **The axis bounds** of a pair are its explicit tableau's (R^E's eigenvalues; R^I is solved).
-!<+ **A rejected step** begun again: a pair whose first row is zero in both tableaux keeps stage 1's residuals.
+!<+ **A rejected step** begun again: a pair whose first row is zero in both tableaux keeps stage 1's residuals; one
+!<  whose first row is implicit (pr-ssp2-222) evaluates them again.
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
@@ -315,7 +316,7 @@ contains
    endsubroutine bounds
 
    subroutine rejected
-   !< A step begun again: a pair whose first row is zero in both tableaux keeps stage 1's residuals.
+   !< A step begun again: a pair whose first row is zero in both tableaux keeps stage 1's residuals, an implicit one not.
    type(stepper)            :: st     !< Stepper.
    type(box)                :: bx     !< Box.
    real(R_P), pointer       :: q(:) => null(), r(:), ri(:) !< Solution, residuals.
@@ -337,6 +338,15 @@ contains
    call st%begin_step(bx, q) ! rejected, begun again
    call check(.not. st%stage_needs_residual(1_I4P) .and. .not. st%stage_needs_explicit_residual(1_I4P), &
               'ars-343: a step begun again keeps stage 1''s two residuals')
+   call st%initialize('pr-ssp2-222', FORM_BUTCHER, lb=[1_I4P-NG], ub=[M+NG], components=.false., iterations=2_I4P)
+   call st%begin_step(bx, q)
+   call st%begin_stage(1_I4P, bx, 1._R_P, q)
+   call st%rhs_register_view(r)
+   call st%rhs_implicit_register_view(ri)
+   call residual(M, -1._R_P, q, ri)
+   call st%end_stage(1_I4P, bx, 1._R_P, q)
+   call st%begin_step(bx, q)
+   call check(st%stage_needs_residual(1_I4P), 'pr-ssp2-222: a step begun again evaluates stage 1 again (implicit row)')
    call st%destroy
    call dev_free(q)
    endsubroutine rejected

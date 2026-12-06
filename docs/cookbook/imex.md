@@ -36,7 +36,8 @@ $10^5$ times more:
   result is their last stage in both tableaux (their $R(z^{\mathrm E}, -\infty) = 0$ in the
   [table](/reference/schemes#imex-schemes)). `ars-343` is third order on a non-stiff problem, but its explicit weights
   are not its explicit tableau's last row: the explicit term pulls the step off the equilibrium, and it falls to second
-  order with errors $4\cdot10^4$ times larger. For a stiff relaxation choose a pair whose last column in that table is 0.
+  order with errors $4\cdot10^4$ times larger. For a stiff relaxation choose a pair whose last column in that table
+  is 0: `ars-111`, `ars-122`, `ars-222`, `ars-233`, `ars-443`, the `kc-ark-*` and the `pr-*` pairs.
 - **Your solver for a nonlinear term.** Here the stage equation is solved in closed form; for a nonlinear $R^{\mathrm I}$,
   drive `newton_solver`, `anderson_mixing` or `newton_krylov` on it as for a DIRK ([Stiff terms](/cookbook/stiff)),
   with the residual written into `rhs_implicit_register()`.

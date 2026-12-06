@@ -1,5 +1,6 @@
 {
  "name": "ark4-kc",
+ "scheme": "kc-ark-4",
  "title": "Kennedy-Carpenter ARK4(3)6L[2]SA: 6-stage ERK + ESDIRK additive pair, order 4(3), L-stable, stiffly accurate",
  "source": "C. A. Kennedy and M. H. Carpenter (2001), Additive Runge-Kutta schemes for convection-diffusion-reaction equations, NASA/TM-2001-211038 (= Appl. Numer. Math. 44 (2003) 139-181), Appendix D, Appendix D, printed p. 47 (ERK, PDF p. 51) and p. 48 (ESDIRK, PDF p. 52)",
  "provenance": "https://ntrs.nasa.gov/api/citations/20010075154/downloads/20010075154.pdf (scanned TM, read from the 300 dpi page images, not from the OCR text layer): Appendix D, printed p. 47 (ERK, PDF p. 51) and p. 48 (ESDIRK, PDF p. 52); stated values from App. B (printed p. 45), App. C (p. 46), Sec. 4-6 text and Tables 5-7 (pp. 17-20), Table 12 (p. 26)",

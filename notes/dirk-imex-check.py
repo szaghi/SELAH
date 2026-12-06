@@ -20,7 +20,9 @@ What it checks, per tableau:
   j < s, k <= q_w, tau^(k) = A c^(k-1) - c^k / k), stiff accuracy (the last row of A is b), R(-inf), A-stability (the
   E-polynomial E(y) = |Q(iy)|^2 - |P(iy)|^2 >= 0 for real y, R = P/Q, and the poles 1/a_ii in the right half-plane),
   the internal stability of the stages at -inf; for a pair also R(z_E, -inf) at three z_E and, for a type-II implicit
-  tableau, R_inf = e^T A_hat^-1 a_hat;
+  tableau, R_inf = e^T A_hat^-1 a_hat; the explicit tableau's SSP coefficient (Kraaijevanger's radius), which a pair
+  stated SSP (Pareschi and Russo's) must have positive; a tableau published as decimals and polished keeps the printed
+  entries as <key>_printed, each polished entry within the printed digits ("digits_printed");
 - what the source states ("stated" in the JSON: stage order, stiff accuracy, A- and L-stability, R(inf)) against what
   is computed: a disagreement fails the tableau, unless its file is marked "expect": "fail" (a known misprint, which
   must then fail: the check's own test).
@@ -347,6 +349,48 @@ def tolerance(sc: Scheme):
     return EXACT_TOL
 
 
+def ssp_radius(a, b, hi=20):
+    """Kraaijevanger's radius of absolute monotonicity of an explicit tableau, its SSP coefficient C: the largest r with
+    I + rK regular, K (I + rK)^-1 >= 0 and r K (I + rK)^-1 e <= e (componentwise), K = [[A, 0], [b^T, 0]]; by bisection
+    in [0, hi], 0 when no r > 0 qualifies. ssp-33 gives 1, the three-stage second-order SSP 2 (checked at import)."""
+    s = len(b)
+    k = mp.matrix(s + 1, s + 1)
+    for i in range(s):
+        for j in range(s):
+            k[i, j] = a[i, j]
+    for j in range(s):
+        k[s, j] = b[j]
+    tol = mp.mpf(10) ** -40
+    e = mp.matrix([1] * (s + 1))
+
+    def mono(r):
+        p = k * mp.inverse(mp.eye(s + 1) + r * k)
+        v = r * p * e
+        return all(p[i, j] >= -tol for i in range(s + 1) for j in range(s + 1)) and all(v[i] <= 1 + tol
+                                                                                      for i in range(s + 1))
+    lo, up = mp.mpf(0), mp.mpf(hi)
+    if mono(up):
+        return up
+    for _ in range(160):
+        mid = (lo + up) / 2
+        if mono(mid):
+            lo = mid
+        else:
+            up = mid
+    return lo if lo > mp.mpf(10) ** -30 else mp.mpf(0)
+
+
+def _ssp_selftest():
+    f = mp.mpf
+    ssp33 = (mp.matrix([[0, 0, 0], [1, 0, 0], [f(1) / 4, f(1) / 4, 0]]), [f(1) / 6, f(1) / 6, f(2) / 3])
+    ssp32 = (mp.matrix([[0, 0, 0], [f(1) / 2, 0, 0], [f(1) / 2, f(1) / 2, 0]]), [f(1) / 3, f(1) / 3, f(1) / 3])
+    rk4 = (mp.matrix([[0, 0, 0, 0], [f(1) / 2, 0, 0, 0], [0, f(1) / 2, 0, 0], [0, 0, 1, 0]]),
+           [f(1) / 6, f(1) / 3, f(1) / 3, f(1) / 6])
+    got = [ssp_radius(*t) for t in (ssp33, ssp32, rk4)]
+    if max(abs(g - w) for g, w in zip(got, (1, 2, 0))) > mp.mpf(10) ** -30:
+        raise SystemExit(f'ssp_radius self-test: {got}, not (1, 2, 0)')
+
+
 def check(data: dict) -> tuple[bool, list[str]]:
     sc = Scheme(data)
     tol = tolerance(sc)
@@ -419,14 +463,28 @@ def check(data: dict) -> tuple[bool, list[str]]:
         ok &= good
         lines.append(f'  stated internal stability (3 digits) reproduced within {mp.nstr(diff, 2)}  '
                      f'{"ok" if good else "FAIL"}')
-    if data.get('a_printed'):
+    printed = [k[:-len('_printed')] for k in data if k.endswith('_printed') and k != 'digits_printed']
+    if printed:  # a tableau published as decimals and polished: each polished entry within the printed digits
         pd = int(data.get('digits_printed', 10))
+
+        def flat(v):
+            return [x for r in v for x in r] if v and isinstance(v[0], list) else list(v)
         dif = max(abs(to_mp(parse(x, sc.symbols)) - to_mp(parse(y, sc.symbols))) /
                   max(mp.mpf(1), abs(to_mp(parse(y, sc.symbols))))
-                  for r1, r2 in zip(data['a'], data['a_printed']) for x, y in zip(r1, r2))
+                  for key in printed for x, y in zip(flat(data[key]), flat(data[key + '_printed'])))
         good = dif <= 10 * mp.mpf(10) ** -pd
         ok &= good
-        lines.append(f'  polished: within {mp.nstr(dif, 3)} of the printed {pd} digits  {"ok" if good else "FAIL"}')
+        lines.append(f'  polished: {", ".join(printed)} within {mp.nstr(dif, 3)} of the printed {pd} digits  '
+                     f'{"ok" if good else "FAIL"}')
+    if sc.pair:  # the explicit tableau's SSP coefficient (Kraaijevanger's radius of absolute monotonicity)
+        texp = sc.tab[EXPLICIT]
+        cssp = ssp_radius(texp['am'], texp['wm']['b'])
+        lines.append(f'  explicit tableau: SSP coefficient C = {mp.nstr(cssp, 6)}')
+        if stated.get('ssp_order_ex') is not None:  # an IMEX-SSP pair: its explicit part must be SSP
+            good = cssp > mp.mpf('0.5')
+            ok &= good
+            lines.append(f"  stated: the explicit part is SSP of order {stated['ssp_order_ex']}: C > 0  "
+                         f"{'ok' if good else 'FAIL'}")
     if data.get('expect') == 'fail':
         lines.append(f'  expected to fail (a known misprint: {data.get("suspect", "")}): '
                      f'{"it fails, ok" if not ok else "IT PASSES: FAIL"}')
@@ -826,7 +884,7 @@ endmodule selah_schemes_dirk
 def load(names: list[str]) -> list[dict]:
     files = sorted(DATA.glob('dirk/*.json')) + sorted(DATA.glob('imex/*.json'))
     found = [json.loads(f.read_text()) for f in files]
-    return [d for d in found if not names or d['name'] in names]
+    return [d for d in found if not names or d['name'] in names or d.get('scheme') in names]
 
 
 def main() -> int:
@@ -876,6 +934,7 @@ def main() -> int:
         print(f"{data['name']}: lambda = -1e4, 5 .. 80 steps, errors "
               f"{', '.join(mp.nstr(e, 3) for e in errs)}; slopes {', '.join(mp.nstr(x, 3) for x in slopes)}")
         return 0
+    _ssp_selftest()
     data = load(args.names)
     if not data:
         print('no tableau found')
