@@ -72,7 +72,8 @@ The **stage contract** is the agreement that makes this safe:
    state's cells of the box are the stepper's.
 
 `stage_weight(k)` is the effective Butcher weight $b_k$ of stage $k$ in every Runge–Kutta form, the weight a flux
-register needs ([Tutorial 8](/tutorial/08-flux-register)). Every clause is tested ([C3](/verification/contracts/stage-contract)).
+register needs; an IMEX pair has a second, `stage_weight_implicit(k)` = $b^{\mathrm I}_k$, for the fluxes of its
+implicit term ([Tutorial 8](/tutorial/08-flux-register)). Every clause is tested ([C3](/verification/contracts/stage-contract)).
 
 ## Storage forms
 
@@ -82,13 +83,15 @@ A scheme can run in several storage forms, which keep different registers and do
 
 | Form | Registers | Schemes | The stage state | Where the work happens |
 |---|---|---|---|---|
-| `FORM_BUTCHER` | s + 1 | every Runge–Kutta scheme | its own register (or q, with `stages_on_q`, for the zero rows of A) | `begin_stage`: the state from q and the earlier residuals; `finish_step`: the update (and dq) |
-| `FORM_SHU_OSHER_2R` | 2 | euler, ssp-22, ssp-33 | q | `begin_step`: a copy of $q^n$; `end_stage`: $q = a\,q^n + b\,q + \Delta t\,c\,R$ |
-| `FORM_WILLIAMSON_2N` | 2 | lsrk-33, lsrk-54 | q | `end_stage`: $\Delta Q = A\,\Delta Q + \Delta t R$; $q \mathrel{+}= B\,\Delta Q$ |
+| `FORM_BUTCHER` | $s + 1$; $s + 2$ for a DIRK ($E_i$), $2s + 2$ for an IMEX pair | every Runge–Kutta scheme | its own register (or q, with `stages_on_q`, for the zero rows of A) | `begin_stage`: the state from q and the earlier residuals; `finish_step`: the update (and dq) |
+| `FORM_SHU_OSHER_2R` | 2 (3) | euler, ssp-22, ssp-33 (ssp-43, with its error accumulator) | q | `begin_step`: a copy of $q^n$; `end_stage`: $q = a\,q^n + b\,q + \Delta t\,c\,R$ |
+| `FORM_WILLIAMSON_2N` | 2 | lsrk-33 to lsrk-144 | q | `end_stage`: $\Delta Q = A\,\Delta Q + \Delta t R$; $q \mathrel{+}= B\,\Delta Q$ |
 | `FORM_KETCHESON_2R` | 2 | ssp-104 | q | `begin_step`: a copy; `end_stage`: Ketcheson's recipe |
 | `FORM_SPLITTING` | 1 | every splitting | q | `end_stage`: the flow's partition, $q_p \mathrel{+}= c_k\,\Delta t\,R$ |
 | `FORM_LEAPFROG` | 2 | leapfrog, leapfrog-raw | q | `end_stage`: $q^{n+1} = h + 2\Delta t\,R$ and the filter, $h$ (the history, kept across steps) $\leftarrow$ the filtered $q^n$; the first step: `ssp-22` in the two-register form |
 | `FORM_MULTISTEP` | the history rings (+ the start-up's stage registers; + two stage registers and $E$ for the implicit schemes) | ab-&lt;k&gt;, am-&lt;k&gt;, abm-&lt;k&gt;, bdf-&lt;k&gt; | q; the start-up's stages past the first, and the fixed-point stages: their register | `finish_step`: $q^{n+1} = \sum_j a_j U^{n+1-j} + \Delta t \sum_j b_j R^{n+1-j}$ from the rings (kept across steps), $q^n$ into the solution ring in the same pass; the rings turn by one index |
+| `FORM_LINEAR_SSP_2R` | 2 | lssp-&lt;s&gt;, lssp-&lt;s&gt;-1 | q | `end_stage`: the chain of forward-Euler steps on q, the running combination $\sum_k \alpha_k u^{(k)}$ in the second register |
+| `FORM_IMEX_LOW_STORAGE` | $2r$: 4 or 6 | the IMEX pairs of depth $r = 2, 3$ (`imex_low_storage_depth`) | its own register | `begin_stage`: $E_i$ from q and the ring of the last $r - 1$ stages' $K^{\mathrm E}$, $K^{\mathrm I}$; `end_stage`, at the end of each row: q advances by the row's weighted derivatives (the running sum) |
 
 The low-storage forms give the same solution as the Butcher form, to round-off (the leapfrog is a two-step method,
 not a form of a Runge–Kutta scheme) ([C2](/verification/contracts/forms)).

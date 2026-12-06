@@ -70,7 +70,7 @@ its start, and the layer takes it down to 0.2% by $t = 1$.
   source alone.
 - It is stable at any $\lambda\Delta t$; the explicit stages are stable only up to `real_axis_bound()`.
 - Where $\lambda = 0$ the step is bitwise the explicit one, so one `lam` array covers the layer and the rest.
-- `decay=` is the Butcher form's, takes no mask and no `dq`; the field that feeds the source still sets the step.
+- `decay=` is the Butcher form's and an explicit scheme's, takes no mask and no `dq`; the field that feeds the source still sets the step.
 
 Reference: [Stepper: a decay integrated exactly](/reference/stepper#a-decay-integrated-exactly),
 [Stepper: companion states](/reference/stepper#companion-states); the checks behind them:

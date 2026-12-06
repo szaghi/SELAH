@@ -7,10 +7,11 @@ title: 2. The catalogue
 **Goal:** list SELAH's schemes and read, for each, its order, its SSP coefficient, the storage forms it runs in and
 their register counts, and its coefficients.
 
-SELAH ships a fixed catalogue: eight Runge–Kutta schemes, four splittings, the two leapfrog schemes (`leapfrog` and
-`leapfrog-raw`) and `lie`, which only the additive splitting of a field step with your own flow takes. Each comes with
-its coefficients, its order, its SSP coefficient and the storage forms it can run in. This chapter prints the
-Runge–Kutta schemes and the splittings; the leapfrog is in [Schemes](/reference/schemes#leapfrog), `lie` in
+SELAH ships a fixed catalogue: 63 explicit Runge–Kutta schemes, 21 diagonally implicit ones, 27 IMEX pairs, four
+splittings, the two leapfrog schemes (`leapfrog` and `leapfrog-raw`) and `lie`, which only the additive splitting of a
+field step with your own flow takes. Each comes with its coefficients, its order, its SSP coefficient and the storage
+forms it can run in. This chapter prints the Runge–Kutta schemes, explicit, diagonally implicit and IMEX, and the
+splittings; the leapfrog is in [Schemes](/reference/schemes#leapfrog), `lie` in
 [Composition](/reference/composition).
 
 ## The Runge–Kutta schemes
@@ -20,7 +21,7 @@ Runge–Kutta schemes and the splittings; the leapfrog is in [Schemes](/referenc
 - `RK_SCHEMES` lists the names. They are fixed-length strings padded with blanks, so `trim` them before passing them
   on.
 - `registers_needed(scheme, form)` is the number of field-sized buffers a form needs, or −1 when the scheme has no
-  such form. The Butcher form needs $s+1$: the stage state and one residual per stage.
+  such form. The Butcher form of an explicit scheme needs $s+1$: the stage state and one residual per stage.
 
 ![The stability regions of the classical fixed-step Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-classical.png)
 
@@ -37,7 +38,8 @@ The tableau of chapter 1, printed: the abscissae `c`, the matrix `a`, the weight
 <<< @/examples/snippets/catalogue-convert.F90{fortran}
 
 The implicit schemes are not in `RK_SCHEMES`: the diagonally implicit ones are listed by `DIRK_SCHEMES`, each with a
-nonzero diagonal somewhere in $A$ (`is_explicit` false) and two more registers in the Butcher form
+nonzero diagonal somewhere in $A$ (`is_explicit` false) and $s + 2$ registers in the Butcher form, one more than an
+explicit scheme for the explicit part $E_i$
 ([Stiff terms](/cookbook/stiff#a-dirk-step)):
 
 <<< @/examples/snippets/catalogue-dirk.F90{fortran}
@@ -76,8 +78,8 @@ the first conditions of the next order (grey), for every Runge–Kutta scheme of
 
 ## What you learned
 
-- The catalogue: eight Runge–Kutta schemes and four splittings, by name (`RK_SCHEMES`, `SPLITTING_SCHEMES`, the
-  `SCHEME_*` constants).
+- The catalogue: the explicit Runge–Kutta schemes, the diagonally implicit ones, the IMEX pairs and the splittings,
+  by name (`RK_SCHEMES`, `DIRK_SCHEMES`, `IMEX_SCHEMES`, `SPLITTING_SCHEMES`, the `SCHEME_*` constants).
 - A scheme's storage forms and their register counts: `registers_needed`, −1 for a form the scheme does not have.
 - The SSP coefficient, and what its 0 means.
 - The conversions between coefficient forms, exact to the bit.
@@ -88,7 +90,7 @@ Reference: [Schemes](/reference/schemes), [API: L0](/api/#l0-coefficients).
 
 - **Stability bounds.** In the Runge–Kutta loop, print `real_axis_bound(bt)` and `imag_axis_bound(bt)` as two more
   columns (`2F9.4` at the end of the format). euler and ssp-22 print 0 on the imaginary axis: no step is stable for a
-  pure oscillation. ssp-104 has the largest real-axis bound, 13.9170.
+  pure oscillation. lsrk-144 has the largest real-axis bound, 18.5215 (ssp-104 13.9170).
 - **Strang from the other side.** In the splittings region, take `splitting(SCHEME_STRANG, first=2)` and print each
   flow's `partition(k)` and `coefficient(k)`: (2, 0.5), (1, 1), (2, 0.5), the same composition started on partition 2.
 - **Kutta's rk4.** After the conversion, print `butcher(SCHEME_RK4)` with the loop of the tableau region, its format

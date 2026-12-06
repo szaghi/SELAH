@@ -81,11 +81,29 @@ blind to.
 | krylov-subtract, krylov-estimate, krylov-skew, krylov-substep | the Krylov action: the Gram–Schmidt sign, an error estimate of 0, the skew structure's sign, a sub-step counted twice |
 | dirk-coefficient, dirk-diagonal | a coefficient of `hw-sdirk-43` (one unit in a denominator), the diagonal of `alexander-3` cut to 10 digits |
 | dirk-recover, dirk-iteration | the recovered derivative divided by $\Delta t$ instead of $\Delta t\,a_{ii}$; a fixed-point iteration reading the previous row's derivative |
+| imex-coefficient, imex-interleave, imex-time | an IMEX pair (#13, phase 3): a coupling coefficient of `kc-ark-3` scaled by 0.9; the explicit and implicit weights interleaved the wrong way; the implicit residual's time taken from the explicit tableau ($c$ for $c^{\mathrm I}$) |
+| foodie-name-ssp33 | FOODIE's SSP(3,3) name translated to `ssp-22` |
+| lsrk64-B, lsrk124-A | a Williamson 2N coefficient of `lsrk-64` and of `lsrk-124` perturbed in the ninth or eighth digit |
+| dopri-b-hat, cash-karp-A, dense-weight | a coefficient of an embedded or a dense weight: `dopri-54`'s $\hat b_3$ (one unit in a numerator), `cash-karp-54`'s $a_{52}$, a `b_dense` entry cut to 8 digits |
+| step-error-weight, tol-array-layout | the error kernel with $b$ instead of $b - \hat b$; a per-component tolerance read from the wrong component index |
+| step-size-exponent | `embedded_step_size` with the exponent $1/\hat p$ instead of $1/(\hat p + 1)$ |
+| lssp-factorial, lssp-2r-combination | the linear-SSP family: a factorial short by one factor; the two-register combination with the previous stage's weight |
+| pi-beta2, h211b-alpha, control-growth-after-reject, control-ratio-proposal, control-reject-exponent, control-error-floor | the step controllers: a PI gain, the H211b filter's $\alpha$, growth allowed after a rejection, the step history fed the proposal instead of the step taken, a rejection's exponent halved, the error floor removed |
+| initial-probe-factor, initial-step-cap, initial-difference-sign, initial-norms-register | the starting step: the probe's factor, the cap on $h_0$, the difference's sign, the norm of the wrong register |
+| fsal-copy-slot, reuse-on-rejection | first same as last: the last-but-one stage's residual copied; a step begun again never reusing stage 1's residual |
+| hermite-h10, ab-interpolant, dense-horner | dense output: a Hermite basis coefficient, the `ab-k` interpolant's divisor, one Horner term dropped |
+| event-direction, event-resume | event location: a direction test that drops zero crossings of one sign; the resumed bracket from the wrong end |
+| newton-elimination, newton-diagonal | `newton_solver`: the block elimination's sign, the diagonal form's denominator sign |
+| anderson-dG, anderson-backsolve | `anderson_mixing`: the residual difference's sign, the back substitution's sign |
+| gmres-jv, gmres-orthogonalise, constraint-ratio | `newton_krylov`: the Jacobian-vector product's sign, the Gram–Schmidt sign; `step_constraint`'s ratio with the wrong sign |
+| nordsieck-pascal, nordsieck-correct, nordsieck-rescale, nordsieck-retract, nordsieck-adams-l, nordsieck-bdf-l, nordsieck-order-up, nordsieck-estimate, nordsieck-cap, nordsieck-detection | the Nordsieck form: the Pascal prediction one column short, the correction's sign, the rescaling, the inverse Pascal of a rejection, the Adams and BDF vectors $l$, the order rise's new column, the error estimate scaled by 0.01, the stability cap, the stability-limit test reversed |
+| nystrom-stage, nystrom-update-q, nystrom-update-p, nystrom-error, nystrom-coefficient | the Runge–Kutta–Nyström form: the stage's sign, the updates of $q$ and $p$ with the wrong power of $h$, the embedded estimate, a coefficient of `rkn-4` |
+| stormer-two-step, stormer-history, stormer-ring, stormer-weight, cowell-gamma | the Störmer and Cowell forms: the two-step sum's sign, the history $y_{n-1}$ written with $q^{n+1}$, the ring's advance, a weight of `stormer-4` a decade off, Cowell's $\gamma$ with one power of $h$ |
 
 ## Program
 
 ```bash
-python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mutants (13 in 22 min)
+python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite per mutant: about 2 min each
 ```
 
 ## Results

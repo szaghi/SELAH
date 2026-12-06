@@ -127,7 +127,7 @@ checks behind them: [A9 Leapfrog](/verification/accuracy/leapfrog),
   step.
 - **What the leapfrog does not take.** `decay=`, `dq`, `lookahead` and `stage_current` are the Butcher form's;
   `begin_stage(..., decay=)` on a leapfrog stepper stops with `selah stepper: decay= is the Butcher form's`
-  (`selah_test_xfail_leapfrog_decay`). Fix: a Runge–Kutta scheme in `FORM_BUTCHER` for those features.
+  (`selah_test_xfail_leapfrog_decay`). Fix: an explicit Runge–Kutta scheme in `FORM_BUTCHER` for those features.
 
 <details><summary>The whole program</summary>
 
@@ -135,4 +135,4 @@ checks behind them: [A9 Leapfrog](/verification/accuracy/leapfrog),
 
 </details>
 
-Next: [Cookbook](/cookbook/).
+Next: [16. An IMEX pair](./16-imex).

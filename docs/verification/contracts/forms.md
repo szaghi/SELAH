@@ -14,7 +14,11 @@ icon: selah
 A scheme with a low-storage form computes the same step in two registers. The two-register, Williamson 2N and
 Ketcheson forms store other coefficients and add the stage terms in another order. Over a run they must stay on the
 Butcher form's solution to round-off: otherwise a coefficient of the low-storage form, or the form's recipe in the
-stepper, is wrong.
+stepper, is wrong. `selah_vv_forms` compares the six schemes of the Setup; `ssp-43` in its two-register form and
+`lsrk-64` to `lsrk-144` are not compared with their Butcher form, only checked at their order in every form
+([A3](/verification/accuracy/stepper-orders)); the linear-SSP family's two forms agree within $10^{-14}$ in
+`selah_test_lssp`, and every low-storage IMEX pair is compared with its Butcher form
+([below](#the-low-storage-imex-form-13)).
 
 ## Setup
 

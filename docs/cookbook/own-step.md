@@ -63,4 +63,5 @@ equation is linear here (one Newton step), and runs the stepper's own two iterat
   (P2: the residual is yours); when the stiff part couples the components of a cell only, `newton_solver` makes the
   Newton iterations cell by cell, on your residual and Jacobian ([Stiff terms](./stiff)).
 - Any implicit multistep scheme works the same way; `bdf-<k>` is the usual choice for stiff problems
-  ([the implicit multistep schemes](/reference/schemes#the-implicit-multistep-schemes)).
+  ([the implicit multistep schemes](/reference/schemes#the-implicit-multistep-schemes)). A DIRK takes the same solve
+  of yours with `iterations=0`, one per implicit stage ([Stiff terms: a DIRK step](./stiff#a-dirk-step)).

@@ -88,6 +88,13 @@ def edits(new: str) -> dict[Path, str]:
                 lambda m: f'{m.group(1)}{m.group(2)}{datetime.date.today().isoformat()}{m.group(2)}', s2)
     if s2 != s:
         out[cff] = s2
+
+    about = ROOT / cd.ABOUT  # its BibTeX entry: version and month, as CITATION.cff's
+    s = about.read_text()
+    s2 = re.sub(r'(?m)^(\s*version\s*=\s*)\{[^}]*\}', lambda m: f'{m.group(1)}{{{new.removeprefix("v")}}}', s)
+    s2 = re.sub(r'(?m)^(\s*month\s*=\s*)\{[^}]*\}', lambda m: f'{m.group(1)}{{{datetime.date.today().month}}}', s2)
+    if s2 != s:
+        out[about] = s2
     return out
 
 

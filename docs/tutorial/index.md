@@ -58,6 +58,7 @@ flowchart TD
   D --> M[13 particles]
   M --> N[14 absorbing layer]
   D --> O[15 leapfrog]
+  D --> P[16 IMEX]
 ```
 
 ## Building the examples

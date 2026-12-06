@@ -13,8 +13,8 @@ stated in. The definitions: [Schemes](/reference/schemes#the-coefficient-forms).
 
 ## A scheme of your own
 
-Write the scheme in the form its source gives, convert, and check it. SSP(4,3), four stages of order 3 with
-$C = 2$, which the catalogue does not have, written as $u_1 = u + \tfrac{\Delta t}{2}F(u)$,
+Write the scheme in the form its source gives, convert, and check it. Kraaijevanger's SSP(4,3), four stages of order 3
+with $C = 2$ (the catalogue's `ssp-43`, written here by hand to show the conversion), written as $u_1 = u + \tfrac{\Delta t}{2}F(u)$,
 $u_2 = u_1 + \tfrac{\Delta t}{2}F(u_1)$, $u_3 = \tfrac23 u + \tfrac13 u_2 + \tfrac{\Delta t}{6}F(u_2)$,
 $u^{n+1} = u_3 + \tfrac{\Delta t}{2}F(u_3)$: each stage from $u^n$ and the previous stage only, the two-register form.
 
@@ -42,5 +42,5 @@ Every scheme's forms besides the Butcher one, converted back, against `butcher(s
 
 `shu_osher(scheme)`, `shu_osher_2r(scheme)` and `williamson_2n(scheme)` return a form of 0 stages when the scheme has
 no such form (`-`). Every conversion gives the catalogue's tableau bitwise (0). For `ssp-54`, `ssp-104` and the `lsrk`
-schemes that is by construction: `butcher` stores the conversion of their published form. For `euler`, `ssp-22` and
-`ssp-33` the Butcher literals and their converted low-storage forms agree to the last bit.
+schemes that is by construction: `butcher` stores the conversion of their published form. For the others with a
+low-storage or Shu–Osher form (`euler`, `ssp-22`, `ssp-33`, `ssp-43`, `ssp-53`, `jiang-shu-4`) the Butcher literals and their converted low-storage forms agree to the last bit.

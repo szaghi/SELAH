@@ -15,17 +15,19 @@ The verification cases assert orders, properties and bounds. A change of a few u
 bound, passes them. The golden test pins the values themselves: what every Runge–Kutta scheme in every form, every
 splitting and every kernel computes on fixed inputs, since v3 the additions of v0.3.0 too: the leapfrog form, the
 exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each pusher and the kernels v0.3.0 added;
-and since v4 the Runge–Kutta schemes ported from FOODIE (#10).
+since v4 the Runge–Kutta schemes ported from FOODIE (#10), then the multistep schemes (v5, v6), the tableaux of #11
+(v7), the Nordsieck form (v8), the second-order systems (v9), the Magnus schemes (v10), the diagonally implicit
+schemes (v11), the IMEX pairs (v12) and the low-storage IMEX form with the schemes added after v12 (v13).
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 160 (v2's 41, v3's 76, then v4's 43). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Cases | 474: v2's 41, v3's 76, v4's 43, then those of v5 to v13 (the Findings say what each adds); by kind `rk` 79, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 70, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 42, `imex` 92. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
 | Files | `src/tests/golden/selah_golden_v13.txt` (R8P) and `selah_golden_r4_v13.txt` (R4P), 15168 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v12's 410 lines are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v12.txt`, `selah_golden_r4_v12.txt`, 13120 values; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
-| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v4) and a new default path in the test |
+| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v14) and a new default path in the test |
 
 The cases v3 adds, each a line of 32 values:
 
@@ -264,7 +266,7 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
   only where `exp` and `sinh` are called (`decay`, the exponential kernels: the two compilers' maths libraries); with
   its optimised build also in the stage currents and the relativistic pushers, which divide and take square roots.
   nvfortran contracts some products into fused multiply–adds, a rounding per affected value.
-- In the mutation run ([C6](./mutation)) the golden test alone kills 40 of the 51 mutants. The eleven it misses change
+- In the mutation run of 2026-12-01 ([C6](./mutation)), on the 51 mutants of then, the golden test alone killed 40. The eleven it misses change
   what its cases do not record:
   - the SSP coefficient, the stage weight, the stages-on-q flags and the forward-Euler fractions;
   - a mask branch its masked case does not take;

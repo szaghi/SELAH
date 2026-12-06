@@ -35,11 +35,16 @@ The coefficients of a scheme, built once, before any field exists.
 
 | Module | What |
 |--------|------|
-| [[selah_tableaux]] | the coefficient forms (Butcher, Shu–Osher, two-register, Williamson 2N) and the conversions between them |
-| [[selah_schemes]] | the Runge–Kutta catalogue: `butcher(scheme)`, `shu_osher`, `shu_osher_2r`, `williamson_2n` |
+| [[selah_tableaux]] | the coefficient forms (Butcher, Shu–Osher, two-register, Williamson 2N) and the conversions between them; a `butcher_tableau` also holds an embedded pair's second weights and an IMEX pair's implicit tableau (`a_im`, `b_im`, `c_im`); `is_explicit`, `is_additive`, `imex_low_storage_depth` |
+| [[selah_schemes]] | the Runge–Kutta catalogue: `butcher(scheme)`, `shu_osher`, `shu_osher_2r`, `williamson_2n`; the lists `RK_SCHEMES`, `DIRK_SCHEMES`, `IMEX_SCHEMES` |
+| [[selah_schemes_fixed]], [[selah_schemes_dirk]], [[selah_schemes_imex]] | the generated tableaux of the fixed-step explicit schemes, the diagonally implicit schemes and the IMEX pairs, which `butcher(scheme)` returns |
 | [[selah_splittings]] | the splitting schemes, `splitting(scheme[, first])`, and their `splitting_composition` |
 | [[selah_leapfrog]] | the leapfrog schemes, `leapfrog(scheme)` and its `leapfrog_filter`, the roots of its amplification (`leapfrog_roots`) and its axis bounds |
+| [[selah_lmm]] | the linear multistep schemes: `ab-<k>`, `am-<k>`, `abm-<k>`, `bdf-<k>` (`ab_name(k)`, ...), the SSP linear multistep and multistep-multistage schemes, their coefficients, orders, roots and axis bounds |
 | [[selah_storage]] | the storage forms and `registers_needed(scheme, form)`, the field-sized buffers a step needs |
+| [[selah_step_control]] | `step_controller`: the next step from an embedded pair's error (`CONTROL_ELEMENTARY`, `CONTROL_PI`, `CONTROL_H211B`, `CONTROL_PI42`, `CONTROL_CUSTOM`) |
+| [[selah_events]] | `event_locator`: an event located inside a step, between the caller's steps |
+| [[selah_foodie_names]] | `selah_scheme_name`: FOODIE's scheme names in SELAH's |
 
 ### The integrators
 
@@ -137,7 +142,14 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_MSRK_SSP_323` | `'msrk-ssp-323'` | 3 | 3 | multistep (7) | Bresten et al. (2017) |
 | `SCHEME_MSRK_SSP_458` | `'msrk-ssp-458'` | 4 | 8 | multistep (24) | Bresten et al. (2017) |
 
-The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too.
+The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too, and
+so do the implicit Adams–Moulton `am-<k>`, Adams–Bashforth–Moulton `abm-<k>` and BDF `bdf-<k>` families, their step
+solved by fixed-point stages or by yours.
+
+The diagonally implicit Runge–Kutta schemes and the IMEX pairs have no constant: pass the name, as `DIRK_SCHEMES` and
+`IMEX_SCHEMES` list them, to `stepper%initialize` in the Butcher form ($s + 2$ registers for a DIRK, $2s + 2$ for a
+pair), or a pair of low-storage depth 2 or 3 in `FORM_IMEX_LOW_STORAGE` ($2r$). Their stages and every solver option:
+[Stepper: implicit Runge–Kutta stages](/reference/stepper#implicit-runge–kutta-stages), [Schemes](/reference/schemes#diagonally-implicit-runge–kutta-schemes).
 
 ### Names of forms and lists
 
@@ -151,9 +163,14 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `FORM_KETCHESON_2R` | `'ketcheson-2r'` |
 | `FORM_SPLITTING` | `'splitting'` |
 | `FORM_LEAPFROG` | `'leapfrog'` |
-| `RK_SCHEMES` | the 8 Runge–Kutta names, `character(7)`, blank-padded: `trim` them |
-| `SPLITTING_SCHEMES` | the 4 splitting names, `character(15)`, blank-padded |
-| `LEAPFROG_SCHEMES` | the 2 leapfrog names, `character(12)`, blank-padded; `leapfrog(name)` gives the filter's `nu`, `alpha` (`leapfrog_filter`) |
+| `FORM_LINEAR_SSP_2R` | `'linear-ssp-2r'` |
+| `FORM_MULTISTEP` | `'multistep'` |
+| `FORM_IMEX_LOW_STORAGE` | `'imex-low-storage'` |
+| `RK_SCHEMES` | the 63 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
+| `DIRK_SCHEMES` | the 21 diagonally implicit Runge–Kutta names, blank-padded |
+| `IMEX_SCHEMES` | the 27 IMEX pairs' names, blank-padded |
+| `SPLITTING_SCHEMES` | the 4 splitting names, blank-padded |
+| `LEAPFROG_SCHEMES` | the 2 leapfrog names, blank-padded; `leapfrog(name)` gives the filter's `nu`, `alpha` (`leapfrog_filter`) |
 
 Which scheme in which form, and the SSP coefficients: [Schemes](/reference/schemes).
 
@@ -164,7 +181,9 @@ The stage operations, over the part of a block-structured field a [[box]] descri
 | Module | What |
 |--------|------|
 | [[selah_box]] | the `box`, its layouts `LAYOUT_V_FIRST` and `LAYOUT_V_LAST`, `box_interior` (rank 5, or a field of rank 1 to 4), `box_range`, `box_components`, `box_dim` (a field of rank k as rank 5), `component_dim` |
-| [[selah_kernels]] | the generic kernels `selah_copy`, `selah_axpy`, `selah_lincomb`, `selah_stage_state`, `selah_step_update`, `selah_shu_osher_2r_stage`, `selah_williamson_2n_stage`, `selah_stage_current`, `selah_leapfrog_step` |
+| [[selah_kernels]] | the generic kernels `selah_copy`, `selah_axpy`, `selah_lincomb`, `selah_stage_state`, `selah_step_update`, `selah_step_error`, `selah_step_error_acc`, `selah_shu_osher_2r_stage`, `selah_shu_osher_2r_stage_err`, `selah_williamson_2n_stage`, `selah_stage_current`, `selah_leapfrog_step`, `selah_history`, `selah_history_stage` |
+| [[selah_kernels_constraint]] | the box kernel of the inequality constraints on a step's result (`CONSTRAINT_NONNEGATIVE`, ...) |
+| [[selah_newton]], [[selah_anderson]], [[selah_newton_krylov]] | the solvers of an implicit stage: Newton per cell, diagonal or block (`newton_solver`), Anderson acceleration of the fixed-point stages (`anderson_mixing`), matrix-free Newton–GMRES across the cells (`newton_krylov`) |
 | [[selah_kernels_box]], [[selah_kernels_flat]] | their specific procedures: the box forms (rank-5 arrays, an optional mask) and the flat forms (rank 1) |
 | [[selah_kernels_exp]] | the exponential box kernels, a Butcher stage state and step update with an exactly integrated linear decay: what the stepper's `decay=` calls (not re-exported by `use selah`) |
 | [[selah_pushers]] | the two-level particle pushers `PUSHER_BORIS`, `PUSHER_BORIS_RELATIVISTIC`, `PUSHER_VAY`, `PUSHER_HIGUERA_CARY` and their kernel `selah_push` |
@@ -177,6 +196,9 @@ the shortcuts are in [Kernels](/reference/kernels).
 | Module | What |
 |--------|------|
 | [[selah_stepper]] | the [[stepper]] type: one time step driven stage by stage, the caller filling the ghost cells and writing each residual; on fields of rank 1 to 5 (`stage_state_view`, `rhs_register_view` below rank 5) |
+| [[selah_nordsieck]] | `nordsieck_stepper`: variable-step Adams and BDF methods in the Nordsieck form |
+| [[selah_nystrom]] | `nystrom_stepper` and `stormer_stepper`: Runge–Kutta–Nyström, Störmer and Cowell schemes for $y'' = f(t, y)$ |
+| [[selah_magnus]] | `magnus_stepper`: commutator-free Magnus schemes for $y' = A(t)\,y$ |
 | [[selah_additive_splitting]] | the `additive_splitting` type: a step of the stepper composed with a flow the caller integrates (`OPERATOR_FIELD`, `OPERATOR_FLOW`), the schemes `ADDITIVE_SCHEMES` (`SCHEME_LIE` and the four splittings) |
 
 The order of the calls and every precondition: [Stepper](/reference/stepper). The components of `type(stepper)` are

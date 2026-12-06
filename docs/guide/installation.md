@@ -33,16 +33,17 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-06, on the development machine: the gates of the night of #13's phases 3
-   and 4 (the IMEX pairs), `62/62 passed` and `58/58 passed`.
-2. **nvfortran and ifx, host R8P and R4P:** 2026-12-06, on the development machine, #13's G3 on the tree e75c24ac939d:
+1. **gfortran, host R8P and R4P:** 2026-12-06, on the development machine: the gate of #13's 4.3 (golden v13) on the
+   tree 21b11c3fbd90, whose code is that of 23fb721 and v0.6.0's, `62/62 passed` and `58/58 passed`.
+2. **nvfortran and ifx, host R8P and R4P:** 2026-12-06, on the development machine, the same gate and tree:
    `tests-nvf` and `tests-intel` printed `62/62 passed`, `tests-nvf-r4` and `tests-intel-r4` `58/58 passed`. CI's
-   matrix last ran them on the v0.3.0 commit (2026-11-30, `Matrix` workflow, run 46374690546: 37/37 and 33/33).
-3. **A30, R8P:** 2026-12-06, medooza job 1371887 (e75c24ac939d): 47 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
-4. **A30, R4P:** 2026-12-06, medooza job 1371888 (e75c24ac939d): 45 passed, 7 expected failures
+   `Matrix` workflow runs the three compilers in both precisions on every push; it passed on e74c257 (run
+   47635097269).
+3. **A30, R8P:** 2026-12-06, medooza job 1371938 (e74c2572f125): 47 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
+4. **A30, R4P:** 2026-12-06, medooza job 1371939 (e74c2572f125): 45 passed, 7 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. **RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree e75c24ac939d: R8P 54/54 and
-   R4P 52/52 ([C5 Device](/verification/contracts/device)).
+5. **RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's
+   code, its comments edited): R8P 54/54 and R4P 52/52 ([C5 Device](/verification/contracts/device)).
 6. **gfortran, host OpenMP:** 2026-12-06, on the development machine: 62/62 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
@@ -57,7 +58,7 @@ The kernels' loops carry FUNDAL's portable directives (`fundal.H`); the build's 
 | Backend | How | Status |
 |---|---|---|
 | host, serial | every mode without `-fopenmp` or `-acc` | [Where it runs](#where-it-runs) |
-| host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 37 with 4 threads in CI's matrix ([6](#where-it-runs)) |
+| host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 62 with 4 threads, on the development machine and in CI's matrix ([6](#where-it-runs)) |
 | GPU, OpenACC | the library `static-nvf-oac`; the tests `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | the tests: NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)); the library: [Tutorial 9](/tutorial/09-gpu#running-it)'s program on the RTX 4070 |
 | GPU, OpenMP offload | the kernels carry the directives (FUNDAL's `DEV_OMP` macros) | **not built or tested**: no fobos mode defines `DEV_OMP` |
 
@@ -268,8 +269,8 @@ GIDEON's device library included.
 With the one-line installer, `--acc VARSET` builds this mode with nvfortran for the varset's `$GPU_CC`
 (`cc80`, `cc89`, `cc90`; `--acc` implies `--nvidia` and `--build fobis`). The install goes into its own directories,
 `lib/selah/nvidia-<version>-oac-<varset>/` and `include/selah/...`, next to a host install, and its pkg-config file,
-`selah-nvidia-<version>-oac-<varset>.pc`, carries `-acc -gpu=<cc>` in both its flags. `--acc` is in the repository's
-script, not yet in a release's (v0.3.0 has no OpenACC mode), so run it from a clone:
+`selah-nvidia-<version>-oac-<varset>.pc`, carries `-acc -gpu=<cc>` in both its flags. `--acc` is in the released
+script since v0.4.0; from a clone:
 
 ```bash
 bash scripts/install.sh --source . --acc cc89
@@ -297,7 +298,7 @@ SELAH = { git = "https://github.com/szaghi/SELAH", branch = "main" }
 `use selah` in your sources; `fpm build` fetches SELAH, PENF and FUNDAL (from SELAH's own manifest) and compiles them
 with your project. Build with `-DFUNDAL_NO_MPI` unless your program uses FUNDAL's MPI handler.
 
-In a clone of SELAH, `fpm build` builds the library and `fpm test` runs the 31 test programs that `fpm.toml` lists:
+In a clone of SELAH, `fpm build` builds the library and `fpm test` runs the 55 test programs that `fpm.toml` lists:
 the regular ones, since fpm counts the expected failures' non-zero exit as a failure. GIDEON is a dev-dependency,
 fetched for the tests only. CI runs `fpm test` and `fpm build --profile release` with gfortran 16.2 on every push.
 Through the one-line installer (`--build fpm`) the library is `libSELAH.a`, and its module files go into the
@@ -329,12 +330,12 @@ The third-order scheme misses $e^{-0.1}$ by the first term it drops, $\Delta t^4
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 37/37 passed
-fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 33/33 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 62/62 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 58/58 passed
 ```
 
-`tests-gnu` builds 37 programs: 31 regular ones and 6 expected failures (`selah_test_xfail_*`), which must stop with
-their error. `tests-gnu-r4` builds 33: the R4P build leaves out the three programs that compare with ADAM's double-precision
+`tests-gnu` builds 62 programs: 55 regular ones and 7 expected failures (`selah_test_xfail_*`), which must stop with
+their error. `tests-gnu-r4` builds 58: the R4P build leaves out the three programs that compare with ADAM's double-precision
 code and the long-time energy check of the high-order splittings. `scripts/run_tests.sh` runs every program of `exe/` (or
 of `--exe-dir`), prints `PASS`, `FAIL`, `XFAIL` (an expected failure that failed) or `XPASS` (one that did not) for
 each, the output of each failure, then the count, and exits with the number of failures:
@@ -349,8 +350,8 @@ each, the output of each failure, then the count, and exits with the number of f
   ...
   PASS  selah_vv_stability
 
-37/37 passed
+62/62 passed
 ```
 
-On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 29 programs
+On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 54 programs
 of the device build. What each program checks: [Test programs](/verification/unit-tests).

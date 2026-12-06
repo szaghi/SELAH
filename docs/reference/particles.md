@@ -63,7 +63,9 @@ call st%stage_current(k, bx, h, jall, jk)      ! J_k = (H - sum_{r<k} a_{k+1,r} 
 ```
 
 Then $\sum_{r\le k} a_{k+1,r} J_r = H$ at every stage and $\sum_k b_k J_k = H(q^n \to q^{n+1})$ at the step. It
-needs $a_{k+1,k} \ne 0$ and $b_s \ne 0$, true for the whole catalogue (`stage_current_admissible()`). The individual
+needs an explicit scheme with $a_{k+1,k} \ne 0$ and $b_s \ne 0$ (`stage_current_admissible()`): 37 of the 63
+explicit Runge–Kutta schemes; not the first-same-as-last pairs (`dopri-54`, `calvo-65`, $b_s = 0$) nor a tableau with a
+zero below its diagonal, and never a DIRK or an IMEX pair. The individual
 $J_k$ are not physical currents: the inversion amplifies them (up to 25 times for ssp-104); only their weighted sums
 are. This is PRISM's construction; no paper on it was found (the theory note gives its proof). In two and three
 dimensions Esirkepov's current follows the straight chord between the end points, so the coupling is second order in

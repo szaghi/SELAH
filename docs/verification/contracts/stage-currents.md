@@ -39,15 +39,15 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_stage_current   # stage-currents.dat
 
 | Check | Result | Bound |
 |---|---|---|
-| $\lvert D + \sin x - (D + \sin x)^0\rvert$ in every stage state and after every step | at most 3.3e-16 (ssp-104), 0 for euler | 64 ε |
+| $\lvert D + \sin x - (D + \sin x)^0\rvert$ in every stage state and after every step | at most 3.8e-15 (zhang-10; shanks-7b 2.9e-15, lsrk-144 2.4e-15), 0 for euler | 64 ε |
 | `lookahead(k)` against the state of stage $k+1$ | bitwise, every scheme | exact |
 | `lookahead(s)` against the step's result | to round-off | 8 ε |
-| admissibility | every catalogue scheme yes; $a_{32} = 0$ no; strang no | exact |
+| admissibility | 37 of the 63 explicit schemes yes (no for 26: `dopri-54`, `calvo-65` and the others with a zero $b_s$ or $a_{k+1,k}$); $a_{32} = 0$ no; strang no | exact |
 
 Four mutants each fail it: the row $k$ in place of $k+1$, the look-ahead without the current stage's residual, the
 current not divided by $a_{k+1,k}$, one term of the sum dropped.
 
 ## Findings
 
-- The construction keeps the discrete Gauss law to round-off at every stage, in every scheme of the catalogue, with a
-  nonlinear deposit: it needs nothing of the deposit but that it be a function of the end points.
+- The construction keeps the discrete Gauss law to round-off at every stage, in every admissible scheme (37 of the
+  63 explicit ones; a DIRK or an IMEX pair takes no stage currents), with a nonlinear deposit: it needs nothing of the deposit but that it be a function of the end points.

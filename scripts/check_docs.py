@@ -215,7 +215,9 @@ NUMBER = rf'(?:\d+|(?:{_TEN})(?:[- ](?:{_UNIT}))?|{_UNIT})'
 # (pattern with a {N} group for the count, fact key): the counts the pages write. \s+ spans a line break.
 PROSE_PATTERNS: list[tuple[str, str]] = [
     (r'\b(?P<n>{N})\s+(?:test\s+|verification\s+)?programs\b', 'programs'),
-    (r'\b(?P<n>{N})\s+Runge[\u2013-]Kutta\s+schemes\b', 'rk'),  # an en dash or a hyphen
+    (r'\b(?P<n>{N})\s+(?:explicit\s+)?Runge[\u2013-]Kutta\s+schemes\b', 'rk'),  # an en dash or a hyphen
+    (r'\b(?P<n>{N})\s+diagonally\s+implicit\s+Runge[\u2013-]Kutta\s+schemes\b', 'dirk'),
+    (r'\b(?P<n>{N})\s+IMEX\s+pairs\b', 'imex'),
     (r'\b(?P<n>{N})\s+splittings\b', 'splittings'),
     (r'\b(?P<n>{N})\s+leapfrog\s+schemes\b', 'leapfrog'),
     (r'\b(?P<n>{N})\s+additive\s+(?:splitting\s+)?schemes\b', 'additive'),
@@ -278,6 +280,8 @@ def facts(root: Path) -> dict[str, int]:
     xfail = [p for p in progs if '_xfail_' in p]
     lib = root / LIB
     rk = array_size(lib / 'selah_schemes.F90', 'RK_SCHEMES') or 0
+    dirk = array_size(lib / 'selah_schemes.F90', 'DIRK_SCHEMES') or 0
+    imex = array_size(lib / 'selah_schemes.F90', 'IMEX_SCHEMES') or 0
     split = array_size(lib / 'selah_splittings.F90', 'SPLITTING_SCHEMES') or 0
     leap = array_size(lib / 'selah_leapfrog.F90', 'LEAPFROG_SCHEMES') or 0
     additive = array_size(lib / 'selah_additive_splitting.F90', 'ADDITIVE_SCHEMES')
@@ -291,12 +295,14 @@ def facts(root: Path) -> dict[str, int]:
     mutants = next((len(n.value.elts) for n in tree.body if isinstance(n, ast.Assign) and
                     any(getattr(t, 'id', '') == 'MUTANTS' for t in n.targets) and isinstance(n.value, ast.List)), 0)
     return {'programs': len(progs), 'regular': len(progs) - len(xfail), 'xfail': len(xfail), 'rk': rk,
-            'splittings': split, 'leapfrog': leap, 'additive': additive, 'forms': len(forms), 'mutants': mutants}
+            'dirk': dirk, 'imex': imex, 'splittings': split, 'leapfrog': leap, 'additive': additive, 'forms': len(forms), 'mutants': mutants}
 
 
 FACT_SOURCE = {
     'programs': 'test programs in src/tests ({regular} regular, {xfail} xfail)',
     'rk': 'elements of RK_SCHEMES (selah_schemes.F90)',
+    'dirk': 'elements of DIRK_SCHEMES (selah_schemes.F90)',
+    'imex': 'elements of IMEX_SCHEMES (selah_schemes.F90)',
     'splittings': 'elements of SPLITTING_SCHEMES (selah_splittings.F90)',
     'leapfrog': 'elements of LEAPFROG_SCHEMES (selah_leapfrog.F90)',
     'additive': 'elements of ADDITIVE_SCHEMES (selah_additive_splitting.F90)',
@@ -616,6 +622,15 @@ def check_about(root: Path) -> list[str]:
         out.append(f'about: no git tag in {TAG_REPO or root} to compare {CITATION} version {m.group(1)} with')
     elif m.group(1).removeprefix('v') != tag.removeprefix('v'):
         out.append(f'about: {CITATION} version {m.group(1)} is not the latest tag, {tag}')
+    # the About page's BibTeX entry: its version and month are CITATION.cff's (the release hook writes all three)
+    about = page.read_text() if page.is_file() else ''
+    bv = re.search(r'(?m)^\s*version\s*=\s*\{([^}]*)\}', about)
+    bm = re.search(r'(?m)^\s*month\s*=\s*\{([^}]*)\}', about)
+    d = re.search(r"""(?m)^date-released:\s*['"]?(\d{4})-(\d{2})""", cff.read_text()) if cff.is_file() else None
+    if m is not None and bv is not None and bv.group(1) != m.group(1).removeprefix('v'):
+        out.append(f'about: {ABOUT}: the BibTeX version {bv.group(1)} is not {CITATION}\'s {m.group(1)}')
+    if d is not None and bm is not None and int(bm.group(1)) != int(d.group(2)):
+        out.append(f'about: {ABOUT}: the BibTeX month {bm.group(1)} is not {CITATION}\'s date-released month')
     return out
 
 
@@ -2090,6 +2105,8 @@ def self_test(src: Path) -> int:
         'about-link-no-anchor': (lambda r: _insert_about_item(r, '- **Planted**\n  ([X](/reference/stepper#planted))'),
                                  True),
         'about-citation-stale': (lambda r: _edit_re(r / CITATION, r'(?m)^version:.*$', 'version: "0.0.1"'), True),
+        'about-bibtex-stale': (lambda r: _edit_re(r / ABOUT, r'(?m)^(\s*version\s*=\s*)\{[^}]*\}', r'\1{0.0.1}'),
+                               True),
         'about-correct': (lambda r: _insert_about_item(r, '- **Planted**: relative\n'
                                                        '  ([masks](../reference/stepper#masks)), '
                                                        'no anchor ([precision](/reference/precision))'), False),

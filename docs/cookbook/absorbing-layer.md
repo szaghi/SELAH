@@ -23,7 +23,7 @@ The pulse keeps its energy until it reaches the layer (its centre at $t = 0.375$
 $t = 0.75$; the step is $\lambda\Delta t = 50$ inside the layer throughout.
 
 1. **A companion.** `sp%initialize_companion(st, ...)` gives $\psi$ the field's scheme and form; drive it through the
-   same calls in the same stage window. `decay=` needs the Butcher form.
+   same calls in the same stage window. `decay=` needs the Butcher form and an explicit scheme.
 2. **The rate.** `lam` has $\psi$'s shape: $\lambda$ in the layer, 0 elsewhere, where the step is bitwise the
    explicit one.
 3. **`decay=lam`** at every `begin_stage` of $\psi$ and at its `finish_step` (`end_stage` takes none).

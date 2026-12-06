@@ -58,7 +58,8 @@ Observed orders, the largest error at $t = 1$ (gfortran, R8P):
 <!--@include: ../_tables/dirk-orders.md-->
 
 The embedded estimates (`step_error`, one step from the same state at $h = 1/8 \dots 1/64$) decay at the embedded
-order + 1: `hw-sdirk-43` 4.00, `kc-sdirk-43` 3.99, `kc-esdirk-3` 2.97, `kc-esdirk-4` 3.98, `kc-esdirk-5` 5.03.
+order + 1: `hw-sdirk-43` 4.00, `kc-sdirk-43` 3.99, `kc-esdirk-3` 2.97, `kc-esdirk-4` 3.98, `kc-esdirk-5` 5.03,
+`kc-esdirk-437` 4.00, `kc-esdirk-548` 4.98.
 
 On a stiff problem every DIRK keeps the errors its tableau predicts, and falls to its stage order or keeps its weak
 stage order: [P7 Order reduction](/verification/properties/order-reduction).
@@ -72,4 +73,4 @@ stage order: [P7 Order reduction](/verification/properties/order-reduction).
 - **The coupling $\kappa = 1/5$ keeps every scheme asymptotic from 8 steps.** With $\kappa = 1$ ($2y\,\Delta t$ up to
   0.75) the weak-stage-order schemes, whose abscissae reach 2.3, are still pre-asymptotic with Newton at 256 steps
   (`wso-744` at 3.5); their fixed-point form is not. How a DIRK's order falls on a stiff problem, and how weak stage order
-  restores it, is the business of #13's step 2.3.
+  restores it: [P7](/verification/properties/order-reduction).

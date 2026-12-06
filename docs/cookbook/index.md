@@ -23,7 +23,7 @@ from the tests and the benchmarks.
 | [Events](./events) | the zeros of your event functions inside a step: impacts, thresholds, terminal events and restarts |
 | [Second-order systems](./second-order) | $y'' = f(t, y)$ by Runge–Kutta–Nyström schemes: Kepler's orbit, the wave equation, against their first-order form |
 | [Magnus schemes](./magnus) | $y' = A(t)\,y$ by products of exponentials: a driven two-level system per cell, its norm against `rk4`, an exponential of your own |
-| [Stiff terms](./stiff) | the implicit stage solved by Newton's method cell by cell |
+| [Stiff terms](./stiff) | the implicit stages of multistep schemes and DIRKs: Newton cell by cell, Anderson, Newton–Krylov; which DIRK for a stiff problem |
 | [IMEX pairs](./imex) | a non-stiff term explicit and a stiff one implicit on the same stages: a relaxation at $\Delta t/\varepsilon = 10^5$ |
 | [A stage limited admissibly](./limiters) | the forward-Euler step of each stage; a positivity limiter at that step, in a low-storage form |
 | [Coefficient forms](./forms) | a scheme of your own written in its published form, converted and checked; the catalogue's forms converted back |

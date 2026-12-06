@@ -134,16 +134,18 @@ Butcher tableau by a pure function; `order` is optional and sets the tableau's d
 
 | Form | Type and coefficients | By name | To Butcher |
 |---|---|---|---|
-| Butcher | `butcher_tableau`: `a`, `b`, `c`, `stages`, `order`, `ssp_coefficient` | `butcher(name)` | — |
+| Butcher | `butcher_tableau`: `a`, `b`, `c`, `stages`, `order`, `ssp_coefficient`; an embedded pair's `b_hat`, `embedded_order` (`b_hat2`, `embedded_order2` for a second estimate), a continuous extension's `b_dense`, `dense_order`; an IMEX pair's implicit tableau `a_im`, `b_im`, `c_im`, `b_hat_im` | `butcher(name)`: every Runge–Kutta scheme, the DIRKs and the IMEX pairs | — |
 | Shu–Osher | `shu_osher_form`: `alpha`, `beta` of shape $(s+1, s)$ | `shu_osher(name)`: the SSP schemes | `butcher_from_shu_osher(so [, order])` |
-| Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
-| Williamson 2N | `williamson_2n_form`: `a` ($A_i$, $A_1 = 0$), `b` ($B_i$) | `williamson_2n(name)`: `lsrk-33`, `lsrk-54` | `butcher_from_williamson_2n(w [, order])` |
+| Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33`, `ssp-43` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
+| Williamson 2N | `williamson_2n_form`: `a` ($A_i$, $A_1 = 0$), `b` ($B_i$) | `williamson_2n(name)`: `lsrk-33` to `lsrk-144` | `butcher_from_williamson_2n(w [, order])` |
 
 The queries on a form, all pure:
 
 | Query | Returns |
 |---|---|
-| `is_explicit(bt)` | whether the tableau is strictly lower triangular |
+| `is_explicit(bt)` | whether the tableau is strictly lower triangular and not an IMEX pair |
+| `is_additive(bt)` | whether the tableau is an IMEX pair (its implicit tableau allocated) |
+| `imex_low_storage_depth(bt)` | an IMEX pair's low-storage depth $r$: the pair runs in `FORM_IMEX_LOW_STORAGE`, $2r$ registers, when $r$ is 2 or 3 |
 | `ssp_coefficient(so)` | $\min \alpha_{ik}/\beta_{ik}$ over $\beta_{ik} > 0$; 0 when the form is not a convex combination of forward-Euler steps |
 | `euler_step_fractions(so)` | per stage $k$, $f_k = \max_i \beta_{ik}/\alpha_{ik}$: the forward-Euler step its residual takes, as a fraction of $\Delta t$ (the stepper's `stage_euler_fraction`, [Limiters](./stepper#limiters-and-forward-euler-steps)) |
 | `stability_polynomial(bt)` | the coefficients $g_0, \dots, g_s$ of $R(z) = \sum_k g_k z^k$, $g_k = b^T A^{k-1}\mathbf 1$, of an explicit tableau |
@@ -158,14 +160,15 @@ buffer included:
 
 | Form | Buffers | Schemes |
 |------|---------|---------|
-| `FORM_BUTCHER`       | s + 1 (stage state + s residuals) | every RK scheme |
-| `FORM_SHU_OSHER_2R`  | 2 | `euler`, `ssp-22`, `ssp-33` |
+| `FORM_BUTCHER`       | s + 1 (stage state + s residuals); s + 2 for a DIRK (+ $E_i$), 2s + 2 for an IMEX pair | every RK scheme |
+| `FORM_SHU_OSHER_2R`  | 2 (3 for `ssp-43`, its error accumulator) | `euler`, `ssp-22`, `ssp-33`, `ssp-43` |
 | `FORM_WILLIAMSON_2N` | 2 | `lsrk-33` to `lsrk-144` |
 | `FORM_KETCHESON_2R`  | 2 | `ssp-104` |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
 | `FORM_MULTISTEP`     | $m_r + 1 + m_s$ (the residual ring, $R^n$ and $m_r$ residual levels; the solution ring, $m_s$ levels; kept across steps) | `ab-<k>` ($k$: $m_r = k - 1$, $m_s = 0$) |
+| `FORM_IMEX_LOW_STORAGE` | $2r$ (the stage state, $E_i$, and $K^{\mathrm E}$, $K^{\mathrm I}$ of the last $r - 1$ stages) | the IMEX pairs of depth $r = 2, 3$: 19 of the 27 ([IMEX schemes](#imex-schemes)) |
 
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
@@ -439,8 +442,11 @@ $a^{\mathrm I}_{43}$ (Guesmi et al. report the same). `notes/methods/imex/cb-3a-
 `cb-3c-misprint.json` keep the printed readings, which the checker must reject.
 Where the weights are shared, `stage_weight(k)` and `stage_weight_implicit(k)` are equal and a flux register needs one
 weight per stage (D7 of #13). The last column is the step's factor on $y' = \lambda_{\mathrm E}y + \lambda_{\mathrm I}y$
-at $\lambda_{\mathrm E}\Delta t = -1$ in the stiff limit of the implicit term: 0 when the pair damps the stiff mode
-whatever the explicit one does. Every coefficient comes from `notes/methods/imex/<name>.json`, checked by
+at $\lambda_{\mathrm E}\Delta t = -1$ in the stiff limit of the implicit term. A 0 there is not enough: `ars-122`,
+`ars-233` and `cb-3a` vanish at $\lambda_{\mathrm E}\Delta t = -1$ only, their factor being $c\,(1 + \lambda_{\mathrm E}\Delta t)$
+($c = -1$, $-0.732$, $-0.738$: `notes/dirk-imex-check.txt` evaluates it at 0, $-1/2$ and $-1$). The pairs whose factor
+vanishes at all three, damping the stiff mode whatever the explicit one does, are `ars-111`, `ars-222`, `ars-443`, the
+`kc-ark-*`, the `pr-*`, `cb-2`, `cb-3c`, `cb-3d`, `cb-3e`, `cb-3f` and `cb-4`. Every coefficient comes from `notes/methods/imex/<name>.json`, checked by
 `notes/dirk-imex-check.py` against the order conditions of the two-coloured trees (the coupling conditions between the
 two tableaux included) in 100 digits, before `selah_schemes_imex.F90` is generated from it. The axis bounds
 `real_axis_bound()` and `imag_axis_bound()` of a pair are its explicit tableau's, the ones the eigenvalues of
@@ -806,6 +812,9 @@ imaginary- and real-axis bounds of [A5](/verification/accuracy/stability), the S
 | the order conditions, in quadruple precision | [A1](/verification/accuracy/order-conditions) |
 | the observed orders, scalar problems, through the stepper, splittings | [A2](/verification/accuracy/scalar-orders), [A3](/verification/accuracy/stepper-orders), [A4](/verification/accuracy/splittings) |
 | the stability regions | [A5](/verification/accuracy/stability) |
+| the DIRKs: orders, embedded estimates, the order a stiff problem leaves | [A11](/verification/accuracy/dirk), [P7](/verification/properties/order-reduction) |
+| the IMEX pairs: orders on split problems and PDEs, stiff limits, the low-storage form | [A12](/verification/accuracy/imex), [C2](/verification/contracts/forms#the-low-storage-imex-form-13) |
+| the commutator-free Magnus schemes | [A10](/verification/accuracy/magnus) |
 | the SSP coefficients and strong stability | [P2](/verification/properties/ssp-coefficients), [P1](/verification/properties/ssp-tvd) |
 | `lie` and the splittings composed with your own flow: their orders | [A6](/verification/accuracy/additive-splitting) |
 | the splittings as kick–drift on particles: orders and bounded energy on Kepler orbits | [A7](/verification/accuracy/particle-flows) |

@@ -12,9 +12,12 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 
 | To | Read | Entry points |
 |---|---|---|
+| solve a stiff term with a diagonally implicit Runge–Kutta scheme, by your solver or by fixed-point stages | [Schemes: diagonally implicit](./schemes#diagonally-implicit-runge–kutta-schemes), [Stepper: implicit Runge–Kutta stages](./stepper#implicit-runge–kutta-stages), [Stiff terms](/cookbook/stiff#a-dirk-step) | `DIRK_SCHEMES`, `iterations=`, `stage_gamma(k)`, `explicit_part()`, `explicit_part_view(e)`, `stage_needs_residual(k)`; `newton_solver`, `anderson_mixing`, `newton_krylov` |
+| take a stiff term implicit beside a non-stiff one explicit: an IMEX pair | [Schemes: IMEX schemes](./schemes#imex-schemes), [Stepper: IMEX stages](./stepper#imex-stages), [IMEX pairs](/cookbook/imex) | `IMEX_SCHEMES`, `rhs_implicit_register()`, `rhs_implicit_register_view(r)`, `stage_needs_explicit_residual(k)`, `stage_time_implicit(k)`, `stage_weight_implicit(k)`; `FORM_IMEX_LOW_STORAGE` |
+| step with a linear multistep scheme, explicit or implicit, and checkpoint its history | [Schemes: linear multistep schemes](./schemes#linear-multistep-schemes), [Stepper: the history](./stepper#the-history) | `ab_name(k)`, `am_name(k)`, `abm_name(k)`, `bdf_name(k)`, `LMM_SSP_SCHEMES`, `MSRK_SSP_SCHEMES`; `FORM_MULTISTEP`, `history()`, `restart_history()`, `resume_history(dt)` |
 | choose a Runge–Kutta scheme by order, stages and SSP coefficient | [Schemes: Runge–Kutta schemes](./schemes#runge–kutta-schemes) | `SCHEME_EULER` … `SCHEME_LSRK_54`, `RK_SCHEMES`, `butcher(name)` |
 | read a scheme in another coefficient form, or convert a form to Butcher | [Schemes: the coefficient forms](./schemes#the-coefficient-forms) | `shu_osher`, `shu_osher_2r`, `williamson_2n`; `butcher_from_shu_osher`, `butcher_from_shu_osher_2r`, `butcher_from_williamson_2n`, `shu_osher_from_2r` |
-| query a tableau: explicitness, SSP coefficient, stability polynomial, axis bounds | [Schemes: the coefficient forms](./schemes#the-coefficient-forms) | `is_explicit`, `ssp_coefficient`, `euler_step_fractions`, `stability_polynomial`, `imag_axis_bound`, `real_axis_bound` |
+| query a tableau: explicitness, SSP coefficient, stability polynomial, axis bounds | [Schemes: the coefficient forms](./schemes#the-coefficient-forms) | `is_explicit`, `is_additive`, `imex_low_storage_depth`, `ssp_coefficient`, `euler_step_fractions`, `stability_polynomial`, `imag_axis_bound`, `real_axis_bound` |
 | run a scheme named the FOODIE way | [Porting from FOODIE](/cookbook/foodie) | `selah_scheme_name(foodie_name)` |
 | count the registers a scheme needs in a storage form | [Schemes: storage](./schemes#storage), [Stepper: forms](./stepper#forms) | `registers_needed(scheme, form)`, `FORM_*` |
 | split $u' = F_1(u) + F_2(u)$ by partitions of the components | [Schemes: splitting schemes](./schemes#splitting-schemes) | `SCHEME_STRANG`, `SCHEME_YOSHIDA_4`, `SCHEME_BLANES_MOAN_S6`, `SCHEME_BLANES_MOAN_S10`, `splitting`, `palindrome`; `FORM_SPLITTING` with `partitions=` |
@@ -52,15 +55,16 @@ pushers. The [API](/api/) pages, generated from the source comments, give every 
 |---|---|---|
 | kinds | [`selah_kind_parameters`](/api/src/lib/selah_kind_parameters) | `R_P` (and, through `selah`, PENF's `I4P`, `I8P`, `R4P`, `R8P`) |
 | L0 | [`selah_tableaux`](/api/src/lib/selah_tableaux) | the four coefficient forms, their conversions and queries |
-| L0 | [`selah_schemes`](/api/src/lib/selah_schemes) | the Runge–Kutta catalogue: `SCHEME_*`, `RK_SCHEMES`, `butcher`, `shu_osher`, `shu_osher_2r`, `williamson_2n` |
+| L0 | [`selah_schemes`](/api/src/lib/selah_schemes) | the Runge–Kutta catalogue: `SCHEME_*`, `RK_SCHEMES`, `DIRK_SCHEMES`, `IMEX_SCHEMES`, `butcher`, `shu_osher`, `shu_osher_2r`, `williamson_2n` |
 | L0 | [`selah_splittings`](/api/src/lib/selah_splittings) | `splitting_composition`, `splitting`, `palindrome`, the splitting schemes, `SPLITTING_SCHEMES` |
 | L0 | [`selah_leapfrog`](/api/src/lib/selah_leapfrog) | `leapfrog_filter`, `leapfrog`, `leapfrog_roots`, the axis bounds of a filter, `LEAPFROG_SCHEMES` |
+| L0 | [`selah_lmm`](/api/src/lib/selah_lmm) | `ab_name`, `am_name`, `abm_name`, `bdf_name`, `lmm`, `msrk`, `LMM_SSP_SCHEMES`, `MSRK_SSP_SCHEMES`, `SCHEME_LMM_SSP_*`, `SCHEME_MSRK_SSP_*`, their coefficients, orders and bounds |
 | L0 | [`selah_storage`](/api/src/lib/selah_storage) | `FORM_*`, `registers_needed` |
 | L0 | [`selah_foodie_names`](/api/src/lib/selah_foodie_names) | `selah_scheme_name`: FOODIE's scheme names in SELAH's |
 | L0 | [`selah_step_control`](/api/src/lib/selah_step_control) | `step_controller`, `CONTROL_*`, `CONTROLLERS`, `CONTROL_NAME_LEN` |
 | L0 | [`selah_events`](/api/src/lib/selah_events) | `event_locator`: the zeros of the caller's event functions inside a step |
 | L1 | [`selah_box`](/api/src/lib/selah_box) | `box`, its constructors and queries, the layouts |
-| L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the nine generic stage operations: a box form each, a flat form for all but `selah_stage_current` |
+| L1 | [`selah_kernels`](/api/src/lib/selah_kernels) | the fourteen generic stage operations: a box form each, a flat form for most ([Kernels: operations](./kernels#operations)) |
 | L1 | [`selah_kernels_constraint`](/api/src/lib/selah_kernels_constraint) | `CONSTRAINT_NONE`, `CONSTRAINT_NONNEGATIVE`, `CONSTRAINT_POSITIVE`, `CONSTRAINT_NONPOSITIVE`, `CONSTRAINT_NEGATIVE`: the kernel behind `stepper%step_constraint` |
 | L1 | [`selah_newton`](/api/src/lib/selah_newton) | `newton_solver`, `NEWTON_DIAGONAL`, `NEWTON_BLOCK`, `NEWTON_MAX_BLOCK`: the implicit stage by Newton's method, cell by cell |
 | L1 | [`selah_anderson`](/api/src/lib/selah_anderson) | `anderson_mixing`, `ANDERSON_MAX_DEPTH`: Anderson's acceleration of the implicit stage's fixed-point iteration |

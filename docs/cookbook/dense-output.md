@@ -27,7 +27,8 @@ shortening the step.
 
 ## Hermite's cubic, for any scheme
 
-`hermite_output(theta, bx, dt, q, u [, r_end])` interpolates the step of any scheme of the Butcher form by the cubic
+`hermite_output(theta, bx, dt, q, u [, r_end])` interpolates the step of any explicit scheme of the Butcher form, or a DIRK whose first row is explicit (not an IMEX
+pair), by the cubic
 through $q^n$, $q^{n+1}$ and the residuals at both ends. $q^n = q^{n+1} - \Delta t \sum_i b_i R_i$ and $R(t^n,
 q^n)$, stage 1's, come from the registers. The residual at $t^{n+1}$ is the last stage's for a first-same-as-last
 scheme (`dopri-54`, `calvo-65`, the FSAL pairs of #11). For any other scheme you pass it as `r_end`: you need it

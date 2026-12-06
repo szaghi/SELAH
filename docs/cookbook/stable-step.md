@@ -56,4 +56,5 @@ whole ellipse inside the region, from `stability_polynomial(bt)`:
   spectrum, as above, whenever its modes are not on an axis.
 
 A stiff decay that sets $\lambda\Delta t$ far beyond $\beta_R$, in a layer or a source term, need not set the step: see
-[An absorbing layer](./absorbing-layer).
+[An absorbing layer](./absorbing-layer). Nor need any stiff term: a DIRK solves it ([Stiff terms](./stiff)), an IMEX pair
+solves it beside the explicit rest ([IMEX pairs](./imex)), and the step is the non-stiff terms' again.

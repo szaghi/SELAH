@@ -449,9 +449,11 @@ contains
                                                                        !< (default: the scheme's).
    real(R_P),          intent(in), optional           :: alpha         !< The leapfrog filter's share on U^n,
                                                                        !< 0 <= alpha <= 1 (default: the scheme's).
-   integer(I4P),       intent(in), optional           :: iterations    !< An implicit multistep scheme's fixed-point
-                                                                       !< iterations, >= 1 (default: the scheme's,
-                                                                       !< selah_lmm multistep_iterations).
+   integer(I4P),       intent(in), optional           :: iterations    !< The fixed-point iterations of an implicit
+                                                                       !< scheme (am-<k>, abm-<k>, bdf-<k>: >= 1,
+                                                                       !< default selah_lmm multistep_iterations; a
+                                                                       !< DIRK or an IMEX pair: 0, the caller solves
+                                                                       !< each implicit stage, or >= 1).
    logical,            intent(in), optional           :: fsal          !< Butcher form, a first-same-as-last scheme:
                                                                        !< the last stage's residual becomes the next
                                                                        !< step's first (default .false.).
@@ -2826,8 +2828,9 @@ contains
    pure function stage_gamma(self, k) result(g)
    !< The coefficient of the implicit term of stage k, as a fraction of the step: the state of a fixed-point stage
    !< approximates the solution of U = E + gamma R(U), gamma = dt stage_gamma(k), E = explicit_part() (see
-   !< "Fixed-point stages" above); 0 for an explicit stage (every stage of the explicit schemes, stage 1, the predictor
-   !< stage of `abm-<k>`, and the stages of a start-up step).
+   !< "Fixed-point stages" above); a DIRK or an IMEX pair: a_ii on every stage of an implicit row (stage 1 of an SDIRK
+   !< too); 0 for an explicit stage (every stage of the explicit schemes, an explicit first row, a multistep scheme's
+   !< stage 1, the predictor stage of `abm-<k>`, and the stages of a start-up step).
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P),   intent(in) :: k    !< Stage.
    real(R_P)                  :: g    !< Implicit coefficient.
@@ -2843,9 +2846,10 @@ contains
    endfunction stage_gamma
 
    function explicit_part(self) result(e)
-   !< The explicit part E of an implicit multistep step (see "Fixed-point stages" above), with the field's bounds: made
-   !< at begin_stage(2) of a step that is not a start-up step (at finish_step when the step has one stage), and valid
-   !< until finish_step; null for the explicit schemes.
+   !< The explicit part E of an implicit stage, with the field's bounds. A DIRK or an IMEX pair: E_i, rebuilt at every
+   !< begin_stage(k). An implicit multistep step (see "Fixed-point stages" above): made at begin_stage(2) of a step that
+   !< is not a start-up step (at finish_step when the step has one stage), and valid until finish_step. Null for the
+   !< explicit schemes.
    class(stepper), intent(in) :: self         !< Stepper.
    real(R_P),      pointer    :: e(:,:,:,:,:) !< Explicit part.
 
@@ -2905,9 +2909,10 @@ contains
    endfunction state_aliases_q
 
    pure function stage_state_is_q(self, k) result(yes)
-   !< The state of stage k is q itself: the caller evaluates the residual of stage k on q. True for every stage of
-   !< every form but the Butcher one; in the Butcher form, for the stages whose row of A is zero when the stepper was
-   !< initialised with stages_on_q=.true.
+   !< The state of stage k is q itself: the caller evaluates the residual of stage k on q. True for every stage of the
+   !< forms that keep the state in q (state_aliases_q); in the Butcher form and the low-storage IMEX form, for the
+   !< stages whose row of A is zero when the stepper was initialised with stages_on_q=.true.; in the multistep form,
+   !< stage 1.
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P),   intent(in) :: k    !< Stage.
    logical                    :: yes  !< The stage's state is q.
@@ -2917,8 +2922,8 @@ contains
 
    pure function stage_needs_residual(self, k) result(yes)
    !< The caller must evaluate the residual of stage k: false when it is already in its register (stage 1 of the Butcher
-   !< form in a step begun again after a rejection, or after an accepted step with fsal=.true.). Writing it anyway gives
-   !< the same result.
+   !< form in a step begun again after a rejection, or after an accepted step with fsal=.true.; writing it anyway gives
+   !< the same result), and on an implicit stage the caller solves (iterations=0), whose derivative is recovered.
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P),   intent(in) :: k    !< Stage.
    logical                    :: yes  !< The residual of stage k must be evaluated.

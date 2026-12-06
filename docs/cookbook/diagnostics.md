@@ -15,8 +15,8 @@ steady-state solver stops when it is small. `finish_step(..., dq=dq)` writes it 
 
 <<< @/examples/output/diagnostics-steady.txt{text}
 
-`dq` belongs to the Butcher form, which holds every stage residual until the update. The in-place forms (two-register,
-2N, Ketcheson) never do, and asking them for `dq` stops the program.
+`dq` belongs to the Butcher form, which holds every stage residual until the update. Every other form (two-register,
+2N, Ketcheson, linear-SSP, low-storage IMEX, splitting, leapfrog, multistep) never does, and asking it for `dq` stops the program.
 
 ## Check the stage contract while you drive the stepper
 

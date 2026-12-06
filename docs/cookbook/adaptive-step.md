@@ -5,7 +5,7 @@ title: An adaptive step
 # An adaptive step
 
 An embedded pair (`heun-euler-21`, `cash-karp-54`, `dopri-54`, `calvo-65`, `feagin-108`, `ssp-43` and the pairs of
-issue #11: [Schemes](./schemes#the-embedded-pairs))
+issue #11; the embedded DIRKs and IMEX pairs: [Schemes](./schemes#the-embedded-pairs))
 estimates the error of each step from the difference of its two sets of weights. SELAH computes the estimate; the
 decision stays yours, as the time loop does ([the stepper](/reference/stepper)): after the last `end_stage`,
 `step_error` gives the largest scaled error of the box and the sum of their squares, and you accept the step

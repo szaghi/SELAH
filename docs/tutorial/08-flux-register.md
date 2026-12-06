@@ -40,12 +40,13 @@ which is how a refluxed AMR solver silently stops conserving.
 
 *Every scheme in every form, the largest defect over 4 steps, from [P4](/verification/properties/conservation): with
 `stage_weight` (coloured) and with uniform weights (grey). Uniform weights are exact only for the schemes whose $b_k$
-are uniform: euler, ssp-22 and ssp-104.*
+are uniform: euler, ssp-22, heun-2, heun-euler-21 and ssp-104.*
 
 ## What you learned
 
 - The flux over a Runge–Kutta step is the sum of the stage fluxes weighted by $b_k$.
-- `stage_weight(k)` gives that weight in every Runge–Kutta form, low-storage included.
+- `stage_weight(k)` gives that weight in every Runge–Kutta form, low-storage included; an IMEX pair weighs its
+  implicit fluxes with `stage_weight_implicit(k)` ([IMEX pairs](/cookbook/imex)).
 - The stage flux is the flux of the stage state, after its ghost fill.
 - Wrong weights cost conservation by the size of the time error, which looks like a time error.
 

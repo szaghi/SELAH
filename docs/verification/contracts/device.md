@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C5 | Contracts | C | GPU (NVIDIA A30, nvfortran 26.9 OpenACC, `tests-nvf-oac --varset iac`; NVIDIA GeForce RTX 4070, `--varset wsl`) | no | `selah_test_device_kernels`, `selah_test_device_adam`, `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_vv_stability`; since v0.3.0 also `selah_test_additive_splitting`, `selah_test_companion`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous` |
+| C5 | Contracts | C | GPU (NVIDIA A30, nvfortran 26.9 OpenACC, `tests-nvf-oac --varset iac`; NVIDIA GeForce RTX 4070, `--varset wsl`) | no | `selah_test_device_kernels`, `selah_test_device_adam`, `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_vv_stability`; since v0.3.0 also `selah_test_additive_splitting`, `selah_test_companion`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous`; since v0.6.0 `selah_test_dirk`, `selah_vv_dirk`, `selah_test_imex`, `selah_vv_imex`; every program of the device build (54) in the records below |
 
 ## Case and scope
 
@@ -19,12 +19,13 @@ build `dev_init(require_device=.true.)` forbids a silent fallback to the host.
 
 | Program | On the device |
 |---|---|
-| `selah_test_device_kernels` (57 checks) | every box kernel, both layouts, masked and unmasked, the stage state with no register, the step update without dq, the 2N stage with $A = 0$, a component range, an explicit mask component, every flat kernel: each cell of the box within 16 ε of the host reference (the device may contract to FMA), every other cell bitwise untouched |
+| `selah_test_device_kernels` (59 checks) | every box kernel, both layouts, masked and unmasked, the stage state with no register, the step update without dq, the 2N stage with $A = 0$, a component range, an explicit mask component, every flat kernel: each cell of the box within 16 ε of the host reference (the device may contract to FMA), every other cell bitwise untouched |
 | `selah_test_device_adam` (18 checks) | SELAH's kernels against ADAM's FNL kernels, both on the device: bitwise |
-| `selah_test_stepper` (314 checks; 248 in the A30 jobs of 2026-11-17) | the whole stepper with the caller's ghost fill and residual as device loops: orders, contract, stage coefficients, telescoping, stages on q |
-| `selah_test_stepper_options` (23 checks) | `stage_time`, NaN-filled caller registers (device memory), `dq`, masks |
-| `selah_test_stepper_ranks` (848 checks) | fields of rank 1 to 4 over device storage, through the rank-k fronts: bitwise rank 5, orders, contract, stage coefficients, masks, splittings |
+| `selah_test_stepper` (1935 checks) | the whole stepper with the caller's ghost fill and residual as device loops: orders, contract, stage coefficients, telescoping, stages on q |
+| `selah_test_stepper_options` (214 checks) | `stage_time`, NaN-filled caller registers (device memory), `dq`, masks |
+| `selah_test_stepper_ranks` (4955 checks) | fields of rank 1 to 4 over device storage, through the rank-k fronts: bitwise rank 5, orders, contract, stage coefficients, masks, splittings |
 | `selah_test_additive_splitting`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_companion`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous` (v0.3.0) | the stepper's fields and the companions in device memory: the additive splitting, the particle sub-flows and pushers, `decay=`, the leapfrog form and its filter, the companion states, the stage currents, the forward-Euler fractions, the stage times ([A6](../accuracy/additive-splitting), [A7](../accuracy/particle-flows), [A8](../accuracy/pushers), [P5](../properties/decay), [A9](../accuracy/leapfrog), [P6](../properties/leapfrog), [C8](./companion), [C9](./stage-currents)) |
+| `selah_test_dirk`, `selah_vv_dirk`, `selah_test_imex`, `selah_vv_imex` | the implicit and IMEX stages on device memory: the caller's solve and the fixed-point stages, the low-storage IMEX form against the Butcher form, the observed orders, order reduction, Kaps' and Van der Pol's problems, advection–diffusion by `newton_krylov` and the stiff relaxation (the PDE residuals in private window copies: [B3 of the compiler-bug tracker](https://github.com/szaghi/SELAH/issues/1)) |
 | `selah_test_xfail_*` | the expected failures: each stops with its error on the device build too |
 | `selah_vv_stability`, the L0 programs | the coefficient checks, built by nvfortran with OpenACC |
 
@@ -77,6 +78,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371795 (2026-12-05) | 1cba78bf5183, single precision (`tests-nvf-oac-r4`) | 50/50: 43 passed, 7 expected failures |
 | 1371887 (2026-12-06) | e75c24ac939d, the IMEX pairs (#13, G3) | 54/54: 47 passed, 7 expected failures |
 | 1371888 (2026-12-06) | e75c24ac939d, single precision (`tests-nvf-oac-r4`) | 52/52: 45 passed, 7 expected failures |
+| 1371938 (2026-12-06) | e74c2572f125, the low-storage IMEX form and Kennedy and Carpenter's 2019 schemes (before v0.6.0) | 54/54: 47 passed, 7 expected failures |
+| 1371939 (2026-12-06) | e74c2572f125, single precision (`tests-nvf-oac-r4`) | 52/52: 45 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -183,10 +186,14 @@ tableaux' derivatives, the two residual registers, the recovered $K^{\mathrm I}$
 each part's own weight, the pairs' orders, Kaps' problem, Van der Pol, advection–diffusion through a preconditioned
 `newton_krylov` and a stiff relaxation through `newton_solver`, all on the device. The PDE cases first failed there:
 nvfortran 26.9's OpenACC build, given a section of a `deviceptr` array as the actual argument of an `acc routine`
-(GIDEON's operators, `y(1,ic-1:ic+1,2,2,1)`), lost every write of the loop, so each residual stayed zero; the
-test passes the window through a private copy. Jobs 1371887 and 1371888 ran the night's tree e75c24ac939d on gnode01
+(GIDEON's operators, `y(1,ic-1:ic+1,2,2,1)`), lost the routine's write to the `private` scalar it returns, so each
+residual stayed zero; the test passes the window through a private copy ([B3 of the compiler-bug
+tracker](https://github.com/szaghi/SELAH/issues/1), with a reproducer free of SELAH). Jobs 1371887 and 1371888 ran the night's tree e75c24ac939d on gnode01
 (NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and, in single precision, 52/52; the RTX 4070 (driver 610.88)
 passed 54/54 and 52/52 on the same tree the same day.
+The low-storage IMEX form (#13's 4.1) and Kennedy and Carpenter's 2019 pairs and ESDIRKs first ran on the device in
+jobs 1371938 and 1371939, the tree e74c2572f125 on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and,
+in single precision, 52/52; the RTX 4070 passed 54/54 and 52/52 on the same code the same day.
 #13's 4.2 timed an SDIRK3 and an ARK3 step on the A30, each implicit stage solved by two `newton_solver` 5 × 5
 updates: through the stepper and by hand within 0.1 %, the stepper's own kernels at 465 and 539 GB/s
 ([Performance](/reference/performance#the-implicit-and-imex-stages), jobs 1371903 and 1371904).

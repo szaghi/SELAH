@@ -113,8 +113,9 @@ tagged commit has therefore already been tested and its documentation deployed.
 ## Changing what SELAH computes
 
 - **Golden values.** A change that moves results moves the golden values ([C4](/verification/contracts/golden)). Never
-  edit a golden file: write a new one (`selah_test_golden write src/tests/golden/selah_golden_v7.txt`, the next version), make it the
-  test's default, and say in the commit why the values moved.
+  edit a golden file: write a new one and its single-precision twin (`selah_test_golden write
+  src/tests/golden/selah_golden_v14.txt` from a `tests-gnu` build, `selah_golden_r4_v14.txt` from `tests-gnu-r4`: v13
+  is the current one), make them the test's default, and say in the commit why the values moved.
 - **Verification data.** Run `bash scripts/run_vv.sh` and commit the regenerated figures and tables
   (`docs/public/verification/`, `docs/verification/_tables/`). It redraws every other figure too: the conventions
   and the performance records (`docs/public/guide/`) and the tutorial's, from the outputs of
@@ -122,7 +123,10 @@ tagged commit has therefore already been tested and its documentation deployed.
 - **Documentation examples.** Run `bash scripts/docs_examples.sh` and commit the regenerated snippets and outputs; the
   Docs examples workflow fails when they drift.
 - **A new scheme** gets its `SCHEME_*` constant, an entry in its family's `*_SCHEMES` array, and its name in that
-  module's `NAME_LEN_CHECK`. Every list of names is declared with `character(SCHEME_NAME_LEN)` (`FORM_NAME_LEN` for
+  module's `NAME_LEN_CHECK`. A diagonally implicit scheme or an IMEX pair has no constant: its tableau is a JSON of
+  `notes/methods/dirk/` or `notes/methods/imex/`, checked by `notes/dirk-imex-check.py` and generated into
+  `selah_schemes_dirk.F90` or `selah_schemes_imex.F90` (`--module`, `--module-imex`), its name an entry of
+  `DIRK_SCHEMES` or `IMEX_SCHEMES`. Every list of names is declared with `character(SCHEME_NAME_LEN)` (`FORM_NAME_LEN` for
   forms), never with a length of its own: a shorter list truncates a longer name without a diagnostic.
 - **A new feature** needs a verification case (a program that asserts against something independent), a line on
   [Test programs](/verification/unit-tests), and mutants in `scripts/mutation_test.py` that the suite kills

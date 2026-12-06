@@ -31,9 +31,9 @@ What the case catches:
 | The step | $u' = \lambda_{\mathrm E}u + \lambda_{\mathrm I}u$ per cell (8 cells), the stage solved exactly by the test, $(z_{\mathrm E}, z_{\mathrm I}) = (-1/2, -1/2)$, $(1/2, -10)$, $(-1/5, -10^6)$; against $R(z_{\mathrm E}, z_{\mathrm I})\,u^n$ by forward substitution, $Y_i = 1 + \sum_{j<i}(z_{\mathrm E}a^{\mathrm E}_{ij} + z_{\mathrm I}a^{\mathrm I}_{ij})Y_j + z_{\mathrm I}a^{\mathrm I}_{ii}Y_i$, within 64 ε $(u^n + \sum_i \lvert b^{\mathrm E}_iK^{\mathrm E}_i\rvert + \lvert b^{\mathrm I}_iK^{\mathrm I}_i\rvert)$ |
 | Each tableau alone | $z_{\mathrm E} = 0$: the implicit tableau's $R_{\mathrm I}(z_{\mathrm I})$; $z_{\mathrm I} = 0$: the explicit tableau's $R_{\mathrm E}(z_{\mathrm E})$, each by its own substitution |
 | Fixed-point stages | 40 iterations per implicit row at $(z_{\mathrm E}, z_{\mathrm I}) = (-1/10, -1/10)$: the same $R$ within $10^{-13}$ |
-| Orders | $R^{\mathrm E} = -\kappa(y^2 - g^2) + \tfrac34 g'$ at `stage_time`, $R^{\mathrm I} = -\mu(y^3 - g^3)/9 + \tfrac14 g'$ at `stage_time_implicit`, $\kappa = \mu = 1/5$, $g = 2 + \sin(t + 1/2 + j/8)$ in cell $j$ (the exact solution), $t \in [0, 1]$, 8 to 256 steps; `newton_solver` on $R^{\mathrm I}$ (`NEWTON_BLOCK`, atol = rtol = $10^{-15}$, R4P $2\cdot10^{-7}$) and the default fixed-point stages; the last refinement whose finer error is above $10^{-12}$ within 0.1 of the order (R4P: above $2\cdot10^{-5}$, within 0.4, the pairs up to order 3; with Newton the pairs up to order 2, one-sided, at least the order less 0.4: the solve to $2\cdot10^{-7}$ leaves a plateau near $10^{-6}$ and only the coarse refinement before it) |
+| Orders | $R^{\mathrm E} = -\kappa(y^2 - g^2) + \tfrac34 g'$ at `stage_time`, $R^{\mathrm I} = -\mu(y^3 - g^3)/9 + \tfrac14 g'$ at `stage_time_implicit`, $\kappa = \mu = 1/5$, $g = 2 + \sin(t + 1/2 + j/8)$ in cell $j$ (the exact solution), $t \in [0, 1]$, 8 to 256 steps; `newton_solver` on $R^{\mathrm I}$ (`NEWTON_BLOCK`, atol = rtol = $10^{-15}$, R4P $2\cdot10^{-7}$) and the default fixed-point stages; the last refinement whose finer error is above $10^{-12}$ within 0.1 of the order (R4P: above $2\cdot10^{-5}$, within 0.4, the pairs up to order 3; with Newton the pairs up to order 2, one-sided, at least the order less 0.5: the solve to $2\cdot10^{-7}$ leaves a plateau near $10^{-6}$ and only the coarse refinement before it) |
 | The contract | `registers_needed` $= 2s + 2$; `stages()`, `stage_gamma` ($a^{\mathrm I}_{ii}$), `stage_time` and `stage_time_implicit`, `stage_weight` and `stage_weight_implicit`, `stage_needs_residual` and `stage_needs_explicit_residual` in both modes; `rhs_implicit_register()` null for a DIRK and an explicit scheme; a rejected step keeps stage 1's two residuals |
-| Embedded estimates | the Kennedy–Carpenter pairs: `step_error` (atol 1, rtol 0) over one step at $h = 1/8 \dots 1/64$, the decay at least the embedded order + 1, less 0.15 (R8P only) |
+| Embedded estimates | every pair with embedded weights (`kc-ark-*`, `cb-2`, `cb-3c`, `cb-3d`, `cb-3f`, `cb-4`): `step_error` (atol 1, rtol 0) over one step at $h = 1/8 \dots 1/64$, the decay at least the embedded order + 1, less 0.15 (R8P only) |
 | Kaps' problem | $\varepsilon y_1' = -(1 + 2\varepsilon)y_1 + y_2^2$, $y_2' = y_1 - y_2 - y_2^2$, $y(0) = (1, 1)$, the exact solution $y_2 = e^{-t}$, $y_1 = y_2^2$ for every $\varepsilon$; the $\varepsilon^{-1}$ terms implicit, $R^{\mathrm I} = ((y_2^2 - y_1)/\varepsilon, 0)$, solved by `newton_solver` (`NEWTON_BLOCK`, $2\times2$, to $10^{-14}$); $\varepsilon = 10^{-6}$, $t \in [0, 1]$, 8 to 256 steps; the slopes of $y_2$ (differential) and $y_1$ (algebraic) from 32 to 64 steps within 0.3 of the exponents of Kennedy & Carpenter (2003), Table 15, for their three pairs (R8P only) |
 | Van der Pol | $y_1' = y_2$ explicit, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$ implicit, $y_1(0) = 2$, $y_2(0)$ on the slow manifold, $t \in [0, 1/2]$, $\varepsilon = 1, 10^{-2}, 10^{-4}, 10^{-6}$; against `kc-ark-5` at 4096 steps; at $\varepsilon = 1$ the order of both variables within 0.3, on the last refinement from 8 steps whose finer error is above $10^{-11}$ (R8P only) |
 | Advection–diffusion | $u_t + a u_x = \mu u_{xx}$, periodic, 512 cells, $a = 1$, $\mu = 2$, upwind transport explicit (GIDEON's first-order face), central diffusion implicit by `newton_krylov` preconditioned with the exact periodic tridiagonal solve (rtol $10^{-12}$); $u(0) = \sin 2\pi x$, $t \in [0, 0.05]$, 32 to 256 steps: Courant 0.8 to 0.1, diffusion numbers $\mu h/\Delta x^2$ = 819 to 102, while $4\mu h/\Delta x^2 \ge 409$ exceeds the explicit tableau's real-axis bound; against the semi-discrete mode's exact solution; the order within 0.3 (R8P only) |
@@ -60,8 +60,8 @@ Observed orders (gfortran, R8P), on the split problem in both modes and on Kaps'
 
 <!--@include: ../_tables/imex-orders.md-->
 
-The embedded estimates of the Kennedy–Carpenter pairs decay at the embedded order + 1: `kc-ark-3` 2.99, `kc-ark-4`
-4.00, `kc-ark-5` 5.00.
+The embedded estimates decay at the embedded order + 1: `kc-ark-3` 2.99, `kc-ark-4` 4.00, `kc-ark-5` 5.00,
+`kc-ark-437` 4.01, `kc-ark-548` 5.04, `cb-2` 2.00, `cb-3c` 3.01, `cb-3d` 3.00, `cb-3f` 2.99, `cb-4` 3.98.
 
 **Kaps' problem**, the stiff limit ($\varepsilon = 10^{-6} \ll h$):
 
@@ -75,9 +75,10 @@ Finer than 64 steps the fourth-order pairs flatten: Newton's tolerance, $10^{-14
 $10^{-12}$ in $y_2$ and $10^{-9}$ in $y_1$ (the recovered $K^{\mathrm I}$ carries the solve's error, D2).
 
 **Van der Pol**, the error in $y_1$ at 128 steps over $\varepsilon = 1, 10^{-2}, 10^{-4}, 10^{-6}$: the first-order
-pairs between $2\cdot10^{-4}$ and $9\cdot10^{-4}$, the second-order ones between $10^{-7}$ and $2.4\cdot10^{-6}$
-(`pr-ssp3-332` $3.7\cdot10^{-9}$ at $10^{-6}$), the third-order ones between $4\cdot10^{-10}$ and $2.3\cdot10^{-7}$,
-`kc-ark-4` and `kc-ark-5` between $2\cdot10^{-14}$ and $7\cdot10^{-11}$. The slopes from 64 to 128 steps are erratic
+pairs between $2\cdot10^{-4}$ and $9\cdot10^{-4}$, the second-order ones between $2\cdot10^{-8}$ and $2.4\cdot10^{-6}$
+(`pr-ssp3-332` $3.7\cdot10^{-9}$ and `cn-rkw3` $3.2\cdot10^{-9}$ at $10^{-6}$), the third-order ones between
+$4\cdot10^{-10}$ and $2.3\cdot10^{-7}$, the fourth- and fifth-order ones (`kc-ark-4`, `kc-ark-5`, `kc-ark-437`,
+`kc-ark-548`, `cb-4`) between $2\cdot10^{-14}$ and $4.7\cdot10^{-10}$. The slopes from 64 to 128 steps are erratic
 at the intermediate stiffness $\varepsilon = 10^{-2}, 10^{-4}$ (from $-1.4$ to 4.6), where the steps resolve the
 boundary layers only in part: the order reduction Kennedy and Carpenter find at $\varepsilon \approx h$. Report data:
 `imex-vdp.dat`.
@@ -107,15 +108,19 @@ tutorial runs the same advection–diffusion with a direct solve of its own: [16
   along the solution, cancel exactly and it shows order 2.
 - **Fixed-point stages evaluate $R^{\mathrm E}$ once per row**, on the last iteration, at its state: the order stays
   $\min(p, m)$, $m$ the iterations (the default $p$).
-- **Stiff, the algebraic variable loses an order.** On Kaps' problem at $\varepsilon = 10^{-6}$ the differential
-  variable keeps the pair's order (`kc-ark-5`: 4), and two second-order pairs reach 3 there (`ars-232`,
-  `pr-ssp3-332`); the algebraic one falls to 2 for the third-order pairs and to 3 for `kc-ark-4` and `kc-ark-5`. The
-  exceptions measured, not explained here: `ars-443` keeps 3 in $y_1$, `pr-ssp3-332` reaches 3.
+- **Stiff, the algebraic variable mostly loses an order.** On Kaps' problem at $\varepsilon = 10^{-6}$ the
+  differential variable keeps the pair's order for most pairs; `ars-232`, `pr-ssp3-332` and `cn-rkw3` reach one more
+  (3.0, 3.0, 3.1) and `cb-3e` reaches 4.0, while `kc-ark-5` and `cb-4` fall to 4.1 and 3.0. The algebraic one falls
+  to 2 for most third-order pairs and to 3 for `kc-ark-4`, `kc-ark-5`, `kc-ark-437` and `kc-ark-548`; `cb-3d` falls to
+  1.0. The exceptions measured, not explained here: `ars-443`, `pr-ssp3-332` and `cb-3e` keep 3 in $y_1$, and
+  `cn-rkw3` reaches 4.6. `kc-ark-548`'s 1.82 in $y_2$ is Newton's floor, not stiffness: its error is already
+  $3.1\cdot10^{-12}$ at 64 steps.
 - **The low-storage form keeps the orders.** Every pair of depth 2 or 3 runs in `FORM_IMEX_LOW_STORAGE`, 4 or 6
   registers, at the same observed orders as in the Butcher form, its steps within 64 ε of the Butcher form's
   ([C2](/verification/contracts/forms#the-low-storage-imex-form-13)).
 - **Between the regimes, order reduction.** A relaxation at $\varepsilon = 10^{-6}$ shows the $\varepsilon h^q$ term
   of the pairs' error for steps near $\sqrt\varepsilon$; the plan's expectation, the pair's order at
-  $\varepsilon = 10^{-6}$, holds for the ARS pairs and `kc-ark-3`, not for `kc-ark-4` and the third-order SSP pairs,
-  which reach it in the limit.
+  $\varepsilon = 10^{-6}$, holds for the ARS pairs, `kc-ark-3`, `cb-3a`, `cb-3c`, `cb-3e` and `cb-3f`, not for
+  `kc-ark-4` (2.02), `kc-ark-437` (2.60), `cb-4` (3.01), `cb-3d` (1.81), the third-order SSP pairs (1.84, 1.48) and
+  `cn-rkw3` (1.02), which reach it, or at least third order, in the limit $\varepsilon = 10^{-12}$.
 - On a stiff relaxation, the order a pair keeps depends on its explicit tableau too: [IMEX pairs](/cookbook/imex#a-stiff-relaxation).

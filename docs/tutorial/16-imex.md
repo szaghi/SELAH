@@ -10,7 +10,8 @@ by your own linear solver, at a step where an explicit scheme diverges; and meas
 $u_t + a u_x = \mu u_{xx}$ on a periodic $[0, 1)$, 256 cells, $a = 1$, $\mu = 1/2$, $u(0) = \sin 2\pi x$. The
 transport is the upwind residual (GIDEON's first-order face), the diffusion the centred second derivative. At a
 Courant number of 0.8 the diffusion number $\mu\,\Delta t/\Delta x^2$ is 102: the diffusion's eigenvalues reach
-$-4 \cdot 102 \approx -410$ times $\Delta t$, two orders of magnitude past any explicit scheme's real-axis bound.
+$-4 \cdot 102 \approx -410$ times $\Delta t$: 160 times `ssp-33`'s real-axis bound, 2.51, and 22 times the largest of
+the catalogue, `lsrk-144`'s 18.5.
 
 An IMEX pair splits the residual into $R^{\mathrm E} + R^{\mathrm I}$ and takes each with its own tableau on the same
 stages ([Stepper: IMEX stages](/reference/stepper#imex-stages)). The stepper builds each stage's explicit part $E_i$,
@@ -44,6 +45,8 @@ The loop is chapter 4's with two residual registers:
 
 <<< @/examples/snippets/imex-orders.F90{fortran}
 
+## Running it
+
 <<< @/examples/output/imex.txt{text}
 
 The error is against the semi-discrete exact solution, $u_i = \mathrm{Im}(e^{2\pi i x_i}e^{\lambda t})$, $\lambda$
@@ -55,4 +58,40 @@ the two residuals' symbol for the mode: so it is the time integration's alone. E
 - In a stiff limit, a relaxation for instance, the pair's choice matters beyond its order: see the last column of
   the [table of pairs](/reference/schemes#imex-schemes) and [IMEX pairs](/cookbook/imex#a-stiff-relaxation).
 
-Verification: [A12 IMEX pairs](/verification/accuracy/imex).
+## What you learned
+
+- An IMEX pair takes $R^{\mathrm E}$ explicitly and $R^{\mathrm I}$ implicitly on the same stages: two residual
+  registers, `rhs_register()` and `rhs_implicit_register()`.
+- With `iterations=0` each implicit stage is yours: solve $Y_i = E_i + \Delta t\,a^{\mathrm I}_{ii}R^{\mathrm I}(Y_i)$
+  from `explicit_part()` and `stage_gamma(k)` into `stage_state()`, and write no implicit residual after it.
+- The explicit residual goes after the solve, at the solved stage, when `stage_needs_explicit_residual(k)` says so.
+- The step is set by the explicit term's stability alone; the implicit one can be as stiff as the solver allows.
+
+Reference: [Stepper: IMEX stages](/reference/stepper#imex-stages), [Schemes: IMEX schemes](/reference/schemes#imex-schemes);
+the checks behind them: [A12 IMEX pairs](/verification/accuracy/imex).
+
+## Try this
+
+- **A fifth-order pair.** Add `'kc-ark-5'` to `PAIRS` (`PAIRS(4)`). Its error is 1.259E-10 at 32 steps and 4.015E-12
+  at 64, order 4.97 on that halving; at 128 steps it has reached a floor near $5\cdot10^{-13}$ (5.595E-13), and the
+  printed order falls to 2.84: read the order from the halvings above the floor.
+- **The low-storage form.** Take `PAIRS` = `'cb-3c'` and `FORM_IMEX_LOW_STORAGE` in place of `FORM_BUTCHER` in `run`'s
+  `initialize`. The errors are the Butcher form's to every printed digit (2.927E-05, 3.750E-06, 4.748E-07, order 2.98),
+  in 4 registers instead of 10 (`registers_needed`).
+
+## Pitfalls
+
+- **Forgetting `iterations=0`.** The stepper then makes fixed-point stages: `stage_needs_residual(k)` is true on every
+  implicit iteration, the loop's solver is never called, and the iterations diverge at a diffusion number of 102:
+  `ars-222` reaches 9.7E+253 at 32 steps and NaN after. Fix: `iterations=0` whenever you solve the stages yourself.
+- **The transport before the solve.** Writing $R^{\mathrm E}$ before `periodic_solve`, at $E_i$ instead of $Y_i$:
+  `ars-222` falls to first order (1.993E-02, 9.825E-03, 4.878E-03) and `kc-ark-3` blows up (2.588E+45 at 32 steps).
+  Fix: the explicit residual after the solve, at the stage state.
+
+<details><summary>The whole program</summary>
+
+<<< @/examples/snippets/imex.F90{fortran}
+
+</details>
+
+Next: [Cookbook](/cookbook/).

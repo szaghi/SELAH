@@ -50,8 +50,9 @@ with a third of the registers or less.
 
 ## What you learned
 
-- Five schemes have a two-register form: Shu–Osher (`euler`, `ssp-22`, `ssp-33`), Williamson 2N (`lsrk-33`,
-  `lsrk-54`), Ketcheson (`ssp-104`).
+- The two-register forms: Shu–Osher (`euler`, `ssp-22`, `ssp-33`; `ssp-43` in three, with its error accumulator),
+  Williamson 2N (`lsrk-33` to `lsrk-144`), Ketcheson (`ssp-104`), linear-SSP (`lssp-<s>`); an IMEX pair of depth 2 or
+  3 runs in four or six (`FORM_IMEX_LOW_STORAGE`). The others run in the Butcher form only.
 - In those forms the stage state is `q`, advanced in place at `end_stage`; `stage_state_is_q(k)` tells the loop which
   array to read.
 - The same step loop serves every form.

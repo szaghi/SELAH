@@ -17,8 +17,9 @@ import { withBase } from 'vitepress'
 # About SELAH
 
 SELAH (**S**tage-wise **E**volution **L**ibrary for **A**ccelerators and **H**PC) advances the fields of a
-block-structured solver in time: explicit Runge–Kutta schemes, their low-storage forms, splittings, the leapfrog,
-linear multistep schemes, explicit and implicit, schemes for second-order systems and commutator-free Magnus schemes.
+block-structured solver in time: explicit Runge–Kutta schemes, their low-storage forms, diagonally implicit
+Runge–Kutta schemes, IMEX pairs, splittings, the leapfrog, linear multistep schemes, explicit and implicit, schemes for
+second-order systems and commutator-free Magnus schemes.
 A scheme comes in three layers you can use alone or together: its coefficients (L0), the kernels that do the stage
 arithmetic over your arrays (L1), and a stepper (L2) that your solver drives one stage at a time, filling its ghost
 cells and evaluating its residual between the calls. The same kernel source runs on the host and, through OpenACC, on
@@ -56,7 +57,7 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 
 ## What it has
 
-- **Sixty-three Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
+- **Sixty-three explicit Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
   LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4), LSRK(14,4) with optimised stability regions, and the embedded pairs
   Heun–Euler 2(1), Cash–Karp 5(4), Dormand–Prince 5(4), Calvo 6(5) and Feagin 10(8) (these ten ported from FOODIE);
   from their papers (issue #11), the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher,
@@ -65,6 +66,15 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
   two pairs with two error estimates. Each is in the coefficient form its source publishes, the other forms derived
   from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
+- **Twenty-one diagonally implicit Runge–Kutta schemes**: backward Euler, the implicit midpoint and the trapezoidal
+  rules; the SDIRKs of Alexander, Crouzeix, Hairer and Wanner, and Kennedy and Carpenter; Kennedy and Carpenter's
+  ESDIRKs of 2003 and 2019; the schemes of high weak stage order of Ketcheson, Seibold, Shirokoff, Zhou and Biswas.
+  You solve each implicit stage from the explicit part and `stage_gamma` the stepper gives, or let fixed-point
+  stages, `newton_solver` or `newton_krylov` solve it
+  ([Schemes: diagonally implicit](/reference/schemes#diagonally-implicit-runge–kutta-schemes)).
+- **Twenty-seven IMEX pairs**, a stiff term implicit beside a non-stiff one explicit: Ascher, Ruuth and Spiteri's,
+  Kennedy and Carpenter's additive schemes of 2003 and 2019, Pareschi and Russo's with an SSP explicit part, and
+  Cavaglieri and Bewley's low-storage pairs ([Schemes: IMEX](/reference/schemes#imex-schemes)).
 - **Four splittings**: Strang, Yoshida and Blanes–Moan S6 and S10, over partitions of the components
   ([Schemes: splittings](/reference/schemes#splitting-schemes)).
 - **Two leapfrog schemes**: the leapfrog, with and without the Robert–Asselin–Williams filter
@@ -139,18 +149,17 @@ SELAH is deliberately scoped to the time operator:
 
 ## Not yet
 
-Two things SELAH does not do today, and is meant to:
+What SELAH does not have today; none of it is planned yet, each would need a plan of its own:
 
-- **Implicit Runge–Kutta and IMEX stages.** The implicit schemes SELAH has are multistep ones (Adams–Moulton,
-  Adams–Bashforth–Moulton, BDF): their step is solved by fixed-point stages, each a stage with your residual, or by
-  your own Newton solve, from the explicit part and the coefficient `stage_gamma` the stepper gives
-  ([Stepper: fixed-point stages](/reference/stepper#fixed-point-stages)). Every Runge–Kutta scheme is explicit
-  (`is_explicit` is true for each). Diagonally implicit and IMEX Runge–Kutta schemes are planned: their stage fits the
-  same contract, SELAH building the explicit part and your code solving the stage equation.
-- **Adaptive steps.** The embedded pairs give an error estimate per step (`step_error`) and FOODIE's step-size
-  rule (`embedded_step_size`); the control loop is yours ([An adaptive step](/cookbook/adaptive-step)). With the other
-  schemes you choose `dt`, and SELAH gives the bounds that help you choose it (the SSP coefficient, the stability
-  bounds on the axes, the forward-Euler fraction of each stage).
+- **Fully implicit Runge–Kutta** (Gauss, Radau IIA): one coupled system of all the stages, not the sequence of stage
+  solves a diagonally implicit scheme makes.
+- **Rosenbrock and W-methods**: they put the Jacobian inside the scheme, and the stage contract leaves it to you.
+- **Multirate schemes and IMEX multistep schemes** (SBDF).
+- **Companion states on implicit stages**: a companion (particles, auxiliary fields) of a stepper with an implicit
+  Runge–Kutta scheme stops with an error at its initialisation.
+- **A time loop of SELAH's own**: by design. The embedded pairs give each step's error (`step_error`) and a
+  [step controller](/reference/step-control) proposes the decision and the next step; accepting, rejecting and
+  repeating the step stays your loop ([An adaptive step](/cookbook/adaptive-step)).
 
 ## Where to start
 
@@ -196,9 +205,9 @@ repository" button reads it. There is no DOI yet: one comes with an archived rel
 @software{zaghi2026selah,
   author  = {Zaghi, Stefano},
   title   = {{SELAH}: Stage-wise Evolution Library for Accelerators and {HPC}},
-  version = {0.3.0},
+  version = {0.5.1},
   year    = {2026},
-  month   = {11},
+  month   = {12},
   url     = {https://github.com/szaghi/SELAH},
   license = {GPL-3.0-or-later OR BSD-2-Clause OR BSD-3-Clause OR MIT},
 }

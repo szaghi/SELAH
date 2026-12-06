@@ -10,7 +10,7 @@ module selah_storage
 !<
 !<| Form | Buffers | Schemes | What they hold |
 !<|------|---------|---------|----------------|
-!<| `FORM_BUTCHER`       | s + 1 | every RK scheme | the stage state and the s stage residuals |
+!<| `FORM_BUTCHER`       | s + 1 | every RK scheme | the stage state and the s stage residuals (a DIRK: s + 2, with E_i; an IMEX pair: 2s + 2, K^E and K^I of each stage, E_i) |
 !<| `FORM_SHU_OSHER_2R`  | 2 (3) | euler, ssp-22, ssp-33 (ssp-43) | u^n and the residual (the current stage is the solution); ssp-43's error accumulator |
 !<| `FORM_WILLIAMSON_2N` | 2     | lsrk-33, lsrk-54, lsrk-64, lsrk-74, lsrk-124, lsrk-134, lsrk-144 | Delta Q and the residual |
 !<| `FORM_KETCHESON_2R`  | 2     | ssp-104 | the second register q2 and the residual |
@@ -18,7 +18,7 @@ module selah_storage
 !<| `FORM_LEAPFROG`      | 2     | leapfrog, leapfrog-raw | the history (filtered U^{n-1}, kept across steps) and the residual |
 !<| `FORM_LINEAR_SSP_2R` | 2     | `lssp-<s>`, `lssp-<s>-1` | the running combination sum alpha_k u(k) and the residual (the chain is the solution) |
 !<| `FORM_MULTISTEP`     | mr + 1 + ms | `ab-<k>` (k) | the residual ring (R^n and the mr residual levels) and the solution ring (the ms solution levels), kept across steps |
-!<| `FORM_IMEX_LOW_STORAGE` | 2r | the IMEX pairs of depth r = 2, 3 (`cb-*`, `cn-rkw3`) | the stage state, E_i, K^E and K^I of the r - 1 stages before |
+!<| `FORM_IMEX_LOW_STORAGE` | 2r | the IMEX pairs of depth r = 2, 3 (19 of the 27: `cb-*`, `cn-rkw3`, the shorter `ars-*` and `pr-*`) | the stage state, E_i, K^E and K^I of the r - 1 stages before |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P

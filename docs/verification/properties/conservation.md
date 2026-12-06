@@ -69,6 +69,6 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_stepper      # telescoping.dat
   $2.5\cdot10^{-16}$; with `ars-222`'s two weights swapped it misses by $8.9\cdot10^{-5}$: a register that refluxes
   both parts with one weight stops conserving.
 - Uniform weights miss by up to $3.5\cdot10^{-2}$ (ssp-33): a refluxed AMR solver with the wrong weights silently
-  stops conserving. For euler, ssp-22 and ssp-104 the weights *are* uniform, and both columns agree.
+  stops conserving. For euler, ssp-22, heun-2, heun-euler-21 and ssp-104 the weights *are* uniform, and both columns agree.
 - The [tutorial](/tutorial/08-flux-register) and the [AMR cookbook](/cookbook/amr) show the register in use, and a
   correction at a face with mismatched fluxes restoring conservation to $2\cdot10^{-16}$.

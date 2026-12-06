@@ -138,7 +138,8 @@ derivative from it. Robertson's kinetics again, by `alexander-3` (L-stable, thir
 
 <<< @/examples/output/stiff-dirk.txt{text}
 
-- **Third order at the same steps.** $y_1(40) = 0.71576$, against 0.7158 (Hairer & Wanner's reference); backward
+- **A third-order scheme at the same steps.** Its error constant, not its order, does the work on this stiff problem
+  (stiffly, `alexander-3` is first order: [P7](/verification/properties/order-reduction)). $y_1(40) = 0.71576$, against 0.7158 (Hairer & Wanner's reference); backward
   Euler gave 0.7295 above. Three solves per step instead of one.
 - **No residual after the solve.** `stage_needs_residual(k)` is false on an implicit stage: the stepper takes
   $K_i = (Y_i - E_i)/(\Delta t\,a_{ii})$, which satisfies the stage equation the solver met. Evaluating the residual at
@@ -151,8 +152,8 @@ derivative from it. Robertson's kinetics again, by `alexander-3` (L-stable, thir
 
 | You need | Schemes | Why |
 |---|---|---|
-| the order, whatever the stiffness | `wso-433`, `wso-643`, `wso-744`, `wso-1255` | weak stage order equal to the order: no order reduction ([P7](/verification/properties/order-reduction)) |
-| an error estimate for an adaptive step | `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`; `hw-sdirk-43`, `kc-sdirk-43` | the ESDIRKs have stage order 2: about order 2 when stiff, with errors far below the SDIRKs' |
+| the order, whatever the stiffness | `wso-433`, `wso-744`, `wso-1255` | weak stage order equal to the order: no order reduction ([P7](/verification/properties/order-reduction)); `wso-643`, order 4 with weak stage order 3, keeps 3 |
+| an error estimate for an adaptive step | `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`, `kc-esdirk-437`, `kc-esdirk-548`; `hw-sdirk-43`, `kc-sdirk-43` | the ESDIRKs have stage order 2: about order 2 when stiff, with errors far below the SDIRKs' |
 | the fewest solves | `alexander-2`, `alexander-3`, `backward-euler` | L-stable, stiffly accurate; order 1 when stiff |
 | no damping of resolved waves | `gauss-1`, `trapezoid` | $\lvert R(i y)\rvert = 1$; $R(-\infty) = -1$: stiff modes are not damped |
 

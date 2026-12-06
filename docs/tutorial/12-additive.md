@@ -8,7 +8,8 @@ title: 12. Additive splitting
 integrating $G$, and measure the orders 1 of `lie` and 2 of `strang`.
 
 Some terms are better integrated by the caller than by a Runge–Kutta stage: a cooling law with an exact solution, a
-stiff relaxation, a particle step. `additive_splitting` composes a step of the stepper (the **field step**, $F$) with
+stiff relaxation, a particle step (a stiff relaxation can also stay inside the stages, without a splitting error, with
+an [IMEX pair](/cookbook/imex)). `additive_splitting` composes a step of the stepper (the **field step**, $F$) with
 a flow you integrate yourself (the **flow**, $G$). SELAH owns the composition: which operator runs, for what fraction
 of the step. You own both operators. The stepper itself is unchanged: the field step is the step of
 [chapter 4](./04-stepper), of the substep's length.

@@ -12,8 +12,9 @@ icon: order-conditions
 ## Case and scope
 
 The same order, now through everything a solver uses: the stepper, its storage forms, the box kernels, a multi-block
-field and a caller that fills ghost cells and evaluates the residual. Every scheme runs in every form it has: Butcher,
-Butcher with stages on q, two-register, Williamson 2N and Ketcheson.
+field and a caller that fills ghost cells and evaluates the residual. Every explicit scheme (`RK_SCHEMES`) runs in every
+form it has: Butcher, Butcher with stages on q, two-register, Williamson 2N and Ketcheson. The diagonally implicit
+schemes and the IMEX pairs have their orders in [A11](./dirk) and [A12](./imex).
 
 ## Setup
 
@@ -24,7 +25,7 @@ Butcher with stages on q, two-register, Williamson 2N and Ketcheson.
 | Residual | central flux form, $R_i = -(u_{i+1} - u_{i-1})/(2\Delta x)$, written by the caller on the device |
 | Reference | the exact semi-discrete solution $\sin 2\pi(x - ct)$, $c = \sin(2\pi\Delta x)/(2\pi\Delta x)$: the error is the time integrator's alone |
 | Steps | to $t = 0.25$; 16, 32, 64, 128 steps (8, …, 64 for order 4) |
-| Bound | observed order of the last halving at least $p - 0.2$ |
+| Bound | order 4 or less: the last halving at least $p - 0.2$; orders 5 and 6: the finest halving whose errors are above $10^{-13}$ at least $p - 0.5$, or some halving at least $p - 1$; order 7 and more: not checked (below the R8P rounding on these grids: the order conditions, [A1](./order-conditions), check them) |
 
 ### Fields of rank 1 to 4
 
@@ -57,7 +58,9 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_stepper      # stepper-orders.dat, tel
 
 ## Findings
 
-- Every scheme reaches its order in every form, and the forms of a scheme agree in their errors to round-off
+- Every scheme of order 6 or less reaches its order in every form, by the bound above (the table's last halvings of
+  the order 7 to 10 schemes, such as `sharp-98`'s 0.36 or `dopri-853`'s 0.30, are the rounding floor, not checked),
+  and the forms of a scheme agree in their errors to round-off
   ([C2](../contracts/forms)).
 - `stages_on_q` changes no digit ([C3](../contracts/stage-contract)).
 - At every rank from 1 to 4, every scheme reaches its order in every form, and every splitting its order on the

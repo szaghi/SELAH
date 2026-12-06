@@ -61,8 +61,11 @@ The findings that change how SELAH should be used, each documented on its page:
   each operator integrates its own time ([A6](./accuracy/additive-splitting)).
 - **A companion stepped with the field is the coupled Runge–Kutta step, bitwise** ([C8](./contracts/companion)); the
   stage currents keep Gauss's law at every stage ([C9](./contracts/stage-currents)).
-- **A stiff decay integrated exactly (`decay=`) is stable at any step and second order**, whatever the scheme
-  ([P5](./properties/decay)).
+- **A stiff decay integrated exactly (`decay=`) is stable at any step and second order**, whatever the explicit
+  Runge–Kutta scheme ([P5](./properties/decay)).
+- **A DIRK's order falls on a stiff problem to its stage order**, unless its weak stage order holds it
+  ([P7](./properties/order-reduction)); **an IMEX pair's step is set by its explicit term alone**, and in a stiff
+  limit its implicit tableau decides whether the stiff mode is damped ([A12](./accuracy/imex)).
 - **In single precision some schemes lose their exact stability properties at round-off.** rk4, for instance, keeps
   its imaginary-axis interval only to within about 1e-8 of $|R| = 1$ ([A5](./accuracy/stability),
   [C7](./contracts/precision)).
@@ -71,8 +74,8 @@ The findings that change how SELAH should be used, each documented on its page:
 
 <SelahIcon name="order-conditions" :size="40" label="accuracy" float />
 
-Order conditions, observed orders on scalar problems, through the stepper and for the splittings, and the linear
-stability regions. [Group page](./accuracy/).
+Order conditions, observed orders on scalar problems, through the stepper and for the splittings, the linear
+stability regions, the Magnus schemes, the diagonally implicit schemes and the IMEX pairs. [Group page](./accuracy/).
 
 <div class="selah-gallery selah-catalog">
 
@@ -80,7 +83,7 @@ stability regions. [Group page](./accuracy/).
 
 [![Scalar orders](/verification/scalar-orders-2.png)<strong>A2 Orders on scalar ODEs</strong><span>every scheme on a linear and a nonlinear ODE, four halvings</span><em>physics</em>](./accuracy/scalar-orders)
 
-[![Stepper orders](/verification/stepper-orders.png)<strong>A3 Orders through the stepper</strong><span>every scheme in every storage form, on a multi-block advection with an exact semi-discrete solution</span><em>physics</em>](./accuracy/stepper-orders)
+[![Stepper orders](/verification/stepper-orders.png)<strong>A3 Orders through the stepper</strong><span>every explicit scheme in every storage form, on a multi-block advection with an exact semi-discrete solution</span><em>physics</em>](./accuracy/stepper-orders)
 
 [![Splitting orders](/verification/splitting-orders.png)<strong>A4 Splittings</strong><span>the four compositions on the oscillator and the pendulum, both partition orders</span><em>physics</em>](./accuracy/splittings)
 
@@ -94,13 +97,20 @@ stability regions. [Group page](./accuracy/).
 
 [![Leapfrog orders](/verification/leapfrog-orders.png)<strong>A9 Leapfrog</strong><span>the leapfrog and its RAW filters through the stepper: amplitude drift and phase orders, advection, amplification factors, the bound</span><em>physics</em>](./accuracy/leapfrog)
 
+[![Magnus orders](/verification/magnus-orders.png)<strong>A10 Magnus schemes</strong><span>the commutator-free Magnus schemes on a turning rotation and a driven two-level system, against ADAM's CFM-4</span><em>physics</em>](./accuracy/magnus)
+
+[![DIRK orders](/verification/dirk-orders.png)<strong>A11 DIRK schemes</strong><span>every diagonally implicit scheme's order, by Newton and by fixed-point stages; the embedded estimates</span><em>physics</em>](./accuracy/dirk)
+
+[![IMEX orders](/verification/imex-orders.png)<strong>A12 IMEX pairs</strong><span>every pair's order on split problems, Kaps' and Van der Pol's stiff limits, advection–diffusion and a relaxation</span><em>physics</em>](./accuracy/imex)
+
 </div>
 
 ## Properties
 
 <SelahIcon name="ssp" :size="40" label="properties" float />
 
-Strong stability, the SSP coefficients, long-time energy behaviour and conservation. [Group page](./properties/).
+Strong stability, the SSP coefficients, long-time energy behaviour, conservation, the exact decay, the leapfrog's
+filter and the order reduction of the DIRKs. [Group page](./properties/).
 
 <div class="selah-gallery selah-catalog">
 
@@ -116,6 +126,8 @@ Strong stability, the SSP coefficients, long-time energy behaviour and conservat
 
 [<strong>P6 Leapfrog filter</strong><span>the computational mode damped by the analytic factor, the three-level mean conserved, a linear sequence left alone</span><em>physics</em>](./properties/leapfrog)
 
+[![Order reduction](/verification/order-reduction.png)<strong>P7 Order reduction</strong><span>the DIRKs on Prothero–Robinson at λ = −10⁴: each scheme's reduced order, the errors as computed in 100 digits</span><em>physics</em>](./properties/order-reduction)
+
 </div>
 
 ## Contracts
@@ -128,15 +140,15 @@ Equivalences, the stage contract, pinned values, the device and the suite's own 
 
 [<strong>C1 Equivalence with ADAM</strong><span>bitwise ADAM's FNL kernels and coefficients, on the host and on the A30</span><em>contract</em>](./contracts/adam-equivalence)
 
-[![Forms](/verification/forms.png)<strong>C2 Storage forms</strong><span>every low-storage form computes its Butcher form's solution to round-off</span><em>contract</em>](./contracts/forms)
+[![Forms](/verification/forms.png)<strong>C2 Storage forms</strong><span>the low-storage forms compute their Butcher form's solution to round-off</span><em>contract</em>](./contracts/forms)
 
 [<strong>C3 Stage contract</strong><span>ghost cells, aliasing, stages on q, masks, caller registers, the error stops</span><em>contract</em>](./contracts/stage-contract)
 
-[<strong>C4 Golden regression</strong><span>6144 values pinned in a file written once, compared on every compiler</span><em>contract</em>](./contracts/golden)
+[<strong>C4 Golden regression</strong><span>15168 values pinned in a file written once, compared on every compiler</span><em>contract</em>](./contracts/golden)
 
 [<strong>C5 Device</strong><span>the kernels and the stepper on an NVIDIA A30, against the host and ADAM</span><em>contract</em>](./contracts/device)
 
-[<strong>C6 Mutation testing</strong><span>28 deliberate defects: does the suite catch every one?</span><em>contract</em>](./contracts/mutation)
+[<strong>C6 Mutation testing</strong><span>148 deliberate defects: does the suite catch every one?</span><em>contract</em>](./contracts/mutation)
 
 [<strong>C7 Precision</strong><span>what runs and what is asserted in single precision</span><em>contract</em>](./contracts/precision)
 
@@ -152,7 +164,7 @@ Equivalences, the stage contract, pinned values, the device and the suite's own 
 fobis fetch                                   # PENF, FUNDAL and GIDEON
 fobis build --mode tests-gnu && bash scripts/run_tests.sh
 bash scripts/run_vv.sh                        # report mode: data, figures, tables, casts
-python3 scripts/mutation_test.py              # C6: about half an hour
+python3 scripts/mutation_test.py              # C6: a rebuild and the suite per mutant, hours
 ```
 
 The list of programs, with what each asserts, is on [Test programs](./unit-tests). What is pinned between releases,

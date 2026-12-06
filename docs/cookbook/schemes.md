@@ -15,7 +15,8 @@ gives (the step residual `dq`), or when the scheme has no other form.
 
 <<< @/examples/output/schemes-choose.txt{text}
 
-`ssp-54` and `rk4` have only the Butcher form. Every other scheme runs in two registers.
+The Shu–Osher, Williamson 2N and Ketcheson schemes run in two registers (`ssp-43` in three); every other explicit
+scheme runs in the Butcher form only. For a stiff term see [Stiff terms](./stiff) and [IMEX pairs](./imex).
 
 ## The largest strong-stability-preserving time step
 
@@ -67,7 +68,10 @@ Niegemann, Diehl and Busch's (2012).
 An embedded pair carries a second set of weights, `b_hat`, of a lower order, `embedded_order`: the difference of the
 two steps estimates the error of the step. Each pair advances with its higher-order weights, and runs in the Butcher
 form (every stage residual is kept); `ssp-43` also in the two-register form, with a third register for its estimate
-([An adaptive step](./adaptive-step)).
+([An adaptive step](./adaptive-step)). The implicit schemes have embedded pairs too, which `step_error` takes the same
+way: the DIRKs `hw-sdirk-43`, `kc-sdirk-43` and the `kc-esdirk-*`
+([Stiff terms](./stiff#which-dirk-for-a-stiff-problem)), and the IMEX pairs `kc-ark-*`, `cb-2`, `cb-3c`, `cb-3d`, `cb-3f`
+and `cb-4`, whose estimate carries both parts ([IMEX schemes](/reference/schemes#imex-schemes)).
 
 <<< @/examples/snippets/cookbook_schemes-pairs.F90{fortran}
 

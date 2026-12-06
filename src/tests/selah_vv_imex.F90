@@ -16,7 +16,7 @@ program selah_vv_imex
 !<  stage): the observed order of the last two refinements within 0.1 of the pair's order, the finer error above 1e-12.
 !<+ **By fixed-point stages** (the default iterations, the pair's order p; R^E on each row's last iteration): the same
 !<  bound; the problem is not stiff, |dt a^I_ii MU y^2 / 3| <= 0.2.
-!<+ **The embedded estimates** (the Kennedy–Carpenter pairs): step_error (atol 1, rtol 0) over one step from g(0) at
+!<+ **The embedded estimates** (every pair with b_hat): step_error (atol 1, rtol 0) over one step from g(0) at
 !<  h = 1/8 .. 1/64 decays at least at the embedded order + 1, less 0.15, on 1/32 -> 1/64 (R8P only).
 !<+ **Kaps' problem** (#13, step 3.2; Kennedy & Carpenter 2003, §7.1), eps y1' = -(1 + 2 eps) y1 + y2^2,
 !<  y2' = y1 - y2 - y2^2, y(0) = (1, 1), the exact solution y2 = e^-t, y1 = y2^2 for every eps; the eps^-1 terms

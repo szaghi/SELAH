@@ -19,7 +19,8 @@ the options around it, as a solver would use them:
 2. The stepper never writes a ghost cell.
 3. The caller may write the ghost cells of the stage state.
 4. `rhs_register()` is distinct from the stage state, and null outside the window, as `stage_state()` is.
-5. After `finish_step` the registers are scratch, except the leapfrog form's history.
+5. After `finish_step` the registers are scratch, except the history of the leapfrog and multistep forms (and the
+   Nordsieck form's columns).
 
 ## Setup
 
@@ -40,6 +41,7 @@ the options around it, as a solver would use them:
 | fields of rank 1 to 4 | seven shapes, every scheme and form: bitwise the rank-5 run; ghost cells of `q` and of every register untouched; both views null outside every window, `rhs_register_view` associated inside it, `stage_state_view` exactly when the stage is not on q; the stage coefficients; masks of q's rank with their own components (solid cells untouched, fluid cells bitwise the unmasked run) | `selah_test_stepper_ranks` |
 | stage coefficients | stage $k$ of every form is stage $k$ of the Butcher tableau, measured: with the residual 1 at every stage the stage state is $q^n + \Delta t\,$`stage_time(k)`; with the residual the indicator of stage $j$ the step adds $\Delta t\,$`stage_weight(j)` (64 ε), every scheme and form | `selah_test_stepper` |
 | the leapfrog's history (5) | the first step bitwise one `ssp-22` step in the two-register form, the history then $U^0$ bitwise; `restart_history()` mid-run (with a new `dt`) bitwise a fresh stepper from the same state; a checkpoint of `q` and `history_view`, written back into a new stepper with `resume_history(dt)`, bitwise the uninterrupted run; `history()` null in the other forms; the leapfrog kernel against its formulas (both layouts, masked or not, filtered or not; ghost and masked cells untouched; the flat kernel bitwise the box kernel); the stepper bitwise the same arithmetic on the host; a companion takes the field's filter | `selah_test_leapfrog` |
+| implicit and IMEX stages | every DIRK and IMEX pair, with the caller's solve (`iterations=0`) and with fixed-point stages: `registers_needed` ($s + 2$, $2s + 2$), `stages()`, `stage_gamma` ($a_{ii}$), `explicit_part()` ($E_i$, from the derivatives held), `stage_time`, `stage_time_implicit`, `stage_weight`, `stage_weight_implicit`, `stage_needs_residual`, `stage_needs_explicit_residual`, `rhs_implicit_register()` (null outside a window and for a non-pair); the recovered derivative; the step against $R(z)$ by forward substitution | `selah_test_dirk`, `selah_test_imex` |
 | error stops | `dq` for a non-Butcher form; registers numbered from 0; rk4 in a two-register form; a leapfrog step with a changed `dt`: each program must stop with its message | `selah_test_xfail_dq_form`, `_registers`, `_form`, `_leapfrog_dt` |
 
 ## Program
@@ -51,11 +53,10 @@ bash scripts/run_tests.sh       # runs the xfail programs and passes them when t
 
 ## Results
 
-All checks pass on every compiler, in both precisions, and on the GPU: 314 in `selah_test_stepper`, 49 in
-`selah_test_stepper_options`, 848 in `selah_test_stepper_ranks` (694 in R4P), 348 in `selah_test_kernels`. The three
-expected failures stop with their messages. The A30 jobs of 2026-11-17 ([C5](./device)) ran 248 checks of
-`selah_test_stepper`, before the stage window and the stage coefficients were added. Job 1368457 ran all of them on
-the A30.
+All checks pass on every compiler, in both precisions, and on the GPU: 1935 in `selah_test_stepper` (1297 in R4P),
+214 in `selah_test_stepper_options`, 4955 in `selah_test_stepper_ranks` (4353 in R4P), 376 in `selah_test_dirk` and
+670 in `selah_test_imex` (gfortran 16.2, 2026-12-06). The four expected failures of the error-stops row stop with
+their messages. The latest A30 jobs, 1371938 and 1371939 ([C5](./device)), ran every program of the device build.
 
 ## Findings
 

@@ -12,7 +12,7 @@
 | `ars-443` | 3 | 3.00 | 5.55e-10 | 3.00 | 4.52e-10 |
 | `kc-ark-3` | 3 | 3.00 | 1.46e-09 | 3.00 | 1.45e-09 |
 | `kc-ark-4` | 4 | 4.01 | 1.23e-13 | 4.01 | 1.13e-13 |
-| `kc-ark-5` | 5 | 5.01 | 2.80e-14 | 2.17 | 8.88e-16 |
+| `kc-ark-5` | 5 | 5.01 | 2.80e-14 | 5.01 | 8.88e-16 |
 | `pr-ssp2-222` | 2 | 2.00 | 2.02e-06 | 2.00 | 2.03e-06 |
 | `pr-ssp2-322` | 2 | 2.00 | 2.67e-06 | 2.00 | 2.68e-06 |
 | `pr-ssp2-332` | 2 | 2.00 | 1.07e-06 | 2.00 | 1.08e-06 |
@@ -28,6 +28,6 @@
 | `cb-4` | 4 | 4.00 | 5.82e-13 | 4.00 | 5.76e-13 |
 | `cn-rkw3` | 2 | 1.98 | 1.43e-07 | 1.98 | 1.47e-07 |
 | `kc-ark-437` | 4 | 4.00 | 6.47e-13 | 4.00 | 6.49e-13 |
-| `kc-ark-548` | 5 | 5.01 | 3.11e-15 | 4.58 | 1.78e-15 |
+| `kc-ark-548` | 5 | 5.01 | 3.11e-15 | 5.01 | 1.78e-15 |
 
-The observed order of the last halving whose finer error is above 1e-12, and 128 -> 256 with fixed-point stages; y' = [-(y^2 - g^2)/5 + 3g'/4] + [-(y^3 - g^3)/45 + g'/4] on [0, 1] (`selah_vv_imex`).
+The observed order of the last halving whose finer error is above 1e-12, in both modes; y' = [-(y^2 - g^2)/5 + 3g'/4] + [-(y^3 - g^3)/45 + g'/4] on [0, 1] (`selah_vv_imex`).

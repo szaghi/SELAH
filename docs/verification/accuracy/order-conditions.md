@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A1 | Accuracy | P | CPU (gfortran, nvfortran, ifx; debug and optimised; R8P and R4P) | yes | `selah_test_schemes` |
+| A1 | Accuracy | P | CPU (gfortran, nvfortran, ifx; debug and optimised; R8P and R4P) | yes | `selah_test_schemes`, `selah_test_dirk`, `selah_test_imex` |
 
 ## Case and scope
 
@@ -87,6 +87,7 @@ and does. Orlando and Bonaventura (2025, Table 1) print one entry of Kennedy and
 wrong sign (a row sum of 0.787 instead of 3/5); Nurkhametova et al. (2026) print embedded weights of SDIRK32 that sum
 to about 0.379; and the checker found a third: Kennedy and Carpenter's review (2016, §7.1.3) prints the SDIRK4M entry
 $a_{42} = +201/2990$, with which the method is not even of order 3, while $-201/2990$ gives order 4 exactly (the
-corrected tableau is the one SELAH uses, `notes/dirk-imex.md` §5). The checker's report is `notes/dirk-imex-check.txt`; the library's own test of these tableaux, in
-quadruple precision as above, comes with each scheme (#13, phase 2).
+corrected tableau is the one SELAH uses, `notes/dirk-imex.md` §5). The checker's report is `notes/dirk-imex-check.txt`. The library's own test of these tableaux, in
+quadruple precision as above, is `selah_test_dirk` (every DIRK's order conditions and embedded weights, as stored) and
+`selah_test_imex` (each pair's two tableaux, their own trees).
 

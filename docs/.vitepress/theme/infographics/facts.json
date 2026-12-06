@@ -1263,11 +1263,14 @@
        "passed": 54,
        "of": 54,
        "gpu": "A30",
-       "where": "medooza job 1371887",
+       "where": "medooza job 1371938",
        "date": "2026-12-06",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1371887 (2026-12-06) | e75c24ac939d, the IMEX pairs (#13, G3) | 54/54"},
-        {"page": "docs/verification/contracts/device.md", "text": "e75c24ac939d on gnode01\n(NVIDIA A30, driver 575.51.03) on 2026-12-06"}
+        {
+         "page": "docs/verification/contracts/device.md",
+         "text": "| 1371938 (2026-12-06) | e74c2572f125, the low-storage IMEX form and Kennedy and Carpenter's 2019 schemes (before v0.6.0) | 54/54"
+        },
+        {"page": "docs/verification/contracts/device.md", "text": "the tree e74c2572f125 on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-06"}
        ]
       },
       {
@@ -1276,11 +1279,11 @@
        "passed": 52,
        "of": 52,
        "gpu": "A30",
-       "where": "medooza job 1371888",
+       "where": "medooza job 1371939",
        "date": "2026-12-06",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1371888 (2026-12-06) | e75c24ac939d, single precision (`tests-nvf-oac-r4`) | 52/52"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and, in single precision, 52/52"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1371939 (2026-12-06) | e74c2572f125, single precision (`tests-nvf-oac-r4`) | 52/52"},
+        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and,\nin single precision, 52/52"}
        ]
       },
       {
@@ -1294,7 +1297,7 @@
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree e75c24ac939d: R8P 54/54"
+         "text": "**RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's\n   code, its comments edited): R8P 54/54"
         }
        ]
       },
@@ -1309,7 +1312,7 @@
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree e75c24ac939d: R8P 54/54 and\n   R4P 52/52"
+         "text": "**RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's\n   code, its comments edited): R8P 54/54 and R4P 52/52"
         }
        ]
       }

@@ -79,7 +79,7 @@ szaghi/adam#134 moved what FLUME and PRISM still integrated themselves onto the 
 | PRISM's PML auxiliary fields on stage storage of their own (`prism_rk_pml_object`) | one companion per face (`initialize_companion`); with `[PML] exact_decay`, `decay=` ([An absorbing layer](./absorbing-layer)) | the default is the former explicit step; the exact decay is opt-in |
 | PRISM's particles on stage storage of their own (`prism_rk_pic_object`), the look-ahead state and the stage currents built from the tableau's rows in PRISM, 8 stages at most on the FNL | the particles a companion of the field stepper; `lookahead`; `stage_current` ([Particles](./particles)) | the 8-stage cap is gone |
 | PRISM's fWLayer, a filter applied once per step: the returning characteristic of the layer multiplied by $f$ | a relaxation flow composed with the field step by `additive_splitting`, `lie` with the field first, over the time `[fWLayer] tau` ([Splittings](./splittings)) | bitwise with the former filter at the inputs' own step; refining the step, the relaxation converges at first order, where the filter absorbed more the smaller the step |
-| the PIC leapfrog and the commutator-free Magnus integrator (CFM-4), deleted by szaghi/adam#134 | not ported: the two-level pushers are SELAH's own kernels (`selah_push`); Magnus is szaghi/SELAH#6, blocked on a consumer | — |
+| the PIC leapfrog and the commutator-free Magnus integrator (CFM-4), deleted by szaghi/adam#134 | not ported: the two-level pushers are SELAH's own kernels (`selah_push`); the commutator-free Magnus schemes are SELAH's `magnus_stepper` ([Magnus schemes](./magnus)) | — |
 
 ## The layout and the box
 

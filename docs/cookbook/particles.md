@@ -21,8 +21,9 @@ oscillation of the coupled system) stable?
 
 <<< @/examples/output/particles-route.txt{text}
 
-- `stage_current_admissible()` is true for every scheme of the catalogue: each has $a_{k+1,k} \ne 0$ and $b_s \ne 0$,
-  so `lookahead` and `stage_current` keep Gauss's law at every stage (Tutorial 13 shows the calls).
+- `stage_current_admissible()` is true where every $a_{k+1,k}$ and $b_s$ is non-zero, the `stage currents` column above: 37 of
+  the 63 explicit schemes, not `dopri-54` or `calvo-65` ($b_s = 0$). There `lookahead` and `stage_current` keep
+  Gauss's law at every stage (Tutorial 13 shows the calls); a DIRK or an IMEX pair takes neither.
 - `euler` and `ssp-22` have no imaginary-axis interval: their gyration grows at any step. Take `dt` below
   `imag_axis_bound() / omega_max` of the fastest mode, the cyclotron and the plasma frequencies included.
 - The coupled step is the field's scheme: its order, and a gyration energy that decays by $|R(i\omega\Delta t)|^2$ per

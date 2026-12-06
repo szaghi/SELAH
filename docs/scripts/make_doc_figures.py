@@ -191,8 +191,9 @@ class Figures:
                 groups[r[0]] = (steps, errs)
                 body.append([f'`{r[0]}`', ptitle, str(ORDER[r[0]])] + [f'{o:.3f}' for o in orders(steps, errs)])
             self._convergence(groups, f'every scheme on {ptitle}, error at $t = 1$', f'scalar-orders-{problem}')
-        self.table('scalar-orders', ['Scheme', 'Problem', 'Declared', 'Observed 8→16', '16→32', '32→64', '64→128'],
-                   body)
+        self.table('scalar-orders', ['Scheme', 'Problem', 'Declared', 'Observed, 1st halving', '2nd', '3rd', '4th'],
+                   body, 'Four halvings from 8 steps (from 2 for orders 5 and 6); the schemes of order 7 and more are '
+                   'not run: their order is below the R8P rounding of their coefficients (`selah_test_schemes`).')
 
     def stepper_orders(self) -> None:
         if not self.has('stepper-orders.dat'):
@@ -808,8 +809,9 @@ class Figures:
                 ax.loglog(steps, e, 'os^vD<>*'[i % 8] + ls, color=colours[i % len(colours)], mfc='none', ms=4, lw=1.0,
                           label=f'{name} ({p})')
             on, of = orders(steps, en), orders(steps, ef)
-            last = max(k for k in range(5) if en[k + 1] > 1e-12)
-            body.append([f'`{name}`', str(p), f'{on[last]:.2f}', fmt(en[-1]), f'{of[-1]:.2f}', fmt(ef[-1])])
+            last = max(k for k in range(5) if en[k + 1] > 1e-12)  # the programs' rule, both modes
+            lastf = max(k for k in range(5) if ef[k + 1] > 1e-12)
+            body.append([f'`{name}`', str(p), f'{on[last]:.2f}', fmt(en[-1]), f'{of[lastf]:.2f}', fmt(ef[-1])])
         for ax, title in ((axs[0], 'newton_solver (iterations=0)'), (axs[1], 'fixed-point stages (iterations=p)')):
             ax.set_title(f'{title}: error at $t = 1$', fontsize=10)
             ax.set_xlabel('steps')
@@ -820,8 +822,8 @@ class Figures:
         self.save(fig, 'dirk-orders')
         self.table('dirk-orders', ['Scheme', 'Order', 'Newton: observed', 'Newton: error at 256', 'Fixed-point: observed',
                                    'Fixed-point: error at 256'], body,
-                   "The observed order of the last halving whose finer error is above 1e-12 (Newton's tolerance is "
-                   "1e-13), and 128 -> 256 with fixed-point stages; y' = -(y^2 - g^2) + g' on [0, 1] (`selah_vv_dirk`).")
+                   "The observed order of the last halving whose finer error is above 1e-12, in both modes (Newton's "
+                   "tolerance is 1e-15); y' = -(y^2 - g^2)/5 + g' on [0, 1] (`selah_vv_dirk`).")
 
     def imex_orders(self) -> None:
         """A12: the observed orders of the IMEX pairs in both modes, and Kaps' problem at eps = 1e-6 (R8P report data)."""
@@ -843,8 +845,9 @@ class Figures:
                 ax.loglog(steps, e, mk + ls, color=colours[i % len(colours)], mfc='none', ms=4, lw=1.0,
                           label=f'{name} ({p})')
             on, of = orders(steps, en), orders(steps, ef)
-            last = max(k for k in range(5) if en[k + 1] > 1e-12)
-            body.append([f'`{name}`', str(p), f'{on[last]:.2f}', fmt(en[-1]), f'{of[-1]:.2f}', fmt(ef[-1])])
+            last = max(k for k in range(5) if en[k + 1] > 1e-12)  # the programs' rule, both modes
+            lastf = max(k for k in range(5) if ef[k + 1] > 1e-12)
+            body.append([f'`{name}`', str(p), f'{on[last]:.2f}', fmt(en[-1]), f'{of[lastf]:.2f}', fmt(ef[-1])])
             if name in kaps:
                 k = kaps[name]
                 e2 = [ffloat(k[3 + 3 * j]) for j in range(6)]
@@ -864,8 +867,8 @@ class Figures:
         self.save(fig, 'imex-orders')
         self.table('imex-orders', ['Pair', 'Order', 'Newton: observed', 'Newton: error at 256', 'Fixed-point: observed',
                                    'Fixed-point: error at 256'], body,
-                   "The observed order of the last halving whose finer error is above 1e-12, and 128 -> 256 with "
-                   "fixed-point stages; y' = [-(y^2 - g^2)/5 + 3g'/4] + [-(y^3 - g^3)/45 + g'/4] on [0, 1] "
+                   "The observed order of the last halving whose finer error is above 1e-12, in both modes; "
+                   "y' = [-(y^2 - g^2)/5 + 3g'/4] + [-(y^3 - g^3)/45 + g'/4] on [0, 1] "
                    "(`selah_vv_imex`).")
         if kbody:
             self.table('imex-kaps', ['Pair', 'Order', 'y2 (differential): observed', 'y2: error at 64',
