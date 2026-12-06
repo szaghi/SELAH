@@ -56,7 +56,12 @@ program selah_test_golden
 !< <name> fixed-point'), and 3 steps of 1/16 of y' = -4 y per cell from dyadic values with the caller's exact solve of
 !< every implicit stage, U = E / (1 + dt a_ii 4), the stage's derivative recovered by the stepper ('dirk <name> solve').
 !<
-!< The golden file is src/tests/golden/selah_golden_v11.txt (R8P) or selah_golden_r4_v11.txt (R4P), looked up from the
+!< v12 (2026-12-06, #13 3.4): v11's 378 lines unchanged and first, then the IMEX (additive) pairs (IMEX_SCHEMES), two
+!< cases each, 3 steps of 1/16 of y' = L y - 4 y, L the linear system's operator taken explicitly and -4 y implicitly:
+!< with the default fixed-point stages ('imex <name> fixed-point'), and with the caller's exact solve of every implicit
+!< stage, U = E / (1 + 4 dt a_ii), then L U ('imex <name> solve').
+!<
+!< The golden file is src/tests/golden/selah_golden_v12.txt (R8P) or selah_golden_r4_v12.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -67,9 +72,9 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v11.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v11.txt'
-integer,      parameter   :: MAXREC=400
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v12.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v12.txt'
+integer,      parameter   :: MAXREC=450
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -230,7 +235,54 @@ contains
       call record('dirk '//trim(DIRK_SCHEMES(s))//' fixed-point', rk_run(trim(DIRK_SCHEMES(s)), FORM_BUTCHER))
       call record('dirk '//trim(DIRK_SCHEMES(s))//' solve', dirk_solve_run(trim(DIRK_SCHEMES(s))))
    enddo
+   ! v12: the IMEX (additive) pairs (#13)
+   do s=1, size(IMEX_SCHEMES)
+      call record('imex '//trim(IMEX_SCHEMES(s))//' fixed-point', imex_run(trim(IMEX_SCHEMES(s)), .false.))
+      call record('imex '//trim(IMEX_SCHEMES(s))//' solve', imex_run(trim(IMEX_SCHEMES(s)), .true.))
+   enddo
    endsubroutine compute_all
+
+   function imex_run(name, solve) result(v)
+   !< 3 steps of y' = L y - 4 y, dt = 1/16, L the linear system's operator (explicit, rhs_register) and -4 y implicit
+   !< (rhs_implicit_register): with solve, each implicit stage solved exactly by the caller, U = E / (1 + 4 dt a_ii), no
+   !< implicit residual written; else the default fixed-point stages.
+   character(*), intent(in)       :: name
+   logical,      intent(in)       :: solve
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:), ri(:,:,:,:,:), e(:,:,:,:,:)
+   type(stepper)                  :: st
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(int(k), 3), k=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   if (solve) then
+      call st%initialize(name, FORM_BUTCHER, lb=lbound(y), ub=ubound(y), iterations=0_I4P)
+   else
+      call st%initialize(name, FORM_BUTCHER, lb=lbound(y), ub=ubound(y))
+   endif
+   do step=1, 3
+      call st%begin_step(bx, y)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, 0.0625_R_P, y)
+         if (st%stage_state_is_q(k)) then ; u => y ; else ; u => st%stage_state() ; endif
+         r => st%rhs_register() ; ri => st%rhs_implicit_register()
+         if (st%stage_needs_residual(k)) then
+            ri(1,1:N,1,1,1) = -4._R_P * u(1,1:N,1,1,1)
+         elseif (solve) then
+            e => st%explicit_part()
+            u(1,1:N,1,1,1) = e(1,1:N,1,1,1) / (1._R_P + 4._R_P * 0.0625_R_P * st%stage_gamma(k))
+         endif
+         if (st%stage_needs_explicit_residual(k)) call linear_residual(u, r)
+         call st%end_stage(k, bx, 0.0625_R_P, y)
+      enddo
+      call st%finish_step(bx, 0.0625_R_P, y)
+   enddo
+   v = y(1,1:N,1,1,1)
+   call st%destroy
+   endfunction imex_run
 
    function dirk_solve_run(name) result(v)
    !< 3 steps of y' = -4 y per cell, dt = 1/16, y0 dyadic, each implicit stage solved exactly by the caller,

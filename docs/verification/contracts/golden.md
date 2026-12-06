@@ -23,7 +23,7 @@ and since v4 the Runge–Kutta schemes ported from FOODIE (#10).
 |---|---|
 | Cases | 160 (v2's 41, v3's 76, then v4's 43). v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v11.txt` (R8P) and `selah_golden_r4_v11.txt` (R4P), 12096 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v10's 340 lines are v11's first 340, byte for byte, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v9.txt`, `selah_golden_r4_v9.txt`, 10592 values; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v12.txt` (R8P) and `selah_golden_r4_v12.txt` (R4P), 13120 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v11's 378 lines are v12's first 378, byte for byte, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v11.txt`, `selah_golden_r4_v11.txt`, 12096 values; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
 | Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (v4) and a new default path in the test |
 
@@ -50,8 +50,8 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v11.txt   # only for a deliberate change, new file
-./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v11.txt   # its R4P twin, from a tests-*-r4 build
+./exe/selah_test_golden write src/tests/golden/selah_golden_v12.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v12.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
@@ -164,6 +164,12 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
 
 ## Findings
 
+- **v12 (2026-12-06).** New cases, not new results: the IMEX pairs of #13 (`IMEX_SCHEMES`), two cases each, three
+  steps of 1/16 of $y' = Ly - 4y$ with $L$ the linear system's operator taken explicitly (`rhs_register()`) and
+  $-4y$ implicitly (`rhs_implicit_register()`): with the default fixed-point stages (the interleaved registers, the
+  explicit residual on a row's last iteration) and with the caller's exact solve of every implicit stage, then
+  $L$ at the solution (the recovered $K^{\mathrm I}$). v11's 378 lines are v12's first 378 byte for byte, in both
+  precisions; gfortran reproduces v12 bitwise in both. The other builds' measurement of v12 is #13's G3.
 - **v11 (2026-12-05).** New cases, not new results: the diagonally implicit Runge–Kutta schemes of #13
   (`DIRK_SCHEMES`), two cases each (kind `dirk`, 38 cases): three steps of 1/16 of the linear system with the default
   fixed-point stages, which pin the stage states $E_i$, the iterations and the update; and three steps of 1/16 of
