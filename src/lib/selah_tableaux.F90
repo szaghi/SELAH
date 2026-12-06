@@ -29,6 +29,7 @@ public :: butcher_from_shu_osher_2r
 public :: butcher_from_williamson_2n
 public :: shu_osher_from_2r
 public :: is_explicit
+public :: is_additive
 public :: ssp_coefficient
 public :: euler_step_fractions
 public :: stability_polynomial
@@ -51,6 +52,12 @@ type :: butcher_tableau
    real(R_P), allocatable :: b_dense(:,:)            !< Continuous extension: b_i(theta) = sum_j b_dense(i,j) theta^j [s, m].
    integer(I4P)           :: dense_order = 0_I4P     !< Order of the continuous extension, 0 when there is none.
    real(R_P)              :: ssp_coefficient = 0._R_P !< SSP coefficient, 0 when the scheme is not SSP.
+   ! an additive (IMEX) pair (#13): a, b, c, b_hat above are its explicit tableau, these its implicit one (a DIRK on the
+   ! same stages); unallocated for every other scheme
+   real(R_P), allocatable :: a_im(:,:)               !< Implicit matrix [s, s], lower triangular with its diagonal.
+   real(R_P), allocatable :: b_im(:)                 !< Implicit weights [s].
+   real(R_P), allocatable :: c_im(:)                 !< Implicit abscissae [s].
+   real(R_P), allocatable :: b_hat_im(:)             !< Implicit embedded weights [s], with b_hat.
 endtype butcher_tableau
 
 type :: shu_osher_form
@@ -174,12 +181,13 @@ contains
    endfunction butcher_from_williamson_2n
 
    pure function is_explicit(bt) result(yes)
-   !< True when the tableau is strictly lower triangular.
+   !< True when the tableau is strictly lower triangular (and not an additive pair, whose implicit tableau is not).
    type(butcher_tableau), intent(in) :: bt  !< Butcher tableau.
    logical                           :: yes !< Explicit scheme.
    integer(I4P)                      :: i   !< Counter.
 
-   yes = .true.
+   yes = .not. allocated(bt%a_im)
+   if (.not. yes) return
    do i=1, bt%stages
       if (any(bt%a(i,i:) /= 0._R_P)) then
          yes = .false.
@@ -187,6 +195,14 @@ contains
       endif
    enddo
    endfunction is_explicit
+
+   pure function is_additive(bt) result(yes)
+   !< True for an additive (IMEX) pair: the tableau carries an implicit tableau (a_im, b_im, c_im) besides a, b, c.
+   type(butcher_tableau), intent(in) :: bt  !< Butcher tableau.
+   logical                           :: yes !< An additive pair.
+
+   yes = allocated(bt%a_im)
+   endfunction is_additive
 
    pure function ssp_coefficient(so) result(ssp)
    !< SSP coefficient of a Shu–Osher form: \(\min \alpha_{ik} / \beta_{ik}\) over \(\beta_{ik} > 0\).

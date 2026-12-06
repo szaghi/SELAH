@@ -72,6 +72,8 @@ const others = [
     link: '/reference/schemes#the-implicit-multistep-schemes', why: 'stiff terms: an implicit stage, its solver yours' },
   { label: 'Diagonally implicit Runge–Kutta', what: 'backward-euler, gauss-1, trapezoid, alexander-2/3, crouzeix-3, kc-sdirk-3/43/5, hw-sdirk-43, kc-esdirk-3/4/5, wso-432/433/643/744/1254/1255',
     link: '/reference/schemes#diagonally-implicit-runge–kutta-schemes', why: 'stiff terms: each stage solved, by your solver or fixed-point stages' },
+  { label: 'IMEX pairs', what: 'ars-111, ars-121, ars-122, ars-222, ars-232, ars-233, ars-343, ars-443',
+    link: '/reference/schemes#imex-schemes', why: 'a stiff term beside a non-stiff one: the stiff one solved, the other explicit' },
   { label: 'Explicit multistep', what: 'ab-<k>', link: '/reference/schemes#linear-multistep-schemes',
     why: 'one residual per step from a history' },
   { label: 'Linear-SSP family', what: 'lssp-<s>, lssp-<s>-1', link: '/reference/schemes#the-linear-ssp-family',

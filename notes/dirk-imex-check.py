@@ -32,6 +32,7 @@ Usage:
     python3 -I notes/dirk-imex-check.py --pr-fortran NAMES  the same errors, as selah_vv_dirk's parameter
     python3 -I notes/dirk-imex-check.py --polish NAME     a DIRK published as decimals, projected onto its conditions
     python3 -I notes/dirk-imex-check.py --fortran NAME    the Fortran select-case block of one DIRK tableau
+    python3 -I notes/dirk-imex-check.py --module-imex [NAMES]  selah_schemes_imex.F90, the IMEX pairs
 
 The JSON format is notes/methods-check.py's with these differences: a DIRK's row i of "a" holds a(i,1:i), its
 diagonal included; a pair has "c_ex", "a_ex" (row i: a_ex(i,1:i-1)), "b_ex", "b_hat_ex" and "c_im", "a_im" (row i:
@@ -680,6 +681,94 @@ def fortran(data: dict) -> str:
     return '\n'.join(out)
 
 
+def fortran_pair(data: dict) -> str:
+    """The select-case block of one IMEX pair: the explicit tableau in a, b, c, b_hat, the implicit one in a_im, b_im,
+    c_im, b_hat_im (the scheme's SELAH name is "scheme" when the file has one, else its "name")."""
+    sc = Scheme(data)
+    if not sc.pair:
+        raise SystemExit(f"{data['name']}: a DIRK, not an IMEX pair")
+    s = sc.s
+    out = [f"   case('{data.get('scheme', data['name'])}')"]
+    out += [f'      ! {line}' for line in wrap(data['source'])]
+    out.append(f"      bt = zero_pair({s}_I4P, {data['order']}_I4P)")
+    if int(data.get('embedded_order') or 0):
+        out.append(f'      allocate(bt%b_hat({s}), bt%b_hat_im({s})) ; bt%b_hat = 0._R_P ; bt%b_hat_im = 0._R_P')
+        out.append(f"      bt%embedded_order = {data['embedded_order']}_I4P")
+    for colour, sfx in ((EXPLICIT, ''), (IMPLICIT, '_im')):
+        t = sc.tab[colour]
+        for i in range(s):
+            for j in range(i + 1):
+                if t['a'][i][j] != 0:
+                    out.append(f'      bt%a{sfx}({i + 1},{j + 1}) = {literal(t["a"][i][j])}')
+        for key, w in t['w'].items():
+            for i in range(s):
+                if w[i] != 0:
+                    out.append(f'      bt%{key}{sfx}({i + 1}) = {literal(w[i])}')
+        for i in range(s):
+            if t['c'][i] != 0:
+                out.append(f'      bt%c{sfx}({i + 1}) = {literal(t["c"][i])}')
+    return '\n'.join(out)
+
+
+def module_imex(names: list[str]) -> str:
+    """The Fortran module selah_schemes_imex.F90, generated from the catalogue's IMEX files (each checked first)."""
+    tables = [d for d in load(names) if 'a_im' in d and d.get('expect') != 'fail' and d.get('selah', True)]
+    for d in tables:
+        ok, lines = check(d)
+        if not ok:
+            raise SystemExit('\n'.join(lines))
+    tables.sort(key=lambda d: d.get('scheme', d['name']))
+    head = """!< SELAH, L0: the IMEX (additive) Runge–Kutta pairs of issue #13 (generated: do not edit).
+module selah_schemes_imex
+!< SELAH, L0: the IMEX (additive) Runge–Kutta pairs of issue #13 (generated: do not edit).
+!<
+!< Written by `python3 -I notes/dirk-imex-check.py --module-imex > src/lib/selah_schemes_imex.F90` from the published
+!< coefficients in `notes/methods/imex/<name>.json`, after it has checked each pair against every order condition up to
+!< its order (two-coloured trees: the coupling conditions included) in 100-digit arithmetic, and its stiff limits
+!< against what its source states. The explicit tableau is a, b, c (b_hat), the implicit one a_im, b_im, c_im
+!< (b_hat_im), lower triangular with its diagonal. Rationals whose numerator and denominator are exact in single
+!< precision are typed p/q; every other coefficient as 40 significant digits, rounded once by the compiler. The scheme
+!< names and IMEX_SCHEMES live in selah_schemes, whose `butcher` reaches `butcher_imex`.
+use penf, only : I4P
+use selah_kind_parameters, only : R_P
+use selah_tableaux, only : butcher_tableau
+implicit none
+private
+public :: butcher_imex
+
+contains
+   pure function butcher_imex(scheme) result(bt)
+   !< The two tableaux of one of these pairs (0 stages if the name is not one of them).
+   character(*), intent(in) :: scheme !< Scheme name.
+   type(butcher_tableau)    :: bt     !< Tableaux.
+
+   select case(trim(adjustl(scheme)))
+"""
+    tail = """
+   endselect
+   endfunction butcher_imex
+
+   pure function zero_pair(s, p) result(bt)
+   !< A zero pair of s stages and declared order p.
+   integer(I4P), intent(in) :: s  !< Stages.
+   integer(I4P), intent(in) :: p  !< Order.
+   type(butcher_tableau)    :: bt !< Tableaux.
+
+   bt%stages = s
+   bt%order = p
+   allocate(bt%a(s,s), bt%b(s), bt%c(s), bt%a_im(s,s), bt%b_im(s), bt%c_im(s))
+   bt%a = 0._R_P
+   bt%b = 0._R_P
+   bt%c = 0._R_P
+   bt%a_im = 0._R_P
+   bt%b_im = 0._R_P
+   bt%c_im = 0._R_P
+   endfunction zero_pair
+endmodule selah_schemes_imex
+"""
+    return head + '\n'.join(fortran_pair(d) for d in tables) + tail
+
+
 def module(names: list[str]) -> str:
     """The Fortran module selah_schemes_dirk.F90, generated from the catalogue's DIRK files (each checked first)."""
     tables = [d for d in load(names) if 'a_im' not in d and d.get('expect') != 'fail']
@@ -750,6 +839,8 @@ def main() -> int:
     ap.add_argument('--polish', help='print the polished JSON of a DIRK published as decimals')
     ap.add_argument('--fortran', help='print the Fortran block of one DIRK')
     ap.add_argument('--module', action='store_true', help='print selah_schemes_dirk.F90 (the DIRKs named, else all)')
+    ap.add_argument('--module-imex', action='store_true',
+                    help='print selah_schemes_imex.F90 (the IMEX pairs named, else all)')
     ap.add_argument('--data', type=Path, help='the directory holding dirk/ and imex/ (default notes/methods)')
     args = ap.parse_args()
     if args.data:
@@ -768,6 +859,9 @@ def main() -> int:
         return 0
     if args.module:
         sys.stdout.write(module(args.names))
+        return 0
+    if args.module_imex:
+        sys.stdout.write(module_imex(args.names))
         return 0
     if args.trees:
         for k in range(1, 8):

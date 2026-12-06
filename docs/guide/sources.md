@@ -220,6 +220,15 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
   NASA/TM-2001-211038 (2001), App. D; Appl. Numer. Math. 44 (2003) 139–181. The ESDIRKs of its three pairs,
   `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`.
 
+### IMEX (additive) Runge–Kutta pairs (issue #13)
+
+Each pair is in `notes/methods/imex/<name>.json` with where it was read, checked by `notes/dirk-imex-check.py` on the
+two-coloured trees.
+
+- U. M. Ascher, S. J. Ruuth, R. J. Spiteri, *Implicit-explicit Runge–Kutta methods for time-dependent partial
+  differential equations*, Appl. Numer. Math. 25 (1997) 151–167, §2 (read from the authors' preprint, the page
+  images). `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.
+
 ## Commutator-free Magnus integrators (issue #6)
 
 The coefficient sets come from the papers, checked in 80 digits word by word against Dyson's series by

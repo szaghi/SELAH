@@ -301,6 +301,21 @@
    if (slot > 0_I4P) r(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,slot)
    endsubroutine SELAH_RHS_VIEW
 
+   subroutine SELAH_RHS_IM_VIEW(self, r)
+   !< The implicit residual register of an IMEX pair for a field of rank k < 5, with the field's bounds: null outside a
+   !< stage window and for every other scheme.
+   class(stepper), intent(in)      :: self                 !< Stepper.
+   real(R_P), pointer, intent(out) :: r(SELAH_FRONT_DIMS)  !< Implicit residual register.
+   integer(I4P)                    :: slot                 !< Register slot.
+   integer(I4P)                    :: l(5), h(5)           !< Bounds of the field.
+
+   r => null()
+   l = self%lbk ; h = self%ubk
+   if (self%rank /= SELAH_FRONT_RANK) error stop 'selah stepper: the view does not have the rank of the field'
+   slot = rhs_implicit_slot(self)
+   if (slot > 0_I4P) r(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,slot)
+   endsubroutine SELAH_RHS_IM_VIEW
+
    subroutine SELAH_LOOKAHEAD(self, k, bx, dt, q, u, mask, mask_comp)
    !< lookahead for a field of rank k < 5.
    class(stepper), intent(in)           :: self                    !< Stepper.

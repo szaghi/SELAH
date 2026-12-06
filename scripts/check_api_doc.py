@@ -54,7 +54,7 @@ for text in source.values():
     for m in re.finditer(r"(?i)\b(SCHEME_\w+)\s*=\s*'([^']+)'", text):
         value[m.group(1).upper()] = m.group(2)
 listed = {}  # the fixed lists that have no constants: name -> list
-for lst in ('MAGNUS_SCHEMES', 'NYSTROM_SCHEMES', 'DIRK_SCHEMES'):
+for lst in ('MAGNUS_SCHEMES', 'NYSTROM_SCHEMES', 'DIRK_SCHEMES', 'IMEX_SCHEMES'):
     m = next((re.search(rf'(?is)\b{lst}\s*\(\s*\d+\s*\)\s*=\s*\[[^:]*::(.*?)\]', t) for t in source.values()
               if re.search(rf'(?i)\b{lst}\s*\(', t)), None)
     if not m:

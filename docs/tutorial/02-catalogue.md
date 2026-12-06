@@ -42,6 +42,12 @@ nonzero diagonal somewhere in $A$ (`is_explicit` false) and two more registers i
 
 <<< @/examples/snippets/catalogue-dirk.F90{fortran}
 
+The IMEX pairs, `IMEX_SCHEMES`, carry two tableaux in one `butcher_tableau`: the explicit one in `a`, `b`, `c`, the
+implicit one in `a_im`, `b_im`, `c_im` (`is_additive` true), and $2s + 2$ registers in the Butcher form
+([IMEX pairs](/cookbook/imex)):
+
+<<< @/examples/snippets/catalogue-imex.F90{fortran}
+
 - `butcher_from_shu_osher_2r` converts the two-register coefficients back to a Butcher tableau. The difference is
   exactly zero: the conversion uses the summation order of ADAM's code.
 - `is_explicit(bt)` says whether the tableau is strictly lower triangular.

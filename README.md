@@ -34,7 +34,7 @@
 <td><b>💾 Low storage, same answer</b><br><sub>Two-register, Williamson 2N and Ketcheson forms in 2 registers instead of s + 1 (3 with an error estimate), equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit. <a href="https://szaghi.github.io/SELAH/verification/contracts/forms">Storage forms</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verification you can read</b><br><sub>Sixty programs (53 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 12096 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 145 of 145 mutants on the code of v0.5.1 (the FOODIE port included). Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
+<td><b>🔬 Verification you can read</b><br><sub>Sixty-two programs (55 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 12096 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 145 of 145 mutants on the code of v0.5.1 (the FOODIE port included). Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
 <td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision; built with FoBiS or fpm. One kernel source for the host, OpenMP and OpenACC through FUNDAL: the OpenACC build passes on an NVIDIA A30 and an RTX 4070. <a href="https://szaghi.github.io/SELAH/guide/installation#where-it-runs">Where it runs</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/device">Device</a></sub></td>
 </tr>
 </table>
@@ -48,7 +48,7 @@
 
 ## Time integrators
 
-Seven families, every scheme by the name `stepper%initialize` takes (its `SCHEME_*` constant, where it has one).
+Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_*` constant, where it has one).
 [Schemes](https://szaghi.github.io/SELAH/reference/schemes) has the coefficients, their sources and the stability bounds;
 [Pick a scheme](https://szaghi.github.io/SELAH/#pick-a-scheme) filters them by what your problem needs.
 
@@ -95,6 +95,9 @@ Seven families, every scheme by the name `stepper%initialize` takes (its `SCHEME
   - *Fifth order*: `kc-sdirk-5`.
   - *Weak stage order, no order reduction on stiff problems*: `wso-432`, `wso-433`, `wso-643`, `wso-744`, `wso-1254`, `wso-1255`.
   - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson), `crouzeix-3`.
+- **[IMEX pairs](https://szaghi.github.io/SELAH/reference/schemes#imex-schemes)**: a non-stiff term explicit and a stiff
+  one implicit on the same stages, the stiff one solved by your solver or by fixed-point stages ([IMEX pairs](https://szaghi.github.io/SELAH/cookbook/imex)).
+  - *Ascher, Ruuth and Spiteri*: `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.
 - **[Second-order systems](https://szaghi.github.io/SELAH/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](https://szaghi.github.io/SELAH/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
   - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).

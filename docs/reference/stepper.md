@@ -46,21 +46,24 @@ flow `stage_partition(k)` says which partition to compute the residual of. The r
 | `stage_state()` | pointer to the stage state, with the field's bounds | Butcher form only; **null** on a stage evaluated on `q`, and always null in the other forms (their state is `q`). **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
 | `rhs_register()` | pointer to the register the caller writes the residual of the active stage into, with the field's bounds | write the cells of the box; for a splitting, the components of `stage_partition(k)`. **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
 | `stage_state_view(u)`, `rhs_register_view(r)` | the same two pointers at the field's rank: `u` and `r` are pointers of rank 1 to 5 | null exactly when `stage_state()` and `rhs_register()` are; the rank must be the field's |
+| `rhs_implicit_register()`, `rhs_implicit_register_view(r)` | an [IMEX pair](#imex-stages): the register of the active stage's implicit residual $R^{\mathrm I}$ (rank 5, rank k) | null outside a stage window and for every scheme that is not a pair |
 | `end_stage(k, bx, dt, q [, mask, mask_comp])` | closes stage `k`: the two-register, 2N, Ketcheson and splitting forms advance `q` here | |
 | `step_error(bx, dt, q, atol, rtol, emax, esum, ncells [, mask, mask_comp] [, second])` | after the last `end_stage` and before `finish_step`, for an embedded pair (with `second=.true.`, its second estimate, $b - \hat b_2$, for `dopri-853` and `bs-54`): the scaled error $\Delta t \sum_k (b_k - \hat b_k) R_k / (\mathrm{atol} + \mathrm{rtol}\max(|q^n|, |q^{n+1}|))$, its largest magnitude `emax` and sum of squares `esum` over the `ncells` cells visited; nothing written. `atol` and `rtol` are scalars, or arrays with one value per component (counted from the field's first component, one for a scalar field), copied to the device when they change; uniform arrays give the scalars' result (emax bitwise on the host with gfortran and ifx, to rounding otherwise: the two kernels may contract their products differently, and the estimate's terms cancel) | Butcher form and a scheme with `b_hat`, or the two-register form of `ssp-43` (its error accumulated during the stages; there `q` is already $q^{n+1}$), after the last stage, else the program stops; see [An adaptive step](/cookbook/adaptive-step) |
 | `dense_output(theta, bx, dt, q, u [, mask, mask_comp])` | after `finish_step`, the solution at $t^n + \theta\,\Delta t$ from the step's continuous extension: $u = q^{n+1} + \Delta t \sum_i (b_i(\theta) - b_i) R_i$, the residuals still in their registers until the next `begin_step`; $\theta$ within 64 ε past 0 or 1 (an output time's rounding) is that end | Butcher form, a scheme with `b_dense` (`dopri-54`), not after `decay=`; the multistep form of `ab-k`: its interpolant of order k from the residual history; [Dense output](/cookbook/dense-output) |
-| `hermite_output(theta, bx, dt, q, u [, r_end] [, mask, mask_comp])` | after `finish_step`, Hermite's cubic through $q^n$, $q^{n+1}$ and the residuals at both ends: $u = q^{n+1} + \Delta t (-h_{00}(\theta) \sum_i b_i R_i + h_{10}(\theta) R_1 + h_{11}(\theta) R_{end})$ | Butcher form, any scheme; `r_end` = $F(t^{n+1}, q^{n+1})$ unless the scheme is first-same-as-last; [Dense output](/cookbook/dense-output#hermite-s-cubic-for-any-scheme) |
+| `hermite_output(theta, bx, dt, q, u [, r_end] [, mask, mask_comp])` | after `finish_step`, Hermite's cubic through $q^n$, $q^{n+1}$ and the residuals at both ends: $u = q^{n+1} + \Delta t (-h_{00}(\theta) \sum_i b_i R_i + h_{10}(\theta) R_1 + h_{11}(\theta) R_{end})$ | Butcher form, any explicit scheme and a DIRK whose first row is explicit (stage 1's residual is $R(q^n)$), not an IMEX pair; `r_end` = $F(t^{n+1}, q^{n+1})$ unless the scheme is first-same-as-last; [Dense output](/cookbook/dense-output#hermite-s-cubic-for-any-scheme) |
 | `reject_step(bx, q [, mask, mask_comp])` | after `step_error` rejects a step, before it starts again: puts $q^n$ back into `q` in the two-register form, which advanced `q` in place (from its copy of $q^n$); nothing to do in the Butcher form, which never wrote `q` | the forms `step_error` takes; a loop that calls it on every rejection runs either form unchanged |
 | `step_constraint(bx, dt, q, constraints, ratio)` | after the last `end_stage`, before `finish_step`: the smallest ratio of the step keeping each constrained component of $q^{n+1}$ admissible along the straight path from $q^n$ (1 when it is; 0 when $q^n$ is not), nothing written; `constraints(v)` is `CONSTRAINT_NONE`, `CONSTRAINT_NONNEGATIVE`, `CONSTRAINT_POSITIVE`, `CONSTRAINT_NONPOSITIVE` or `CONSTRAINT_NEGATIVE` | Butcher form; reduce `ratio` (a minimum) over the boxes and ranks; [An adaptive step](/cookbook/adaptive-step#constraints) |
 | `finish_step(bx, dt, q [, dq] [, mask, mask_comp] [, decay])` | closes the step: the Butcher form computes $q^{n+1}$, and `dq` $= \sum_k b_k F_k$ in the same pass if asked | `dq` with any form other than Butcher stops the program; `dq` is 0 where the mask is inactive |
 | `stage_state_is_q(k)` | the state of stage `k` is `q` itself: evaluate its residual on `q` | true for every stage of the forms other than Butcher; for the zero rows of A with `stages_on_q` |
 | `stage_needs_residual(k)` | the residual of stage `k` must be evaluated: false when it is already in its register | stage 1 of the Butcher form only: a step begun again, and with `fsal` the step after an accepted one ([residuals already in their register](#residuals-already-in-their-register)); writing it anyway gives the same step |
+| `stage_needs_explicit_residual(k)` | an [IMEX pair](#imex-stages): the explicit residual $R^{\mathrm E}$ of stage `k` must be written into `rhs_register()` (`stage_needs_residual(k)` then says it of $R^{\mathrm I}$) | for any other scheme, `stage_needs_residual(k)` |
 | `first_same_as_last()` | the scheme's last stage is the next step's first: explicit, $a_{s,:} = b$, $c_s = 1$ | `dopri-54`, `calvo-65` |
 | `invalidate_residuals()` | forget the residuals kept for the next step | after changing `q` between steps, or abandoning a step |
 | `initial_step_norms(bx, q, atol, rtol, parts, ncells [, mask, mask_comp])`, `initial_step_probe(bx, h0, q [, mask, mask_comp])`, `initial_step_difference(bx, h0, q, atol, rtol, dmax, dsum, ncells [, mask, mask_comp])` | the starting step's norms of $q^0$ and $F^0$, its probe $q^0 + h_0 F^0$ as the stage state (its residual into `rhs_register()`), the norm of $(F^1 - F^0)/h_0$ | Butcher form, two stages or more, after stage 1 of the first step: [Step control: the starting step](./step-control#the-starting-step) |
 | `stages()` | the stages of a step (the flows of a splitting) | |
 | `stage_time(k)` | the fraction of the step at which the residual of stage `k` is evaluated: the abscissa $c_k$ | for a splitting, the fractions of the other partition's flows before flow `k`: see [Time-dependent residuals](#time-dependent-residuals) |
 | `stage_weight(k)` | the effective Butcher weight $b_k$; for a splitting, the fraction of the step of flow `k` | in every Runge–Kutta form, the low-storage ones included |
+| `stage_time_implicit(k)`, `stage_weight_implicit(k)` | an [IMEX pair](#imex-stages): $c^{\mathrm I}$ and $b^{\mathrm I}$ of stage `k`'s row, the time and the weight of its implicit residual | `stage_time(k)` and `stage_weight(k)` for any other scheme |
 | `stage_partition(k)` | the partition flow `k` advances (1 or 2) | 0 for a Runge–Kutta form |
 | `stage_euler_fraction(k)` | the forward-Euler step stage `k`'s residual takes, as a fraction of `dt`: $f_k = \max_i \beta_{ik}/\alpha_{ik}$ of the scheme's Shu–Osher form | the step a limiter must make admissible: see [Limiters](#limiters-and-forward-euler-steps). 0 when the scheme is not SSP; a splitting's flow: $c_k$ (0 if negative) |
 | `imag_axis_bound()`, `real_axis_bound()` | the largest $\beta$ with $\lvert R(iy)\rvert \le 1$ on $[0, \beta]$ and with $\lvert R(-x)\rvert \le 1$ on $[0, \beta]$: a mode of frequency $\omega$ (a gyration, a wave) is stable for $\omega\,\Delta t \le$ `imag_axis_bound()`, a decay of rate $\lambda$ for $\lambda\,\Delta t \le$ `real_axis_bound()` | from the stability polynomial of the tableau; 0 for a splitting. euler and ssp-22 have no imaginary-axis interval (0) |
@@ -479,8 +482,10 @@ $E_i$, its residual is evaluated, `stage_gamma(k)` is 0.
 | `stage_gamma(k)` | $a_{ii}$ | $a_{ii}$ |
 | `explicit_part()` | $E_i$, from `begin_stage(k)` to `end_stage(k)` | $E_i$, over row $i$'s iterations |
 | `stage_needs_residual(k)` | false on an implicit stage | true |
+| `stage_needs_explicit_residual(k)` | an [IMEX pair](#imex-stages): the explicit residual $R^{\mathrm E}$ of stage `k` must be written into `rhs_register()` (`stage_needs_residual(k)` then says it of $R^{\mathrm I}$) | for any other scheme, `stage_needs_residual(k)` |
 | `stage_time(k)` | $c_i$ | $c_i$ on every iteration of row $i$ |
 | `stage_weight(k)` | $b_i$ | $b_i$ on row $i$'s last iteration (its residual is $K_i$), 0 on the earlier ones |
+| `stage_time_implicit(k)`, `stage_weight_implicit(k)` | an [IMEX pair](#imex-stages): $c^{\mathrm I}$ and $b^{\mathrm I}$ of stage `k`'s row, the time and the weight of its implicit residual | `stage_time(k)` and `stage_weight(k)` for any other scheme |
 
 The Butcher form keeps $s + 2$ registers: the stage state, $s$ stage derivatives and $E_i$, which the recovery needs
 until `end_stage` and which is rebuilt for every stage. A flux register that refluxes the stage fluxes needs the flux
@@ -489,26 +494,42 @@ register).
 
 ## IMEX stages
 
-::: info The contract of #13, implemented from its step 3.1
-:::
-
 An implicit–explicit (additive) pair integrates $y' = R^{\mathrm E} + R^{\mathrm I}$ with an explicit tableau on
 $R^{\mathrm E}$ and a DIRK on $R^{\mathrm I}$, on the same stages (D3). Stage $i$ solves
 $Y_i = E_i + h\,a^{\mathrm I}_{ii}R^{\mathrm I}(Y_i)$ with
 $E_i = q^n + h\sum_{j<i}(a^{\mathrm E}_{ij}K^{\mathrm E}_j + a^{\mathrm I}_{ij}K^{\mathrm I}_j)$, then evaluates
 $K^{\mathrm E}_i = R^{\mathrm E}(Y_i)$; the step is
-$q^{n+1} = q^n + h\sum_i(b^{\mathrm E}_iK^{\mathrm E}_i + b^{\mathrm I}_iK^{\mathrm I}_i)$.
+$q^{n+1} = q^n + h\sum_i(b^{\mathrm E}_iK^{\mathrm E}_i + b^{\mathrm I}_iK^{\mathrm I}_i)$. The implicit part is a
+DIRK's stage, posed the same way ([Implicit Runge–Kutta stages](#implicit-runge–kutta-stages)): the stepper builds
+$E_i$, the caller solves, nothing is called back.
 
-- `rhs_register()` takes the explicit residual $R^{\mathrm E}$, and a new `rhs_implicit_register()` the implicit one
-  $R^{\mathrm I}$ (null for a scheme that is not a pair).
-- With your solver (`iterations=0`) you write the solved $Y_i$ into `stage_state()` and $R^{\mathrm E}(Y_i)$ into
-  `rhs_register()`; $K^{\mathrm I}_i$ is recovered as for a DIRK. With fixed-point iterations each iteration stage
-  takes $R^{\mathrm I}$, and the last of row $i$ also $R^{\mathrm E}$: `stage_needs_explicit_residual(k)` says which.
-- `stage_time(k)` is $c^{\mathrm E}_i$ and `stage_time_implicit(k)` $c^{\mathrm I}_i$, equal in every pair whose
-  abscissae are shared.
-- `stage_weight(k)` is $b^{\mathrm E}_i$ and `stage_weight_implicit(k)` $b^{\mathrm I}_i$ (D7), equal where the pair
-  shares its weights (the Kennedy–Carpenter pairs; the first family of Ascher, Ruuth and Spiteri).
-- Registers, Butcher form: $2s + 2$; the low-storage forms of phase 4 fewer.
+- `rhs_register()` takes the explicit residual $R^{\mathrm E}$, and `rhs_implicit_register()` the implicit one
+  $R^{\mathrm I}$ (`rhs_implicit_register_view(r)` for a field of rank below 5); it is null outside a stage window and
+  for every scheme that is not a pair.
+- `stage_needs_residual(k)` says whether $R^{\mathrm I}$ is to be written, `stage_needs_explicit_residual(k)` whether
+  $R^{\mathrm E}$ is (for any other scheme it is `stage_needs_residual(k)`).
+- With your solver (`iterations=0`) you solve the stage for $R^{\mathrm I}$, write the solved $Y_i$ into `stage_state()`
+  and then $R^{\mathrm E}(Y_i)$ into `rhs_register()`; $K^{\mathrm I}_i$ is recovered as for a DIRK. With fixed-point
+  iterations each iteration stage takes $R^{\mathrm I}$, and the last of row $i$ also $R^{\mathrm E}$, at its state
+  $U_{m-1}$, as its $R^{\mathrm I}$ (the step keeps the order $\min(p, m)$).
+- `stage_time(k)` is $c^{\mathrm E}_i$ and `stage_time_implicit(k)` $c^{\mathrm I}_i$: evaluate each term at its own
+  time. They differ in the pairs of Pareschi and Russo.
+- `stage_weight(k)` is $b^{\mathrm E}_i$ and `stage_weight_implicit(k)` $b^{\mathrm I}_i$ (D7), on the stage whose
+  residuals are the row's derivatives (as `stage_weight` for a DIRK), equal where the pair shares its weights.
+- `stage_gamma(k)` is $a^{\mathrm I}_{ii}$, `explicit_part()` is $E_i$, `real_axis_bound()` and `imag_axis_bound()`
+  are the explicit tableau's (the bound on $R^{\mathrm E}$'s eigenvalues).
+- Registers, Butcher form: $2s + 2$, the stage state, $K^{\mathrm E}_j$ and $K^{\mathrm I}_j$ interleaved (so that
+  $E_i$ is one pass over $2(i-1)$ registers) and $E_i$.
+
+| Query, stage `k` of row $i$ | your solver (`iterations=0`) | fixed-point iterations (`iterations=m`) |
+|---|---|---|
+| `stage_needs_residual(k)`: $R^{\mathrm I}$ | false on an implicit row | true |
+| `stage_needs_explicit_residual(k)`: $R^{\mathrm E}$ | true | on row $i$'s last iteration (and an explicit row) |
+| `stage_time(k)`, `stage_time_implicit(k)` | $c^{\mathrm E}_i$, $c^{\mathrm I}_i$ | the same on every iteration of row $i$ |
+| `stage_weight(k)`, `stage_weight_implicit(k)` | $b^{\mathrm E}_i$, $b^{\mathrm I}_i$ | on row $i$'s last iteration, 0 on the earlier ones |
+
+Not with `decay=`, companions, `lookahead`, stage currents, the starting-step calls or `hermite_output` (two residuals
+per stage). A rejected step begun again keeps stage 1's two residuals when row 1 is zero in both tableaux.
 
 ## Forms
 

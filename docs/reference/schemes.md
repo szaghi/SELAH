@@ -367,6 +367,39 @@ $a_{41} = 12698/37375$), with which the method has order 4 exactly, its embedded
 = -0.5$ as the review states. `notes/dirk-imex-check.py` found it; `kc-sdirk-43` is the corrected tableau, the printed
 one is kept in `notes/methods/dirk/kc-sdirk-43-printed.json`, which the checker must reject.
 
+## IMEX schemes
+
+An implicit–explicit (IMEX, additive) pair integrates $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicitly
+and a stiff one implicitly, on the same stages: an explicit tableau $(A^{\mathrm E}, b^{\mathrm E}, c^{\mathrm E})$ on
+$R^{\mathrm E}$ and a DIRK $(A^{\mathrm I}, b^{\mathrm I}, c^{\mathrm I})$ on $R^{\mathrm I}$. Stage $i$ solves
+$Y_i = E_i + \Delta t\,a^{\mathrm I}_{ii}R^{\mathrm I}(Y_i)$, with $E_i$ summing both terms of the earlier stages, then
+evaluates $R^{\mathrm E}(Y_i)$. The stepper runs them in the Butcher form with $2s + 2$ registers, the implicit part as
+a DIRK's, by your solver or by fixed-point stages ([Stepper: IMEX stages](./stepper#imex-stages)). `IMEX_SCHEMES` lists
+them; `butcher(name)` returns both tableaux in one `butcher_tableau` (the explicit one in `a`, `b`, `c`, the implicit one
+in `a_im`, `b_im`, `c_im`; `is_additive` true, `is_explicit` false).
+
+| Name | Stages | Order | Implicit tableau | Weights | $R(z^{\mathrm E}{=}{-1}, z^{\mathrm I}{\to}{-\infty})$ | Source |
+|---|---|---|---|---|---|---|
+| `ars-111` | 2 | 1 | backward Euler, L-stable | $b^{\mathrm E} \ne b^{\mathrm I}$ | 0 | Ascher, Ruuth & Spiteri (1997), (1,1,1): forward–backward Euler |
+| `ars-121` | 2 | 1 | backward Euler, L-stable | shared | 1 | ARS (1,2,1) |
+| `ars-122` | 2 | 2 | the implicit midpoint rule, A-stable | shared | 0 | ARS (1,2,2) |
+| `ars-222` | 3 | 2 | `alexander-2`, L-stable, stiffly accurate | $b^{\mathrm E} \ne b^{\mathrm I}$ | 0 | ARS (2,2,2) |
+| `ars-232` | 3 | 2 | `alexander-2` | shared | $-0.943$ | ARS (2,3,2) |
+| `ars-233` | 3 | 3 | `crouzeix-3`'s, A-stable | shared | 0 | ARS (2,3,3) |
+| `ars-343` | 4 | 3 | `alexander-3`, L-stable, stiffly accurate | shared | $-0.106$ | ARS (3,4,3) |
+| `ars-443` | 5 | 3 | four stages of $\gamma = 1/2$, L-stable, stiffly accurate | $b^{\mathrm E} \ne b^{\mathrm I}$ | 0 | ARS (4,4,3) |
+
+The stage count is the padded one Ascher, Ruuth and Spiteri print: the implicit tableau gains a zero first row and
+column, so stage 1 is explicit in both tableaux, on $q^n$. Every abscissa is shared ($c^{\mathrm E} = c^{\mathrm I}$).
+Where the weights are shared, `stage_weight(k)` and `stage_weight_implicit(k)` are equal and a flux register needs one
+weight per stage (D7 of #13). The last column is the step's factor on $y' = \lambda_{\mathrm E}y + \lambda_{\mathrm I}y$
+at $\lambda_{\mathrm E}\Delta t = -1$ in the stiff limit of the implicit term: 0 when the pair damps the stiff mode
+whatever the explicit one does. Every coefficient comes from `notes/methods/imex/<name>.json`, checked by
+`notes/dirk-imex-check.py` against the order conditions of the two-coloured trees (the coupling conditions between the
+two tableaux included) in 100 digits, before `selah_schemes_imex.F90` is generated from it. The axis bounds
+`real_axis_bound()` and `imag_axis_bound()` of a pair are its explicit tableau's, the ones the eigenvalues of
+$R^{\mathrm E}$ must meet.
+
 ## Splitting schemes
 
 <SelahIcon name="splitting" :size="40" label="splitting" float />

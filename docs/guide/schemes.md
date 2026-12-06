@@ -56,6 +56,10 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   - *Weak stage order, no order reduction on stiff problems*: `wso-432`, `wso-433`, `wso-643`, `wso-744`, `wso-1254`,
     `wso-1255` ([Order reduction](/verification/properties/order-reduction)).
   - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson as an ESDIRK), `crouzeix-3`.
+- **[IMEX pairs](/reference/schemes#imex-schemes)**: $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicit and
+  a stiff one implicit on the same stages; the implicit part solved as a DIRK's ([IMEX pairs](/cookbook/imex)).
+  - *Ascher, Ruuth and Spiteri*: `ars-111` (forward–backward Euler), `ars-121`, `ars-122`, `ars-222`, `ars-232`,
+    `ars-233`, `ars-343`, `ars-443`.
 - **[Second-order systems](/reference/schemes#the-nystrom-form)** $y'' = f(t, y)$ ([Second-order systems](/cookbook/second-order)).
   - *Runge–Kutta–Nyström*: `rkn-4`, and the embedded pairs `rkn-64` and `rkn-1210`.
   - *Störmer and Cowell*: `stormer-<k>` (explicit; `stormer-1` is Verlet's) and `cowell-<k>` (implicit; `cowell-2` is Numerov's).
@@ -75,6 +79,7 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
 | an operator that splits in two exact sub-flows, long-time energy | a splitting | [Splittings](/cookbook/splittings) |
 | one residual per step, waves | the leapfrog, or an explicit multistep scheme | [The leapfrog](/tutorial/15-leapfrog) |
 | stiff terms | the implicit multistep schemes, BDF, the Nordsieck form; the diagonally implicit Runge–Kutta schemes | [Stiff terms](/cookbook/stiff) |
+| a stiff term beside a non-stiff one (diffusion or a relaxation beside transport) | an IMEX pair | [IMEX pairs](/cookbook/imex) |
 | $y'' = f(t, y)$ without the velocity in the force | Runge–Kutta–Nyström, Störmer and Cowell | [Second-order systems](/cookbook/second-order) |
 | $y' = A(t)\,y$, a norm or a probability to keep | commutator-free Magnus | [Magnus schemes](/cookbook/magnus) |
 

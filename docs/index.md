@@ -30,7 +30,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Seven families. Sixty-three Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
+    details: Nine families. Sixty-three Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, diagonally implicit Runge–Kutta schemes and IMEX pairs, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
     link: /guide/schemes
     linkText: The families
   - icon:
@@ -66,7 +66,7 @@ features:
       width: 44
       height: 44
     title: Evidence, not adjectives
-    details: 60 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 12096 values; the mutation runs killed 145 of 145 mutants on the code of v0.5.1 (the FOODIE port included). Every figure regenerated from the programs.
+    details: 62 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 12096 values; the mutation runs killed 145 of 145 mutants on the code of v0.5.1 (the FOODIE port included). Every figure regenerated from the programs.
     link: /verification/
     linkText: Verification
   - icon:

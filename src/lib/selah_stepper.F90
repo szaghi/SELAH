@@ -150,6 +150,15 @@ module selah_stepper
 !< last one's residual being K_i: a non-stiff default. A row with a_ii = 0 is an explicit stage. Not with decay=,
 !< companions, lookahead, stage currents or the starting-step calls.
 !<
+!< **IMEX stages** (#13). An additive pair (IMEX_SCHEMES, `is_additive`) integrates y' = R^E + R^I, its explicit
+!< tableau on R^E and its implicit one (a DIRK, a_im) on R^I, on the same stages, in the Butcher form with 2s + 2
+!< registers: K^E_j in slot 2j, K^I_j in slot 2j + 1 (E_i one pass over 2(i - 1) of them), E_i in the last. The implicit
+!< part is a DIRK's (the caller's solve, K^I_i recovered, or fixed-point stages); the caller writes R^E into
+!< rhs_register() (`stage_needs_explicit_residual(k)`: at the solved stage, at an explicit row, on a row's last
+!< iteration) and R^I into rhs_implicit_register() (`stage_needs_residual(k)`), each at its own time (`stage_time(k)`
+!< c^E, `stage_time_implicit(k)` c^I); `stage_weight` and `stage_weight_implicit` give b^E and b^I (D7). The axis
+!< bounds are the explicit tableau's. Not with hermite_output either.
+!<
 !< **Stages on q.** The state of a stage whose row of A is zero (the first stage of every explicit scheme) is q itself.
 !< With `stages_on_q=.true.` the Butcher form does not copy q into its stage-state register for such a stage: the
 !< caller evaluates the residual on q, and `stage_state()` is null during that stage, so that a caller that does not
@@ -304,6 +313,10 @@ type :: stepper
    integer(I4P), allocatable   :: dk_row(:)               !< The tableau row of each stage of the step.
    integer(I4P), allocatable   :: dk_it(:)                !< Its iteration: 0 an explicit row, -1 the caller's solve,
                                                           !< 1..m a fixed-point iteration.
+   real(R_P),    allocatable   :: dk_a(:,:)               !< The implicit tableau: A of a DIRK, a_im of an IMEX pair.
+   ! an IMEX (additive) pair in the Butcher form (#13; see "IMEX stages" above): K^E_i in slot 2i, K^I_i in slot 2i+1
+   logical                     :: im = .false.            !< An additive pair (is_additive).
+   integer(I4P)                :: nk = 0_I4P              !< Stage-derivative registers summed: s, or 2s for a pair.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -333,6 +346,9 @@ type :: stepper
                                         stage_state_view_r4, stage_state_view_r5
       procedure, pass(self), private :: rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
                                         rhs_register_view_r4, rhs_register_view_r5
+      procedure, pass(self), private :: rhs_implicit_register_view_r1, rhs_implicit_register_view_r2, &
+                                        rhs_implicit_register_view_r3, rhs_implicit_register_view_r4, &
+                                        rhs_implicit_register_view_r5
       procedure, pass(self), private :: lookahead_r1, lookahead_r2, lookahead_r3, lookahead_r4, lookahead_r5
       procedure, pass(self), private :: history_view_r1, history_view_r2, history_view_r3, history_view_r4, &
                                         history_view_r5
@@ -362,6 +378,9 @@ type :: stepper
                                      stage_state_view_r4, stage_state_view_r5
       generic :: rhs_register_view => rhs_register_view_r1, rhs_register_view_r2, rhs_register_view_r3, &
                                       rhs_register_view_r4, rhs_register_view_r5
+      generic :: rhs_implicit_register_view => rhs_implicit_register_view_r1, rhs_implicit_register_view_r2, &
+                                               rhs_implicit_register_view_r3, rhs_implicit_register_view_r4, &
+                                               rhs_implicit_register_view_r5
       generic :: lookahead => lookahead_r1, lookahead_r2, lookahead_r3, lookahead_r4, lookahead_r5
       generic :: history_view => history_view_r1, history_view_r2, history_view_r3, history_view_r4, history_view_r5
       generic :: explicit_part_view => explicit_part_view_r1, explicit_part_view_r2, explicit_part_view_r3, &
@@ -377,9 +396,12 @@ type :: stepper
       procedure, pass(self) :: stage_current_admissible
       procedure, pass(self) :: stage_state
       procedure, pass(self) :: rhs_register
+      procedure, pass(self) :: rhs_implicit_register
       procedure, pass(self) :: stages
       procedure, pass(self) :: stage_time
+      procedure, pass(self) :: stage_time_implicit
       procedure, pass(self) :: stage_weight
+      procedure, pass(self) :: stage_weight_implicit
       procedure, pass(self) :: stage_partition
       procedure, pass(self) :: stage_euler_fraction
       procedure, pass(self) :: stage_gamma
@@ -390,6 +412,7 @@ type :: stepper
       procedure, pass(self) :: state_aliases_q
       procedure, pass(self) :: stage_state_is_q
       procedure, pass(self) :: stage_needs_residual
+      procedure, pass(self) :: stage_needs_explicit_residual
       procedure, pass(self) :: first_same_as_last
       procedure, pass(self) :: invalidate_residuals
 endtype stepper
@@ -450,15 +473,29 @@ contains
    select case(self%form)
    case(FORM_BUTCHER)
       self%nstages = self%bt%stages
+      self%nk = self%nstages
+      self%im = is_additive(self%bt)
+      if (self%im) self%nk = 2_I4P * self%nstages
       if (.not. is_explicit(self%bt)) call dirk_setup(self, iterations)
       ! A^T through a contiguous array, not the expression transpose(A): gfortran 14.3 passes that expression on to
       ! FUNDAL's contiguous dummy without the copy it needs, so at_d held A itself (every Butcher stage state but the
       ! first wrong; seen in ADAM's build, -cpp -O0/-O2; SELAH's -std=f2018 build hides it)
-      at = transpose(self%bt%a)
+      if (self%im) then ! a pair: the two tableaux interleaved as their stage derivatives are, K^E_j then K^I_j
+         allocate(at(self%nk, self%nstages))
+         at(1::2,:) = transpose(self%bt%a) ; at(2::2,:) = transpose(self%bt%a_im)
+         be = interleave(self%bt%b, self%bt%b_im)
+      else
+         at = transpose(self%bt%a)
+         be = self%bt%b
+      endif
       call dev_assign_to_device(dst=self%at_d, src=at)
-      call dev_assign_to_device(dst=self%b_d, src=self%bt%b)
+      call dev_assign_to_device(dst=self%b_d, src=be)
       if (allocated(self%bt%b_hat)) then ! a contiguous array, not the expression (see at above)
-         be = self%bt%b - self%bt%b_hat
+         if (self%im) then
+            be = interleave(self%bt%b - self%bt%b_hat, self%bt%b_im - self%bt%b_hat_im)
+         else
+            be = self%bt%b - self%bt%b_hat
+         endif
          call dev_assign_to_device(dst=self%be_d, src=be)
       endif
       be = 0._R_P * self%bt%b ; call dev_assign_to_device(dst=self%dense_d, src=be) ! dense output's weights
@@ -517,6 +554,7 @@ contains
          if (stages_on_q) then
             do k=1, self%stages()
                self%on_q(k) = all(self%bt%a(row_of(self, k),:) == 0._R_P)
+               if (self%dk) self%on_q(k) = self%on_q(k) .and. all(self%dk_a(row_of(self, k),:) == 0._R_P)
             enddo
          endif
       endif
@@ -961,6 +999,8 @@ contains
    self%fp_s = 0_I4P
    self%dk = .false. ; self%dk_m = 0_I4P ; self%dk_e = 0_I4P ; self%dk_nv = 0_I4P
    if (allocated(self%dk_row)) deallocate(self%dk_row, self%dk_it)
+   if (allocated(self%dk_a)) deallocate(self%dk_a)
+   self%im = .false. ; self%nk = 0_I4P
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
@@ -986,7 +1026,7 @@ contains
 
    self%reuse1 = .false.
    if (self%form == FORM_BUTCHER) then
-      if (self%step_open .and. self%k_last >= 1_I4P .and. all(self%bt%a(1,:) == 0._R_P)) then ! begun again
+      if (self%step_open .and. self%k_last >= 1_I4P .and. first_row_explicit(self)) then ! begun again
          self%reuse1 = .true.                    ! (rejected): stage 1's residual is still R(q^n) (an explicit row)
       elseif (self%fsal_ready) then ! the last stage's residual of the accepted step is R(q^n) at t^n
          call selah_copy(bx, self%regs(:,:,:,:,:,self%nstages+1), self%regs(:,:,:,:,:,2), mask, mask_comp)
@@ -1132,7 +1172,7 @@ contains
       if (present(dq)) error stop 'selah stepper: the step residual dq is not computed with decay'
       call step_update_exp_box(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), decay, q)
    elseif (self%form == FORM_BUTCHER) then
-      call selah_step_update(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
+      call selah_step_update(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
       self%fsal_ready = self%fsal .and. self%k_last == self%nstages
    elseif (present(dq)) then
       error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
@@ -1252,6 +1292,9 @@ contains
       error stop 'selah stepper: hermite_output comes after finish_step, Butcher form (no decay=)'
    if (theta < -THETA_SLACK .or. theta > 1._R_P + THETA_SLACK) &
       error stop 'selah stepper: hermite_output needs 0 <= theta <= 1'
+   if (self%im) error stop 'selah stepper: hermite_output is not an IMEX pair''s (two residuals per stage)'
+   if (self%dk .and. .not. first_row_explicit(self)) & ! stage 1's register holds K_1 = R(Y_1), not R(q^n)
+      error stop 'selah stepper: hermite_output needs R(q^n) in stage 1: a DIRK with an explicit first row (ESDIRK)'
    th = min(max(theta, 0._R_P), 1._R_P) ! a caller's (t_out - t)/dt may round past an end
    fsal = self%first_same_as_last()
    if (.not. fsal .and. .not. present(r_end)) &
@@ -1436,10 +1479,10 @@ contains
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
    elseif (is_second(second)) then
-      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
+      call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
    else
-      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
+      call selah_step_error(bx, self%nk, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
    endif
    endsubroutine step_error_r5
@@ -1503,10 +1546,10 @@ contains
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
    elseif (is_second(second)) then
-      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
+      call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
    else
-      call selah_step_error(bx, self%nstages, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
+      call selah_step_error(bx, self%nk, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
    endif
    endsubroutine step_error_tol_r5
@@ -1545,7 +1588,7 @@ contains
       self%cons_h = constraints
       c = constraints ; call dev_memcpy_to_device(dst=self%cons_d, src=c)
    endif
-   call step_constraint_box(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, self%cons_d, ratio)
+   call step_constraint_box(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, self%cons_d, ratio)
    endsubroutine step_constraint_r5
 
    subroutine step_constraint_x(self, bx, dt, ubq, q, constraints, ratio)
@@ -1804,6 +1847,28 @@ contains
    if (slot > 0_I4P) r(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,slot)
    endfunction rhs_register
 
+   function rhs_implicit_register(self) result(r)
+   !< Where the caller writes the implicit residual R^I of the active stage of an IMEX pair (see "IMEX stages" above),
+   !< with the field's bounds; null outside a stage window and for every scheme that is not a pair.
+   class(stepper), intent(in) :: self         !< Stepper.
+   real(R_P),      pointer    :: r(:,:,:,:,:) !< Implicit residual register.
+   integer(I4P)               :: slot         !< Register slot.
+
+   r => null()
+   slot = rhs_implicit_slot(self)
+   if (slot > 0_I4P) r(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,slot)
+   endfunction rhs_implicit_register
+
+   pure function rhs_implicit_slot(self) result(slot)
+   !< The register slot of the active stage's implicit residual (a pair's K^I_i), 0 outside a stage window or a pair.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P)               :: slot !< Register slot.
+
+   slot = 0_I4P
+   if (self%k_active == 0_I4P .or. .not. self%im) return
+   slot = kslot_i(self, self%dk_row(self%k_active))
+   endfunction rhs_implicit_slot
+
    pure function state_slot(self) result(slot)
    !< The register slot of the stage state, 0 when it is null (no active stage, a stage on q, a form other than Butcher).
    class(stepper), intent(in) :: self !< Stepper.
@@ -1824,8 +1889,8 @@ contains
    slot = 0_I4P
    if (self%k_active == 0_I4P) return
    select case(self%form)
-   case(FORM_BUTCHER)
-      slot = row_of(self, self%k_active) + 1_I4P
+   case(FORM_BUTCHER) ! K^E_i of a pair
+      slot = kslot_e(self, row_of(self, self%k_active))
    case(FORM_SPLITTING)
       slot = 1_I4P
    case(FORM_MULTISTEP) ! R(Y_1) = R^n at the head of the residual ring; the others in their stage registers
@@ -1985,6 +2050,7 @@ contains
 #define SELAH_INIT_DIFF initial_step_difference_r1
 #define SELAH_STATE_VIEW stage_state_view_r1
 #define SELAH_RHS_VIEW rhs_register_view_r1
+#define SELAH_RHS_IM_VIEW rhs_implicit_register_view_r1
 #define SELAH_LOOKAHEAD lookahead_r1
 #define SELAH_HISTORY_VIEW history_view_r1
 #define SELAH_EXPLICIT_VIEW explicit_part_view_r1
@@ -2008,6 +2074,7 @@ contains
 #undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
+#undef SELAH_RHS_IM_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
 #undef SELAH_EXPLICIT_VIEW
@@ -2030,6 +2097,7 @@ contains
 #define SELAH_INIT_DIFF initial_step_difference_r2
 #define SELAH_STATE_VIEW stage_state_view_r2
 #define SELAH_RHS_VIEW rhs_register_view_r2
+#define SELAH_RHS_IM_VIEW rhs_implicit_register_view_r2
 #define SELAH_LOOKAHEAD lookahead_r2
 #define SELAH_HISTORY_VIEW history_view_r2
 #define SELAH_EXPLICIT_VIEW explicit_part_view_r2
@@ -2053,6 +2121,7 @@ contains
 #undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
+#undef SELAH_RHS_IM_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
 #undef SELAH_EXPLICIT_VIEW
@@ -2075,6 +2144,7 @@ contains
 #define SELAH_INIT_DIFF initial_step_difference_r3
 #define SELAH_STATE_VIEW stage_state_view_r3
 #define SELAH_RHS_VIEW rhs_register_view_r3
+#define SELAH_RHS_IM_VIEW rhs_implicit_register_view_r3
 #define SELAH_LOOKAHEAD lookahead_r3
 #define SELAH_HISTORY_VIEW history_view_r3
 #define SELAH_EXPLICIT_VIEW explicit_part_view_r3
@@ -2098,6 +2168,7 @@ contains
 #undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
+#undef SELAH_RHS_IM_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
 #undef SELAH_EXPLICIT_VIEW
@@ -2120,6 +2191,7 @@ contains
 #define SELAH_INIT_DIFF initial_step_difference_r4
 #define SELAH_STATE_VIEW stage_state_view_r4
 #define SELAH_RHS_VIEW rhs_register_view_r4
+#define SELAH_RHS_IM_VIEW rhs_implicit_register_view_r4
 #define SELAH_LOOKAHEAD lookahead_r4
 #define SELAH_HISTORY_VIEW history_view_r4
 #define SELAH_EXPLICIT_VIEW explicit_part_view_r4
@@ -2143,6 +2215,7 @@ contains
 #undef SELAH_INIT_DIFF
 #undef SELAH_STATE_VIEW
 #undef SELAH_RHS_VIEW
+#undef SELAH_RHS_IM_VIEW
 #undef SELAH_LOOKAHEAD
 #undef SELAH_HISTORY_VIEW
 #undef SELAH_EXPLICIT_VIEW
@@ -2164,6 +2237,14 @@ contains
 
    r => self%rhs_register()
    endsubroutine rhs_register_view_r5
+
+   subroutine rhs_implicit_register_view_r5(self, r)
+   !< The implicit residual register of a rank-5 field (as rhs_implicit_register()).
+   class(stepper), intent(in)          :: self         !< Stepper.
+   real(R_P), pointer, intent(out)     :: r(:,:,:,:,:) !< Implicit residual register, null when rhs_implicit_register() is.
+
+   r => self%rhs_implicit_register()
+   endsubroutine rhs_implicit_register_view_r5
 
    subroutine lookahead_r5(self, k, bx, dt, q, u, mask, mask_comp)
    !< The look-ahead state of stage k (see "Charge-conserving stage currents" above): u = q + dt sum_{r<=k} a_{k+1,r} R_r
@@ -2359,15 +2440,20 @@ contains
    integer(I4P)                         :: i, l, v    !< Row, iteration, stage.
 
    self%dk = .true.
+   if (self%im) then
+      self%dk_a = self%bt%a_im
+   else
+      self%dk_a = self%bt%a
+   endif
    self%dk_m = self%bt%order
    if (present(iterations)) then
       if (iterations < 0_I4P) error stop 'selah stepper: iterations= must be >= 0 (0: the caller solves the stages)'
       self%dk_m = iterations
    endif
-   self%dk_e = self%nstages + 2_I4P
+   self%dk_e = self%nk + 2_I4P
    self%dk_nv = 0_I4P
    do i=1, self%nstages
-      if (self%bt%a(i,i) == 0._R_P .or. self%dk_m == 0_I4P) then
+      if (self%dk_a(i,i) == 0._R_P .or. self%dk_m == 0_I4P) then
          self%dk_nv = self%dk_nv + 1_I4P
       else
          self%dk_nv = self%dk_nv + self%dk_m
@@ -2376,7 +2462,7 @@ contains
    allocate(self%dk_row(self%dk_nv), self%dk_it(self%dk_nv))
    v = 0_I4P
    do i=1, self%nstages
-      if (self%bt%a(i,i) == 0._R_P) then
+      if (self%dk_a(i,i) == 0._R_P) then
          v = v + 1_I4P ; self%dk_row(v) = i ; self%dk_it(v) = 0_I4P
       elseif (self%dk_m == 0_I4P) then
          v = v + 1_I4P ; self%dk_row(v) = i ; self%dk_it(v) = -1_I4P
@@ -2412,14 +2498,15 @@ contains
    integer(I4P)                         :: i                    !< Row.
 
    i = self%dk_row(k)
-   if (self%dk_it(k) <= 1_I4P) then
-      call selah_stage_state(bx, i-1_I4P, dt, self%at_d(:,i), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
-                             mask, mask_comp, masked_q=self%masked_q)
+   if (self%dk_it(k) <= 1_I4P) then ! a pair sums K^E_j and K^I_j, j < i, interleaved: 2(i - 1) registers
+      call selah_stage_state(bx, (i-1_I4P) * (self%nk / self%nstages), dt, self%at_d(:,i), q, self%regs(:,:,:,:,:,2:), &
+                             self%regs(:,:,:,:,:,1), mask, mask_comp, masked_q=self%masked_q)
       if (self%dk_it(k) /= 0_I4P) &
          call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,self%dk_e), mask, mask_comp)
    else
       call selah_copy(bx, self%regs(:,:,:,:,:,self%dk_e), self%regs(:,:,:,:,:,1), mask, mask_comp)
-      call selah_axpy(bx, dt * self%bt%a(i,i), self%regs(:,:,:,:,:,i+1), self%regs(:,:,:,:,:,1), mask, mask_comp)
+      call selah_axpy(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)), self%regs(:,:,:,:,:,1), mask, &
+                      mask_comp)
    endif
    endsubroutine dirk_stage_state
 
@@ -2434,10 +2521,50 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    real(R_P)                            :: g                    !< 1 / (dt a_ii).
 
-   g = 1._R_P / (dt * self%bt%a(i,i))
-   call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,i+1), mask, mask_comp)
-   call selah_lincomb(bx, -g, self%regs(:,:,:,:,:,self%dk_e), g, self%regs(:,:,:,:,:,i+1), mask, mask_comp)
+   g = 1._R_P / (dt * self%dk_a(i,i))
+   call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,kslot_i(self, i)), mask, mask_comp)
+   call selah_lincomb(bx, -g, self%regs(:,:,:,:,:,self%dk_e), g, self%regs(:,:,:,:,:,kslot_i(self, i)), mask, mask_comp)
    endsubroutine dirk_recover
+
+   pure function kslot_e(self, i) result(slot)
+   !< The register of row i's stage derivative: K_i (slot i + 1), or K^E_i of a pair (slot 2i).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: i    !< Row.
+   integer(I4P)               :: slot !< Register slot.
+
+   slot = i + 1_I4P
+   if (self%im) slot = 2_I4P * i
+   endfunction kslot_e
+
+   pure function kslot_i(self, i) result(slot)
+   !< The register of row i's implicit stage derivative: K_i of a DIRK (slot i + 1), K^I_i of a pair (slot 2i + 1).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: i    !< Row.
+   integer(I4P)               :: slot !< Register slot.
+
+   slot = i + 1_I4P
+   if (self%im) slot = 2_I4P * i + 1_I4P
+   endfunction kslot_i
+
+   pure function first_row_explicit(self) result(yes)
+   !< Row 1 of the tableau (of both tableaux of a pair) is zero: stage 1's residuals are R(q^n), kept by a rejected step.
+   class(stepper), intent(in) :: self !< Stepper.
+   logical                    :: yes  !< Row 1 is zero.
+
+   yes = all(self%bt%a(1,:) == 0._R_P)
+   if (self%dk) yes = yes .and. all(self%dk_a(1,:) == 0._R_P)
+   endfunction first_row_explicit
+
+   pure function interleave(x, y) result(z)
+   !< [x_1, y_1, x_2, y_2, ...]: a pair's explicit and implicit coefficients in the order of their registers.
+   real(R_P), intent(in)  :: x(:) !< Explicit coefficients.
+   real(R_P), intent(in)  :: y(:) !< Implicit coefficients.
+   real(R_P), allocatable :: z(:) !< Interleaved.
+
+   allocate(z(2*size(x)))
+   z(1::2) = x
+   z(2::2) = y
+   endfunction interleave
 
    pure function dirk_axis_bound(self, imag) result(beta)
    !< The axis stability bound of a DIRK's step (#13): with fixed-point stages, the step is the explicit Runge–Kutta
@@ -2453,6 +2580,17 @@ contains
    real(RB)                   :: y, lo, hi, mid !< Scan and bisection.
    integer(I4P)               :: it          !< Counter.
 
+   if (self%im) then ! a pair: its explicit tableau's bound, the one R^E's eigenvalues must meet (R^I is solved)
+      bte%stages = self%nstages
+      bte%order = self%bt%order
+      bte%a = self%bt%a ; bte%b = self%bt%b ; bte%c = self%bt%c
+      if (imag) then
+         beta = imag_axis_bound(bte)
+      else
+         beta = real_axis_bound(bte)
+      endif
+      return
+   endif
    if (self%dk_m > 0_I4P) then
       n = self%dk_nv
       bte%stages = n
@@ -2467,7 +2605,7 @@ contains
          do j=1, i-1
             bte%a(v,last(j)) = self%bt%a(i,j)
          enddo
-         if (self%dk_it(v) >= 2_I4P) bte%a(v,v-1) = bte%a(v,v-1) + self%bt%a(i,i)
+         if (self%dk_it(v) >= 2_I4P) bte%a(v,v-1) = bte%a(v,v-1) + self%dk_a(i,i)
       enddo
       do i=1, self%nstages
          bte%b(last(i)) = self%bt%b(i)
@@ -2554,6 +2692,20 @@ contains
    endif
    endfunction stage_time
 
+   pure function stage_time_implicit(self, k) result(c)
+   !< Fraction of the step at which the implicit residual R^I of stage k of an IMEX pair is evaluated: c^I of its row
+   !< (c^E = stage_time(k) for R^E; equal in the pairs that share their abscissae); stage_time(k) for any other scheme.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   real(R_P)                  :: c    !< Abscissa.
+
+   if (self%im) then
+      c = self%bt%c_im(self%dk_row(k))
+   else
+      c = self%stage_time(k)
+   endif
+   endfunction stage_time_implicit
+
    pure function stage_weight(self, k) result(w)
    !< Effective Butcher weight b_k of stage k; for a splitting, the fraction of the step of flow k.
    class(stepper), intent(in) :: self !< Stepper.
@@ -2571,6 +2723,22 @@ contains
       w = self%bt%b(k)
    endif
    endfunction stage_weight
+
+   pure function stage_weight_implicit(self, k) result(w)
+   !< The weight b^I of stage k's implicit residual R^I in an IMEX pair (D7 of #13; stage_weight(k) is b^E, R^E's), on
+   !< the stage whose R^I is K^I_i (the last of a row's iterations, the solved stage, an explicit row), 0 on the
+   !< others; stage_weight(k) for any other scheme.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   real(R_P)                  :: w    !< Weight.
+
+   if (self%im) then
+      w = 0._R_P
+      if (self%dk_it(k) <= 0_I4P .or. self%dk_it(k) == self%dk_m) w = self%bt%b_im(self%dk_row(k))
+   else
+      w = self%stage_weight(k)
+   endif
+   endfunction stage_weight_implicit
 
    pure function stage_partition(self, k) result(p)
    !< Partition advanced by flow k of a splitting (1 or 2); 0 for a Runge–Kutta form.
@@ -2605,7 +2773,7 @@ contains
 
    g = 0._R_P
    if (self%dk) then ! a DIRK: a_ii on every stage of an implicit row (#13)
-      if (self%dk_it(k) /= 0_I4P) g = self%bt%a(self%dk_row(k), self%dk_row(k))
+      if (self%dk_it(k) /= 0_I4P) g = self%dk_a(self%dk_row(k), self%dk_row(k))
       return
    endif
    if (.not. self%fp) return
@@ -2699,6 +2867,24 @@ contains
       if (self%dk_it(k) == -1_I4P) yes = .false.
    endif
    endfunction stage_needs_residual
+
+   pure function stage_needs_explicit_residual(self, k) result(yes)
+   !< An IMEX pair (see "IMEX stages" above): the caller must evaluate the explicit residual R^E of stage k into
+   !< rhs_register(); stage_needs_residual(k) says the same of the implicit one R^I, into rhs_implicit_register(). True on
+   !< the stage whose R^E is K^E_i (an explicit row, the stage the caller solves, after the solve, and the last of a
+   !< row's fixed-point iterations), false on the earlier iterations and on stage 1 when its residuals are kept. For any
+   !< other scheme, stage_needs_residual(k): its one residual goes to rhs_register().
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   logical                    :: yes  !< The explicit residual of stage k must be evaluated.
+
+   if (self%im) then
+      yes = .not. (k == 1_I4P .and. self%reuse1)
+      yes = yes .and. (self%dk_it(k) <= 0_I4P .or. self%dk_it(k) == self%dk_m)
+   else
+      yes = self%stage_needs_residual(k)
+   endif
+   endfunction stage_needs_explicit_residual
 
    pure function first_same_as_last(self) result(yes)
    !< The scheme is first-same-as-last: explicit, a(s,1:s-1) = b(1:s-1), b_s = 0 and c_s = 1 (dopri-54, calvo-65).

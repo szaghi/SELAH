@@ -1,0 +1,5 @@
+$ cookbook_imex relaxation
+pair     steps: 10          20          40       order
+ars-111   4.017E-08   2.057E-08   1.040E-08    0.98
+ars-222   2.602E-08   1.397E-08   7.214E-09    0.95
+ars-343   1.099E-03   2.826E-04   7.160E-05    1.98
