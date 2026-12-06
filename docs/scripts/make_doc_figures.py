@@ -874,6 +874,47 @@ class Figures:
                        "fourth-order pairs reach the floor of Newton's tolerance), each implicit stage solved by "
                        "newton_solver (`selah_vv_imex`).")
 
+    def imex_pde(self) -> None:
+        """A12: the IMEX pairs on advection-diffusion and on a stiff relaxation (eps = 1e-6 and 1e-12)."""
+        if not self.has('imex-pde.dat'):
+            return
+        rows = self.rows('imex-pde.dat')
+        fig, axs = plt.subplots(1, 2, figsize=(12, 4.4))
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        body = []
+        for i, r in enumerate(rows):
+            name, p = r[0], int(r[1])
+            steps = [int(r[2 + 4 * k]) for k in range(4)]
+            ead = [ffloat(r[3 + 4 * k]) for k in range(4)]
+            er6 = [ffloat(r[4 + 4 * k]) for k in range(4)]
+            er12 = [ffloat(r[5 + 4 * k]) for k in range(4)]
+            col, mk = colours[i % len(colours)], 'os^vD<>*'[i % 8]
+            axs[0].loglog(steps, ead, mk + '-', color=col, mfc='none', ms=4, lw=1.0, label=f'{name} ({p})')
+            row = [f'`{name}`', str(p), f'{orders(steps, ead)[-1] if ead[-1] > 1e-10 else orders(steps, ead)[0]:.2f}',
+                   fmt(ead[-1])]
+            if max(er6) > 0:
+                axs[1].loglog(steps, er6, mk + '--', color=col, mfc='none', ms=4, lw=0.8)
+                axs[1].loglog(steps, er12, mk + '-', color=col, mfc='none', ms=4, lw=1.0, label=f'{name} ({p})')
+                row += [f'{orders(steps, er6)[-1]:.2f}', f'{orders(steps, er12)[-1]:.2f}', fmt(er12[-1])]
+            else:
+                row += ['-', '-', '-']
+            body.append(row)
+        for ax, title in ((axs[0], 'advection-diffusion, diffusion number 819 .. 102'),
+                          (axs[1], 'relaxation: eps = 1e-12 (solid), 1e-6 (dashed)')):
+            ax.set_title(title, fontsize=10)
+            ax.set_xlabel('steps')
+            ax.set_ylabel('largest error, relative')
+            ax.grid(alpha=0.3, which='both')
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        axs[0].legend(fontsize=7, loc='lower left', ncol=2, title='pair (order)', title_fontsize=7)
+        axs[1].legend(fontsize=7, loc='lower left', title='pair (order)', title_fontsize=7)
+        self.save(fig, 'imex-pde')
+        self.table('imex-pde', ['Pair', 'Order', 'Advection-diffusion: observed', 'error at 256',
+                                'Relaxation eps = 1e-6: observed', 'eps = 1e-12: observed', 'error at 256'], body,
+                   "Against the semi-discrete exact solutions; the observed order of the last halving (of the first, "
+                   "where the finer error is below 1e-10, the solves' floor); the relaxation for the pairs whose explicit "
+                   "tableau is stable on the imaginary axis (`selah_vv_imex`).")
+
     def stability_dirk(self) -> None:
         if not self.has('dirk-tableaux.dat'):
             return
@@ -996,6 +1037,7 @@ def main() -> int:
         'stability-dirk': f.stability_dirk,
         'order-reduction': f.order_reduction,
         'imex-orders': f.imex_orders,
+        'imex-pde': f.imex_pde,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

@@ -104,6 +104,7 @@ export default withMermaid({
           { text: '13. Particles', link: '/tutorial/13-particles' },
           { text: '14. An absorbing layer', link: '/tutorial/14-decay' },
           { text: '15. The leapfrog', link: '/tutorial/15-leapfrog' },
+          { text: '16. An IMEX pair', link: '/tutorial/16-imex' },
         ] },
         { text: 'Cookbook', collapsed: false, items: [
           { text: 'Overview',          link: '/cookbook/' },

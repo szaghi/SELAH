@@ -32,11 +32,30 @@ program selah_vv_imex
 !<  [0, 1/2], at eps = 1, 1e-2, 1e-4, 1e-6: the error at 64 and 128 steps against kc-ark-5 at 4096 steps, printed and
 !<  reported; at eps = 1 every pair's order of both variables within 0.3, on the last refinement from 8 steps whose
 !<  finer error is above 1e-11 (R8P only).
+!<+ **Advection–diffusion** (#13, step 3.3): u_t + a u_x = mu u_xx, periodic on [0, 1), N = 512 cells, a = 1, mu = 2,
+!<  first-order upwind transport explicit, the second-order central diffusion implicit, solved by newton_krylov with
+!<  the caller's preconditioner (the exact periodic tridiagonal solve of I - gamma mu D2: GMRES in one iteration);
+!<  u(0) = sin(2 pi x), t in [0, 0.05], 32 to 256 steps: advective CFL 0.8 to 0.1, diffusion numbers mu h/dx^2 = 819
+!<  to 102, so that the explicit tableau alone (its real-axis bound below 3) is unstable on the diffusion (4 mu h/dx^2
+!<  at least 409). Against the semi-discrete mode's exact solution, u_j = Im(e^(i k x_j) e^(lambda t)), lambda the
+!<  upwind and central symbols: every pair's order on the last refinement whose finer relative error is above 1e-11,
+!<  within 0.3 (R8P only).
+!<+ **A stiff relaxation** (#13, step 3.3; Jin & Xin 1995): u_t + v_x = 0, v_t + u_x = -(v - b u)/eps, b = 1/2,
+!<  periodic, N = 64, central differences explicit, the relaxation implicit (newton_solver, the 2 x 2 block per cell),
+!<  u(0) = sin(2 pi x), v(0) = b u(0), t in [0, 1/2], 32 to 256 steps (h set by the transport alone, CFL 1 to 1/8),
+!<  for the pairs whose explicit tableau is stable on the imaginary axis; against the semi-discrete exact solution of
+!<  the 2 x 2 system per mode (the limit u_t + b u_x = 0's differs from it by eps (1 - b^2) k^2 t, 1.5e-5 at eps =
+!<  1e-6, more than the errors measured). At eps = 1e-6 (h/eps up to 1.6e4): stable and convergent, at least first
+!<  order; the error has Kennedy and Carpenter's form c1 h^p + c2 eps h^q, whose eps term dominates for some pairs
+!<  (kc-ark-4 at order 2, pr-ssp3-433 near 1.5): reported. At eps = 1e-12, the relaxed limit: at least the pair's order
+!<  less 0.3, the step being the explicit tableau's on the limit equation, whose order may be higher (ars-232 3,
+!<  ars-443 4) (R8P only). The order of every PDE case on the last refinement whose finer error is above 1e-10, the
+!<  floor of the solves.
 !< R4P: within 0.4, the order of the last refinement whose finer error is above 2e-5 (single precision's plateau); with
 !< Newton, the pairs up to order 2 and one-sided (at least the order less 0.4): its solve to 2e-7 leaves a plateau
 !< near 1e-6, so that the refinement measured is the coarsest, before the asymptotic range (ars-232 shows 2.43,
 !< ars-443 2.36), as selah_vv_dirk's.
-!< Report mode (SELAH_VV_DIR): imex-orders.dat, imex-kaps.dat, imex-vdp.dat.
+!< Report mode (SELAH_VV_DIR): imex-orders.dat, imex-kaps.dat, imex-vdp.dat, imex-pde.dat.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -45,6 +64,7 @@ use fundal, only : dev_init
 use selah
 use selah_test_tools, only : check, failures
 use selah_vv_cases, only : vv_report, vv_open
+use gideon, only : gideon_fd_face_ul1, gideon_fd_d1_c2, gideon_fd_d2_c2 ! the space operators of the PDE cases
 implicit none
 integer(I4P), parameter :: M = 8, NREF = 6
 real(R_P),    parameter :: KAPPA = 0.2_R_P !< The explicit term's coupling.
@@ -53,7 +73,9 @@ integer(I4P), parameter :: NS(NREF) = [8_I4P, 16_I4P, 32_I4P, 64_I4P, 128_I4P, 2
 real(R_P)               :: err(NREF, 2), slope(2), emin, tolp, ntol, ee(4), est, ek(NREF, 2), sk(2), ev(2, 2, 4), &
                            sv(2, 4), yref(2, 4), y2(2)
 real(R_P),    parameter :: EPS_VDP(4) = [1._R_P, 1.e-2_R_P, 1.e-4_R_P, 1.e-6_R_P] !< Van der Pol's stiffness.
-integer(I4P)            :: n, i, ir, mode, p, u, uk, uv, l, kexp(2)
+integer(I4P)            :: n, i, ir, mode, p, u, uk, uv, up, l, kexp(2)
+integer(I4P), parameter :: NPDE(4) = [32_I4P, 64_I4P, 128_I4P, 256_I4P] !< Steps of the PDE runs.
+real(R_P)               :: epde(4, 3), spde(3), bnd
 type(butcher_tableau)   :: bt
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -71,6 +93,8 @@ if (vv_report()) then
                 't in [0, 1], y2 differential, y1 algebraic')
    call vv_open('imex-vdp.dat', uv, 'scheme order then (eps error-64 error-128 slope) x 4, Van der Pol, t in [0, 1/2], '// &
                 'against kc-ark-5 at 4096 steps')
+   call vv_open('imex-pde.dat', up, 'scheme order then (steps error-advection-diffusion error-relaxation-1e-6 '// &
+                'error-relaxation-1e-12) x 4, relative to the semi-discrete exact solutions; relaxation 0 where not run')
 endif
 if (R_P == R8P) then ! Van der Pol's references: kc-ark-5 at 4096 steps
    do l=1, 4
@@ -106,7 +130,7 @@ do n=1, size(IMEX_SCHEMES)
    call check(abs(slope(2) - p) <= tolp, trim(IMEX_SCHEMES(n))//': observed order with fixed-point stages '// &
               'within tolerance of its order')
    if (vv_report()) write(u, '(A16,I3,6(I6,2ES14.6))') trim(IMEX_SCHEMES(n)), p, (NS(i), err(i,1), err(i,2), i=1, NREF)
-   if (R_P /= R8P) cycle ! the embedded estimates, Kaps' problem and Van der Pol: R8P only
+   if (R_P /= R8P) cycle ! the embedded estimates, Kaps' problem, Van der Pol and the PDE cases: R8P only
    ! an embedded pair: step_error over one step from g(0), h = 1/8 .. 1/64, decays at the embedded order + 1
    if (allocated(bt%b_hat)) then
       do i=1, 4
@@ -162,9 +186,42 @@ do n=1, size(IMEX_SCHEMES)
               'variables')
    if (vv_report()) write(uv, '(A16,I3,4(ES10.1,3ES14.6))') trim(IMEX_SCHEMES(n)), p, &
                           (EPS_VDP(l), max(ev(1,1,l), ev(1,2,l)), max(ev(2,1,l), ev(2,2,l)), sv(1,l), l=1, 4)
+   ! advection-diffusion at diffusion numbers 819 .. 102; the stiff relaxation at eps = 1e-6
+   do i=1, 4
+      epde(i,1) = advection_diffusion(trim(IMEX_SCHEMES(n)), NPDE(i), bnd)
+   enddo
+   call check(4._R_P * 2._R_P * (0.05_R_P / NPDE(4)) * 512._R_P**2 > bnd, trim(IMEX_SCHEMES(n))//': the explicit '// &
+              'tableau alone is unstable on the diffusion (4 mu h/dx^2 above its real-axis bound)')
+   epde(:,2:3) = 0._R_P ; spde(2:3) = 0._R_P
+   if (relaxation_stable(trim(IMEX_SCHEMES(n)))) then
+      do i=1, 4
+         epde(i,2) = relaxation(trim(IMEX_SCHEMES(n)), NPDE(i), 1.e-6_R_P)
+         epde(i,3) = relaxation(trim(IMEX_SCHEMES(n)), NPDE(i), 1.e-12_R_P)
+      enddo
+   endif
+   do l=1, 3 ! the last refinement whose finer error is above 1e-10 (the solves' floor: Newton-GMRES to 1e-12)
+      ir = 3_I4P
+      do while (ir > 1_I4P .and. epde(ir+1,l) < 1.e-10_R_P)
+         ir = ir - 1_I4P
+      enddo
+      if (epde(ir+1,l) > 0._R_P) spde(l) = log(epde(ir,l) / epde(ir+1,l)) / log(2._R_P)
+   enddo
+   print '(A,A16,A,4ES9.1,A,F6.2)', '  ', trim(IMEX_SCHEMES(n)), ': advection-diffusion', epde(:,1), ' order', spde(1)
+   call check(abs(spde(1) - p) <= 0.3_R_P, trim(IMEX_SCHEMES(n))//': advection-diffusion at diffusion numbers 819 '// &
+              '.. 102, stable and at its order')
+   if (relaxation_stable(trim(IMEX_SCHEMES(n)))) then
+      print '(A,A16,A,4ES9.1,A,F6.2,A,4ES9.1,A,F6.2)', '  ', trim(IMEX_SCHEMES(n)), ': relaxation eps=1e-6', &
+            epde(:,2), ' order', spde(2), '; eps=1e-12', epde(:,3), ' order', spde(3)
+      call check(maxval(epde(:,2)) < 1.e-3_R_P .and. spde(2) >= 0.7_R_P, trim(IMEX_SCHEMES(n))//': the relaxation '// &
+                 'at eps = 1e-6, h/eps up to 1.6e4: stable and convergent')
+      call check(spde(3) >= p - 0.3_R_P, trim(IMEX_SCHEMES(n))//': the relaxation in its limit (eps = 1e-12) '// &
+                 'converges at least at its order (the explicit tableau''s, which may be higher)')
+   endif
+   if (vv_report()) write(up, '(A16,I3,4(I6,3ES14.6))') trim(IMEX_SCHEMES(n)), p, &
+                          (NPDE(i), epde(i,1), epde(i,2), epde(i,3), i=1, 4)
 enddo
 if (vv_report()) then
-   close(u) ; close(uk) ; close(uv)
+   close(u) ; close(uk) ; close(uv) ; close(up)
 endif
 if (failures > 0) error stop 'selah_vv_imex: failed'
 print '(A)', 'selah_vv_imex: ok'
@@ -410,6 +467,305 @@ contains
    endif
    !$acc end serial
    endsubroutine jacobian2
+
+   function advection_diffusion(scheme, nsteps, bnd) result(e)
+   !< u_t + a u_x = mu u_xx, periodic, N = 512, a = 1, mu = 2, upwind transport explicit, central diffusion implicit
+   !< by newton_krylov preconditioned with the exact periodic tridiagonal solve; the largest error at t = 0.05 relative
+   !< to the largest |u| of the semi-discrete mode's exact solution. bnd: the stepper's real-axis bound (the explicit
+   !< tableau's). One ghost cell each side (in i, j, k: the box's), filled periodically before each residual.
+   character(*), intent(in)  :: scheme  !< Scheme.
+   integer(I4P), intent(in)  :: nsteps  !< Steps.
+   real(R_P),    intent(out) :: bnd     !< Real-axis bound.
+   real(R_P)                 :: e       !< Relative error.
+   integer(I4P), parameter   :: NX = 512
+   real(R_P),    parameter   :: A = 1._R_P, MUD = 2._R_P, TEND = 0.05_R_P
+   type(stepper)             :: st      !< Stepper.
+   type(newton_krylov)       :: nk      !< Newton-GMRES.
+   type(box)                 :: bx      !< Box.
+   real(R_P), pointer        :: q(:,:,:,:,:) => null(), y(:,:,:,:,:), r(:,:,:,:,:), ri(:,:,:,:,:) !< Fields.
+   real(R_P), pointer        :: ys(:,:,:,:,:), rs(:,:,:,:,:), pin(:,:,:,:,:), pout(:,:,:,:,:) !< The solver's views.
+   real(R_P)                 :: qh(1,0:NX+1,0:2,0:2,1), dx, dt, gam, pk, ex(NX) !< Host data.
+   complex(R_P)              :: lam     !< The mode's semi-discrete symbol.
+   integer(I4P)              :: k, s, ic, ierr !< Counters, status.
+
+   dx = 1._R_P / NX ; dt = TEND / nsteps ; pk = 2._R_P * acos(-1._R_P)
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NX, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=[1_I4P, NX+1, 2_I4P, 2_I4P, 1_I4P], lbounds=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], &
+                  ierr=ierr)
+   qh = 0._R_P
+   do ic=1, NX
+      qh(1,ic,1,1,1) = sin(pk * (ic - 0.5_R_P) * dx)
+   enddo
+   call dev_memcpy_to_device(dst=q, src=qh)
+   call st%initialize(scheme, FORM_BUTCHER, lb=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], ub=[1_I4P, NX+1, 2_I4P, 2_I4P, &
+                      1_I4P], iterations=0_I4P)
+   call nk%initialize(rtol=1.e-12_R_P, preconditioned=.true.)
+   bnd = st%real_axis_bound()
+   do s=1, nsteps
+      call st%begin_step(bx, q)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt, q)
+         y => st%stage_state() ; r => st%rhs_register() ; ri => st%rhs_implicit_register()
+         if (st%stage_needs_residual(k)) then
+            call diffusion(NX, MUD, dx, y, ri)
+         else ! Newton-GMRES, preconditioned by the exact solve of the linear diffusion stage
+            gam = dt * st%stage_gamma(k)
+            call nk%start(gam, st%explicit_part(), y, ri)
+            do while (nk%request() /= NK_DONE)
+               select case(nk%request())
+               case(NK_RESIDUAL)
+                  ys => nk%state_view() ; rs => nk%residual_view()
+                  call diffusion(NX, MUD, dx, ys, rs)
+               case(NK_PRECONDITION)
+                  pin => nk%precondition_in() ; pout => nk%precondition_out()
+                  call periodic_solve(NX, gam * MUD / dx**2, pin, pout)
+               endselect
+               call nk%advance(bx)
+            enddo
+         endif
+         if (st%stage_needs_explicit_residual(k)) call upwind(NX, A, dx, y, r)
+         call st%end_stage(k, bx, dt, q)
+      enddo
+      call st%finish_step(bx, dt, q)
+   enddo
+   call dev_memcpy_from_device(dst=qh, src=q)
+   lam = -A * (1._R_P - exp(cmplx(0._R_P, -pk * dx, R_P))) / dx - MUD * 4._R_P * sin(pk * dx / 2._R_P)**2 / dx**2
+   do ic=1, NX
+      ex(ic) = aimag(exp(cmplx(0._R_P, pk * (ic - 0.5_R_P) * dx, R_P)) * exp(lam * TEND))
+   enddo
+   e = maxval(abs(qh(1,1:NX,1,1,1) - ex)) / maxval(abs(ex))
+   call dev_free(q)
+   call st%destroy ; call nk%destroy
+   endfunction advection_diffusion
+
+   subroutine fill_ghosts(n, nv, y)
+   !< The periodic boundary: the ghost cells in i copy the far interior cells (the test problem's boundary condition).
+   integer(I4P), intent(in)    :: n                   !< Cells.
+   integer(I4P), intent(in)    :: nv                  !< Components.
+   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)   !< State.
+   integer(I4P)                :: v                   !< Component.
+
+   !$acc parallel loop independent DEVICEVAR(y)
+   !$omp OMPLOOP DEVICEPTR(y)
+   do v=1, nv
+      y(v,0,1,1,1) = y(v,n,1,1,1)
+      y(v,n+1,1,1,1) = y(v,1,1,1,1)
+   enddo
+   endsubroutine fill_ghosts
+
+   subroutine upwind(n, a, dx, y, r)
+   !< r = -a (f_{i+1/2} - f_{i-1/2}) / dx, the face values upwind (GIDEON's first-order left face, a > 0).
+   integer(I4P), intent(in)    :: n                  !< Cells.
+   real(R_P),    intent(in)    :: a, dx              !< Speed, grid step.
+   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)  !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
+   real(R_P)                   :: fp, fm             !< Face values.
+   integer(I4P)                :: ic                 !< Cell.
+
+   call fill_ghosts(n, 1_I4P, y)
+   !$acc parallel loop independent DEVICEVAR(y, r) private(fp, fm)
+   !$omp OMPLOOP DEVICEPTR(y, r) private(fp, fm)
+   do ic=1, n
+      call gideon_fd_face_ul1(y(1,ic:ic,1,1,1), fp)
+      call gideon_fd_face_ul1(y(1,ic-1:ic-1,1,1,1), fm)
+      r(1,ic,1,1,1) = -a * (fp - fm) / dx
+   enddo
+   endsubroutine upwind
+
+   subroutine diffusion(n, mu, dx, y, r)
+   !< r = mu u_xx, GIDEON's second-order centred second derivative.
+   integer(I4P), intent(in)    :: n                  !< Cells.
+   real(R_P),    intent(in)    :: mu, dx             !< Diffusivity, grid step.
+   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)  !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
+   real(R_P)                   :: d                  !< u_xx.
+   integer(I4P)                :: ic                 !< Cell.
+
+   call fill_ghosts(n, 1_I4P, y)
+   !$acc parallel loop independent DEVICEVAR(y, r) private(d)
+   !$omp OMPLOOP DEVICEPTR(y, r) private(d)
+   do ic=1, n
+      call gideon_fd_d2_c2(y(1,ic-1:ic+1,1,1,1), dx, d)
+      r(1,ic,1,1,1) = mu * d
+   enddo
+   endsubroutine diffusion
+
+   subroutine periodic_solve(n, c, v, z)
+   !< z = M^-1 v, M = I - c D2 periodic ((1 + 2c) on the diagonal, -c off it and in the corners): the cyclic
+   !< tridiagonal solve (Thomas with the Sherman-Morrison correction), on the host; the interior cells.
+   integer(I4P),       intent(in) :: n            !< Cells.
+   real(R_P),          intent(in) :: c            !< gamma mu / dx^2.
+   real(R_P), pointer, intent(in) :: v(:,:,:,:,:) !< Argument (the solver's register).
+   real(R_P), pointer, intent(in) :: z(:,:,:,:,:) !< Result (the solver's register).
+   real(R_P)                      :: vh(1,0:n+1,0:2,0:2,1), x(n), u(n), w(n), bb(n), gm, fact, d !< Host work.
+
+   call dev_memcpy_from_device(dst=vh, src=v)
+   d = 1._R_P + 2._R_P * c
+   gm = -d                     ! Numerical Recipes' cyclic: B = M with b_1 - gamma, b_n - alpha beta / gamma
+   bb = d ; bb(1) = d - gm ; bb(n) = d - c * c / gm
+   call thomas(bb, c, vh(1,1:n,1,1,1), x)
+   u = 0._R_P ; u(1) = gm ; u(n) = -c
+   call thomas(bb, c, u, w)
+   fact = (x(1) - c * x(n) / gm) / (1._R_P + w(1) - c * w(n) / gm)
+   vh(1,1:n,1,1,1) = x - fact * w
+   call dev_memcpy_to_device(dst=z, src=vh)
+   endsubroutine periodic_solve
+
+   subroutine thomas(bb, c, rhs, sol)
+   !< B sol = rhs, B tridiagonal (bb on the diagonal, -c off it): a linear solve, not a stencil.
+   real(R_P), intent(in)  :: bb(:)            !< Diagonal.
+   real(R_P), intent(in)  :: c                !< Minus the off-diagonal.
+   real(R_P), intent(in)  :: rhs(:)           !< Right-hand side.
+   real(R_P), intent(out) :: sol(:)           !< Solution.
+   real(R_P)              :: bet, cp(size(bb)) !< Elimination.
+   integer(I4P)           :: m                !< Row.
+
+   bet = bb(1) ; sol(1) = rhs(1) / bet
+   do m=2, size(bb)
+      cp(m) = -c / bet
+      bet = bb(m) + c * cp(m)
+      sol(m) = (rhs(m) + c * sol(m-1)) / bet
+   enddo
+   do m=size(bb)-1, 1, -1
+      sol(m) = sol(m) - cp(m+1) * sol(m+1)
+   enddo
+   endsubroutine thomas
+
+   function relaxation_stable(scheme) result(yes)
+   !< The pair's explicit tableau is stable on the imaginary axis up to 1.05: the central transport at CFL 1.
+   character(*), intent(in) :: scheme !< Scheme.
+   logical                  :: yes    !< Stable.
+   type(stepper)            :: st     !< Stepper.
+
+   call st%initialize(scheme, FORM_BUTCHER, lb=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ub=[2_I4P, 4_I4P, 1_I4P, 1_I4P, &
+                      1_I4P], iterations=0_I4P)
+   yes = st%imag_axis_bound() > 1.05_R_P
+   call st%destroy
+   endfunction relaxation_stable
+
+   function relaxation(scheme, nsteps, epsr) result(e)
+   !< u_t + v_x = 0, v_t + u_x = -(v - b u)/eps, eps = 1e-6, b = 1/2, periodic, N = 64, central differences explicit,
+   !< the relaxation implicit (newton_solver, NEWTON_BLOCK 2 x 2); the largest error in u at t = 1/2 relative to the
+   !< largest |u| of the semi-discrete mode's exact solution (the 2 x 2 system's exponential, not the limit's: the two
+   !< differ by eps (1 - b^2) k^2 t, 1.5e-5).
+   character(*), intent(in) :: scheme  !< Scheme.
+   integer(I4P), intent(in) :: nsteps  !< Steps.
+   real(R_P),    intent(in) :: epsr    !< Relaxation time.
+   real(R_P)                :: e       !< Relative error.
+   integer(I4P), parameter  :: NX = 64
+   real(R_P),    parameter  :: B = 0.5_R_P, TEND = 0.5_R_P
+   type(stepper)            :: st      !< Stepper.
+   type(newton_solver)      :: nw      !< Newton.
+   type(box)                :: bx      !< Box.
+   real(R_P), pointer       :: q(:,:,:,:,:) => null(), jac(:,:,:,:,:,:) => null() !< Solution, Jacobian (device).
+   real(R_P), pointer       :: y(:,:,:,:,:), r(:,:,:,:,:), ri(:,:,:,:,:), ex(:,:,:,:,:) !< State, residuals, E.
+   real(R_P)                :: qh(2,0:NX+1,0:2,0:2,1), dx, dt, pk, sg, dmax, ue(NX) !< Host data.
+   complex(R_P)             :: tau, sq, l1, l2, det, uu !< The mode's exponential.
+   integer(I4P)             :: k, s, ic, ierr !< Counters, status.
+
+   dx = 1._R_P / NX ; dt = TEND / nsteps ; pk = 2._R_P * acos(-1._R_P) ; sg = sin(pk * dx) / dx
+   bx = box_interior(LAYOUT_V_FIRST, 2_I4P, NX, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=q, ubounds=[2_I4P, NX+1, 2_I4P, 2_I4P, 1_I4P], lbounds=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], &
+                  ierr=ierr)
+   call dev_alloc(fptr_dev=jac, ubounds=[2_I4P, NX+1, 2_I4P, 2_I4P, 1_I4P, 2_I4P], &
+                  lbounds=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P, 1_I4P], ierr=ierr)
+   qh = 0._R_P
+   do ic=1, NX
+      qh(1,ic,1,1,1) = sin(pk * (ic - 0.5_R_P) * dx) ; qh(2,ic,1,1,1) = B * qh(1,ic,1,1,1)
+   enddo
+   call dev_memcpy_to_device(dst=q, src=qh)
+   call st%initialize(scheme, FORM_BUTCHER, lb=[1_I4P, 0_I4P, 0_I4P, 0_I4P, 1_I4P], ub=[2_I4P, NX+1, 2_I4P, 2_I4P, &
+                      1_I4P], iterations=0_I4P)
+   call nw%initialize(NEWTON_BLOCK, atol=1.e-14_R_P, rtol=1.e-14_R_P, max_iterations=50_I4P)
+   call relax_jacobian(NX, epsr, B, jac)
+   do s=1, nsteps
+      call st%begin_step(bx, q)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, dt, q)
+         y => st%stage_state() ; r => st%rhs_register() ; ri => st%rhs_implicit_register()
+         if (st%stage_needs_residual(k)) then
+            call relax_im(NX, epsr, B, y, ri)
+         else
+            ex => st%explicit_part()
+            call nw%start
+            do
+               call relax_im(NX, epsr, B, y, ri)
+               dmax = nw%update(bx, dt * st%stage_gamma(k), ex, ri, y, jac=jac)
+               if (nw%converged(dmax)) exit
+            enddo
+         endif
+         if (st%stage_needs_explicit_residual(k)) call relax_ex(NX, dx, y, r)
+         call st%end_stage(k, bx, dt, q)
+      enddo
+      call st%finish_step(bx, dt, q)
+   enddo
+   call dev_memcpy_from_device(dst=qh, src=q)
+   ! the mode e^(i k x) (U, V): (U, V)' = M (U, V), M = [[0, -i sg], [-i sg + b/eps, -1/eps]], (U, V)(0) = (1, b);
+   ! eigenvalues l2 = tau - sq (the stiff one, no cancellation) and l1 = det / l2; M (1, b) = (-i sg b, -i sg)
+   tau = cmplx(-0.5_R_P / epsr, 0._R_P, R_P)
+   det = cmplx(sg**2, sg * B / epsr, R_P)
+   sq = sqrt(tau**2 - det) ; if (real(sq) < 0._R_P) sq = -sq
+   l2 = tau - sq ; l1 = det / l2
+   uu = (exp(l1 * TEND) * (cmplx(0._R_P, -sg * B, R_P) - l2) - exp(l2 * TEND) * (cmplx(0._R_P, -sg * B, R_P) - l1)) / &
+        (l1 - l2)
+   do ic=1, NX
+      ue(ic) = aimag(exp(cmplx(0._R_P, pk * (ic - 0.5_R_P) * dx, R_P)) * uu)
+   enddo
+   e = maxval(abs(qh(1,1:NX,1,1,1) - ue)) / maxval(abs(ue))
+   call dev_free(q) ; call dev_free(jac)
+   call st%destroy
+   endfunction relaxation
+
+   subroutine relax_ex(n, dx, y, r)
+   !< The transport: r_u = -v_x, r_v = -u_x, GIDEON's second-order centred first derivative.
+   integer(I4P), intent(in)    :: n                  !< Cells.
+   real(R_P),    intent(in)    :: dx                 !< Grid step.
+   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)  !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
+   real(R_P)                   :: du, dv             !< Derivatives.
+   integer(I4P)                :: ic                 !< Cell.
+
+   call fill_ghosts(n, 2_I4P, y)
+   !$acc parallel loop independent DEVICEVAR(y, r) private(du, dv)
+   !$omp OMPLOOP DEVICEPTR(y, r) private(du, dv)
+   do ic=1, n
+      call gideon_fd_d1_c2(y(1,ic-1:ic+1,1,1,1), dx, du)
+      call gideon_fd_d1_c2(y(2,ic-1:ic+1,1,1,1), dx, dv)
+      r(1,ic,1,1,1) = -dv
+      r(2,ic,1,1,1) = -du
+   enddo
+   endsubroutine relax_ex
+
+   subroutine relax_im(n, eps, b, y, r)
+   !< The relaxation: r_u = 0, r_v = -(v - b u)/eps.
+   integer(I4P), intent(in)    :: n                  !< Cells.
+   real(R_P),    intent(in)    :: eps, b             !< Relaxation time, equilibrium slope.
+   real(R_P),    intent(in)    :: y(1:,0:,0:,0:,1:)  !< State.
+   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
+   integer(I4P)                :: ic                 !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(y, r)
+   !$omp OMPLOOP DEVICEPTR(y, r)
+   do ic=1, n
+      r(1,ic,1,1,1) = 0._R_P
+      r(2,ic,1,1,1) = -(y(2,ic,1,1,1) - b * y(1,ic,1,1,1)) / eps
+   enddo
+   endsubroutine relax_im
+
+   subroutine relax_jacobian(n, eps, b, jac)
+   !< The relaxation's 2 x 2 Jacobian per cell, jac(v, cell, w) = dR^I_v/dy_w: constant.
+   integer(I4P), intent(in)    :: n                    !< Cells.
+   real(R_P),    intent(in)    :: eps, b               !< Relaxation time, equilibrium slope.
+   real(R_P),    intent(inout) :: jac(1:,0:,0:,0:,1:,1:) !< Jacobian.
+   integer(I4P)                :: ic                   !< Cell.
+
+   !$acc parallel loop independent DEVICEVAR(jac)
+   !$omp OMPLOOP DEVICEPTR(jac)
+   do ic=1, n
+      jac(1,ic,1,1,1,1) = 0._R_P ; jac(1,ic,1,1,1,2) = 0._R_P
+      jac(2,ic,1,1,1,1) = b / eps ; jac(2,ic,1,1,1,2) = -1._R_P / eps
+   enddo
+   endsubroutine relax_jacobian
 
    pure function g(t, j) result(v)
    !< The exact solution in cell j.

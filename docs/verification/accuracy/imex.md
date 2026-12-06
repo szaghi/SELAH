@@ -36,13 +36,15 @@ What the case catches:
 | Embedded estimates | the Kennedy–Carpenter pairs: `step_error` (atol 1, rtol 0) over one step at $h = 1/8 \dots 1/64$, the decay at least the embedded order + 1, less 0.15 (R8P only) |
 | Kaps' problem | $\varepsilon y_1' = -(1 + 2\varepsilon)y_1 + y_2^2$, $y_2' = y_1 - y_2 - y_2^2$, $y(0) = (1, 1)$, the exact solution $y_2 = e^{-t}$, $y_1 = y_2^2$ for every $\varepsilon$; the $\varepsilon^{-1}$ terms implicit, $R^{\mathrm I} = ((y_2^2 - y_1)/\varepsilon, 0)$, solved by `newton_solver` (`NEWTON_BLOCK`, $2\times2$, to $10^{-14}$); $\varepsilon = 10^{-6}$, $t \in [0, 1]$, 8 to 256 steps; the slopes of $y_2$ (differential) and $y_1$ (algebraic) from 32 to 64 steps within 0.3 of the exponents of Kennedy & Carpenter (2003), Table 15, for their three pairs (R8P only) |
 | Van der Pol | $y_1' = y_2$ explicit, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$ implicit, $y_1(0) = 2$, $y_2(0)$ on the slow manifold, $t \in [0, 1/2]$, $\varepsilon = 1, 10^{-2}, 10^{-4}, 10^{-6}$; against `kc-ark-5` at 4096 steps; at $\varepsilon = 1$ the order of both variables within 0.3, on the last refinement from 8 steps whose finer error is above $10^{-11}$ (R8P only) |
+| Advection–diffusion | $u_t + a u_x = \mu u_{xx}$, periodic, 512 cells, $a = 1$, $\mu = 2$, upwind transport explicit (GIDEON's first-order face), central diffusion implicit by `newton_krylov` preconditioned with the exact periodic tridiagonal solve (rtol $10^{-12}$); $u(0) = \sin 2\pi x$, $t \in [0, 0.05]$, 32 to 256 steps: Courant 0.8 to 0.1, diffusion numbers $\mu h/\Delta x^2$ = 819 to 102, while $4\mu h/\Delta x^2 \ge 409$ exceeds the explicit tableau's real-axis bound; against the semi-discrete mode's exact solution; the order within 0.3 (R8P only) |
+| A stiff relaxation | Jin–Xin: $u_t + v_x = 0$, $v_t + u_x = -(v - bu)/\varepsilon$, $b = 1/2$, periodic, 64 cells, central transport explicit, the relaxation implicit (`newton_solver`, $2\times2$ per cell), $v(0) = b\,u(0)$, $t \in [0, 1/2]$, 32 to 256 steps ($h$ by the transport alone, Courant 1 to 1/8), the pairs whose explicit tableau is stable on the imaginary axis; against the semi-discrete exact solution of the $2\times2$ system per mode. $\varepsilon = 10^{-6}$ ($h/\varepsilon$ up to $1.6\cdot10^4$): stable and at least first order; $\varepsilon = 10^{-12}$, the relaxed limit: at least the pair's order, less 0.3 (R8P only) |
 | Coefficients | each stored tableau in quadruple precision on its own rooted trees up to the pair's order (as [A1](./order-conditions)), within 64 ε scaled; the coupling conditions in 100 digits before generation; `pr-ssp3-433`, printed to 13 digits, polished onto its conditions ([Schemes](/reference/schemes#imex-schemes)) |
 
 ## Program
 
 ```bash
 fobis build --mode tests-gnu && ./exe/selah_test_imex && ./exe/selah_vv_imex
-SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_imex      # report mode: imex-orders.dat, imex-kaps.dat, imex-vdp.dat
+SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_imex      # report mode: imex-orders.dat, imex-kaps.dat, imex-vdp.dat, imex-pde.dat
 ```
 
 ## Results
@@ -79,6 +81,23 @@ at the intermediate stiffness $\varepsilon = 10^{-2}, 10^{-4}$ (from $-1.4$ to 4
 boundary layers only in part: the order reduction Kennedy and Carpenter find at $\varepsilon \approx h$. Report data:
 `imex-vdp.dat`.
 
+**On PDEs.** Advection–diffusion at diffusion numbers from 819 to 102 and a stiff relaxation, the step set by the
+transport alone:
+
+![The IMEX pairs on advection-diffusion and on a stiff relaxation](/verification/imex-pde.png)
+
+<!--@include: ../_tables/imex-pde.md-->
+
+Every pair is stable and at its order on advection–diffusion, where the explicit tableau alone would need a step 160
+to 1300 times smaller. On the relaxation in its limit ($\varepsilon = 10^{-12}$) every pair tested converges at least
+at its order: the step is then its explicit tableau's on the limit equation, whose order may be higher (`ars-232`
+shows 3). At $\varepsilon = 10^{-6}$, between the two regimes, the error takes Kennedy and Carpenter's form
+$c_1h^p + c_2\varepsilon h^q$: for `kc-ark-4` the $\varepsilon$ term dominates over these steps and the slope is 2
+(its errors are still below $10^{-8}$), for `pr-ssp3-433` and `pr-ssp3-332` the slope falls from 3 toward 1.5. The
+reference is the relaxation system's own exact solution: the limit equation's differs from it by
+$\varepsilon(1 - b^2)k^2t \approx 1.5\cdot10^{-5}$ at $\varepsilon = 10^{-6}$, more than the errors measured. The
+tutorial runs the same advection–diffusion with a direct solve of its own: [16. An IMEX pair](/tutorial/16-imex).
+
 ## Findings
 
 - **The two terms' time dependence is tested apart.** $g'$ is split $3/4$ and $1/4$: with half each, forward–backward
@@ -90,4 +109,8 @@ boundary layers only in part: the order reduction Kennedy and Carpenter find at 
   variable keeps the pair's order (`kc-ark-5`: 4), and two second-order pairs reach 3 there (`ars-232`,
   `pr-ssp3-332`); the algebraic one falls to 2 for the third-order pairs and to 3 for `kc-ark-4` and `kc-ark-5`. The
   exceptions measured, not explained here: `ars-443` keeps 3 in $y_1$, `pr-ssp3-332` reaches 3.
+- **Between the regimes, order reduction.** A relaxation at $\varepsilon = 10^{-6}$ shows the $\varepsilon h^q$ term
+  of the pairs' error for steps near $\sqrt\varepsilon$; the plan's expectation, the pair's order at
+  $\varepsilon = 10^{-6}$, holds for the ARS pairs and `kc-ark-3`, not for `kc-ark-4` and the third-order SSP pairs,
+  which reach it in the limit.
 - On a stiff relaxation, the order a pair keeps depends on its explicit tableau too: [IMEX pairs](/cookbook/imex#a-stiff-relaxation).

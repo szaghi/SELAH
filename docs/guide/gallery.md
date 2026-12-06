@@ -7,10 +7,10 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 40 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 41 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
-<li><a href="#accuracy">Accuracy <span>14</span></a></li>
+<li><a href="#accuracy">Accuracy <span>15</span></a></li>
 <li><a href="#properties">Properties <span>7</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
@@ -56,6 +56,8 @@ Orders of accuracy, stability regions and amplification factors, each against it
 [![The observed orders of the DIRK schemes](/verification/dirk-orders.png)<strong>A11 DIRK schemes</strong><span>The observed orders of the DIRK schemes</span>](/verification/accuracy/dirk#results)
 
 [![The observed orders of the IMEX pairs](/verification/imex-orders.png)<strong>A12 IMEX pairs</strong><span>The observed orders of the IMEX pairs</span>](/verification/accuracy/imex#results)
+
+[![The IMEX pairs on advection-diffusion and on a stiff relaxation](/verification/imex-pde.png)<strong>A12 IMEX pairs</strong><span>The IMEX pairs on advection-diffusion and on a stiff relaxation</span>](/verification/accuracy/imex#results)
 
 </div>
 

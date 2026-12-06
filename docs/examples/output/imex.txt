@@ -1,0 +1,7 @@
+$ imex
+diffusion number mu dt / dx^2 = 102.4
+ssp-33, both terms explicit, real-axis bound 2.513: max |u| after 10 steps  2.17E+54
+pair     steps: 32          64          128      order
+ars-222    4.697E-04   1.167E-04   2.910E-05    2.00
+kc-ark-3   1.463E-05   1.858E-06   2.341E-07    2.99
+kc-ark-4   4.971E-08   3.104E-09   1.941E-10    4.00

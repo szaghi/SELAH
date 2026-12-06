@@ -42,6 +42,7 @@ next one.
 | [13. Particles](./13-particles) | particles as a companion of the field, Gauss's law at every stage with `lookahead` and `stage_current`, the Boris pusher |
 | [14. An absorbing layer](./14-decay) | a stiff auxiliary field as a companion with `decay=`: its decay exact, stable far above `real_axis_bound()` |
 | [15. The leapfrog](./15-leapfrog) | `leapfrog` and `leapfrog-raw`: the start-up, the computational mode and its filter, checkpoints with `history()`, `restart_history`, the bound |
+| [16. An IMEX pair](./16-imex) | advection–diffusion with the transport explicit and the diffusion implicit, solved by your own linear solver, where an explicit scheme diverges; the pairs' orders |
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 20}}}%%
