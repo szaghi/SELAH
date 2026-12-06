@@ -239,3 +239,27 @@ gnode02, started together, the median of three passes (`notes/dirk-bench/`): the
 cost to the explicit ones, every one of the 37 operations within 0.85 % of the base. The implicit stages' own cost
 (the stage state, $E_i$'s copy, the recovered derivative) is measured with the IMEX stages in #13's phase 4.
 
+## The implicit and IMEX stages
+
+#13's 4.2. Jobs 1371903 (the base, `9cd78c6`, the DIRK schemes of #13's phase 2) and 1371904 (the tree with the IMEX
+pairs and their low-storage form), gnode01, started together, the median of three passes (`notes/imex-bench/`). Every
+one of the 37 earlier operations stays within 0.71 % of the base. Two whole steps join them, each through the stepper
+and by hand, with the implicit stages solved by two `newton_solver` 5 × 5 updates from $E_i$ (the residual left in its
+register, the caller's work, not timed):
+
+| Operation | Accesses | Time [ms] | GB/s | the stepper's kernels alone |
+|---|---|---|---|---|
+| `alexander-3` (SDIRK3), through the stepper | 89 | 10.145 | 368 | 35 accesses, 3.155 ms, 465 GB/s |
+| the same kernels and updates by hand | 89 | 10.141 | 368 | |
+| `kc-ark-3` (ARK3, the IMEX pair), through the stepper | 105 | 10.962 | 402 | 51 accesses, 3.972 ms, 539 GB/s |
+| the same by hand | 105 | 10.958 | 402 | |
+
+- **The stepper adds nothing to an implicit step.** Through the stepper and by hand the steps take the same time,
+  within 0.1 % in each pass: the stage states, $E_i$'s copy, the recovered derivatives and the update are the stepper's
+  kernels, and the bookkeeping between them costs nothing measurable.
+- **The solver dominates.** The six Newton updates take 6 × 1.165 ms of each step, at 324 GB/s, the block LU per
+  cell; the stepper's own kernels, the step less those updates, run at 465 and 539 GB/s, within the explicit stepper's
+  range (421–705).
+- **An IMEX stage costs its extra register pass.** `kc-ark-3`'s stage states sum both tableaux' derivatives,
+  interleaved, in one pass of the stage-state kernel: $2(i - 1)$ registers at stage $i$, against a DIRK's $i - 1$.
+

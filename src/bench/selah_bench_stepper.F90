@@ -50,6 +50,10 @@ program selah_bench_stepper
 !<| stormer_stepper cowell-4, a step (2 stages): E from 4 forces, q, y_{n-1} (7), the stage state (3), y_{n-1} = q (2), q = E + gamma R (3) | 15 |
 !<| magnus_stepper cf4-2, the dense action, 5 x 5 blocks (#6 2.1): the blocks at 2 nodes (10 columns) and q read, q written | 12 |
 !<| magnus_stepper cf4-2, the Krylov action, a step (#6 2.3): the caller's rotation at h lambda up to 1.94, K iterations per exponential measured (13 at 256 blocks) | 787 |
+!<| SELAH stepper alexander-3 (#13 4.2), each implicit stage solved by 2 newton_solver 5 x 5 updates: stage i's state (q and i - 1 derivatives read, Y written: i + 1), E_i saved (2), 2 updates (18), K_i recovered (copy 2, combination 3), i = 1, 2, 3; the update (3 derivatives and q read, q written: 5) | 89 |
+!<| kernels alexander-3: the same kernels and updates called by hand, without the stepper | 89 |
+!<| SELAH stepper kc-ark-3 (#13 4.2), the IMEX pair, each implicit stage solved by 2 updates: stage 1 (q copied: 2); stage i = 2..4 (q and 2(i - 1) derivatives read, Y written: 2i; E_i saved 2; 2 updates 18; K^I_i recovered 5); the update (8 derivatives and q read, q written: 10) | 105 |
+!<| kernels kc-ark-3: the same kernels and updates called by hand | 105 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
@@ -66,7 +70,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=37
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=41
 real(R8P),    parameter :: DT=1.e-3_R8P
 real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
 ! op 37's accesses per step, from its Krylov iterations (K per exponential, one sub-step each, measured at the start:
@@ -113,10 +117,14 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'stormer-8, a step',                               &
                            'cowell-4, a step (2 stages)',                     &
                            'magnus cf4-2 dense 5 x 5, a step',                &
-                           'magnus cf4-2 Krylov, a step']
+                           'magnus cf4-2 Krylov, a step',                     &
+                           'SELAH stepper alexander-3, 2 Newton 5x5 / stage',  &
+                           'kernels alexander-3, the same by hand',           &
+                           'SELAH stepper kc-ark-3, 2 Newton 5x5 / stage',     &
+                           'kernels kc-ark-3, the same by hand']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
                                                28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
-                                               43, 12, 15, 12, KRYLOV_FIELDS]
+                                               43, 12, 15, 12, KRYLOV_FIELDS, 89, 89, 105, 105]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -133,6 +141,11 @@ type(stepper)           :: stdo
 type(newton_solver)     :: nwb, nwd
 type(anderson_mixing)   :: aa
 type(newton_krylov)     :: gm
+! #13 4.2: the implicit and IMEX steps, through the stepper and by hand
+type(stepper)           :: stdk, stim
+real(R8P), pointer      :: regdk_d(:,:,:,:,:,:)=>null(), regim_d(:,:,:,:,:,:)=>null()
+real(R8P), pointer      :: atdk_d(:,:)=>null(), bdk_d(:)=>null(), atim_d(:,:)=>null(), bim_d(:)=>null()
+type(butcher_tableau)   :: btdk, btim
 type(nordsieck_stepper) :: nd12, nd5
 type(nystrom_stepper)   :: ny64
 type(stormer_stepper)   :: sm8, cw4
@@ -229,6 +242,22 @@ do while (mgd%request() /= MAGNUS_DONE)
    call mgd%advance(bx)
 enddo
 call mgk%initialize('cf4-2', lbound(q_d), ubound(q_d), MAGNUS_KRYLOV, skew=.true.)
+! #13 4.2: alexander-3 (SDIRK3) and kc-ark-3 (ARK3), each implicit stage solved by the caller (iterations=0); their
+! tableaux for the by-hand twins (kc-ark-3's interleaved as the stepper's registers are)
+! their registers are ops 3's and 6's (ssp-54's 6 hold alexander-3's 5, ssp-104's 11 kc-ark-3's 10): 15 more fields
+! did not fit the A30's 24 GB at 256 blocks beside the others, and newton_krylov's registers, allocated at its first
+! start, then failed (job 1371902, an illegal address in its residual kernel)
+btdk = butcher('alexander-3') ; btim = butcher('kc-ark-3')
+regdk_d => reg54_d ; regim_d => reg104_d
+call stdk%initialize('alexander-3', FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regdk_d, iterations=0_I4P)
+call stim%initialize('kc-ark-3', FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regim_d, iterations=0_I4P)
+call dev_assign_to_device(dst=atdk_d, src=transpose(btdk%a)) ; call dev_assign_to_device(dst=bdk_d, src=btdk%b)
+block
+   real(R8P) :: ati(8,4), bi(8)
+   ati(1::2,:) = transpose(btim%a) ; ati(2::2,:) = transpose(btim%a_im)
+   bi(1::2) = btim%b ; bi(2::2) = btim%b_im
+   call dev_assign_to_device(dst=atim_d, src=ati) ; call dev_assign_to_device(dst=bim_d, src=bi)
+endblock
 call magnus_krylov_step
 mg_iterations = mgk%krylov
 
@@ -268,6 +297,8 @@ do pass=1, passes
    call pair_out('stage 1 stage state / copy', 9, 10)
    call pair_out('stepper stages_on_q / stepper, + dq', 11, 4)
    call pair_out('stepper stages_on_q / kernels stage 1 on q', 11, 5)
+   call pair_out('stepper / kernels, alexander-3 + Newton', 38, 39)
+   call pair_out('stepper / kernels, kc-ark-3 + Newton', 40, 41)
    ! equal simulated time, dt proportional to the SSP coefficient: steps per unit time scale as 1/C
    ratio = (t(7) / bt104%ssp_coefficient) / (t(3) / bt54%ssp_coefficient)
    print '(A,F6.3,A,F6.3,A,F6.3)', 'equal simulated time, SSP(10,4) Ketcheson / SSP(5,4) Butcher: integrator ', ratio, &
@@ -467,6 +498,27 @@ contains
    endif
    endsubroutine drive
 
+   subroutine implicit_step(st)
+   !< One step of a DIRK or an IMEX pair through the stepper (#13 4.2), each implicit stage solved by 2 newton_solver
+   !< 5 x 5 updates from E_i (the residual left in its register: the caller's work, not timed), the derivative recovered.
+   type(stepper), intent(inout) :: st
+   integer(I4P)                 :: k
+   real(R8P), pointer           :: y(:,:,:,:,:), e(:,:,:,:,:), r(:,:,:,:,:)
+
+   call st%begin_step(bx, q_d)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, DT, q_d)
+      if (.not. st%stage_needs_residual(k)) then ! an implicit stage: 2 Newton updates in place
+         y => st%stage_state() ; e => st%explicit_part()
+         r => st%rhs_implicit_register() ; if (.not. associated(r)) r => st%rhs_register()
+         dmax = nwb%update(bx, DT * st%stage_gamma(k), e, r, y, jac=jac_d)
+         dmax = nwb%update(bx, DT * st%stage_gamma(k), e, r, y, jac=jac_d)
+      endif
+      call st%end_stage(k, bx, DT, q_d)
+   enddo
+   call st%finish_step(bx, DT, q_d)
+   endsubroutine implicit_step
+
    subroutine drive_err(st)
    !< One step of an embedded pair through the stepper with its error estimate, accepted: the stages, step_error,
    !< finish_step.
@@ -548,6 +600,35 @@ contains
          call mgd%advance(bx)
       enddo
    case(37) ; call magnus_krylov_step
+   case(38) ; call implicit_step(stdk)
+   case(39) ! alexander-3 by hand: stage i's state, E_i saved, 2 updates, K_i recovered; the update
+      do s=1, 3
+         call selah_stage_state(bx, s-1_I4P, DT, atdk_d(:,s), q_d, regdk_d(:,:,:,:,:,2:), regdk_d(:,:,:,:,:,1))
+         call selah_copy(bx, regdk_d(:,:,:,:,:,1), regdk_d(:,:,:,:,:,5))
+         dmax = nwb%update(bx, DT * btdk%a(s,s), regdk_d(:,:,:,:,:,5), regdk_d(:,:,:,:,:,s+1), regdk_d(:,:,:,:,:,1), &
+                           jac=jac_d)
+         dmax = nwb%update(bx, DT * btdk%a(s,s), regdk_d(:,:,:,:,:,5), regdk_d(:,:,:,:,:,s+1), regdk_d(:,:,:,:,:,1), &
+                           jac=jac_d)
+         call selah_copy(bx, regdk_d(:,:,:,:,:,1), regdk_d(:,:,:,:,:,s+1))
+         call selah_lincomb(bx, -1._R8P / (DT * btdk%a(s,s)), regdk_d(:,:,:,:,:,5), 1._R8P / (DT * btdk%a(s,s)), &
+                            regdk_d(:,:,:,:,:,s+1))
+      enddo
+      call selah_step_update(bx, 3_I4P, DT, bdk_d, regdk_d(:,:,:,:,:,2:), q_d)
+   case(40) ; call implicit_step(stim)
+   case(41) ! kc-ark-3 by hand: stage 1 copied; stages 2..4 as op 39's over the interleaved registers; the update
+      call selah_stage_state(bx, 0_I4P, DT, atim_d(:,1), q_d, regim_d(:,:,:,:,:,2:), regim_d(:,:,:,:,:,1))
+      do s=2, 4
+         call selah_stage_state(bx, 2_I4P*(s-1_I4P), DT, atim_d(:,s), q_d, regim_d(:,:,:,:,:,2:), regim_d(:,:,:,:,:,1))
+         call selah_copy(bx, regim_d(:,:,:,:,:,1), regim_d(:,:,:,:,:,10))
+         dmax = nwb%update(bx, DT * btim%a_im(s,s), regim_d(:,:,:,:,:,10), regim_d(:,:,:,:,:,2*s+1), &
+                           regim_d(:,:,:,:,:,1), jac=jac_d)
+         dmax = nwb%update(bx, DT * btim%a_im(s,s), regim_d(:,:,:,:,:,10), regim_d(:,:,:,:,:,2*s+1), &
+                           regim_d(:,:,:,:,:,1), jac=jac_d)
+         call selah_copy(bx, regim_d(:,:,:,:,:,1), regim_d(:,:,:,:,:,2*s+1))
+         call selah_lincomb(bx, -1._R8P / (DT * btim%a_im(s,s)), regim_d(:,:,:,:,:,10), 1._R8P / (DT * btim%a_im(s,s)), &
+                            regim_d(:,:,:,:,:,2*s+1))
+      enddo
+      call selah_step_update(bx, 8_I4P, DT, bim_d, regim_d(:,:,:,:,:,2:), q_d)
    case(28) ! one GMRES(16) cycle on R(U) = -lambda U (lambda from 1 to 97 over the cells), the forcing unreachable
       call gm%start(100._R8P, dq_d, yk_d, rk_d)
       do while (gm%krylov < NK_CYCLE .or. gm%request() /= NK_RESIDUAL)

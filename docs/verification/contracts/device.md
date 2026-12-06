@@ -187,6 +187,9 @@ nvfortran 26.9's OpenACC build, given a section of a `deviceptr` array as the ac
 test passes the window through a private copy. Jobs 1371887 and 1371888 ran the night's tree e75c24ac939d on gnode01
 (NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and, in single precision, 52/52; the RTX 4070 (driver 610.88)
 passed 54/54 and 52/52 on the same tree the same day.
+#13's 4.2 timed an SDIRK3 and an ARK3 step on the A30, each implicit stage solved by two `newton_solver` 5 × 5
+updates: through the stepper and by hand within 0.1 %, the stepper's own kernels at 465 and 539 GB/s
+([Performance](/reference/performance#the-implicit-and-imex-stages), jobs 1371903 and 1371904).
 
 ## Findings
 
