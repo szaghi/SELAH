@@ -323,6 +323,13 @@ MUTANTS = [
     ('dirk-iteration', L + 'selah_stepper.F90', 'subroutine dirk_stage_state(',
      'call selah_axpy(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i))',
      'call selah_axpy(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)-1)'),
+    # the IMEX pairs of #13's phase 3
+    ('imex-coefficient', L + 'selah_schemes_imex.F90', "   case('kc-ark-3')",
+     'bt%a(3,2) = 0.07241098802369958843819203208518599088698_R_P', 'bt%a(3,2) = 0.9_R_P * (0.07241098802369958843819203208518599088698_R_P)'),
+    ('imex-interleave', L + 'selah_stepper.F90', 'if (self%im) then ! a pair: the two tableaux interleaved',
+     'be = interleave(self%bt%b, self%bt%b_im)', 'be = interleave(self%bt%b_im, self%bt%b)'),
+    ('imex-time', L + 'selah_stepper.F90', 'pure function stage_time_implicit(',
+     'c = self%bt%c_im(self%dk_row(k))', 'c = self%bt%c(self%dk_row(k))'),
 ]
 
 

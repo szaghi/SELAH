@@ -540,16 +540,20 @@ contains
 
    subroutine fill_ghosts(n, nv, y)
    !< The periodic boundary: the ghost cells in i copy the far interior cells (the test problem's boundary condition).
+   !< The dummies of the PDE cases start at 1 (cell ic at index ic + 1, the j, k interior at 2). GIDEON's operators
+   !< take their window through a private copy, w = [y(..ic-1..), ...]: nvfortran 26.9's OpenACC build, given the
+   !< section y(1,ic-1:ic+1,2,2,1) of a deviceptr array as the actual argument of an acc routine, lost every write of
+   !< the loop (each residual stayed zero, on the RTX 4070 and the A30).
    integer(I4P), intent(in)    :: n                   !< Cells.
    integer(I4P), intent(in)    :: nv                  !< Components.
-   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)   !< State.
+   real(R_P),    intent(inout) :: y(:,:,:,:,:)        !< State.
    integer(I4P)                :: v                   !< Component.
 
    !$acc parallel loop independent DEVICEVAR(y)
    !$omp OMPLOOP DEVICEPTR(y)
    do v=1, nv
-      y(v,0,1,1,1) = y(v,n,1,1,1)
-      y(v,n+1,1,1,1) = y(v,1,1,1,1)
+      y(v,1,2,2,1) = y(v,n+1,2,2,1)
+      y(v,n+2,2,2,1) = y(v,2,2,2,1)
    enddo
    endsubroutine fill_ghosts
 
@@ -557,18 +561,18 @@ contains
    !< r = -a (f_{i+1/2} - f_{i-1/2}) / dx, the face values upwind (GIDEON's first-order left face, a > 0).
    integer(I4P), intent(in)    :: n                  !< Cells.
    real(R_P),    intent(in)    :: a, dx              !< Speed, grid step.
-   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)  !< State (its ghosts filled here).
-   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
-   real(R_P)                   :: fp, fm             !< Face values.
+   real(R_P),    intent(inout) :: y(:,:,:,:,:)       !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(:,:,:,:,:)       !< Residual.
+   real(R_P)                   :: fp, fm, w(1)       !< Face values, the window.
    integer(I4P)                :: ic                 !< Cell.
 
    call fill_ghosts(n, 1_I4P, y)
-   !$acc parallel loop independent DEVICEVAR(y, r) private(fp, fm)
-   !$omp OMPLOOP DEVICEPTR(y, r) private(fp, fm)
-   do ic=1, n
-      call gideon_fd_face_ul1(y(1,ic:ic,1,1,1), fp)
-      call gideon_fd_face_ul1(y(1,ic-1:ic-1,1,1,1), fm)
-      r(1,ic,1,1,1) = -a * (fp - fm) / dx
+   !$acc parallel loop independent DEVICEVAR(y, r) private(fp, fm, w)
+   !$omp OMPLOOP DEVICEPTR(y, r) private(fp, fm, w)
+   do ic=2, n+1
+      w(1) = y(1,ic,2,2,1) ; call gideon_fd_face_ul1(w, fp)
+      w(1) = y(1,ic-1,2,2,1) ; call gideon_fd_face_ul1(w, fm)
+      r(1,ic,2,2,1) = -a * (fp - fm) / dx
    enddo
    endsubroutine upwind
 
@@ -576,17 +580,18 @@ contains
    !< r = mu u_xx, GIDEON's second-order centred second derivative.
    integer(I4P), intent(in)    :: n                  !< Cells.
    real(R_P),    intent(in)    :: mu, dx             !< Diffusivity, grid step.
-   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)  !< State (its ghosts filled here).
-   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
-   real(R_P)                   :: d                  !< u_xx.
+   real(R_P),    intent(inout) :: y(:,:,:,:,:)       !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(:,:,:,:,:)       !< Residual.
+   real(R_P)                   :: d, w(3)            !< u_xx, the window.
    integer(I4P)                :: ic                 !< Cell.
 
    call fill_ghosts(n, 1_I4P, y)
-   !$acc parallel loop independent DEVICEVAR(y, r) private(d)
-   !$omp OMPLOOP DEVICEPTR(y, r) private(d)
-   do ic=1, n
-      call gideon_fd_d2_c2(y(1,ic-1:ic+1,1,1,1), dx, d)
-      r(1,ic,1,1,1) = mu * d
+   !$acc parallel loop independent DEVICEVAR(y, r) private(d, w)
+   !$omp OMPLOOP DEVICEPTR(y, r) private(d, w)
+   do ic=2, n+1
+      w = [y(1,ic-1,2,2,1), y(1,ic,2,2,1), y(1,ic+1,2,2,1)]
+      call gideon_fd_d2_c2(w, dx, d)
+      r(1,ic,2,2,1) = mu * d
    enddo
    endsubroutine diffusion
 
@@ -717,22 +722,22 @@ contains
    endfunction relaxation
 
    subroutine relax_ex(n, dx, y, r)
-   !< The transport: r_u = -v_x, r_v = -u_x, GIDEON's second-order centred first derivative.
+   !< The transport: r_u = -v_x, r_v = -u_x, GIDEON's second-order centred first derivative (cell ic at index ic + 1).
    integer(I4P), intent(in)    :: n                  !< Cells.
    real(R_P),    intent(in)    :: dx                 !< Grid step.
-   real(R_P),    intent(inout) :: y(1:,0:,0:,0:,1:)  !< State (its ghosts filled here).
-   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
-   real(R_P)                   :: du, dv             !< Derivatives.
+   real(R_P),    intent(inout) :: y(:,:,:,:,:)       !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(:,:,:,:,:)       !< Residual.
+   real(R_P)                   :: du, dv, w(3)       !< Derivatives, the window.
    integer(I4P)                :: ic                 !< Cell.
 
    call fill_ghosts(n, 2_I4P, y)
-   !$acc parallel loop independent DEVICEVAR(y, r) private(du, dv)
-   !$omp OMPLOOP DEVICEPTR(y, r) private(du, dv)
-   do ic=1, n
-      call gideon_fd_d1_c2(y(1,ic-1:ic+1,1,1,1), dx, du)
-      call gideon_fd_d1_c2(y(2,ic-1:ic+1,1,1,1), dx, dv)
-      r(1,ic,1,1,1) = -dv
-      r(2,ic,1,1,1) = -du
+   !$acc parallel loop independent DEVICEVAR(y, r) private(du, dv, w)
+   !$omp OMPLOOP DEVICEPTR(y, r) private(du, dv, w)
+   do ic=2, n+1
+      w = [y(1,ic-1,2,2,1), y(1,ic,2,2,1), y(1,ic+1,2,2,1)] ; call gideon_fd_d1_c2(w, dx, du)
+      w = [y(2,ic-1,2,2,1), y(2,ic,2,2,1), y(2,ic+1,2,2,1)] ; call gideon_fd_d1_c2(w, dx, dv)
+      r(1,ic,2,2,1) = -dv
+      r(2,ic,2,2,1) = -du
    enddo
    endsubroutine relax_ex
 
@@ -740,30 +745,30 @@ contains
    !< The relaxation: r_u = 0, r_v = -(v - b u)/eps.
    integer(I4P), intent(in)    :: n                  !< Cells.
    real(R_P),    intent(in)    :: eps, b             !< Relaxation time, equilibrium slope.
-   real(R_P),    intent(in)    :: y(1:,0:,0:,0:,1:)  !< State.
-   real(R_P),    intent(inout) :: r(1:,0:,0:,0:,1:)  !< Residual.
+   real(R_P),    intent(in)    :: y(:,:,:,:,:)       !< State.
+   real(R_P),    intent(inout) :: r(:,:,:,:,:)       !< Residual.
    integer(I4P)                :: ic                 !< Cell.
 
    !$acc parallel loop independent DEVICEVAR(y, r)
    !$omp OMPLOOP DEVICEPTR(y, r)
-   do ic=1, n
-      r(1,ic,1,1,1) = 0._R_P
-      r(2,ic,1,1,1) = -(y(2,ic,1,1,1) - b * y(1,ic,1,1,1)) / eps
+   do ic=2, n+1
+      r(1,ic,2,2,1) = 0._R_P
+      r(2,ic,2,2,1) = -(y(2,ic,2,2,1) - b * y(1,ic,2,2,1)) / eps
    enddo
    endsubroutine relax_im
 
    subroutine relax_jacobian(n, eps, b, jac)
    !< The relaxation's 2 x 2 Jacobian per cell, jac(v, cell, w) = dR^I_v/dy_w: constant.
-   integer(I4P), intent(in)    :: n                    !< Cells.
-   real(R_P),    intent(in)    :: eps, b               !< Relaxation time, equilibrium slope.
-   real(R_P),    intent(inout) :: jac(1:,0:,0:,0:,1:,1:) !< Jacobian.
-   integer(I4P)                :: ic                   !< Cell.
+   integer(I4P), intent(in)    :: n                  !< Cells.
+   real(R_P),    intent(in)    :: eps, b             !< Relaxation time, equilibrium slope.
+   real(R_P),    intent(inout) :: jac(:,:,:,:,:,:)   !< Jacobian.
+   integer(I4P)                :: ic                 !< Cell.
 
    !$acc parallel loop independent DEVICEVAR(jac)
    !$omp OMPLOOP DEVICEPTR(jac)
-   do ic=1, n
-      jac(1,ic,1,1,1,1) = 0._R_P ; jac(1,ic,1,1,1,2) = 0._R_P
-      jac(2,ic,1,1,1,1) = b / eps ; jac(2,ic,1,1,1,2) = -1._R_P / eps
+   do ic=2, n+1
+      jac(1,ic,2,2,1,1) = 0._R_P ; jac(1,ic,2,2,1,2) = 0._R_P
+      jac(2,ic,2,2,1,1) = b / eps ; jac(2,ic,2,2,1,2) = -1._R_P / eps
    enddo
    endsubroutine relax_jacobian
 

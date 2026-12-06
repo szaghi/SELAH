@@ -90,7 +90,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # about 2 h for the 72 mu
 
 ## Results
 
-**145 of 145 mutants killed** (2026-12-05: the 4 of #13's phase 2, on the diagonally implicit schemes: a coefficient,
+**148 of 148 mutants killed** (2026-12-06: the 3 of #13's phase 3, on the IMEX pairs: a coupling coefficient of
+`kc-ark-3`, the weights interleaved the wrong way, the implicit residual's time taken from the explicit tableau, 3 of
+3 by `--only`, the first two killed by `selah_test_imex`, `selah_vv_imex` and the golden test, the third by
+`selah_test_imex`; and five mutants re-anchored on the code #13's phases 2 and 3 moved (`rhs-slot`,
+`stages-on-q-all`, `reuse-on-rejection`, `dirk-recover`, `dirk-iteration`), whose anchors no longer matched: the
+first three since phase 2, so that its count of 145 was not a run on them; each killed again by `--only`. Then
+2026-12-05: the 4 of #13's phase 2, on the diagonally implicit schemes: a coefficient,
 a diagonal entry cut to 10 digits, the recovered derivative's divisor, the fixed-point iteration's register, 4 of 4
 by `--only`, each killed by `selah_test_dirk` and the golden test, three also by `selah_vv_dirk`
 (`notes/mutation-run-2026-12-05-dirk.txt`). Then 2026-12-04: the 12 of #6, on the Magnus integrators: three coefficients, the Padé

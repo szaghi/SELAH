@@ -75,6 +75,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371595 (2026-12-04) | ff900e92ee3f, single precision (`tests-nvf-oac-r4`) | 48/48: 41 passed, 7 expected failures |
 | 1371794 (2026-12-05) | 1cba78bf5183, the DIRK schemes (#13, G2) | 52/52: 45 passed, 7 expected failures |
 | 1371795 (2026-12-05) | 1cba78bf5183, single precision (`tests-nvf-oac-r4`) | 50/50: 43 passed, 7 expected failures |
+| 1371887 (2026-12-06) | e75c24ac939d, the IMEX pairs (#13, G3) | 54/54: 47 passed, 7 expected failures |
+| 1371888 (2026-12-06) | e75c24ac939d, single precision (`tests-nvf-oac-r4`) | 52/52: 45 passed, 7 expected failures |
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,
@@ -175,6 +177,16 @@ recovered derivative, the fixed-point iterations' axpy), `newton_solver` in each
 estimates and the Prothero–Robinson errors, all on the device. Jobs 1371794 and 1371795 ran the night's tree
 1cba78bf5183 on gnode02 (NVIDIA A30, driver 560.28.03) on 2026-12-05: 52/52 and, in single precision, 50/50; the RTX 4070
 (driver 610.88) passed 52/52 and 50/50 on the same tree the same day.
+
+#13's phase 3 added `selah_test_imex` and `selah_vv_imex`: the IMEX stages (the interleaved stage state over both
+tableaux' derivatives, the two residual registers, the recovered $K^{\mathrm I}$), the conservation of a flux form with
+each part's own weight, the pairs' orders, Kaps' problem, Van der Pol, advection–diffusion through a preconditioned
+`newton_krylov` and a stiff relaxation through `newton_solver`, all on the device. The PDE cases first failed there:
+nvfortran 26.9's OpenACC build, given a section of a `deviceptr` array as the actual argument of an `acc routine`
+(GIDEON's operators, `y(1,ic-1:ic+1,2,2,1)`), lost every write of the loop, so each residual stayed zero; the
+test passes the window through a private copy. Jobs 1371887 and 1371888 ran the night's tree e75c24ac939d on gnode01
+(NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and, in single precision, 52/52; the RTX 4070 (driver 610.88)
+passed 54/54 and 52/52 on the same tree the same day.
 
 ## Findings
 

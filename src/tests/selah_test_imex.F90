@@ -28,6 +28,12 @@ program selah_test_imex
 !<+ **A rejected step** begun again: a pair whose first row is zero in both tableaux keeps stage 1's residuals; one
 !<  whose first row is implicit (pr-ssp2-222) evaluates them again.
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
+!<+ **Conservation** (#13, G3; P4): a flux form u_t + (F^E + F^I)_x = 0 on 16 cells, inflow u = 1 on the left, outflow
+!<  on the right, F^E the face value (GIDEON's centred face, (u_L + u_R)/2) explicit and F^I a quarter of it implicit,
+!<  by the default fixed-point stages, u0 = 1 + sin(2 pi x)/2, 4 steps of 1/32: the mass changes by
+!<  -dt sum_k (stage_weight(k) (F^E_R - F^E_L)_k + stage_weight_implicit(k) (F^I_R - F^I_L)_k), the boundary fluxes of
+!<  the residuals the stage asks, within 256 eps, for kc-ark-3 (b^E = b^I) and ars-222 (b^E != b^I, where swapping the
+!<  two weights fails the identity by 8.9e-5, whatever the precision: checked above 1e-5 as the control).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -35,6 +41,7 @@ use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures, tree_residuals
+use gideon, only : gideon_fv_face_c2 ! the conservation case's face values
 implicit none
 integer(I4P), parameter :: M = 8, NG = 2
 real(R_P),    parameter :: SQ = -777._R_P
@@ -62,6 +69,8 @@ do n=1, size(IMEX_SCHEMES)
 enddo
 call registers
 call rejected
+call conservation('kc-ark-3')
+call conservation('ars-222')
 if (failures > 0) error stop 'selah_test_imex: failed'
 print '(A)', 'selah_test_imex: ok'
 
@@ -350,6 +359,84 @@ contains
    call st%destroy
    call dev_free(q)
    endsubroutine rejected
+
+   subroutine conservation(scheme)
+   !< The flux form of an IMEX pair: the mass changes by the weighted boundary fluxes, each part with its own weight.
+   character(*), intent(in) :: scheme  !< Scheme.
+   integer(I4P), parameter  :: NC = 16
+   real(R_P),    parameter  :: DT = 1._R_P / 32._R_P, DX = 1._R_P / NC, KAP = 0.25_R_P
+   type(stepper)            :: st      !< Stepper.
+   type(box)                :: bx      !< Box.
+   real(R_P), pointer       :: q(:) => null(), us(:), r(:), ri(:) !< Solution, stage state, residuals.
+   real(R_P)                :: qh(0:NC+1), m0, m1, fe, fi, flux, swap, worst, worst_swap !< Host data.
+   integer(I4P)             :: step, k, i, ierr  !< Counters, status.
+
+   bx = box_interior(lb=[0_I4P], ub=[NC+1], ngc=1_I4P, components=.false.)
+   qh = 1._R_P
+   do i=1, NC
+      qh(i) = 1._R_P + 0.5_R_P * sin(2._R_P * acos(-1._R_P) * (i - 0.5_R_P) * DX)
+   enddo
+   call dev_alloc(fptr_dev=q, ubounds=[NC+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=q, src=qh)
+   call st%initialize(scheme, FORM_BUTCHER, lb=[0_I4P], ub=[NC+1], components=.false.)
+   worst = 0._R_P ; worst_swap = 0._R_P
+   do step=1, 4
+      call dev_memcpy_from_device(dst=qh, src=q) ; m0 = sum(qh(1:NC)) * DX
+      flux = 0._R_P ; swap = 0._R_P
+      call st%begin_step(bx, q)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, DT, q)
+         call st%stage_state_view(us) ; call st%rhs_register_view(r) ; call st%rhs_implicit_register_view(ri)
+         call flux_form(NC, DX, 1._R_P, us, r, fe)        ! F^E: its residual and its boundary flux F_R - F_L
+         call flux_form(NC, DX, KAP, us, ri, fi)          ! F^I = KAP F^E
+         if (st%stage_needs_explicit_residual(k)) then
+            flux = flux + st%stage_weight(k) * fe
+            swap = swap + st%stage_weight_implicit(k) * fe
+         endif
+         if (st%stage_needs_residual(k)) then
+            flux = flux + st%stage_weight_implicit(k) * fi
+            swap = swap + st%stage_weight(k) * fi
+         endif
+         call st%end_stage(k, bx, DT, q)
+      enddo
+      call st%finish_step(bx, DT, q)
+      call dev_memcpy_from_device(dst=qh, src=q) ; m1 = sum(qh(1:NC)) * DX
+      worst = max(worst, abs((m1 - m0) + DT * flux))
+      worst_swap = max(worst_swap, abs((m1 - m0) + DT * swap))
+   enddo
+   print '(A,A12,A,ES9.2,A,ES9.2)', '        ', scheme, ': mass balance defect', worst, ', the weights swapped', &
+         worst_swap
+   call check(worst <= 256._R_P * epsilon(1._R_P), scheme//': mass change = -dt sum_k (stage_weight (F^E_R - F^E_L) '// &
+              '+ stage_weight_implicit (F^I_R - F^I_L))')
+   if (scheme == 'ars-222') call check(worst_swap > 1.e-5_R_P, scheme//': the two weights swapped, the identity fails '// &
+                                       'by 1e-5 or more (b^E differs from b^I: 8.9e-5, whatever the precision)')
+   call dev_free(q)
+   call st%destroy
+   endsubroutine conservation
+
+   subroutine flux_form(n, dx, kap, u, r, fb)
+   !< r = -kap (F_{i+1/2} - F_{i-1/2}) / dx, the face values GIDEON's centred face, inflow u = 1 on the left, outflow
+   !< (the last cell copied) on the right; fb = kap (F_R - F_L), the boundary flux.
+   integer(I4P), intent(in)    :: n        !< Cells.
+   real(R_P),    intent(in)    :: dx, kap  !< Grid step, the part's share.
+   real(R_P),    intent(inout) :: u(0:)    !< State (its ghosts filled here).
+   real(R_P),    intent(inout) :: r(0:)    !< Residual.
+   real(R_P),    intent(out)   :: fb       !< Boundary flux.
+   real(R_P)                   :: fl, fr   !< Face values.
+   integer(I4P)                :: i        !< Cell.
+
+   !$acc serial DEVICEVAR(u, r) copyout(fb)
+   u(0) = 1._R_P ; u(n+1) = u(n)
+   do i=1, n
+      call gideon_fv_face_c2(u(i-1:i), fl)
+      call gideon_fv_face_c2(u(i:i+1), fr)
+      r(i) = -kap * (fr - fl) / dx
+   enddo
+   call gideon_fv_face_c2(u(n:n+1), fr)
+   call gideon_fv_face_c2(u(0:1), fl)
+   fb = kap * (fr - fl)
+   !$acc end serial
+   endsubroutine flux_form
 
    pure function explicit_tableau(bt) result(te)
    !< The explicit tableau of a pair, as a tableau of its own.
