@@ -1,0 +1,106 @@
+self-test of analysis.py: ok
+
+# SSP coefficient C (Kraaijevanger), from the Butcher arrays
+scheme             kind     source     s  C                      stored form
+euler              explicit library    1  1.00000000000001       1.0
+ssp-22             explicit library    2  1.00000000000001       1.0
+ssp-33             explicit library    3  1.00000000000001       1.0
+ssp-54             explicit library    5  1.50818004918993       1.50818004918983
+ssp-104            explicit library   10  6.00000000000009       6.0
+rk4                explicit library    4  0.0                    -
+lsrk-33            explicit library    3  0.0                    -
+lsrk-54            explicit library    5  0.0                    -
+lsrk-64            explicit library    6  0.0                    -
+lsrk-74            explicit library    7  0.0                    -
+lsrk-124           explicit library   12  0.0                    -
+lsrk-134           explicit library   13  0.0                    -
+lsrk-144           explicit library   14  0.0                    -
+heun-euler-21      explicit library    2  1.00000000000001       -
+cash-karp-54       explicit library    6  0.0                    -
+dopri-54           explicit library    7  0.0                    -
+calvo-65           explicit library    9  0.0                    -
+feagin-108         explicit library   17  0.0                    -
+runge-2            explicit json       2  0.0                    -
+heun-2             explicit json       2  1.0                    -
+kutta-3            explicit json       3  0.0                    -
+ralston-4          explicit json       4  0.0                    -
+shanks-4           explicit json       4  0.0                    -
+butcher-6          explicit json       7  0.0                    -
+ssp-53             explicit json       5  2.65062919143942       2.65062919143939
+jiang-shu-4        explicit json       4  0.0                    -
+ssp-43             explicit json       4  2.0                    2.0
+shanks-7           explicit json       9  0.0                    -
+shanks-7b          explicit json      10  0.0                    -
+shanks-8           explicit json      12  0.0                    -
+cooper-verner-8    explicit json      11  0.0                    -
+tmy-7s             explicit json       9  0.0                    -
+stepanov-10        explicit json      15  0.0                    -
+zhang-10           explicit json      16  0.0                    -
+bs-32              explicit json       4  0.0                    -
+fehlberg-45        explicit json       6  0.0                    -
+tsitouras-54       explicit json       7  0.0                    -
+stepanov-54        explicit json       7  0.0                    -
+pp-54a             explicit json       7  0.0                    -
+pp-54b             explicit json       6  0.0                    -
+dopri-65           explicit json       8  0.0                    -
+tsit-pap-64        explicit json       7  0.0                    -
+verner-65a         explicit json       8  0.0                    -
+verner-65r         explicit json       9  0.0                    -
+tsit-pap-75        explicit json       9  0.0                    -
+verner-76e         explicit json      10  0.0                    -
+verner-76r         explicit json      10  0.0                    -
+sharp-smart-76     explicit json      11  0.0                    -
+fehlberg-78        explicit json      13  0.0                    -
+verner-78a         explicit json      13  0.0                    -
+tsit-pap-86        explicit json      12  0.0                    -
+dopri-87           explicit json      13  0.0                    -
+verner-87e         explicit json      13  0.0                    -
+verner-87r         explicit json      13  0.0                    -
+enright-ver-87     explicit json      13  0.0                    -
+fehlberg-89        explicit json      17  0.0                    -
+verner-89          explicit json      16  0.0                    -
+tsitouras-98       explicit json      16  0.0                    -
+verner-98e         explicit json      16  0.0                    -
+verner-98r         explicit json      16  0.0                    -
+sharp-98           explicit json      16  0.0                    -
+dopri-853          explicit json      12  0.0                    -
+bs-54              explicit json       8  0.0                    -
+alexander-2        dirk     json       2  2.4142135623731        -
+alexander-3        dirk     json       3  0.0                    -
+backward-euler     dirk     json       1  unbounded (>= 1e30)    -
+crouzeix-3         dirk     json       2  0.0                    -
+gauss-1            dirk     json       1  2.0                    -
+hw-sdirk-43        dirk     json       5  0.0                    -
+kc-esdirk-3        dirk     json       4  0.0                    -
+kc-esdirk-4        dirk     json       6  0.0                    -
+kc-esdirk-437      dirk     json       7  0.0                    -
+kc-esdirk-5        dirk     json       8  0.0                    -
+kc-esdirk-548      dirk     json       8  0.0                    -
+kc-sdirk-3         dirk     json       4  0.0                    -
+kc-sdirk-43        dirk     json       5  0.0                    -
+kc-sdirk-5         dirk     json       5  0.0                    -
+trapezoid          dirk     json       2  2.0                    -
+wso-1254           dirk     json      12  0.0                    -
+wso-1255           dirk     json      12  0.0                    -
+wso-432            dirk     json       4  0.0                    -
+wso-433            dirk     json       4  0.0                    -
+wso-643            dirk     json       6  0.0                    -
+wso-744            dirk     json       7  0.0                    -
+
+# checks
+stated heun-2: 1.0  ok
+stated alexander-2: 2.4142135623731  ok
+stated trapezoid: 2.0  ok
+stated gauss-1: 2.0  ok
+stated backward-euler: unbounded (>= 1e30)  ok
+json and library dump agree on 45 tableaux: worst relative difference 1.42e-14  ok
+stored form of euler: 1.0, Butcher C equal  ok
+stored form of ssp-22: 1.0, Butcher C equal  ok
+stored form of ssp-33: 1.0, Butcher C equal  ok
+stored form of ssp-54: 1.50818004918983, Butcher C equal  ok
+stored form of ssp-104: 6.0, Butcher C equal  ok
+stored form of ssp-53: 2.65062919143939, Butcher C equal  ok
+stored form of ssp-43: 2.0, Butcher C equal  ok
+
+84 tableaux, 13 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, trapezoid
+all checks ok

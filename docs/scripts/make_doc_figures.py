@@ -52,6 +52,20 @@ FORM_LABEL = {'butcher': 'Butcher', 'butcher-q': 'Butcher, stages on q', 'two-re
               'ket': 'Ketcheson', 'ketcheson-2r': 'Ketcheson'}
 
 
+def analysis_ssp() -> dict:
+    """Scheme -> its SSP coefficient C as the tables print it, from notes/analysis-check.txt (#14 1.1): Kraaijevanger's
+    radius of the Butcher arrays, for every tableau whatever its storage form; 0 is printed, not a dash."""
+    text = (Path(__file__).resolve().parents[2] / 'notes/analysis-check.txt').read_text()
+    block = text.split('# SSP coefficient C')[1].split('# checks')[0]
+    out = {}
+    for line in block.splitlines()[2:]:
+        if not line.strip():
+            continue
+        name, c = line.split()[0], line.split()[4]
+        out[name] = '∞' if c == 'unbounded' else ('0' if float(c) == 0 else f'{float(c):.4f}')
+    return out
+
+
 def ffloat(x: str) -> float:
     """A Fortran real: also the ES form without the E of a 3-digit exponent ('5.4+112')."""
     try:
@@ -266,10 +280,10 @@ class Figures:
         axs[3].set_ylim(-4, 4)
         self.save(fig, 'stability')
         body = []
+        ssp = analysis_ssp()
         for r in rows:
-            c = ffloat(r[5])
             body.append([f'`{r[0]}`', r[1], r[2], f'{ffloat(r[3]):.6f}', f'{ffloat(r[4]):.6f}',
-                         f'{c:.4f}' if c > 0 else '—', f'{-ffloat(r[3]) / int(r[1]):.4f}'])
+                         ssp[r[0]], f'{-ffloat(r[3]) / int(r[1]):.4f}'])
         self.table('stability', ['Scheme', 'Stages', 'Order', 'Real-axis limit', 'Imaginary-axis limit',
                                  'SSP coefficient $C$', 'Real limit / stages'], body)
 

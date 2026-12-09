@@ -12,7 +12,9 @@ program selah_vv_stability
 !<+ an SSP scheme with coefficient C is stable on the disc |z + C| <= C (checked on 720 points of its boundary), so
 !<  its real-axis limit is at most -2C.
 !< Report mode (SELAH_VV_DIR): |R| on a grid around each scheme's region (stability-<scheme>.dat), the coefficients
-!< and the limits (stability-summary.dat).
+!< and the limits (stability-summary.dat), and every tableau's A and b with its stored SSP coefficient (tableaux.dat:
+!< notes/analysis-check.py reads its committed copy notes/methods/library-tableaux.dat, for the schemes typed only in
+!< Fortran).
 use selah, lib_stability_polynomial => stability_polynomial
 use selah_test_tools, only : QP, check, failures
 use selah_vv_cases
@@ -25,11 +27,13 @@ real(QP), parameter   :: TOL_AXIS = 64._QP * real(epsilon(1._R_P), QP) !< |R| - 
 type(butcher_tableau) :: bt
 real(QP), allocatable :: coef(:)
 real(QP)              :: xr, yi
-integer               :: s, j, us
+integer               :: s, i, j, us, ut
 character(:), allocatable :: name
 
 if (vv_report()) call vv_open('stability-summary.dat', us, &
                               'scheme stages order real_limit imag_limit ssp_coefficient coef_0..coef_s (R(z) = sum coef_j z^j)')
+if (vv_report()) call vv_open('tableaux.dat', ut, &
+                              'scheme stages order ssp_coefficient (stored form); then the s rows of A; then b (R8P digits)')
 do s=1, size(RK_SCHEMES)
    name = trim(RK_SCHEMES(s))
    bt = butcher(name)
@@ -89,9 +93,15 @@ do s=1, size(RK_SCHEMES)
       write(us, '(A,2I4,3ES24.15,*(ES24.15))') name, bt%stages, bt%order, real(xr, R8P), real(yi, R8P), &
             real(bt%ssp_coefficient, R8P), real(coef, R8P)
       call write_grid(name, coef, xr, yi)
+      write(ut, '(A,2I4,ES26.17E3)') name, bt%stages, bt%order, real(bt%ssp_coefficient, R8P)
+      do i=1, bt%stages
+         write(ut, '(*(ES26.17E3))') real(bt%a(i,:), R8P)
+      enddo
+      write(ut, '(*(ES26.17E3))') real(bt%b, R8P)
    endif
 enddo
 if (vv_report()) close(us)
+if (vv_report()) close(ut)
 if (failures > 0) error stop 'selah_vv_stability: failed'
 print '(A)', 'selah_vv_stability: ok'
 

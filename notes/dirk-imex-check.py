@@ -46,6 +46,7 @@ a_im(i,1:i)), "b_im", "b_hat_im", and "type" (I, II or ARS); "symbols" names alg
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -349,46 +350,17 @@ def tolerance(sc: Scheme):
     return EXACT_TOL
 
 
-def ssp_radius(a, b, hi=20):
-    """Kraaijevanger's radius of absolute monotonicity of an explicit tableau, its SSP coefficient C: the largest r with
-    I + rK regular, K (I + rK)^-1 >= 0 and r K (I + rK)^-1 e <= e (componentwise), K = [[A, 0], [b^T, 0]]; by bisection
-    in [0, hi], 0 when no r > 0 qualifies. ssp-33 gives 1, the three-stage second-order SSP 2 (checked at import)."""
-    s = len(b)
-    k = mp.matrix(s + 1, s + 1)
-    for i in range(s):
-        for j in range(s):
-            k[i, j] = a[i, j]
-    for j in range(s):
-        k[s, j] = b[j]
-    tol = mp.mpf(10) ** -40
-    e = mp.matrix([1] * (s + 1))
-
-    def mono(r):
-        p = k * mp.inverse(mp.eye(s + 1) + r * k)
-        v = r * p * e
-        return all(p[i, j] >= -tol for i in range(s + 1) for j in range(s + 1)) and all(v[i] <= 1 + tol
-                                                                                      for i in range(s + 1))
-    lo, up = mp.mpf(0), mp.mpf(hi)
-    if mono(up):
-        return up
-    for _ in range(160):
-        mid = (lo + up) / 2
-        if mono(mid):
-            lo = mid
-        else:
-            up = mid
-    return lo if lo > mp.mpf(10) ** -30 else mp.mpf(0)
+# the SSP radius lives in notes/analysis.py (#14 1.1), shared with analysis-check.py
+_spec = importlib.util.spec_from_file_location('analysis', HERE / 'analysis.py')
+analysis = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(analysis)
+ssp_radius = analysis.ssp_radius
 
 
 def _ssp_selftest():
-    f = mp.mpf
-    ssp33 = (mp.matrix([[0, 0, 0], [1, 0, 0], [f(1) / 4, f(1) / 4, 0]]), [f(1) / 6, f(1) / 6, f(2) / 3])
-    ssp32 = (mp.matrix([[0, 0, 0], [f(1) / 2, 0, 0], [f(1) / 2, f(1) / 2, 0]]), [f(1) / 3, f(1) / 3, f(1) / 3])
-    rk4 = (mp.matrix([[0, 0, 0, 0], [f(1) / 2, 0, 0, 0], [0, f(1) / 2, 0, 0], [0, 0, 1, 0]]),
-           [f(1) / 6, f(1) / 3, f(1) / 3, f(1) / 6])
-    got = [ssp_radius(*t) for t in (ssp33, ssp32, rk4)]
-    if max(abs(g - w) for g, w in zip(got, (1, 2, 0))) > mp.mpf(10) ** -30:
-        raise SystemExit(f'ssp_radius self-test: {got}, not (1, 2, 0)')
+    bad = analysis.selftest()
+    if bad:
+        raise SystemExit('ssp_radius self-test: ' + '; '.join(bad))
 
 
 def check(data: dict) -> tuple[bool, list[str]]:

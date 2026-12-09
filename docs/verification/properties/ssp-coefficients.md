@@ -29,10 +29,24 @@ Bounds: $|C - 1| \le 64\,\varepsilon$ for euler, ssp-22, ssp-33; $|C - 6| \le 64
 $|C - 1.508| < 5\cdot10^{-4}$ for ssp-54 (Spiteri & Ruuth publish $C$ to four digits; SELAH computes 1.5082 from their
 15-digit coefficients); exactly 0 for rk4 and the 2N schemes.
 
+## The DIRK schemes
+
+The same radius for the diagonally implicit schemes (their $A$ has a diagonal; $C$ can exceed what an explicit
+scheme of the same stages reaches, and is unbounded for backward Euler):
+
+| Scheme | $C$ | |
+|---|---|---|
+| `backward-euler` | ∞ (absolutely monotonic at $r = 10^{30}$) | every $r$ |
+| `alexander-2` | $1 + \sqrt2 = 2.41421\ldots$ | within $10^{-30}$ |
+| `trapezoid`, `gauss-1` | 2 | within $10^{-30}$ |
+| every other DIRK of the catalogue | 0 | |
+
 ## Program
+
 
 ```bash
 ./exe/selah_test_schemes ; ./exe/selah_test_tableau_forms
+python3 -I notes/analysis-check.py > notes/analysis-check.txt   # C of every tableau, from its Butcher arrays
 ```
 
 ## Results
@@ -59,9 +73,18 @@ the largest; $C = 1$) each fail the program.
 
 ## Findings
 
-- **$C$ is a property of a representation.** The minimum is taken over the Shu–Osher coefficients SELAH stores, and
-  another Shu–Osher form of the same Butcher tableau can give a larger value. For the catalogue the stored forms are the
-  optimal ones, so $C$ is the scheme's SSP coefficient. For a tableau you build yourself, 0 means "not computed" as well
-  as "not SSP".
+- **$C$ of a stored form is a lower bound; the tables print the scheme's.** `ssp_coefficient(so)` takes the minimum
+  over the Shu–Osher coefficients SELAH stores, and another form of the same Butcher tableau can give a larger value.
+  The tables print instead Kraaijevanger's radius of absolute monotonicity of the Butcher arrays (`notes/analysis.py`,
+  `notes/analysis-check.txt`, #14), the scheme's SSP coefficient whatever its form: for every stored form of the
+  catalogue the two agree within $1.4\cdot10^{-12}$ (the stored forms are the optimal ones), and the Butcher-form
+  tableaux the stored function could not see are resolved: `heun-2` (and `heun-euler-21`, whose main tableau is
+  Heun's) is SSP(2,2), $C = 1$; every other explicit tableau of the catalogue has $C = 0$.
+- **The negativity test is scaled to the coefficients' precision.** At the optimum some entries of
+  $K(I + rK)^{-1}$ are exactly 0 for the exact method; coefficients rounded to R8P (or published to 15 digits) leave
+  them at $-10^{-17}$, and an absolute test at $10^{-40}$ read that as a violation: it lowered `ssp-54`'s radius by
+  $4\cdot10^{-6}$ relative and `ssp-53`'s by $8\cdot10^{-9}$. The test is relative to the precision (exact: $10^{-40}$; $d$
+  digits: $10 \cdot 10^{-d}$; R8P: $64\varepsilon$), and "not SSP" is decided at $r = \sqrt{\text{tol}}$, where a violation of
+  order $r$ or $r^2$ (rk4's $-r/4$) is resolved.
 - SSP(10,4) has the best effective coefficient in the catalogue: per residual evaluation it advances twice as far as
   SSP(5,4) at its strong-stability limit ([Cookbook](/cookbook/schemes#the-largest-strong-stability-preserving-time-step)).

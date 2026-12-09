@@ -1030,7 +1030,10 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
         if s is None:
             out.append(f'facts: {name} has no row in {STABILITY_TABLE}')
             s = {'imag': None, 'real': None}
-        elif (s['stages'], s['order']) != (c['stages'], c['order']) or abs(s['ssp'] - c['ssp']) > 5e-5:
+        # A5's C is the Butcher arrays' radius (notes/analysis-check.txt, #14 1.1), catalogue.txt's the stored form's
+        # ratio, a lower bound: equal when the library stores an SSP form, never smaller (heun-2: 1 against 0)
+        elif (s['stages'], s['order']) != (c['stages'], c['order']) or s['ssp'] < c['ssp'] - 5e-5 or \
+                (c['ssp'] > 0 and abs(s['ssp'] - c['ssp']) > 5e-5):
             out.append(f'facts: {name}: {STABILITY_TABLE} has {s["stages"]:g} stages, order {s["order"]:g}, C '
                        f'{s["ssp"]}; catalogue.txt {c["stages"]}, {c["order"]}, {c["ssp"]}')
         regs = registers(name, c['stages'])

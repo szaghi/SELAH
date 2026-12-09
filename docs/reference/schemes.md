@@ -20,72 +20,73 @@ read these coefficients.
 | `ssp-33`  | 3  | 3 | 1           | Butcher       | Shu–Osher, two-register | Shu & Osher (1988) |
 | `ssp-54`  | 5  | 4 | 1.508180049 | Shu–Osher     | Butcher | Spiteri & Ruuth (2002); 15 digits of Isherwood, Grant & Gottlieb (2018) |
 | `ssp-104` | 10 | 4 | 6           | Shu–Osher     | Butcher | Ketcheson (2008) |
-| `rk4`     | 4  | 4 | —           | Butcher       | — | Kutta (1901) |
-| `lsrk-33` | 3  | 3 | —           | Williamson 2N | Butcher | Williamson (1980) |
-| `lsrk-54` | 5  | 4 | —           | Williamson 2N | Butcher | Carpenter & Kennedy (1994), NASA TM-109112 |
-| `lsrk-64` | 6  | 4 | —           | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 6 |
-| `lsrk-74` | 7  | 4 | —           | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7 |
-| `lsrk-124` | 12 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
-| `lsrk-134` | 13 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
-| `lsrk-144` | 14 | 4 | —          | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
-| `heun-euler-21` | 2  | 2(1)  | — | Butcher | — | Heun's method, forward Euler embedded |
-| `cash-karp-54`  | 6  | 5(4)  | — | Butcher | — | Cash & Karp (1990) |
-| `dopri-54`      | 7  | 5(4)  | — | Butcher | — | Dormand & Prince (1980) |
-| `calvo-65`      | 9  | 6(5)  | — | Butcher | — | Calvo, Montijano & Rández (1990) |
-| `feagin-108`    | 17 | 10(8) | — | Butcher | — | Feagin (2007) |
-| `runge-2` | 2 | 2 | — | Butcher | — | Runge (1895) |
-| `heun-2` | 2 | 2 | — | Butcher | — | Heun (1900) |
-| `kutta-3` | 3 | 3 | — | Butcher | — | Kutta (1901) |
-| `ralston-4` | 4 | 4 | — | Butcher | — | Ralston (1962) |
-| `shanks-4` | 4 | 4 | — | Butcher | — | Shanks (1966) |
-| `butcher-6` | 7 | 6 | — | Butcher | — | Butcher (1964) |
+| `rk4`     | 4  | 4 | 0 | Butcher       | — | Kutta (1901) |
+| `lsrk-33` | 3  | 3 | 0 | Williamson 2N | Butcher | Williamson (1980) |
+| `lsrk-54` | 5  | 4 | 0 | Williamson 2N | Butcher | Carpenter & Kennedy (1994), NASA TM-109112 |
+| `lsrk-64` | 6  | 4 | 0 | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 6 |
+| `lsrk-74` | 7  | 4 | 0 | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7 |
+| `lsrk-124` | 12 | 4 | 0 | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `lsrk-134` | 13 | 4 | 0 | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `lsrk-144` | 14 | 4 | 0 | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `heun-euler-21` | 2  | 2(1)  | 1 | Butcher | — | Heun's method, forward Euler embedded |
+| `cash-karp-54`  | 6  | 5(4)  | 0 | Butcher | — | Cash & Karp (1990) |
+| `dopri-54`      | 7  | 5(4)  | 0 | Butcher | — | Dormand & Prince (1980) |
+| `calvo-65`      | 9  | 6(5)  | 0 | Butcher | — | Calvo, Montijano & Rández (1990) |
+| `feagin-108`    | 17 | 10(8) | 0 | Butcher | — | Feagin (2007) |
+| `runge-2` | 2 | 2 | 0 | Butcher | — | Runge (1895) |
+| `heun-2` | 2 | 2 | 1 | Butcher | — | Heun (1900) |
+| `kutta-3` | 3 | 3 | 0 | Butcher | — | Kutta (1901) |
+| `ralston-4` | 4 | 4 | 0 | Butcher | — | Ralston (1962) |
+| `shanks-4` | 4 | 4 | 0 | Butcher | — | Shanks (1966) |
+| `butcher-6` | 7 | 6 | 0 | Butcher | — | Butcher (1964) |
 | `ssp-53` | 5 | 3 | 2.650629191 | Shu–Osher | Butcher | Ruuth (2006) |
-| `jiang-shu-4` | 4 | 4 | — | Shu–Osher | Butcher | Jiang & Shu (1996) |
+| `jiang-shu-4` | 4 | 4 | 0 | Shu–Osher | Butcher | Jiang & Shu (1996) |
 | `ssp-43` | 4 | 3(2) | 2 | two-register | Butcher, Shu–Osher | Kraaijevanger (1991) |
-| `shanks-7` | 9 | 7 | — | Butcher | — | Shanks (1966) |
-| `shanks-7b` | 10 | 7 | — | Butcher | — | Shanks (1966) |
-| `shanks-8` | 12 | 8 | — | Butcher | — | Shanks (1966) |
-| `cooper-verner-8` | 11 | 8 | — | Butcher | — | Cooper & Verner (1972) |
-| `tmy-7s` | 9 | 7 | — | Butcher | — | Tanaka, Muramatsu & Yamashita (1992) |
-| `stepanov-10` | 15 | 10 | — | Butcher | — | Stepanov (2025) |
-| `zhang-10` | 16 | 10 | — | Butcher | — | Zhang (2019) |
-| `bs-32` | 4 | 3(2) | — | Butcher | — | Bogacki & Shampine (1989) |
-| `fehlberg-45` | 6 | 4(5) | — | Butcher | — | Fehlberg (1969) |
-| `tsitouras-54` | 7 | 5(4) | — | Butcher | — | Tsitouras (2011) |
-| `stepanov-54` | 7 | 5(4) | — | Butcher | — | Stepanov (2022) |
-| `pp-54a` | 7 | 5(4) | — | Butcher | — | Papakostas & Papageorgiou (1996) |
-| `pp-54b` | 6 | 5(4) | — | Butcher | — | Papakostas & Papageorgiou (1996) |
-| `dopri-65` | 8 | 6(5) | — | Butcher | — | Prince & Dormand (1981) |
-| `tsit-pap-64` | 7 | 6(4) | — | Butcher | — | Tsitouras & Papakostas (1999) |
-| `verner-65a` | 8 | 6(5) | — | Butcher | — | Verner (1978) |
-| `verner-65r` | 9 | 6(5) | — | Butcher | — | Verner (2010) |
-| `tsit-pap-75` | 9 | 7(5) | — | Butcher | — | Tsitouras & Papakostas (1999) |
-| `verner-76e` | 10 | 7(6) | — | Butcher | — | Verner (2010) |
-| `verner-76r` | 10 | 7(6) | — | Butcher | — | Verner (2010) |
-| `sharp-smart-76` | 11 | 7(6) | — | Butcher | — | Sharp & Smart (1993) |
-| `fehlberg-78` | 13 | 7(8) | — | Butcher | — | Fehlberg (1968) |
-| `verner-78a` | 13 | 7(8) | — | Butcher | — | Verner (1978) |
-| `tsit-pap-86` | 12 | 8(6) | — | Butcher | — | Tsitouras & Papakostas (1999) |
-| `dopri-87` | 13 | 8(7) | — | Butcher | — | Prince & Dormand (1981) |
-| `verner-87e` | 13 | 8(7) | — | Butcher | — | Verner (2010) |
-| `verner-87r` | 13 | 8(7) | — | Butcher | — | Verner (2010) |
-| `enright-ver-87` | 13 | 8(7) | — | Butcher | — | Enright (1993) |
-| `fehlberg-89` | 17 | 8(9) | — | Butcher | — | Fehlberg (1968) |
-| `verner-89` | 16 | 8(9) | — | Butcher | — | Verner (1978) |
-| `tsitouras-98` | 16 | 9(8) | — | Butcher | — | Tsitouras (2001) |
-| `verner-98e` | 16 | 9(8) | — | Butcher | — | Verner (2010) |
-| `verner-98r` | 16 | 9(8) | — | Butcher | — | Verner (2010) |
-| `sharp-98` | 16 | 9(8) | — | Butcher | — | Sharp (2000) |
-| `dopri-853` | 12 | 8(5,3) | — | Butcher | — | Hairer, Nørsett & Wanner (1993) |
-| `bs-54` | 8 | 5(4,4) | — | Butcher | — | Bogacki & Shampine (1996) |
+| `shanks-7` | 9 | 7 | 0 | Butcher | — | Shanks (1966) |
+| `shanks-7b` | 10 | 7 | 0 | Butcher | — | Shanks (1966) |
+| `shanks-8` | 12 | 8 | 0 | Butcher | — | Shanks (1966) |
+| `cooper-verner-8` | 11 | 8 | 0 | Butcher | — | Cooper & Verner (1972) |
+| `tmy-7s` | 9 | 7 | 0 | Butcher | — | Tanaka, Muramatsu & Yamashita (1992) |
+| `stepanov-10` | 15 | 10 | 0 | Butcher | — | Stepanov (2025) |
+| `zhang-10` | 16 | 10 | 0 | Butcher | — | Zhang (2019) |
+| `bs-32` | 4 | 3(2) | 0 | Butcher | — | Bogacki & Shampine (1989) |
+| `fehlberg-45` | 6 | 4(5) | 0 | Butcher | — | Fehlberg (1969) |
+| `tsitouras-54` | 7 | 5(4) | 0 | Butcher | — | Tsitouras (2011) |
+| `stepanov-54` | 7 | 5(4) | 0 | Butcher | — | Stepanov (2022) |
+| `pp-54a` | 7 | 5(4) | 0 | Butcher | — | Papakostas & Papageorgiou (1996) |
+| `pp-54b` | 6 | 5(4) | 0 | Butcher | — | Papakostas & Papageorgiou (1996) |
+| `dopri-65` | 8 | 6(5) | 0 | Butcher | — | Prince & Dormand (1981) |
+| `tsit-pap-64` | 7 | 6(4) | 0 | Butcher | — | Tsitouras & Papakostas (1999) |
+| `verner-65a` | 8 | 6(5) | 0 | Butcher | — | Verner (1978) |
+| `verner-65r` | 9 | 6(5) | 0 | Butcher | — | Verner (2010) |
+| `tsit-pap-75` | 9 | 7(5) | 0 | Butcher | — | Tsitouras & Papakostas (1999) |
+| `verner-76e` | 10 | 7(6) | 0 | Butcher | — | Verner (2010) |
+| `verner-76r` | 10 | 7(6) | 0 | Butcher | — | Verner (2010) |
+| `sharp-smart-76` | 11 | 7(6) | 0 | Butcher | — | Sharp & Smart (1993) |
+| `fehlberg-78` | 13 | 7(8) | 0 | Butcher | — | Fehlberg (1968) |
+| `verner-78a` | 13 | 7(8) | 0 | Butcher | — | Verner (1978) |
+| `tsit-pap-86` | 12 | 8(6) | 0 | Butcher | — | Tsitouras & Papakostas (1999) |
+| `dopri-87` | 13 | 8(7) | 0 | Butcher | — | Prince & Dormand (1981) |
+| `verner-87e` | 13 | 8(7) | 0 | Butcher | — | Verner (2010) |
+| `verner-87r` | 13 | 8(7) | 0 | Butcher | — | Verner (2010) |
+| `enright-ver-87` | 13 | 8(7) | 0 | Butcher | — | Enright (1993) |
+| `fehlberg-89` | 17 | 8(9) | 0 | Butcher | — | Fehlberg (1968) |
+| `verner-89` | 16 | 8(9) | 0 | Butcher | — | Verner (1978) |
+| `tsitouras-98` | 16 | 9(8) | 0 | Butcher | — | Tsitouras (2001) |
+| `verner-98e` | 16 | 9(8) | 0 | Butcher | — | Verner (2010) |
+| `verner-98r` | 16 | 9(8) | 0 | Butcher | — | Verner (2010) |
+| `sharp-98` | 16 | 9(8) | 0 | Butcher | — | Sharp (2000) |
+| `dopri-853` | 12 | 8(5,3) | 0 | Butcher | — | Hairer, Nørsett & Wanner (1993) |
+| `bs-54` | 8 | 5(4,4) | 0 | Butcher | — | Bogacki & Shampine (1996) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
-The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. It is the minimum of
-$\alpha_{ik}/\beta_{ik}$ over the coefficients SELAH stores: another Shu–Osher representation of the same tableau can
-give a larger value. For the catalogue the stored forms are the optimal ones, so the value is the scheme's SSP
-coefficient ([P2](/verification/properties/ssp-coefficients)). For a tableau built by hand, 0 means "not computed" as
-well as "not SSP".
+The SSP coefficient of the table is Kraaijevanger's radius of absolute monotonicity of the Butcher arrays
+(`notes/analysis-check.txt`), the scheme's whatever its storage form: 0 when the scheme is not SSP. The library computes
+its own from the stored Shu–Osher form (`ssp_coefficient`), never typed in: the minimum of $\alpha_{ik}/\beta_{ik}$ over
+the coefficients SELAH stores, a lower bound, equal to the table's for every stored form of the catalogue (the optimal
+ones, [P2](/verification/properties/ssp-coefficients)); for a tableau built by hand, its 0 means "not computed" as well
+as "not SSP".
 
 The names are the constants `SCHEME_EULER`, `SCHEME_SSP_22`, `SCHEME_SSP_33`, `SCHEME_SSP_54`, `SCHEME_SSP_104`,
 `SCHEME_RK4`, `SCHEME_LSRK_33`, `SCHEME_LSRK_54`, `SCHEME_LSRK_64`, `SCHEME_LSRK_74`, `SCHEME_LSRK_124`,
@@ -322,29 +323,29 @@ your solver (`iterations=0`, the stage's derivative recovered from the solve) or
 ([Stepper: implicit Runge–Kutta stages](./stepper#implicit-runge–kutta-stages)). `DIRK_SCHEMES` lists them; they are
 not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 
-| Name | Stages | Order | Stage order | Stiffly accurate | Stability | $R(-\infty)$ | Source |
-|---|---|---|---|---|---|---|---|
-| `backward-euler` | 1 | 1 | 1 | yes | L-stable | 0 | Euler (1768); Hairer & Wanner (1996), IV.3 |
-| `gauss-1` | 1 | 2 | 1 | no | A-stable, symplectic | $-1$ | the implicit midpoint rule, the one-stage Gauss method; Hairer & Wanner (1996), IV.3 |
-| `trapezoid` | 2 | 2 | 2 | yes | A-stable | $-1$ | the trapezoidal rule (Crank–Nicolson) as an ESDIRK, an explicit first stage; Kennedy & Carpenter (2016) |
-| `alexander-2` | 2 | 2 | 1 | yes | L-stable | 0 | Alexander (1977), $\gamma = 1 - 1/\sqrt2$; Kennedy & Carpenter (2016), §4.1.2 |
-| `crouzeix-3` | 2 | 3 | 1 | no | A-stable | $1 - \sqrt3$ | $\gamma = (3 + \sqrt3)/6$; Hairer, Nørsett & Wanner (1993), p. 207 |
-| `alexander-3` | 3 | 3 | 1 | yes | L-stable | 0 | Alexander (1977), $\gamma$ the root of $6\gamma^3 - 18\gamma^2 + 9\gamma - 1 = 0$ near 0.4359 |
-| `kc-sdirk-3` | 4 | 3 | 1 | yes | L-stable | 0 | Kennedy & Carpenter (2016), §6.1.3 (SDIRK3M), $\gamma = 9/40$ |
-| `hw-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | Hairer & Wanner (1996), Table IV.6.5, $\gamma = 1/4$, with its embedded third-order weights |
-| `kc-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | Kennedy & Carpenter (2016), §7.1.3 (SDIRK4M), $\gamma = 1/4$; $a_{42} = -201/2990$, the review prints $+201/2990$ (a misprint: [notes](#the-misprint-of-sdirk4m)) |
-| `kc-sdirk-5` | 5 | 5 | 1 | no | L-stable | 0 | Kennedy & Carpenter (2016), Table 24 (SDIRK5()5L[1]), $\gamma \approx 0.278$ |
-| `kc-esdirk-3` | 4 | 3(2) | 2 | yes | L-stable | 0 | the ESDIRK of Kennedy & Carpenter's ARK3(2)4L[2]SA (2003, App. D), alone; an explicit first stage |
-| `kc-esdirk-4` | 6 | 4(3) | 2 | yes | L-stable | 0 | the ESDIRK of ARK4(3)6L[2]SA, $\gamma = 1/4$ |
-| `kc-esdirk-5` | 8 | 5(4) | 2 | yes | L-stable | 0 | the ESDIRK of ARK5(4)8L[2]SA, $\gamma = 41/200$ |
-| `wso-432` | 4 | 3 | 1, weak 2 | yes | L-stable | 0 | Ketcheson, Seibold, Shirokoff & Zhou (2020), §3; published to 10 digits, polished |
-| `wso-433` | 4 | 3 | 1, weak 3 | yes | L-stable | 0 | Ketcheson et al. (2020), §3; published to 10 digits, polished |
-| `wso-643` | 6 | 4 | 1, weak 3 | yes | L-stable | 0 | Ketcheson et al. (2020), §3 |
-| `wso-744` | 7 | 4 | 1, weak 4 | yes | L-stable | 0 | Biswas, Ketcheson, Seibold & Shirokoff (2023), App. A, DIRK-(7,4,4) |
-| `wso-1254` | 12 | 5 | 1, weak 4 | yes | L-stable | 0 | Biswas et al. (2023), DIRK-(12,5,4) |
-| `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | Biswas et al. (2023), DIRK-(12,5,5) |
-| `kc-esdirk-437` | 7 | 4(3) | 2 | yes | L-stable | 0 | the ESDIRK of Kennedy & Carpenter's ARK4(3)7L[2]SA1 (2019, Table 8), alone; $\gamma = 0.1235$, internally L-stable from stage 3 |
-| `kc-esdirk-548` | 8 | 5(4) | 2 | yes | L-stable | 0 | the ESDIRK of ARK5(4)8L[2]SA2 (2019, Table 8), $\gamma = 2/9$ |
+| Name | Stages | Order | Stage order | Stiffly accurate | Stability | $R(-\infty)$ | SSP $C$ | Source |
+|---|---|---|---|---|---|---|---|---|
+| `backward-euler` | 1 | 1 | 1 | yes | L-stable | 0 | ∞ | Euler (1768); Hairer & Wanner (1996), IV.3 |
+| `gauss-1` | 1 | 2 | 1 | no | A-stable, symplectic | $-1$ | 2 | the implicit midpoint rule, the one-stage Gauss method; Hairer & Wanner (1996), IV.3 |
+| `trapezoid` | 2 | 2 | 2 | yes | A-stable | $-1$ | 2 | the trapezoidal rule (Crank–Nicolson) as an ESDIRK, an explicit first stage; Kennedy & Carpenter (2016) |
+| `alexander-2` | 2 | 2 | 1 | yes | L-stable | 0 | $1+\sqrt2$ | Alexander (1977), $\gamma = 1 - 1/\sqrt2$; Kennedy & Carpenter (2016), §4.1.2 |
+| `crouzeix-3` | 2 | 3 | 1 | no | A-stable | $1 - \sqrt3$ | 0 | $\gamma = (3 + \sqrt3)/6$; Hairer, Nørsett & Wanner (1993), p. 207 |
+| `alexander-3` | 3 | 3 | 1 | yes | L-stable | 0 | 0 | Alexander (1977), $\gamma$ the root of $6\gamma^3 - 18\gamma^2 + 9\gamma - 1 = 0$ near 0.4359 |
+| `kc-sdirk-3` | 4 | 3 | 1 | yes | L-stable | 0 | 0 | Kennedy & Carpenter (2016), §6.1.3 (SDIRK3M), $\gamma = 9/40$ |
+| `hw-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | 0 | Hairer & Wanner (1996), Table IV.6.5, $\gamma = 1/4$, with its embedded third-order weights |
+| `kc-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | 0 | Kennedy & Carpenter (2016), §7.1.3 (SDIRK4M), $\gamma = 1/4$; $a_{42} = -201/2990$, the review prints $+201/2990$ (a misprint: [notes](#the-misprint-of-sdirk4m)) |
+| `kc-sdirk-5` | 5 | 5 | 1 | no | L-stable | 0 | 0 | Kennedy & Carpenter (2016), Table 24 (SDIRK5()5L[1]), $\gamma \approx 0.278$ |
+| `kc-esdirk-3` | 4 | 3(2) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of Kennedy & Carpenter's ARK3(2)4L[2]SA (2003, App. D), alone; an explicit first stage |
+| `kc-esdirk-4` | 6 | 4(3) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of ARK4(3)6L[2]SA, $\gamma = 1/4$ |
+| `kc-esdirk-5` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of ARK5(4)8L[2]SA, $\gamma = 41/200$ |
+| `wso-432` | 4 | 3 | 1, weak 2 | yes | L-stable | 0 | 0 | Ketcheson, Seibold, Shirokoff & Zhou (2020), §3; published to 10 digits, polished |
+| `wso-433` | 4 | 3 | 1, weak 3 | yes | L-stable | 0 | 0 | Ketcheson et al. (2020), §3; published to 10 digits, polished |
+| `wso-643` | 6 | 4 | 1, weak 3 | yes | L-stable | 0 | 0 | Ketcheson et al. (2020), §3 |
+| `wso-744` | 7 | 4 | 1, weak 4 | yes | L-stable | 0 | 0 | Biswas, Ketcheson, Seibold & Shirokoff (2023), App. A, DIRK-(7,4,4) |
+| `wso-1254` | 12 | 5 | 1, weak 4 | yes | L-stable | 0 | 0 | Biswas et al. (2023), DIRK-(12,5,4) |
+| `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | 0 | Biswas et al. (2023), DIRK-(12,5,5) |
+| `kc-esdirk-437` | 7 | 4(3) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of Kennedy & Carpenter's ARK4(3)7L[2]SA1 (2019, Table 8), alone; $\gamma = 0.1235$, internally L-stable from stage 3 |
+| `kc-esdirk-548` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of ARK5(4)8L[2]SA2 (2019, Table 8), $\gamma = 2/9$ |
 
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
