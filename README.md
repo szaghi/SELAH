@@ -10,9 +10,9 @@
 
 ### **S**tage-wise **E**volution **L**ibrary for **A**ccelerators and **H**PC
 
-> Time-evolution operators for block-structured field solvers, in modern Fortran. Successor of FOODIE: verified scheme
-> tableaux, bandwidth-bound kernels over the caller's arrays, and a stepper the caller drives one stage at a time, with
-> no dynamic dispatch where the cells are swept.
+> Time-evolution operators for block-structured field solvers, in modern Fortran: verified scheme tableaux,
+> bandwidth-bound kernels over the caller's arrays, and a stepper the caller drives one stage at a time, with no dynamic
+> dispatch where the cells are swept.
 
 [![Version](https://img.shields.io/github/v/release/szaghi/SELAH?label=version)](https://github.com/szaghi/SELAH/releases)
 [![CI](https://github.com/szaghi/SELAH/actions/workflows/ci.yml/badge.svg)](https://github.com/szaghi/SELAH/actions/workflows/ci.yml)
@@ -26,7 +26,7 @@
 <div>
 <table>
 <tr>
-<td><b>🧮 A verified catalogue</b><br><sub>Sixty-three explicit Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, the low-storage LSRK(3,3), LSRK(5,4), LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4) and LSRK(14,4), the last five with optimised stability regions, and the embedded pairs of Heun and Euler, Cash and Karp, Dormand and Prince, Calvo et al. and Feagin; the optimised and the embedded ones ported from FOODIE; the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher, Ruuth's SSP(5,3), Jiang and Shu's fourth-order scheme, and Kraaijevanger's SSP(4,3) with the embedded estimate of Conde, Fekete and Shadid, in two registers plus one, the high-order fixed-step schemes of Shanks, Cooper and Verner, Tanaka et al., Stepanov and Zhang, and the embedded pairs of Bogacki and Shampine, Fehlberg, Tsitouras, Stepanov, Papakostas and Papageorgiou, Prince and Dormand, Tsitouras and Papakostas, Verner, Sharp and Smart, Enright, Tsitouras and Sharp, and the pairs with two error estimates of Dormand and Prince and of Bogacki and Shampine, from their papers) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), two leapfrog schemes, with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow; for stiff terms, twenty-one diagonally implicit Runge–Kutta schemes and twenty-seven IMEX pairs. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/reference/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
+<td><b>🧮 A verified catalogue</b><br><sub>Sixty-three explicit Runge–Kutta schemes (euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, the low-storage LSRK(3,3), LSRK(5,4), LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4) and LSRK(14,4), the last five with optimised stability regions, and the embedded pairs of Heun and Euler, Cash and Karp, Dormand and Prince, Calvo et al. and Feagin; the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher, Ruuth's SSP(5,3), Jiang and Shu's fourth-order scheme, and Kraaijevanger's SSP(4,3) with the embedded estimate of Conde, Fekete and Shadid, in two registers plus one, the high-order fixed-step schemes of Shanks, Cooper and Verner, Tanaka et al., Stepanov and Zhang, and the embedded pairs of Bogacki and Shampine, Fehlberg, Tsitouras, Stepanov, Papakostas and Papageorgiou, Prince and Dormand, Tsitouras and Papakostas, Verner, Sharp and Smart, Enright, Tsitouras and Sharp, and the pairs with two error estimates of Dormand and Prince and of Bogacki and Shampine, from their papers) and four splittings (Strang, Yoshida, Blanes–Moan S6 and S10), two leapfrog schemes, with and without the Robert–Asselin–Williams filter, and Lie for the additive splitting of a field step with your own flow; for stiff terms, twenty-one diagonally implicit Runge–Kutta schemes and twenty-seven IMEX pairs. Order conditions in quadruple precision, SSP coefficients computed, never typed in. <a href="https://szaghi.github.io/SELAH/reference/schemes">Schemes</a> · <a href="https://szaghi.github.io/SELAH/api/">API</a></sub></td>
 <td><b>⚡ Kernels over your arrays</b><br><sub>Stage and update operations on block-structured fields with ghost cells, in two layouts, masked or not: they write the cells of the box and nothing else. One source for the host, OpenMP and OpenACC; on an A30 the stepper costs nothing over its kernels. <a href="https://szaghi.github.io/SELAH/reference/kernels">Kernels</a> · <a href="https://szaghi.github.io/SELAH/reference/performance">Performance</a></sub></td>
 </tr>
 <tr>
@@ -34,17 +34,87 @@
 <td><b>💾 Low storage, same answer</b><br><sub>Two-register, Williamson 2N and Ketcheson forms in 2 registers instead of s + 1 (3 with an error estimate), equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit. <a href="https://szaghi.github.io/SELAH/verification/contracts/forms">Storage forms</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verification you can read</b><br><sub>Sixty-two programs (55 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 15168 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 148 of 148 mutants on the code of v0.6.0 (the FOODIE port included). Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
+<td><b>🔬 Verification you can read</b><br><sub>Sixty-two programs (55 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 15168 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 148 of 148 mutants on the code of v0.6.0. Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
 <td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision; built with FoBiS or fpm. One kernel source for the host, OpenMP and OpenACC through FUNDAL: the OpenACC build passes on an NVIDIA A30 and an RTX 4070. <a href="https://szaghi.github.io/SELAH/guide/installation#where-it-runs">Where it runs</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/device">Device</a></sub></td>
 </tr>
 </table>
 </div>
 
-**[Full documentation](https://szaghi.github.io/SELAH/)**: [guide](https://szaghi.github.io/SELAH/guide/) · [tutorial](https://szaghi.github.io/SELAH/tutorial/) · [cookbook](https://szaghi.github.io/SELAH/cookbook/) · [reference](https://szaghi.github.io/SELAH/reference/) · [verification](https://szaghi.github.io/SELAH/verification/) · [API reference](https://szaghi.github.io/SELAH/api/)
+<table>
+<tr>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/stepper-orders"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/verification/stepper-orders-dark.png"><img src="docs/public/verification/stepper-orders.png" alt="Observed orders of every scheme in every storage form through the stepper"></picture></a><br><sub><b>Orders through the stepper</b>: every scheme, every storage form</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/stability"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/verification/stability-dark.png"><img src="docs/public/verification/stability.png" alt="The stability regions of the Runge–Kutta schemes, from the library's own tableaux"></picture></a><br><sub><b>Stability regions</b>: drawn from the library's own tableaux</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/SELAH/tutorial/13-particles"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/tutorial/t13-particles-dark.png"><img src="docs/public/tutorial/t13-particles.png" alt="Gauss residual per step: the direct deposit against the stage currents"></picture></a><br><sub><b>Stage currents</b>: Gauss's law kept to round-off</sub></td>
+</tr>
+</table>
+
+**[Full documentation](https://szaghi.github.io/SELAH/)**: [guide](https://szaghi.github.io/SELAH/guide/) · [tutorial](https://szaghi.github.io/SELAH/tutorial/) · [cookbook](https://szaghi.github.io/SELAH/cookbook/) · [reference](https://szaghi.github.io/SELAH/reference/) · [verification](https://szaghi.github.io/SELAH/verification/) · [gallery](https://szaghi.github.io/SELAH/guide/gallery) · [API reference](https://szaghi.github.io/SELAH/api/)
 
 </div>
 
 ---
+
+## Quick start
+
+```bash
+git clone https://github.com/szaghi/SELAH && cd SELAH
+fobis fetch                                                   # PENF, FUNDAL (and GIDEON, for the tests)
+fobis build --mode static-gnu                                 # lib/gnu/static/libselah.a
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the verification programs
+```
+
+or install the latest release (the library, its modules and a pkg-config file, into `~/.local`) with one line:
+
+```bash
+curl -fsSL https://github.com/szaghi/SELAH/releases/latest/download/install.sh | bash
+```
+
+as a FoBiS dependency, in the `fobos` of your project (then `fobis fetch && fobis build`):
+
+```ini
+[dependencies]
+deps_dir = src/third_party
+PENF     = https://github.com/szaghi/PENF :: branch=master    # SELAH's own dependencies: fobis fetch is not transitive
+FUNDAL   = https://github.com/szaghi/FUNDAL :: branch=main
+SELAH    = https://github.com/szaghi/SELAH :: branch=main
+```
+
+or as an fpm dependency, in your `fpm.toml`:
+
+```toml
+[dependencies]
+SELAH = { git = "https://github.com/szaghi/SELAH", branch = "main" }
+```
+
+One step, driven stage by stage: the stepper builds the stage states and the update, your code fills the ghost cells
+and writes the residual:
+
+```fortran
+use selah
+type(stepper)          :: st
+type(box)              :: bx
+real(R_P), allocatable :: q(:,:,:,:,:)                  ! the solution: your array, ghost cells included
+real(R_P), pointer     :: u(:,:,:,:,:), r(:,:,:,:,:)
+
+allocate(q(1:1, 0:NI+1, 0:2, 0:2, 1:NB))                ! (v,i,j,k,b): 1 component, NI x 1 x 1 cells, 1 ghost
+bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NI, 1_I4P, 1_I4P, 1_I4P, NB)
+call st%initialize(SCHEME_SSP_54, FORM_BUTCHER, lb=lbound(q), ub=ubound(q))
+call st%begin_step(bx, q)
+do k=1, st%stages()
+   call st%begin_stage(k, bx, dt, q)                    ! the stepper builds the state of stage k
+   u => st%stage_state()                                ! Butcher form: its own register
+   r => st%rhs_register()                               ! where the residual of stage k goes
+   call fill_ghosts(u)                                  ! yours: ghost cells of the stage state
+   call residual(u, r, dx)                              ! yours: r = -du/dx
+   call st%end_stage(k, bx, dt, q)
+enddo
+call st%finish_step(bx, dt, q)                          ! q^{n+1}
+```
+
+The [quick start](https://szaghi.github.io/SELAH/guide/quickstart) has the whole program and its output; the
+[tutorial](https://szaghi.github.io/SELAH/tutorial/) goes from a step written by hand to a production loop on the GPU,
+the [cookbook](https://szaghi.github.io/SELAH/cookbook/) has short recipes for specific tasks, and the
+[reference](https://szaghi.github.io/SELAH/reference/) lists every type, procedure and constant, by feature.
 
 ## Time integrators
 
@@ -112,72 +182,6 @@ Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_
   - *Higher order, with an exponential that steps backwards*: `cf6-5`, `cf6-5b`, `cf6-5opt`, `cf8-11`, for reversible
     problems.
 
-## Gallery
-
-Each figure is drawn from a run of SELAH's own programs; the [gallery](https://szaghi.github.io/SELAH/guide/gallery)
-has all of them, each opening the page that explains it.
-
-<table>
-<tr>
-<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/stability"><img src="docs/public/verification/stability.png" alt="The stability regions of the Runge–Kutta schemes, from the library's own tableaux"></a><br><sub><b>Stability regions</b>: every scheme's, from its own tableau</sub></td>
-<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/stepper-orders"><img src="docs/public/verification/stepper-orders.png" alt="Observed orders of every scheme in every storage form through the stepper"></a><br><sub><b>Orders through the stepper</b>: every scheme, every storage form</sub></td>
-<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/accuracy/magnus"><img src="docs/public/verification/magnus-orders.png" alt="The largest error of every Magnus scheme against the steps, on two non-commuting systems"></a><br><sub><b>Magnus schemes</b>: each at its order, on non-commuting systems</sub></td>
-</tr>
-<tr>
-<td width="33%"><a href="https://szaghi.github.io/SELAH/verification/properties/splitting-energy"><img src="docs/public/verification/splitting-energy.png" alt="Long-time energy error of the splittings against Runge–Kutta"></a><br><sub><b>Splittings keep the energy</b>: bounded over long runs</sub></td>
-<td width="33%"><a href="https://szaghi.github.io/SELAH/tutorial/13-particles"><img src="docs/public/tutorial/t13-particles.png" alt="Gauss residual per step: the direct deposit against the stage currents"></a><br><sub><b>Stage currents</b>: Gauss's law kept to round-off</sub></td>
-<td width="33%"><a href="https://szaghi.github.io/SELAH/reference/performance"><img src="docs/public/guide/perf-steps.png" alt="Time per step and field accesses per step, ADAM against SELAH's stepper"></a><br><sub><b>Whole steps on the GPU</b>: ADAM against SELAH's stepper</sub></td>
-</tr>
-</table>
-
-## Quick start
-
-```bash
-git clone https://github.com/szaghi/SELAH && cd SELAH
-fobis fetch                                                   # PENF, FUNDAL (and GIDEON, for the tests)
-fobis build --mode static-gnu                                 # lib/gnu/static/libselah.a
-fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the verification programs
-```
-
-as a FoBiS dependency, in the `fobos` of your project (then `fobis fetch && fobis build`):
-
-```ini
-[dependencies]
-deps_dir = src/third_party
-PENF     = https://github.com/szaghi/PENF :: branch=master    # SELAH's own dependencies: fobis fetch is not transitive
-FUNDAL   = https://github.com/szaghi/FUNDAL :: branch=main
-SELAH    = https://github.com/szaghi/SELAH :: branch=main
-```
-
-or as an fpm dependency, in your `fpm.toml`:
-
-```toml
-[dependencies]
-SELAH = { git = "https://github.com/szaghi/SELAH", branch = "main" }
-```
-
-One step, driven stage by stage: the stepper builds the stage states and the update, your code fills the ghost cells
-and writes the residual:
-
-```fortran
-use selah
-type(stepper) :: st
-
-call st%initialize(SCHEME_SSP_54, FORM_BUTCHER, lb=lbound(q), ub=ubound(q))
-call st%begin_step(bx, q)
-do k=1, st%stages()
-   call st%begin_stage(k, bx, dt, q)
-   u => st%stage_state() ; r => st%rhs_register()
-   call fill_ghosts(u)            ! yours
-   call residual(u, r)            ! yours
-   call st%end_stage(k, bx, dt, q)
-enddo
-call st%finish_step(bx, dt, q)
-```
-
-The [quick start](https://szaghi.github.io/SELAH/guide/quickstart) has the whole program and its output; the
-[tutorial](https://szaghi.github.io/SELAH/tutorial/) goes from a step written by hand to a production loop on the GPU.
-
 ## The name
 
 *Selah* is the mark that appears 71 times in the Psalms and 3 times in Habakkuk, usually read as a pause: the music
@@ -187,10 +191,10 @@ seam fill, reflux) before the integrator goes on.
 ## Authors
 
 **[Stefano Zaghi](https://github.com/szaghi)** · stefano.zaghi@gmail.com
-> *Chief Yak Shaver & Keeper of the Time Step* — believes every problem is one more library away from being solved, and keeps proving it
+> *Chief Yak Shaver & Serial Library Resurrector* — holds that the pause between two stages belongs to the solver, and wrote a whole library so the integrator would agree
 
 **[Claude](https://claude.ai)** (Anthropic)
-> *Tireless Rubber Duck & Professional Pedant* — AI pair programmer; checks the order conditions so humans don't have to, and has an opinion on every comma
+> *Omniscient Code Oracle & Tireless Rubber Duck* — AI pair programmer; checks the order conditions in quadruple precision so humans don't have to, and has an opinion on every comma
 
 ## License
 

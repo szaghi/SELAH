@@ -3,22 +3,31 @@ layout: home
 
 hero:
   name: SELAH
-  text: Stage-wise Evolution Library for Accelerators and HPC
-  tagline: Time integrators as stage-wise operators for block-structured field solvers, on CPUs and GPUs, in modern Fortran. Every claim verified.
+  text: time integrators as stage-wise operators, the pause between stages left to your solver, on every CPU and GPU
+  tagline: "Stage-wise Evolution Library for Accelerators and HPC: Time-evolution operators for block-structured field solvers, in modern Fortran: verified scheme tableaux, bandwidth-bound kernels over the caller's arrays, and a stepper the caller drives one stage at a time, with no dynamic dispatch where the cells are swept."
   image:
     light: /logo.svg
     dark: /logo-dark.svg
-    alt: SELAH, one drop falling on still water and four rings spreading from it
+    alt: SELAH (Stage-wise Evolution Library for Accelerators and HPC), one drop falling on still water and four rings spreading from it
   actions:
     - theme: brand
-      text: Get started
+      text: Quick start
       link: /guide/quickstart
     - theme: alt
       text: Tutorial
       link: /tutorial/
     - theme: alt
+      text: Cookbook
+      link: /cookbook/
+    - theme: alt
       text: Reference
       link: /reference/
+    - theme: alt
+      text: API
+      link: /api/
+    - theme: alt
+      text: Verification
+      link: /verification/
     - theme: alt
       text: View on GitHub
       link: https://github.com/szaghi/SELAH
@@ -65,8 +74,8 @@ features:
       dark: /icons/order-conditions-dark.svg
       width: 44
       height: 44
-    title: Evidence, not adjectives
-    details: 62 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 15168 values; the mutation runs killed 148 of 148 mutants on the code of v0.6.0 (the FOODIE port included). Every figure regenerated from the programs.
+    title: Verification you can read
+    details: 62 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 15168 values; the mutation runs killed 148 of 148 mutants on the code of v0.6.0. Every figure regenerated from the programs.
     link: /verification/
     linkText: Verification
   - icon:
@@ -88,8 +97,8 @@ const authors = [
   {
     avatar: 'https://github.com/szaghi.png',
     name: 'Stefano Zaghi',
-    title: 'Chief Yak Shaver & Keeper of the Time Step',
-    desc: 'Believes every problem is one more library away from being solved, and keeps proving it.',
+    title: 'Chief Yak Shaver & Serial Library Resurrector',
+    desc: 'Holds that the pause between two stages belongs to the solver, and wrote a whole library so the integrator would agree.',
     links: [{ icon: 'github', link: 'https://github.com/szaghi' }],
   },
   {
@@ -97,8 +106,8 @@ const authors = [
     name: 'Claude',
     org: 'Anthropic',
     orgLink: 'https://claude.ai',
-    title: 'Tireless Rubber Duck & Professional Pedant',
-    desc: "AI pair programmer; checks the order conditions so humans don't have to, and has an opinion on every comma.",
+    title: 'Omniscient Code Oracle & Tireless Rubber Duck',
+    desc: "AI pair programmer; checks the order conditions in quadruple precision so humans don't have to, and has an opinion on every comma.",
   },
 ]
 </script>
@@ -138,7 +147,19 @@ gfortran -cpp -DFUNDAL_NO_MPI -I lib/gnu/static/mod -I lib/gnu/static-gideon/mod
 
 <<< @/examples/output/stepper.txt{text} [Output]
 
+```bash [Tests]
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the verification programs, also the test suite
+```
+
 :::
+
+<p class="selah-lead">Or install the latest release (the library, its modules and a pkg-config file, into
+<code>~/.local</code>) with one line; its options are on
+<a href="./guide/installation#one-line-install">Installation</a>:</p>
+
+```bash
+curl -fsSL https://github.com/szaghi/SELAH/releases/latest/download/install.sh | bash
+```
 
 <p class="selah-lead">Or pull SELAH into your own project:</p>
 
@@ -162,7 +183,8 @@ SELAH = { git = "https://github.com/szaghi/SELAH", branch = "main" }
 :::
 
 <p class="selah-lead">The <a href="./tutorial/">tutorial</a> goes from a step written by hand to a production loop on
-the GPU; the <a href="./reference/">reference</a> lists every type, procedure and constant, by feature.</p>
+the GPU, the <a href="./cookbook/">cookbook</a> has short recipes for specific tasks, and the
+<a href="./reference/">reference</a> lists every type, procedure and constant, by feature.</p>
 
 ## Gallery
 
@@ -185,7 +207,7 @@ them in the <a href="./guide/gallery">gallery</a>, each card opening the page th
 
 [![Gauss residual per step: the direct deposit against the stage currents](/tutorial/t13-particles.png)<strong>Stage currents</strong><span>Gauss's law kept to round-off, where the direct deposit drifts</span>](/guide/gallery#tutorial)
 
-[![Time per step and field accesses per step, ADAM against SELAH's stepper](/guide/perf-steps.png)<strong>Whole steps on the GPU</strong><span>time and field accesses per step, ADAM against SELAH's stepper</span>](/guide/gallery#performance)
+[![The relative difference between each low-storage form and the Butcher form of the same scheme, step by step](/verification/forms.png)<strong>Storage forms</strong><span>each low-storage form equal to the Butcher form of the same scheme, to round-off</span>](/guide/gallery#contracts)
 
 </div>
 
@@ -200,14 +222,22 @@ them in the <a href="./guide/gallery">gallery</a>, each card opening the page th
 
 <div class="selah-home">
 
+<p class="selah-lead">Issues and pull requests are welcome: <a href="./guide/contributing">Contributing</a> says how
+to report a problem, which tests a change passes and the coding style.</p>
+
 ## License
 
-<p class="selah-lead">SELAH is available under your choice of the <span class="selah-nowrap">GNU GPL v3
-(<code>GPL-3.0-or-later</code>)</span>, <span class="selah-nowrap">BSD 2-Clause (<code>BSD-2-Clause</code>)</span>,
-<span class="selah-nowrap">BSD 3-Clause (<code>BSD-3-Clause</code>)</span> or <span class="selah-nowrap">MIT
-(<code>MIT</code>)</span> license. Its
-dependencies PENF and FUNDAL (and GIDEON, for the tests) are offered under the same licenses. The license texts, and
-the licenses of the documentation's media and fonts: <a href="./guide/license">License</a>.<br>
+<p class="selah-lead">SELAH is available under your choice of license.</p>
+
+| License | SPDX | File |
+|---|---|---|
+| GNU General Public License v3 | `GPL-3.0-or-later` | [LICENSE.gpl3.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.gpl3.md) |
+| BSD 2-Clause | `BSD-2-Clause` | [LICENSE.bsd-2.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.bsd-2.md) |
+| BSD 3-Clause | `BSD-3-Clause` | [LICENSE.bsd-3.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.bsd-3.md) |
+| MIT | `MIT` | [LICENSE.mit.md](https://github.com/szaghi/SELAH/blob/main/LICENSE.mit.md) |
+
+<p class="selah-lead">Its dependencies PENF and FUNDAL (and GIDEON, for the tests) are offered under the same licenses.
+The licenses of the documentation's media and fonts: <a href="./guide/license">License</a>.<br>
 © <a href="https://github.com/szaghi">Stefano Zaghi</a></p>
 
 </div>

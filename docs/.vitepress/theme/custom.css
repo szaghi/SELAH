@@ -298,8 +298,6 @@
   display: table;
   margin: 0 auto;
 }
-/* a name and its SPDX id kept on one line (the landing page's license) */
-.selah-home .selah-nowrap { white-space: nowrap; }
 /* on a phone the home content already sits in a 24 px gutter: no second one, so the sections line up with the
    feature cards; and VitePress' full-bleed tab bar of a code group (margin 0 -24px) keeps the width of its blocks */
 @media (max-width: 639px) {
