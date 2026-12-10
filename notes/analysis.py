@@ -113,3 +113,182 @@ def selftest() -> list[str]:
         if not ok:
             bad.append(f'{name}: C = {mp.nstr(got, 20)}, not {want}')
     return bad
+
+
+# ------------------------------------------------------------------------------------------------ internal stability
+# The internal amplification of a scheme in a storage form (Ketcheson, Loczi & Parsani 2014): a rounding error delta
+# made when the form writes a register (a stage state, a Williamson increment, the new solution) reaches the step's
+# result multiplied by theta(z), z = lambda dt, on u' = lambda u. Each form is a linear recurrence in the registers, so
+# theta is evaluated by propagating a unit perturbation from the write to the end of the step. The theta are
+# polynomials in z (explicit schemes): their maximum over the absolute stability region S is taken on its boundary,
+# and every point of the curve |R(z)| = 1 lies in S and the boundary of S lies on it, so the maximum over S is the
+# maximum over the roots of R(z) = e^{i phi}, phi in [0, 2 pi). Floating point (numpy): the amplification is needed
+# to a few digits, and the roots of R(z) - e^{i phi} of degree <= 17 at |z| <= 25 are well conditioned.
+
+def stability_coefficients(a, b):
+    """g_0..g_s of R(z) = sum g_k z^k, g_k = b^T A^{k-1} 1 (an explicit tableau), floats."""
+    import numpy as np
+    a, b = np.array(a, dtype=float), np.array(b, dtype=float)
+    g, v = [1.0], np.ones(len(b))
+    for _ in range(len(b)):
+        g.append(float(b @ v))
+        v = a @ v
+    return g
+
+
+def writes_butcher(a, b, z):
+    """(theta, w) of the Butcher form at z: one write per stage state Y_i = u + z sum_j a_ij Y_j, i >= 2 (stage 1 is a
+    copy of u, exact: SELAH's stage-state kernel), then the result. theta_i = z b^T (I - zA)^{-1} e_i, theta_result = 1;
+    w the sum of the absolute values of the terms each write adds, for u = 1."""
+    import numpy as np
+    a, b = np.array(a, dtype=complex), np.array(b, dtype=complex)
+    s = len(b)
+    m = np.eye(s) - z * a
+    y = np.linalg.solve(m, np.ones(s))                  # the stage states
+    theta = z * np.linalg.solve(m.T, b)                  # z b^T (I - zA)^{-1}, as a row
+    terms = 1 + np.abs(a) @ np.abs(z * y)                # |u| + sum_j |a_ij z Y_j|: what the write's sum rounds
+    res = 1 + np.abs(b) @ np.abs(z * y)
+    return np.append(theta[1:], 1.0), np.append(terms[1:], res)
+
+
+def writes_shu_osher(alpha, beta, z):
+    """(theta, w) of a Shu-Osher form: Y_1 = u, Y_i = v_i u + sum_k (alpha_ik + z beta_ik) Y_k for i = 2..s+1,
+    v_i = 1 - sum_k alpha_ik; one write per Y_i, i >= 2 (Y_{s+1} the result)."""
+    import numpy as np
+    al, be = np.array(alpha, dtype=complex), np.array(beta, dtype=complex)  # (s+1) x s
+    s = al.shape[1]
+    n = s + 1
+    m = np.eye(n, dtype=complex)
+    m[:, :s] -= al + z * be
+    m[0, :] = 0
+    m[0, 0] = 1
+    rhs = np.append(1.0, 1 - al[1:].sum(axis=1)).astype(complex)
+    y = np.linalg.solve(m, rhs)
+    e_last = np.zeros(n, dtype=complex)
+    e_last[-1] = 1
+    theta = np.linalg.solve(m.T, e_last)                 # d Y_{s+1} / d delta_i
+    terms = np.abs(rhs) + (np.abs(al) + np.abs(z * be)) @ np.abs(y[:s])
+    return theta[1:], terms[1:]
+
+
+def writes_williamson_2n(a2n, b2n, z):
+    """(theta, w) of the Williamson 2N form: per stage dq_i = A_i dq_{i-1} + z q_{i-1}, q_i = q_{i-1} + B_i dq_i, two
+    writes (dq_i, q_i); q_s the result."""
+    import numpy as np
+    s = len(a2n)
+
+    def run(start, pert):
+        q, dq = (1.0 + 0j, 0j) if start is None else start
+        for i in range(s):
+            dq = a2n[i] * dq + z * q + (pert == (i, 0))
+            q = q + b2n[i] * dq + (pert == (i, 1))
+        return q
+    w = []
+    q, dq = 1.0 + 0j, 0j
+    for i in range(s):
+        w.append(abs(a2n[i] * dq) + abs(z * q))
+        dq = a2n[i] * dq + z * q
+        w.append(abs(q) + abs(b2n[i] * dq))
+        q = q + b2n[i] * dq
+    base = run(None, None)
+    theta = [run(None, (i, k)) - base for i in range(s) for k in (0, 1)]
+    return np.array(theta), np.array(w)
+
+
+def stability_component(g, n_phi=2048):
+    """The outer boundary of the component of S = {|R| <= 1} whose closure holds the origin: R(0) = 1 puts 0 on the
+    curve |R| = 1, and along a closed boundary arg R grows by 2 pi per zero of R inside, so the root branch of
+    R(z) = e^{i phi} that starts at z = 0 is followed in phi until it returns to 0. Returns (curve points, phi)."""
+    import numpy as np
+    coeffs = np.array(g[::-1], dtype=complex)
+    zs, phis = [0j], [0.0]
+    z, phi, dphi = 0j, 0.0, 2 * np.pi / n_phi
+    for _ in range(n_phi * (len(g) + 1)):
+        phi += dphi
+        c = coeffs.copy()
+        c[-1] -= np.exp(1j * phi)
+        r = np.roots(c)
+        z = r[int(np.argmin(np.abs(r - z)))]
+        zs.append(z)
+        phis.append(phi)
+        if phi > np.pi and abs(z) < 2 * dphi:
+            break
+    return np.array(zs), np.array(phis)
+
+
+def _inside(points, poly):
+    """Ray casting: whether each point lies inside the closed polygon poly (complex vertices)."""
+    import numpy as np
+    x, y = points.real[:, None], points.imag[:, None]
+    x1, y1 = poly.real[None, :], poly.imag[None, :]
+    x2, y2 = np.roll(poly.real, -1)[None, :], np.roll(poly.imag, -1)[None, :]
+    cross = ((y1 > y) != (y2 > y)) & (x < (x2 - x1) * (y - y1) / np.where(y2 != y1, y2 - y1, 1) + x1)
+    return np.count_nonzero(cross, axis=1) % 2 == 1
+
+
+def internal_amplification(g, writes, n_phi=2048):
+    """max over S0 of max_w |theta_w(z)|, its point z* and write index. S0 is the component of the absolute stability
+    region that touches the origin (the islands of |R| <= 1 far from it, around the zeros of R of a high-order
+    scheme, are left out: feagin-108's maximum sat at z = 11.5 - 11.1i otherwise). The maximum of the polynomials
+    theta_w over S0 lies on its boundary: the outer curve (stability_component) or the curve |R| = 1 around a hole,
+    whose points are found among the roots of R(z) = e^{i phi} on n_phi angles inside the outer curve; the best is
+    refined by golden section in phi on its root branch."""
+    import numpy as np
+    coeffs = np.array(g[::-1], dtype=complex)
+
+    def roots(phi):
+        c = coeffs.copy()
+        c[-1] -= np.exp(1j * phi)
+        return np.roots(c)
+
+    def value(z):
+        th, _ = writes(z)
+        k = int(np.argmax(np.abs(th)))
+        return float(abs(th[k])), k
+    curve, curve_phi = stability_component(g, n_phi)
+    cands = [(z, ph) for z, ph in zip(curve, curve_phi)]
+    for phi in np.linspace(0, 2 * np.pi, n_phi, endpoint=False):
+        r = roots(phi)
+        r = r[np.isfinite(r)]
+        if r.size:
+            for z in r[_inside(r, curve)]:
+                cands.append((z, phi))
+    best = (-1.0, 0j, 0, 0.0)
+    for z, phi in cands:
+        v, k = value(z)
+        if v > best[0]:
+            best = (v, z, k, phi)
+    v0, z0, k0, phi0 = best
+    lo, hi = phi0 - 2 * np.pi / n_phi, phi0 + 2 * np.pi / n_phi
+    zc = z0
+
+    def at(phi):
+        nonlocal zc
+        r = roots(phi)
+        zc = r[int(np.argmin(np.abs(r - zc)))]
+        return value(zc)[0]
+    gr = (np.sqrt(5) - 1) / 2
+    x1, x2 = hi - gr * (hi - lo), lo + gr * (hi - lo)
+    f1, f2 = at(x1), at(x2)
+    for _ in range(60):
+        if f1 > f2:
+            hi, x2, f2 = x2, x1, f1
+            x1 = hi - gr * (hi - lo)
+            f1 = at(x1)
+        else:
+            lo, x1, f1 = x1, x2, f2
+            x2 = lo + gr * (hi - lo)
+            f2 = at(x2)
+    r = roots((lo + hi) / 2)
+    z = r[int(np.argmin(np.abs(r - z0)))]
+    v, k = value(z)
+    return (v, z, k) if v >= v0 else (v0, z0, k0)
+
+
+def rounding_bound(writes, z):
+    """sum_w |theta_w(z)| w(z): the first-order bound of a step's rounding error, in units of eps |u|; w(z) is the sum
+    of the absolute values of the terms the write combines (the summation bound: a Butcher stage state with large
+    coefficients that cancel rounds far more than eps |Y_i|, 41 times for lsrk-144 against eps |Y_i|, #14 1.2)."""
+    import numpy as np
+    th, w = writes(z)
+    return float(np.sum(np.abs(th) * np.abs(w)))

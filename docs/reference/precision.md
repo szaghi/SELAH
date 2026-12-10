@@ -32,6 +32,13 @@ arguments and results (stage indices, bounds, `registers_needed`) are `I4P`.
 - **Long-time results below round-off are out of reach**: the energy of the high-order splittings over 62 832 steps
   is not checked in R4P ([P3](/verification/properties/splitting-energy)).
 
+- **A step's own rounding can be large for some schemes.** At the edge of its stability region a step rounds by up to
+  $B(z^*)\,\varepsilon\lvert u\rvert$ ([A5, internal amplification](/verification/accuracy/stability#internal-amplification)): in R4P
+  ($\varepsilon = 6\cdot10^{-8}$) 0.15 of $\lvert u\rvert$ per step for `lsrk-144` run in the Butcher form, $5\cdot10^{-3}$ in its
+  Williamson 2N form, $1.6\cdot10^{-2}$ for `verner-87e`, $3\cdot10^{-4}$ for `dopri-853`; below $10^{-6}$ for the SSP
+  schemes and rk4. In R4P run the low-storage schemes in their low-storage form, and keep the high-order pairs away
+  from their stability limit.
+
 What runs in single precision, and with which tolerances: [C7](/verification/contracts/precision).
 
 ## The tests' own precision

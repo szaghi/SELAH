@@ -2,22 +2,22 @@
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
  "release": "v0.6.0",
  "previousRelease": "v0.5.1",
- "programs": {"total": 62, "regular": 55, "xfail": 7},
+ "programs": {"total": 63, "regular": 56, "xfail": 7},
  "modes": {
-  "tests-gnu": 62,
-  "tests-gnu-debug": 62,
-  "tests-gnu-coverage": 62,
-  "tests-gnu-omp": 62,
-  "tests-nvf": 62,
-  "tests-nvf-debug": 62,
+  "tests-gnu": 63,
+  "tests-gnu-debug": 63,
+  "tests-gnu-coverage": 63,
+  "tests-gnu-omp": 63,
+  "tests-nvf": 63,
+  "tests-nvf-debug": 63,
   "tests-nvf-oac": 54,
-  "tests-intel": 62,
-  "tests-intel-debug": 62,
-  "tests-gnu-r4": 58,
-  "tests-gnu-debug-r4": 58,
-  "tests-nvf-r4": 58,
+  "tests-intel": 63,
+  "tests-intel-debug": 63,
+  "tests-gnu-r4": 59,
+  "tests-gnu-debug-r4": 59,
+  "tests-nvf-r4": 59,
   "tests-nvf-oac-r4": 52,
-  "tests-intel-r4": 58
+  "tests-intel-r4": 59
  },
  "stepCalls": [
   {"name": "begin_step", "args": ["bx", "q"]},
@@ -1183,13 +1183,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`62/62 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`63/63 passed`"}
        ]
       }
      ],
@@ -1197,13 +1197,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu-r4",
-       "passed": 58,
-       "of": 58,
+       "passed": 59,
+       "of": 59,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`58/58 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`59/59 passed`"}
        ]
       }
      ],
@@ -1211,12 +1211,12 @@
       {
        "state": "ok",
        "mode": "tests-gnu-omp",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine: 62/62 with 4 threads"}]
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine: 63/63 with 4 threads"}]
       }
      ],
      "gpu": []
@@ -1231,13 +1231,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`62/62 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`63/63 passed`"}
        ]
       }
      ],
@@ -1245,13 +1245,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf-r4",
-       "passed": 58,
-       "of": 58,
+       "passed": 59,
+       "of": 59,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`58/58 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`59/59 passed`"}
        ]
       }
      ],
@@ -1328,13 +1328,13 @@
       {
        "state": "ok",
        "mode": "tests-intel",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`62/62 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`63/63 passed`"}
        ]
       }
      ],
@@ -1342,13 +1342,13 @@
       {
        "state": "ok",
        "mode": "tests-intel-r4",
-       "passed": 58,
-       "of": 58,
+       "passed": 59,
+       "of": 59,
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-09",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-06, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`58/58 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-09, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`59/59 passed`"}
        ]
       }
      ],

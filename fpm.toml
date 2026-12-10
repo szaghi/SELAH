@@ -287,6 +287,11 @@ source-dir = "src/tests"
 main = "selah_vv_stability.F90"
 
 [[test]]
+name = "selah_vv_internal"
+source-dir = "src/tests"
+main = "selah_vv_internal.F90"
+
+[[test]]
 name = "selah_vv_ssp_tvd"
 source-dir = "src/tests"
 main = "selah_vv_ssp_tvd.F90"

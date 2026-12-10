@@ -7,10 +7,10 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 41 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 42 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
-<li><a href="#accuracy">Accuracy <span>15</span></a></li>
+<li><a href="#accuracy">Accuracy <span>16</span></a></li>
 <li><a href="#properties">Properties <span>7</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
@@ -40,6 +40,8 @@ Orders of accuracy, stability regions and amplification factors, each against it
 [![Stability regions](/verification/stability.png)<strong>A5 Linear stability</strong><span>The boundary $|R(z)| = 1$ of every scheme.</span>](/verification/accuracy/stability#results)
 
 [![The stability regions of the DIRK schemes](/verification/stability-dirk.png)<strong>A5 Linear stability · The DIRK schemes</strong><span>The stability regions of the DIRK schemes</span>](/verification/accuracy/stability#the-dirk-schemes)
+
+[![Internal amplification](/verification/internal-amplification.png)<strong>A5 Linear stability · Internal amplification</strong><span>The largest $|\theta_w|$ over the stability region, per scheme and form.</span>](/verification/accuracy/stability#internal-amplification)
 
 [![Additive splitting orders](/verification/additive-orders.png)<strong>A6 Additive splitting</strong><span>Every composition with exact sub-flows; `lie` and `strang` with the stepper as the field step and with both terms time-dependent; and, on the stiff flow, the observed order of every halving against $k u_0 \Delta t$.</span>](/verification/accuracy/additive-splitting#results)
 

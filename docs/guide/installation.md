@@ -33,10 +33,10 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-06, on the development machine: the gate of #13's 4.3 (golden v13) on the
-   tree 21b11c3fbd90, whose code is that of 23fb721 and v0.6.0's, `62/62 passed` and `58/58 passed`.
-2. **nvfortran and ifx, host R8P and R4P:** 2026-12-06, on the development machine, the same gate and tree:
-   `tests-nvf` and `tests-intel` printed `62/62 passed`, `tests-nvf-r4` and `tests-intel-r4` `58/58 passed`. CI's
+1. **gfortran, host R8P and R4P:** 2026-12-09, on the development machine: the gate of #14's 1.2 (the program
+   `selah_vv_internal` added), `63/63 passed` and `59/59 passed`.
+2. **nvfortran and ifx, host R8P and R4P:** 2026-12-09, on the development machine, the same gate and tree:
+   `tests-nvf` and `tests-intel` printed `63/63 passed`, `tests-nvf-r4` and `tests-intel-r4` `59/59 passed`. CI's
    `Matrix` workflow runs the three compilers in both precisions on every push; it passed on e74c257 (run
    47635097269).
 3. **A30, R8P:** 2026-12-06, medooza job 1371938 (e74c2572f125): 47 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
@@ -44,7 +44,7 @@ The records behind the cells:
    ([C7 Precision](/verification/contracts/precision)).
 5. **RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's
    code, its comments edited): R8P 54/54 and R4P 52/52 ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-12-06, on the development machine: 62/62 with 4 threads. Up to v0.3.0
+6. **gfortran, host OpenMP:** 2026-12-09, on the development machine: 63/63 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many
@@ -330,12 +330,12 @@ The third-order scheme misses $e^{-0.1}$ by the first term it drops, $\Delta t^4
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 62/62 passed
-fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 58/58 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 63/63 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 59/59 passed
 ```
 
-`tests-gnu` builds 62 programs: 55 regular ones and 7 expected failures (`selah_test_xfail_*`), which must stop with
-their error. `tests-gnu-r4` builds 58: the R4P build leaves out the three programs that compare with ADAM's double-precision
+`tests-gnu` builds 63 programs: 56 regular ones and 7 expected failures (`selah_test_xfail_*`), which must stop with
+their error. `tests-gnu-r4` builds 59: the R4P build leaves out the three programs that compare with ADAM's double-precision
 code and the long-time energy check of the high-order splittings. `scripts/run_tests.sh` runs every program of `exe/` (or
 of `--exe-dir`), prints `PASS`, `FAIL`, `XFAIL` (an expected failure that failed) or `XPASS` (one that did not) for
 each, the output of each failure, then the count, and exits with the number of failures:
@@ -350,7 +350,7 @@ each, the output of each failure, then the count, and exits with the number of f
   ...
   PASS  selah_vv_stability
 
-62/62 passed
+63/63 passed
 ```
 
 On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 54 programs

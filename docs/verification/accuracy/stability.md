@@ -7,7 +7,7 @@ icon: order-conditions
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| A5 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30, `tests-nvf-oac`) | yes | `selah_vv_stability` |
+| A5 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30, `tests-nvf-oac`) | yes | `selah_vv_stability`, `selah_vv_internal` |
 
 ## Case and scope
 
@@ -58,6 +58,41 @@ $R(-\infty) = 0$. Drawn from the library's own coefficients (`selah_vv_dirk`'s r
 ![The stability regions of the DIRK schemes](/verification/stability-dirk.png)
 
 *$|R(z)| = 1$; unstable only inside each curve. `gauss-1` and `trapezoid`: $|R| = 1$ on the imaginary axis itself.*
+
+## Internal amplification
+
+A step writes registers (stage states, a Williamson increment, the new solution), and the rounding of each write
+reaches the step's result multiplied by an internal stability function $\theta_w(z)$ (Ketcheson, Lóczi & Parsani 2014).
+`notes/analysis.py` computes the $\theta_w$ of every explicit scheme in each storage form the stepper runs (Butcher; the
+two-register Shu–Osher form; Williamson 2N), as the propagation of a unit perturbation through the form's own
+recurrence: the first stage state of the Butcher form is a copy of $u^n$, exact, and is not a write. Their maximum
+over the stability region is taken on its boundary (the $\theta_w$ are polynomials): the component of
+$\{|R| \le 1\}$ that touches the origin, traced from $z = 0$ along the root of $R(z) = e^{i\varphi}$; the islands of
+$|R| \le 1$ far from it, around the zeros of a high-order $R$, are left out (feagin-108's maximum sat at
+$z = 11.5 - 11.1i$ otherwise).
+
+The amplification bounds what one rounding costs; what a step costs is the first-order bound
+$B(z) = \sum_w |\theta_w(z)|\,\sigma_w(z)$, in units of $\varepsilon\lvert u\rvert$, where $\sigma_w$ is the sum of the absolute values of
+the terms the write combines: a Butcher stage state $u + \Delta t\sum_j a_{ij}R_j$ with large coefficients that
+cancel rounds far more than $\varepsilon\lvert Y_i\rvert$ (41 times more for `lsrk-144`). `selah_vv_internal` takes one step of the
+stepper itself at each scheme's $z^*$, on $u' = \lambda u$ as a real $2 \times 2$ system, from 4096 random values, and
+measures its error against the same form stepped exactly (QP, the same coefficients): at all 74 points the measured
+error lies between $0.18\,B$ and $1.23\,B$ in R8P ($0.14\,B$ to $1.42\,B$ in R4P), and the two rank the points alike
+(Spearman 0.99). The gate: $B/10 \le$ error $\le 2B$ at every point, Spearman $\ge 0.8$.
+
+![Internal amplification](/verification/internal-amplification.png)
+*The largest $|\theta_w|$ over the stability region, per scheme and form. The optimised low-storage schemes of 12 to
+14 stages and the high-order pairs amplify most; the two-register Shu–Osher forms least.*
+
+<!--@include: ../_tables/internal.md-->
+
+- **The form matters.** `lsrk-144` in the Butcher form has $B = 2.5\cdot10^6$ at $z^*$ (measured $1.5\cdot10^6$): a step
+  at its stability limit loses 0.09 of $\lvert u\rvert$ in R4P; in its Williamson 2N form, the one SELAH runs it in, $B = 9.1\cdot10^4$
+  (measured $6.8\cdot10^4$), 28 times less. `ssp-104`'s Shu–Osher coefficients amplify 2.4 where its Butcher arrays
+  amplify 4.2 (its Ketcheson 2R form is not modelled; its Butcher row stands for it).
+- **The R4P floor.** The column *R4P floor per step* is the amplification times R4P's unit roundoff; $B(z^*)$ times it
+  is the worst step's rounding. Thirteen scheme–form pairs have $B > 1678$, a rounding of $10^{-4}$ per step or more in
+  R4P at their stability limit ([Precision](/reference/precision#what-single-precision-changes)).
 
 ## The library's bounds
 

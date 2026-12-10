@@ -66,6 +66,18 @@ def analysis_ssp() -> dict:
     return out
 
 
+def analysis_internal() -> list:
+    """(scheme, form, amplification, z*, R4P floor, bound) from notes/analysis-check.txt (#14 1.2): the internal
+    amplification of every explicit scheme in each form the stepper runs."""
+    text = (Path(__file__).resolve().parents[2] / 'notes/analysis-check.txt').read_text()
+    block = text.split('# Internal amplification')[1].split('\n\n')[0]
+    out = []
+    for line in block.splitlines()[2:]:
+        t = line.split()
+        out.append((t[0], t[1], float(t[2]), t[3] + t[4], float(t[5]), float(t[6])))
+    return out
+
+
 def ffloat(x: str) -> float:
     """A Fortran real: also the ES form without the E of a 3-digit exponent ('5.4+112')."""
     try:
@@ -286,6 +298,36 @@ class Figures:
                          ssp[r[0]], f'{-ffloat(r[3]) / int(r[1]):.4f}'])
         self.table('stability', ['Scheme', 'Stages', 'Order', 'Real-axis limit', 'Imaginary-axis limit',
                                  'SSP coefficient $C$', 'Real limit / stages'], body)
+
+    # ------------------------------------------------------------------------------------ A5 internal amplification
+    def internal(self) -> None:
+        rows = analysis_internal()
+        stages = {r[0]: int(r[1]) for r in self.rows('stability-summary.dat')} if self.has('stability-summary.dat') \
+            else {}
+        fig, ax = plt.subplots(figsize=(8, 4.2))
+        for form, mark in (('butcher', 'o'), ('shu-osher', 's'), ('williamson-2n', '^')):
+            pts = [(stages.get(r[0], 0), r[2]) for r in rows if r[1] == form and r[0] in stages]
+            if pts:
+                ax.scatter(*zip(*pts), marker=mark, label=form, s=22)
+        top, seen = [], set()
+        for r in sorted(rows, key=lambda r: -r[2]):
+            if r[0] in stages and r[0] not in seen:
+                seen.add(r[0])
+                top.append(r)
+        for k, r in enumerate(top[:5]):  # one label per scheme, alternately left and right of the marker
+            ax.annotate(r[0], (stages[r[0]], r[2]), fontsize=7, xytext=(6, -10) if k % 2 else (-50, 4),
+                        textcoords='offset points')
+        ax.set_yscale('log')
+        ax.set_xlabel('stages')
+        ax.set_ylabel(r'$\max_{z \in S_0,\,w} |\theta_w(z)|$')
+        ax.set_title('Internal amplification of the explicit schemes', fontsize=10)
+        ax.grid(alpha=0.25)
+        ax.legend(fontsize=8, loc='lower right')
+        self.save(fig, 'internal-amplification')
+        body = [[f'`{r[0]}`', r[1], f'{r[2]:.4g}', f'${r[3]}$'.replace('i$', 'i$'), f'{r[4]:.1e}', f'{r[5]:.4g}']
+                for r in rows]
+        self.table('internal', ['Scheme', 'Form', 'Internal amplification', '$z^*$', 'R4P floor per step',
+                                'Bound $B(z^*)$'], body)
 
     # --------------------------------------------------------------------------------------------------- P1 TVD
     def ssp_tvd(self) -> None:
@@ -1037,6 +1079,7 @@ def main() -> int:
         'stepper-orders': f.stepper_orders,
         'splitting-orders': f.splitting_orders,
         'stability': f.stability,
+        'internal': f.internal,
         'ssp-tvd': f.ssp_tvd,
         'splitting-energy': f.splitting_energy,
         'telescoping': f.telescoping,

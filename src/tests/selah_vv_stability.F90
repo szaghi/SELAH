@@ -14,7 +14,8 @@ program selah_vv_stability
 !< Report mode (SELAH_VV_DIR): |R| on a grid around each scheme's region (stability-<scheme>.dat), the coefficients
 !< and the limits (stability-summary.dat), and every tableau's A and b with its stored SSP coefficient (tableaux.dat:
 !< notes/analysis-check.py reads its committed copy notes/methods/library-tableaux.dat, for the schemes typed only in
-!< Fortran).
+!< Fortran), and their stored low-storage forms (forms.dat: the Shu–Osher alpha and beta, the Williamson 2N A and B;
+!< committed copy notes/methods/library-forms.dat, for the internal amplification of each form, #14 1.2).
 use selah, lib_stability_polynomial => stability_polynomial
 use selah_test_tools, only : QP, check, failures
 use selah_vv_cases
@@ -27,13 +28,17 @@ real(QP), parameter   :: TOL_AXIS = 64._QP * real(epsilon(1._R_P), QP) !< |R| - 
 type(butcher_tableau) :: bt
 real(QP), allocatable :: coef(:)
 real(QP)              :: xr, yi
-integer               :: s, i, j, us, ut
+integer               :: s, i, j, us, ut, uf
+type(shu_osher_form)     :: so
+type(williamson_2n_form) :: wn
 character(:), allocatable :: name
 
 if (vv_report()) call vv_open('stability-summary.dat', us, &
                               'scheme stages order real_limit imag_limit ssp_coefficient coef_0..coef_s (R(z) = sum coef_j z^j)')
 if (vv_report()) call vv_open('tableaux.dat', ut, &
                               'scheme stages order ssp_coefficient (stored form); then the s rows of A; then b (R8P digits)')
+if (vv_report()) call vv_open('forms.dat', uf, &
+                              'scheme form stages; shu-osher: s+1 rows of alpha, s+1 rows of beta; williamson-2n: A, B')
 do s=1, size(RK_SCHEMES)
    name = trim(RK_SCHEMES(s))
    bt = butcher(name)
@@ -98,10 +103,27 @@ do s=1, size(RK_SCHEMES)
          write(ut, '(*(ES26.17E3))') real(bt%a(i,:), R8P)
       enddo
       write(ut, '(*(ES26.17E3))') real(bt%b, R8P)
+      so = shu_osher(name)
+      if (so%stages > 0) then
+         write(uf, '(A,1X,A,I4)') name, 'shu-osher', so%stages
+         do i=1, so%stages + 1
+            write(uf, '(*(ES26.17E3))') real(so%alpha(i,:), R8P)
+         enddo
+         do i=1, so%stages + 1
+            write(uf, '(*(ES26.17E3))') real(so%beta(i,:), R8P)
+         enddo
+      endif
+      wn = williamson_2n(name)
+      if (wn%stages > 0) then
+         write(uf, '(A,1X,A,I4)') name, 'williamson-2n', wn%stages
+         write(uf, '(*(ES26.17E3))') real(wn%a, R8P)
+         write(uf, '(*(ES26.17E3))') real(wn%b, R8P)
+      endif
    endif
 enddo
 if (vv_report()) close(us)
 if (vv_report()) close(ut)
+if (vv_report()) close(uf)
 if (failures > 0) error stop 'selah_vv_stability: failed'
 print '(A)', 'selah_vv_stability: ok'
 
