@@ -13,71 +13,71 @@ read these coefficients.
 
 ## Runge–Kutta schemes
 
-| Name | Stages | Order | SSP coefficient | Primary form | Other forms | Source |
-|------|--------|-------|-----------------|--------------|-------------|--------|
-| `euler`   | 1  | 1 | 1           | Butcher       | Shu–Osher, two-register | forward Euler |
-| `ssp-22`  | 2  | 2 | 1           | Butcher       | Shu–Osher, two-register | Shu & Osher (1988) |
-| `ssp-33`  | 3  | 3 | 1           | Butcher       | Shu–Osher, two-register | Shu & Osher (1988) |
-| `ssp-54`  | 5  | 4 | 1.508180049 | Shu–Osher     | Butcher | Spiteri & Ruuth (2002); 15 digits of Isherwood, Grant & Gottlieb (2018) |
-| `ssp-104` | 10 | 4 | 6           | Shu–Osher     | Butcher | Ketcheson (2008) |
-| `rk4`     | 4  | 4 | 0 | Butcher       | — | Kutta (1901) |
-| `lsrk-33` | 3  | 3 | 0 | Williamson 2N | Butcher | Williamson (1980) |
-| `lsrk-54` | 5  | 4 | 0 | Williamson 2N | Butcher | Carpenter & Kennedy (1994), NASA TM-109112 |
-| `lsrk-64` | 6  | 4 | 0 | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 6 |
-| `lsrk-74` | 7  | 4 | 0 | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7 |
-| `lsrk-124` | 12 | 4 | 0 | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
-| `lsrk-134` | 13 | 4 | 0 | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
-| `lsrk-144` | 14 | 4 | 0 | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
-| `heun-euler-21` | 2  | 2(1)  | 1 | Butcher | — | Heun's method, forward Euler embedded |
-| `cash-karp-54`  | 6  | 5(4)  | 0 | Butcher | — | Cash & Karp (1990) |
-| `dopri-54`      | 7  | 5(4)  | 0 | Butcher | — | Dormand & Prince (1980) |
-| `calvo-65`      | 9  | 6(5)  | 0 | Butcher | — | Calvo, Montijano & Rández (1990) |
-| `feagin-108`    | 17 | 10(8) | 0 | Butcher | — | Feagin (2007) |
-| `runge-2` | 2 | 2 | 0 | Butcher | — | Runge (1895) |
-| `heun-2` | 2 | 2 | 1 | Butcher | — | Heun (1900) |
-| `kutta-3` | 3 | 3 | 0 | Butcher | — | Kutta (1901) |
-| `ralston-4` | 4 | 4 | 0 | Butcher | — | Ralston (1962) |
-| `shanks-4` | 4 | 4 | 0 | Butcher | — | Shanks (1966) |
-| `butcher-6` | 7 | 6 | 0 | Butcher | — | Butcher (1964) |
-| `ssp-53` | 5 | 3 | 2.650629191 | Shu–Osher | Butcher | Ruuth (2006) |
-| `jiang-shu-4` | 4 | 4 | 0 | Shu–Osher | Butcher | Jiang & Shu (1996) |
-| `ssp-43` | 4 | 3(2) | 2 | two-register | Butcher, Shu–Osher | Kraaijevanger (1991) |
-| `shanks-7` | 9 | 7 | 0 | Butcher | — | Shanks (1966) |
-| `shanks-7b` | 10 | 7 | 0 | Butcher | — | Shanks (1966) |
-| `shanks-8` | 12 | 8 | 0 | Butcher | — | Shanks (1966) |
-| `cooper-verner-8` | 11 | 8 | 0 | Butcher | — | Cooper & Verner (1972) |
-| `tmy-7s` | 9 | 7 | 0 | Butcher | — | Tanaka, Muramatsu & Yamashita (1992) |
-| `stepanov-10` | 15 | 10 | 0 | Butcher | — | Stepanov (2025) |
-| `zhang-10` | 16 | 10 | 0 | Butcher | — | Zhang (2019) |
-| `bs-32` | 4 | 3(2) | 0 | Butcher | — | Bogacki & Shampine (1989) |
-| `fehlberg-45` | 6 | 4(5) | 0 | Butcher | — | Fehlberg (1969) |
-| `tsitouras-54` | 7 | 5(4) | 0 | Butcher | — | Tsitouras (2011) |
-| `stepanov-54` | 7 | 5(4) | 0 | Butcher | — | Stepanov (2022) |
-| `pp-54a` | 7 | 5(4) | 0 | Butcher | — | Papakostas & Papageorgiou (1996) |
-| `pp-54b` | 6 | 5(4) | 0 | Butcher | — | Papakostas & Papageorgiou (1996) |
-| `dopri-65` | 8 | 6(5) | 0 | Butcher | — | Prince & Dormand (1981) |
-| `tsit-pap-64` | 7 | 6(4) | 0 | Butcher | — | Tsitouras & Papakostas (1999) |
-| `verner-65a` | 8 | 6(5) | 0 | Butcher | — | Verner (1978) |
-| `verner-65r` | 9 | 6(5) | 0 | Butcher | — | Verner (2010) |
-| `tsit-pap-75` | 9 | 7(5) | 0 | Butcher | — | Tsitouras & Papakostas (1999) |
-| `verner-76e` | 10 | 7(6) | 0 | Butcher | — | Verner (2010) |
-| `verner-76r` | 10 | 7(6) | 0 | Butcher | — | Verner (2010) |
-| `sharp-smart-76` | 11 | 7(6) | 0 | Butcher | — | Sharp & Smart (1993) |
-| `fehlberg-78` | 13 | 7(8) | 0 | Butcher | — | Fehlberg (1968) |
-| `verner-78a` | 13 | 7(8) | 0 | Butcher | — | Verner (1978) |
-| `tsit-pap-86` | 12 | 8(6) | 0 | Butcher | — | Tsitouras & Papakostas (1999) |
-| `dopri-87` | 13 | 8(7) | 0 | Butcher | — | Prince & Dormand (1981) |
-| `verner-87e` | 13 | 8(7) | 0 | Butcher | — | Verner (2010) |
-| `verner-87r` | 13 | 8(7) | 0 | Butcher | — | Verner (2010) |
-| `enright-ver-87` | 13 | 8(7) | 0 | Butcher | — | Enright (1993) |
-| `fehlberg-89` | 17 | 8(9) | 0 | Butcher | — | Fehlberg (1968) |
-| `verner-89` | 16 | 8(9) | 0 | Butcher | — | Verner (1978) |
-| `tsitouras-98` | 16 | 9(8) | 0 | Butcher | — | Tsitouras (2001) |
-| `verner-98e` | 16 | 9(8) | 0 | Butcher | — | Verner (2010) |
-| `verner-98r` | 16 | 9(8) | 0 | Butcher | — | Verner (2010) |
-| `sharp-98` | 16 | 9(8) | 0 | Butcher | — | Sharp (2000) |
-| `dopri-853` | 12 | 8(5,3) | 0 | Butcher | — | Hairer, Nørsett & Wanner (1993) |
-| `bs-54` | 8 | 5(4,4) | 0 | Butcher | — | Bogacki & Shampine (1996) |
+| Name | Stages | Order | SSP coefficient | $A^{(p+1)}$ | Primary form | Other forms | Source |
+|------|--------|-------|-----------------|-------------|--------------|-------------|--------|
+| `euler`   | 1  | 1 | 1           | $5.00\cdot10^{-1}$ | Butcher       | Shu–Osher, two-register | forward Euler |
+| `ssp-22`  | 2  | 2 | 1           | $1.86\cdot10^{-1}$ | Butcher       | Shu–Osher, two-register | Shu & Osher (1988) |
+| `ssp-33`  | 3  | 3 | 1           | $7.22\cdot10^{-2}$ | Butcher       | Shu–Osher, two-register | Shu & Osher (1988) |
+| `ssp-54`  | 5  | 4 | 1.508180049 | $6.44\cdot10^{-3}$ | Shu–Osher     | Butcher | Spiteri & Ruuth (2002); 15 digits of Isherwood, Grant & Gottlieb (2018) |
+| `ssp-104` | 10 | 4 | 6           | $2.21\cdot10^{-3}$ | Shu–Osher     | Butcher | Ketcheson (2008) |
+| `rk4`     | 4  | 4 | 0 | $1.45\cdot10^{-2}$ | Butcher       | — | Kutta (1901) |
+| `lsrk-33` | 3  | 3 | 0 | $4.40\cdot10^{-2}$ | Williamson 2N | Butcher | Williamson (1980) |
+| `lsrk-54` | 5  | 4 | 0 | $5.73\cdot10^{-3}$ | Williamson 2N | Butcher | Carpenter & Kennedy (1994), NASA TM-109112 |
+| `lsrk-64` | 6  | 4 | 0 | $3.66\cdot10^{-3}$ | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 6 |
+| `lsrk-74` | 7  | 4 | 0 | $1.31\cdot10^{-3}$ | Williamson 2N | Butcher | Allampalli, Hixon, Nallasamy & Sawyer (2009), HALE-RK 7 |
+| `lsrk-124` | 12 | 4 | 0 | $2.09\cdot10^{-3}$ | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `lsrk-134` | 13 | 4 | 0 | $1.24\cdot10^{-3}$ | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `lsrk-144` | 14 | 4 | 0 | $6.75\cdot10^{-4}$ | Williamson 2N | Butcher | Niegemann, Diehl & Busch (2012) |
+| `heun-euler-21` | 2  | 2(1)  | 1 | $1.86\cdot10^{-1}$ | Butcher | — | Heun's method, forward Euler embedded |
+| `cash-karp-54`  | 6  | 5(4)  | 0 | $9.48\cdot10^{-4}$ | Butcher | — | Cash & Karp (1990) |
+| `dopri-54`      | 7  | 5(4)  | 0 | $3.99\cdot10^{-4}$ | Butcher | — | Dormand & Prince (1980) |
+| `calvo-65`      | 9  | 6(5)  | 0 | $6.01\cdot10^{-5}$ | Butcher | — | Calvo, Montijano & Rández (1990) |
+| `feagin-108`    | 17 | 10(8) | 0 | $2.19\cdot10^{-5}$ | Butcher | — | Feagin (2007) |
+| `runge-2` | 2 | 2 | 0 | $1.72\cdot10^{-1}$ | Butcher | — | Runge (1895) |
+| `heun-2` | 2 | 2 | 1 | $1.86\cdot10^{-1}$ | Butcher | — | Heun (1900) |
+| `kutta-3` | 3 | 3 | 0 | $5.89\cdot10^{-2}$ | Butcher | — | Kutta (1901) |
+| `ralston-4` | 4 | 4 | 0 | $1.37\cdot10^{-2}$ | Butcher | — | Ralston (1962) |
+| `shanks-4` | 4 | 4 | 0 | $1.65\cdot10^{-2}$ | Butcher | — | Shanks (1966) |
+| `butcher-6` | 7 | 6 | 0 | $1.50\cdot10^{-3}$ | Butcher | — | Butcher (1964) |
+| `ssp-53` | 5 | 3 | 2.650629191 | $1.66\cdot10^{-2}$ | Shu–Osher | Butcher | Ruuth (2006) |
+| `jiang-shu-4` | 4 | 4 | 0 | $1.45\cdot10^{-2}$ | Shu–Osher | Butcher | Jiang & Shu (1996) |
+| `ssp-43` | 4 | 3(2) | 2 | $3.61\cdot10^{-2}$ | two-register | Butcher, Shu–Osher | Kraaijevanger (1991) |
+| `shanks-7` | 9 | 7 | 0 | $4.10\cdot10^{-4}$ | Butcher | — | Shanks (1966) |
+| `shanks-7b` | 10 | 7 | 0 | $7.98\cdot10^{-5}$ | Butcher | — | Shanks (1966) |
+| `shanks-8` | 12 | 8 | 0 | $2.10\cdot10^{-5}$ | Butcher | — | Shanks (1966) |
+| `cooper-verner-8` | 11 | 8 | 0 | $1.23\cdot10^{-4}$ | Butcher | — | Cooper & Verner (1972) |
+| `tmy-7s` | 9 | 7 | 0 | $1.16\cdot10^{-4}$ | Butcher | — | Tanaka, Muramatsu & Yamashita (1992) |
+| `stepanov-10` | 15 | 10 | 0 | $3.50\cdot10^{-6}$ | Butcher | — | Stepanov (2025) |
+| `zhang-10` | 16 | 10 | 0 | $1.43\cdot10^{-6}$ | Butcher | — | Zhang (2019) |
+| `bs-32` | 4 | 3(2) | 0 | $4.18\cdot10^{-2}$ | Butcher | — | Bogacki & Shampine (1989) |
+| `fehlberg-45` | 6 | 4(5) | 0 | $1.84\cdot10^{-3}$ | Butcher | — | Fehlberg (1969) |
+| `tsitouras-54` | 7 | 5(4) | 0 | $1.39\cdot10^{-4}$ | Butcher | — | Tsitouras (2011) |
+| `stepanov-54` | 7 | 5(4) | 0 | $1.22\cdot10^{-4}$ | Butcher | — | Stepanov (2022) |
+| `pp-54a` | 7 | 5(4) | 0 | $6.55\cdot10^{-5}$ | Butcher | — | Papakostas & Papageorgiou (1996) |
+| `pp-54b` | 6 | 5(4) | 0 | $8.69\cdot10^{-4}$ | Butcher | — | Papakostas & Papageorgiou (1996) |
+| `dopri-65` | 8 | 6(5) | 0 | $2.33\cdot10^{-4}$ | Butcher | — | Prince & Dormand (1981) |
+| `tsit-pap-64` | 7 | 6(4) | 0 | $2.12\cdot10^{-4}$ | Butcher | — | Tsitouras & Papakostas (1999) |
+| `verner-65a` | 8 | 6(5) | 0 | $2.07\cdot10^{-3}$ | Butcher | — | Verner (1978) |
+| `verner-65r` | 9 | 6(5) | 0 | $1.01\cdot10^{-4}$ | Butcher | — | Verner (2010) |
+| `tsit-pap-75` | 9 | 7(5) | 0 | $2.83\cdot10^{-5}$ | Butcher | — | Tsitouras & Papakostas (1999) |
+| `verner-76e` | 10 | 7(6) | 0 | $1.68\cdot10^{-5}$ | Butcher | — | Verner (2010) |
+| `verner-76r` | 10 | 7(6) | 0 | $2.70\cdot10^{-5}$ | Butcher | — | Verner (2010) |
+| `sharp-smart-76` | 11 | 7(6) | 0 | $1.27\cdot10^{-5}$ | Butcher | — | Sharp & Smart (1993) |
+| `fehlberg-78` | 13 | 7(8) | 0 | $1.10\cdot10^{-5}$ | Butcher | — | Fehlberg (1968) |
+| `verner-78a` | 13 | 7(8) | 0 | $3.82\cdot10^{-5}$ | Butcher | — | Verner (1978) |
+| `tsit-pap-86` | 12 | 8(6) | 0 | $7.35\cdot10^{-7}$ | Butcher | — | Tsitouras & Papakostas (1999) |
+| `dopri-87` | 13 | 8(7) | 0 | $4.51\cdot10^{-6}$ | Butcher | — | Prince & Dormand (1981) |
+| `verner-87e` | 13 | 8(7) | 0 | $2.83\cdot10^{-7}$ | Butcher | — | Verner (2010) |
+| `verner-87r` | 13 | 8(7) | 0 | $7.55\cdot10^{-6}$ | Butcher | — | Verner (2010) |
+| `enright-ver-87` | 13 | 8(7) | 0 | $1.30\cdot10^{-6}$ | Butcher | — | Enright (1993) |
+| `fehlberg-89` | 17 | 8(9) | 0 | $1.42\cdot10^{-6}$ | Butcher | — | Fehlberg (1968) |
+| `verner-89` | 16 | 8(9) | 0 | $1.16\cdot10^{-4}$ | Butcher | — | Verner (1978) |
+| `tsitouras-98` | 16 | 9(8) | 0 | $3.62\cdot10^{-7}$ | Butcher | — | Tsitouras (2001) |
+| `verner-98e` | 16 | 9(8) | 0 | $3.49\cdot10^{-7}$ | Butcher | — | Verner (2010) |
+| `verner-98r` | 16 | 9(8) | 0 | $3.51\cdot10^{-7}$ | Butcher | — | Verner (2010) |
+| `sharp-98` | 16 | 9(8) | 0 | $7.46\cdot10^{-7}$ | Butcher | — | Sharp (2000) |
+| `dopri-853` | 12 | 8(5,3) | 0 | $6.26\cdot10^{-6}$ | Butcher | — | Hairer, Nørsett & Wanner (1993) |
+| `bs-54` | 8 | 5(4,4) | 0 | $2.22\cdot10^{-5}$ | Butcher | — | Bogacki & Shampine (1996) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 

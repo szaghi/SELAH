@@ -98,6 +98,9 @@ residual evaluation.
 
 - `ralston-4` and `shanks-4` have the stability polynomial of every four-stage fourth-order scheme ($R(z)$ is the
   Taylor polynomial of $e^z$), so the limits of `rk4`; they differ in their error constants.
+  [A1's error constants](/verification/accuracy/order-conditions#error-constants-14) give them for every tableau: `rk4`
+  $A^{(5)} = 1.45\cdot10^{-2}$; at order 5 and seven stages, `tsitouras-54` ($A^{(6)} = 1.39\cdot10^{-4}$) and `stepanov-54`
+  ($1.22\cdot10^{-4}$) have a principal error about three times smaller than `dopri-54`'s ($3.99\cdot10^{-4}$).
 - `runge-2`, `heun-2` and `butcher-6` contain no segment of the imaginary axis: a pure transport (central fluxes,
   no dissipation) is unstable with them at any step.
 

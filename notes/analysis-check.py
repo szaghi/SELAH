@@ -95,16 +95,22 @@ def dirk_json() -> dict:
 
 
 def library_dump() -> dict:
-    """name -> (A, b, stored C): the dump of selah_vv_stability."""
+    """name -> (A, b, stored C): the dump of selah_vv_stability (the order and the embedded weights: library_pairs)."""
+    return {name: (a, b, c) for name, (a, b, c, _o, _p, _bh) in _dump().items()}
+
+
+def _dump() -> dict:
+    """name -> (A, b, stored C, order, embedded order, b_hat or None), from notes/methods/library-tableaux.dat."""
     out, lines = {}, [x for x in DUMP.read_text().splitlines() if x.strip() and not x.startswith('#')]
     i = 0
     while i < len(lines):
-        name, s, _order, c = lines[i].split()
-        s = int(s)
+        name, s, order, c, pe = lines[i].split()
+        s, pe = int(s), int(pe)
         a = [[mp.mpf(x) for x in lines[i + 1 + r].split()] for r in range(s)]
         b = [mp.mpf(x) for x in lines[i + 1 + s].split()]
-        out[name] = (a, b, mp.mpf(c))
-        i += s + 2
+        bh = [mp.mpf(x) for x in lines[i + 2 + s].split()] if pe > 0 else None
+        out[name] = (a, b, mp.mpf(c), int(order), pe, bh)
+        i += s + 2 + (pe > 0)
     return out
 
 
@@ -171,6 +177,79 @@ def internal_fortran(rows: list) -> str:
     return '\n'.join(out) + '\n'
 
 
+def error_tableaux() -> list:
+    """(name, kind, A rows, b, order, b_hat or None, embedded order) for every explicit tableau (the JSON's exact or
+    published digits where there is one, the library dump otherwise) and every DIRK."""
+    out = []
+    jsons = {f.stem: json.loads(f.read_text()) for f in sorted(DATA.glob('*.json'))}
+    for name, (a, b, _c, order, pe, bh) in _dump().items():
+        if name in jsons:
+            d = jsons[name]
+            t = methods.Tableau(d)
+            a = [[t.am[i][j] if j < i else mp.mpf(0) for j in range(t.s)] for i in range(t.s)]
+            b = [methods.to_mp(x) for x in t.weights['b']]
+            bh = [methods.to_mp(x) for x in t.weights['b_hat']] if 'b_hat' in t.weights else None
+            order, pe = int(d['order']), int(d.get('embedded_order', 0))
+        out.append((name, 'explicit', a, b, order, bh, pe))
+    for f in sorted(DATA.glob('dirk/*.json')):
+        d = json.loads(f.read_text())
+        if d.get('expect') == 'fail':
+            continue
+        sc = dirk.Scheme(d)
+        t = sc.tab[dirk.IMPLICIT]
+        a = [[t['am'][i, j] for j in range(sc.s)] for i in range(sc.s)]
+        bh = t['wm'].get('b_hat')
+        out.append((d.get('scheme', d['name']), 'dirk', a, t['wm']['b'], int(d['order']), bh,
+                    int(d.get('embedded_order', 0)) if bh else 0))
+    return out
+
+
+def error_section() -> list[str]:
+    """The tables of error constants and pair measures, and the checks of the tree machinery."""
+    lines, bad = [], []
+    lines.append('\n# Error constants: A^(q) = ||tau^(q)||_2 over the trees of order q, tau(t) = (b^T phi(t) - 1/gamma(t))'
+                 '/sigma(t); index = s (A^(p+1))^(1/p)')
+    lines.append(f"{'scheme':18s} {'kind':8s} {'s':>3s} {'p':>3s}  {'A^(p+1)':>11s} {'max|tau|':>11s} {'A^(p+2)':>11s}"
+                 f"  {'index':>9s}")
+    pairs = []
+    for name, kind, a, b, p, bh, pe in error_tableaux():
+        ew = analysis.ElementaryWeights(a)
+        a1, m1, t1 = analysis.error_norms(ew, b, methods.trees, methods.gamma, p + 1)
+        a2, _m2, _t2 = analysis.error_norms(ew, b, methods.trees, methods.gamma, p + 2)
+        s = len(b)
+        lines.append(f'{name:18s} {kind:8s} {s:3d} {p:3d}  {mp.nstr(a1, 5, min_fixed=0, max_fixed=0):>11s} '
+                     f'{mp.nstr(m1, 5, min_fixed=0, max_fixed=0):>11s} {mp.nstr(a2, 5, min_fixed=0, max_fixed=0):>11s}'
+                     f'  {mp.nstr(s * a1 ** (mp.mpf(1) / p), 5):>9s}')
+        # the tree machinery against two closed forms: the tall tree's tau is g_q - 1/q!, the bushy tree's
+        # (b^T c^(q-1) - 1/q)/(q-1)!
+        tall, bushy = (), tuple(() for _ in range(p))
+        for _k in range(p):
+            tall = (tall,)
+        tol = mp.mpf(10) ** -40 + 64 * EPS_R8P * max(1, sum(abs(x) for x in b))
+        c = [mp.fsum(row) for row in a]
+        g = mp.fsum(b[i] * x for i, x in enumerate(_power_ones(a, p)))
+        want_tall = g - mp.mpf(1) / mp.factorial(p + 1)
+        want_bushy = (mp.fsum(b[i] * c[i] ** p for i in range(s)) - mp.mpf(1) / (p + 1)) / mp.factorial(p)
+        if abs(t1[tall] - want_tall) > tol or abs(t1[bushy] - want_bushy) > tol:
+            bad.append(f'{name}: tall or bushy tau of order {p + 1} against its closed form')
+        if bh is not None and pe > 0:
+            pairs.append((name, p, pe) + analysis.pair_ratios(ew, b, bh, pe, methods.trees, methods.gamma))
+    lines.append('\n# Pairs (Dormand & Prince 1980): A-hat = ||tau-hat^(p-hat+1)||, B, C, E at order p-hat + 2')
+    lines.append(f"{'scheme':18s} {'p':>3s} {'p-hat':>5s}  {'A-hat':>11s} {'B':>9s} {'C':>9s} {'E':>9s}")
+    for name, p, pe, ah, bb, cc, ee in pairs:
+        lines.append(f'{name:18s} {p:3d} {pe:5d}  {mp.nstr(ah, 5, min_fixed=0, max_fixed=0):>11s} '
+                     f'{mp.nstr(bb, 5):>9s} {mp.nstr(cc, 5):>9s} {mp.nstr(ee, 5):>9s}')
+    return lines, bad
+
+
+def _power_ones(a, p):
+    """A^p 1 (the tall tree's stage vector of order p + 1)."""
+    v = [mp.mpf(1)] * len(a)
+    for _ in range(p):
+        v = [mp.fsum(a[i][j] * v[j] for j in range(len(a))) for i in range(len(a))]
+    return v
+
+
 def fmt(c) -> str:
     return 'unbounded (>= 1e30)' if mp.isinf(c) else mp.nstr(c, 15, min_fixed=-1, max_fixed=3)
 
@@ -226,6 +305,15 @@ def main() -> int:
     print(f"{'scheme':18s} {'form':14s} {'amplification':>13s}  {'z*':>18s}  {'R4P floor/step':>14s}  bound(z*)")
     for name, form, amp, z, bound in internal_table(lib):
         print(f'{name:18s} {form:14s} {amp:13.4f}  {z.real:8.4f}{z.imag:+9.4f}i  {amp * UNIT_R4P:14.2e}  {bound:.4f}')
+    elines, ebad = error_section()
+    print('\n'.join(elines))
+    ew = analysis.ElementaryWeights([[0, 0, 0, 0], [mp.mpf(1) / 2, 0, 0, 0], [0, mp.mpf(1) / 2, 0, 0], [0, 0, 1, 0]])
+    rk4 = analysis.error_norms(ew, [mp.mpf(1) / 6, mp.mpf(1) / 3, mp.mpf(1) / 3, mp.mpf(1) / 6], methods.trees,
+                               methods.gamma, 5)[0]
+    ok = abs(rk4 - mp.sqrt(1745) / 2880) <= mp.mpf(10) ** -40
+    failures += ([] if ok else [f'rk4 A^(5) = {rk4}']) + ebad
+    print(f'\nrk4 A^(5) = sqrt(1745)/2880 within 1e-40  {"ok" if ok else "FAIL"}; tall and bushy trees against their '
+          f'closed forms: {"ok" if not ebad else "; ".join(ebad)}')
     ssp = sorted(n for n, c in radius.items() if c > 0)
     print(f'\n{len(radius)} tableaux, {len(ssp)} with C > 0: {", ".join(ssp)}')
     print(f'{len(failures)} failures' if failures else 'all checks ok')

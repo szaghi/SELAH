@@ -292,3 +292,60 @@ def rounding_bound(writes, z):
     import numpy as np
     th, w = writes(z)
     return float(np.sum(np.abs(th) * np.abs(w)))
+
+
+# ------------------------------------------------------------------------------------------------ error constants
+# tau(t) = (b^T phi(t) - 1/gamma(t)) / sigma(t), the coefficient of the elementary differential of the tree t in the
+# local error of an explicit tableau (Butcher 2008, ch. 3; Kennedy, Carpenter & Lewis 2000, eq. (8)); A^(q) its 2-norm
+# over the trees of order q. A tree is a sorted tuple of its subtrees (notes/methods-check.py's canonical form): the
+# caller passes the trees of each order and gamma(t), so that this module keeps no tree generator of its own.
+
+def symmetry(t) -> int:
+    """sigma(t): the order of the automorphism group of the rooted tree t."""
+    from collections import Counter
+    from math import factorial
+    s = 1
+    for u, m in Counter(t).items():
+        s *= factorial(m) * symmetry(u) ** m
+    return s
+
+
+class ElementaryWeights:
+    """The stage vectors phi(t) of a tableau (phi of the one-node tree: ones; phi(t)_i = prod_u (A phi(u))_i), cached per
+    tree, in mp; A explicit or diagonally implicit (a full lower triangle)."""
+
+    def __init__(self, a):
+        self.a = [[mp.mpf(x) for x in row] for row in a]
+        self.s = len(self.a)
+        self.cache = {}
+
+    def phi(self, t):
+        if t not in self.cache:
+            v = [mp.mpf(1)] * self.s
+            for u in t:
+                pu = self.phi(u)
+                v = [v[i] * mp.fsum(self.a[i][j] * pu[j] for j in range(i + 1)) for i in range(self.s)]
+            self.cache[t] = v
+        return self.cache[t]
+
+    def tau(self, w, t, gamma) -> mp.mpf:
+        p = self.phi(t)
+        return (mp.fsum(mp.mpf(w[i]) * p[i] for i in range(self.s)) - mp.mpf(1) / gamma(t)) / symmetry(t)
+
+
+def error_norms(ew, w, trees_of_order, gamma, q):
+    """(2-norm, max-norm) of tau over the trees of order q, and the tau themselves (a dict tree -> tau)."""
+    taus = {t: ew.tau(w, t, gamma) for t in trees_of_order(q)}
+    vals = list(taus.values())
+    return mp.sqrt(mp.fsum(x ** 2 for x in vals)), max(abs(x) for x in vals), taus
+
+
+def pair_ratios(ew, b, b_hat, p_hat, trees_of_order, gamma):
+    """Dormand & Prince's (1980) measures of a pair whose embedded weights have order p_hat: A-hat = ||tau-hat||_2 at
+    order p_hat + 1, B = ||tau-hat^(p_hat+2)|| / A-hat, C = ||tau-hat^(p_hat+2) - tau^(p_hat+2)|| / A-hat,
+    E = ||tau^(p_hat+2)|| / A-hat (Kennedy, Carpenter & Lewis 2000, section 2.4)."""
+    a_hat, _m, _t = error_norms(ew, b_hat, trees_of_order, gamma, p_hat + 1)
+    n_hat2, _m, th = error_norms(ew, b_hat, trees_of_order, gamma, p_hat + 2)
+    n2, _m, tm = error_norms(ew, b, trees_of_order, gamma, p_hat + 2)
+    diff = mp.sqrt(mp.fsum((th[t] - tm[t]) ** 2 for t in th))
+    return a_hat, n_hat2 / a_hat, diff / a_hat, n2 / a_hat

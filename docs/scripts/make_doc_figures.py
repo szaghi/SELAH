@@ -299,6 +299,17 @@ class Figures:
         self.table('stability', ['Scheme', 'Stages', 'Order', 'Real-axis limit', 'Imaginary-axis limit',
                                  'SSP coefficient $C$', 'Real limit / stages'], body)
 
+    # ------------------------------------------------------------------------------------------ A1 error constants
+    def error_constants(self) -> None:
+        text = (Path(__file__).resolve().parents[2] / 'notes/analysis-check.txt').read_text()
+        block = text.split('# Error constants')[1].split('\n\n')[0].splitlines()[2:]
+        body = [[f'`{t[0]}`', t[1], t[2], t[3], t[4], t[5], t[6], t[7]] for t in (ln.split() for ln in block)]
+        self.table('error-constants', ['Scheme', 'Kind', 'Stages', 'Order $p$', '$A^{(p+1)}$', r'$\max|\tau|$',
+                                       '$A^{(p+2)}$', 'Index $s\,(A^{(p+1)})^{1/p}$'], body)
+        block = text.split('# Pairs (')[1].split('\n\n')[0].splitlines()[2:]
+        body = [[f'`{t[0]}`', t[1], t[2], t[3], t[4], t[5], t[6]] for t in (ln.split() for ln in block)]
+        self.table('pairs', ['Pair', '$p$', r'$\hat p$', r'$\hat A^{(\hat p+1)}$', '$B$', '$C$', '$E$'], body)
+
     # ------------------------------------------------------------------------------------ A5 internal amplification
     def internal(self) -> None:
         rows = analysis_internal()
@@ -1080,6 +1091,7 @@ def main() -> int:
         'splitting-orders': f.splitting_orders,
         'stability': f.stability,
         'internal': f.internal,
+        'error-constants': f.error_constants,
         'ssp-tvd': f.ssp_tvd,
         'splitting-energy': f.splitting_energy,
         'telescoping': f.telescoping,

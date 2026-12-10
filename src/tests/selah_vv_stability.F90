@@ -36,7 +36,8 @@ character(:), allocatable :: name
 if (vv_report()) call vv_open('stability-summary.dat', us, &
                               'scheme stages order real_limit imag_limit ssp_coefficient coef_0..coef_s (R(z) = sum coef_j z^j)')
 if (vv_report()) call vv_open('tableaux.dat', ut, &
-                              'scheme stages order ssp_coefficient (stored form); then the s rows of A; then b (R8P digits)')
+                              'scheme stages order ssp_coefficient embedded_order (stored form); then the s rows of A; '// &
+                              'then b; then b_hat when embedded_order > 0 (R8P digits)')
 if (vv_report()) call vv_open('forms.dat', uf, &
                               'scheme form stages; shu-osher: s+1 rows of alpha, s+1 rows of beta; williamson-2n: A, B')
 do s=1, size(RK_SCHEMES)
@@ -98,11 +99,12 @@ do s=1, size(RK_SCHEMES)
       write(us, '(A,2I4,3ES24.15,*(ES24.15))') name, bt%stages, bt%order, real(xr, R8P), real(yi, R8P), &
             real(bt%ssp_coefficient, R8P), real(coef, R8P)
       call write_grid(name, coef, xr, yi)
-      write(ut, '(A,2I4,ES26.17E3)') name, bt%stages, bt%order, real(bt%ssp_coefficient, R8P)
+      write(ut, '(A,2I4,ES26.17E3,I4)') name, bt%stages, bt%order, real(bt%ssp_coefficient, R8P), bt%embedded_order
       do i=1, bt%stages
          write(ut, '(*(ES26.17E3))') real(bt%a(i,:), R8P)
       enddo
       write(ut, '(*(ES26.17E3))') real(bt%b, R8P)
+      if (bt%embedded_order > 0) write(ut, '(*(ES26.17E3))') real(bt%b_hat, R8P)
       so = shu_osher(name)
       if (so%stages > 0) then
          write(uf, '(A,1X,A,I4)') name, 'shu-osher', so%stages

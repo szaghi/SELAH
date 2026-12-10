@@ -67,6 +67,30 @@ order (grey).*
 - The same program also checks the SSP coefficients ([P2](../properties/ssp-coefficients)), the equivalence of the
   coefficient forms, the consistency of the Shu–Osher forms (each row of α sums to 1) and the published values.
 
+## Error constants (#14)
+
+The conditions say which trees a tableau integrates exactly; the error constants say how large the rest is. The
+coefficient of the elementary differential of a tree $t$ in the local error is
+$\tau(t) = \bigl(b^T\phi(t) - 1/\gamma(t)\bigr)/\sigma(t)$, $\sigma(t)$ the tree's symmetry, and $A^{(q)}$ the 2-norm of
+the $\tau$ of order $q$ (Kennedy, Carpenter & Lewis 2000): $A^{(p+1)}$ is the principal error, $A^{(p+2)}$ the next.
+`notes/analysis.py` computes them in 60 digits for every tableau, from the published digits where there is a JSON
+file, from the library's own R8P digits otherwise; the DIRKs with their diagonal. Checked: rk4's
+$A^{(5)} = \sqrt{1745}/2880$ within $10^{-40}$, and, for every tableau, the tall tree's $\tau$ against the stability
+polynomial's $g_{p+1} - 1/(p+1)!$ and the bushy tree's against $(b^Tc^{p} - 1/(p+1))/p!$. The index
+$s\,(A^{(p+1)})^{1/p}$ compares schemes of different orders at equal work (a smaller index, less work for an error).
+
+<!--@include: ../_tables/error-constants.md-->
+
+For a pair, Dormand & Prince's (1980) measures of its estimate: $\hat A^{(\hat p+1)}$, the embedded formula's principal
+error; $B = \hat A^{(\hat p+2)}/\hat A^{(\hat p+1)}$ (its next term against it: small when the estimate is asymptotic early);
+$C = \lVert\hat\tau^{(\hat p+2)} - \tau^{(\hat p+2)}\rVert/\hat A^{(\hat p+1)}$ (the estimate's own next term);
+$E = A^{(\hat p+2)}/\hat A^{(\hat p+1)}$ (the advancing formula's error against the estimate: below 1, the estimate
+overestimates). `dopri-54`: $A^{(6)} = 3.99\cdot10^{-4}$, $\hat A^{(5)} = 1.18\cdot10^{-3}$, $B = 1.54$, $C = 1.67$,
+$E = 0.34$; the comparison with the values printed in the 1980 paper is open (the paper was not reachable when this was
+written).
+
+<!--@include: ../_tables/pairs.md-->
+
 ## Implicit and additive tableaux (#13)
 
 The diagonally implicit and IMEX tableaux of issue #13 are checked before they reach the library by
