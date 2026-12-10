@@ -313,5 +313,57 @@ kc-sdirk-43          4     3    1.5092e-3    2.2873    1.2743    1.3339
 
 rk4 A^(5) = sqrt(1745)/2880 within 1e-40  ok; tall and bushy trees against their closed forms: ok
 
+# Algebraic stability (Burrage & Butcher 1979): b >= 0 and M = BA + A^T B - b b^T >= 0
+scheme             kind    b >= 0   lambda_min(M)  algebraically stable
+alexander-2        dirk      True      -0.0857864  no
+alexander-3        dirk     False        -1.35343  no
+backward-euler     dirk      True             1.0  yes
+crouzeix-3         dirk      True     7.77877e-62  yes
+gauss-1            dirk      True             0.0  yes
+hw-sdirk-43        dirk     False        -112.091  no
+kc-esdirk-3        dirk     False        -1.13257  no
+kc-esdirk-4        dirk     False       -0.491508  no
+kc-esdirk-437      dirk     False       -0.383975  no
+kc-esdirk-5        dirk     False        -10.6825  no
+kc-esdirk-548      dirk     False        -0.30323  no
+kc-sdirk-3         dirk     False       -0.112848  no
+kc-sdirk-43        dirk     False        -13.0326  no
+kc-sdirk-5         dirk     False       -0.356803  no
+trapezoid          dirk      True           -0.25  no
+wso-1254           dirk     False        -2.50632  no
+wso-1255           dirk     False        -3.15242  no
+wso-432            dirk     False       -0.618591  no
+wso-433            dirk     False       -0.478282  no
+wso-643            dirk     False       -0.604842  no
+wso-744            dirk     False       -0.201017  no
+kc-ark-3           imex     False        -1.13257  no
+kc-ark-4           imex     False       -0.491508  no
+kc-ark-437         imex     False       -0.383975  no
+kc-ark-5           imex     False        -10.6825  no
+kc-ark-548         imex     False        -0.30323  no
+ars-111            imex      True             0.0  yes
+ars-121            imex      True             0.0  yes
+ars-122            imex      True             0.0  yes
+ars-222            imex      True      -0.0857864  no
+ars-232            imex      True      -0.0857864  no
+ars-233            imex      True             0.0  yes
+ars-343            imex     False        -1.35343  no
+ars-443            imex     False        -5.08949  no
+cb-2               imex      True      -0.0277778  no
+cb-3a              imex      True             0.0  yes
+cb-3b              imex      True       -0.141621  no
+cb-3c              imex      True     -0.00928311  no
+cb-3d              imex      True     -1.80316e-7  no
+cb-3e              imex     False       -0.327254  no
+cb-3f              imex     False        -24.7756  no
+cb-4               imex     False        -1.00471  no
+cn-rkw3            imex      True      -0.0711111  no
+pr-ssp2-222        imex      True     9.72346e-63  yes
+pr-ssp2-322        imex      True       -0.154508  no
+pr-ssp2-332        imex      True      -0.0555556  no
+pr-ssp3-332        imex      True       -0.129103  no
+pr-ssp3-433        imex      True       -0.154973  no
+backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
+
 84 tableaux, 13 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, trapezoid
 all checks ok

@@ -323,29 +323,29 @@ your solver (`iterations=0`, the stage's derivative recovered from the solve) or
 ([Stepper: implicit Runge–Kutta stages](./stepper#implicit-runge–kutta-stages)). `DIRK_SCHEMES` lists them; they are
 not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 
-| Name | Stages | Order | Stage order | Stiffly accurate | Stability | $R(-\infty)$ | SSP $C$ | Source |
-|---|---|---|---|---|---|---|---|---|
-| `backward-euler` | 1 | 1 | 1 | yes | L-stable | 0 | ∞ | Euler (1768); Hairer & Wanner (1996), IV.3 |
-| `gauss-1` | 1 | 2 | 1 | no | A-stable, symplectic | $-1$ | 2 | the implicit midpoint rule, the one-stage Gauss method; Hairer & Wanner (1996), IV.3 |
-| `trapezoid` | 2 | 2 | 2 | yes | A-stable | $-1$ | 2 | the trapezoidal rule (Crank–Nicolson) as an ESDIRK, an explicit first stage; Kennedy & Carpenter (2016) |
-| `alexander-2` | 2 | 2 | 1 | yes | L-stable | 0 | $1+\sqrt2$ | Alexander (1977), $\gamma = 1 - 1/\sqrt2$; Kennedy & Carpenter (2016), §4.1.2 |
-| `crouzeix-3` | 2 | 3 | 1 | no | A-stable | $1 - \sqrt3$ | 0 | $\gamma = (3 + \sqrt3)/6$; Hairer, Nørsett & Wanner (1993), p. 207 |
-| `alexander-3` | 3 | 3 | 1 | yes | L-stable | 0 | 0 | Alexander (1977), $\gamma$ the root of $6\gamma^3 - 18\gamma^2 + 9\gamma - 1 = 0$ near 0.4359 |
-| `kc-sdirk-3` | 4 | 3 | 1 | yes | L-stable | 0 | 0 | Kennedy & Carpenter (2016), §6.1.3 (SDIRK3M), $\gamma = 9/40$ |
-| `hw-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | 0 | Hairer & Wanner (1996), Table IV.6.5, $\gamma = 1/4$, with its embedded third-order weights |
-| `kc-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | 0 | Kennedy & Carpenter (2016), §7.1.3 (SDIRK4M), $\gamma = 1/4$; $a_{42} = -201/2990$, the review prints $+201/2990$ (a misprint: [notes](#the-misprint-of-sdirk4m)) |
-| `kc-sdirk-5` | 5 | 5 | 1 | no | L-stable | 0 | 0 | Kennedy & Carpenter (2016), Table 24 (SDIRK5()5L[1]), $\gamma \approx 0.278$ |
-| `kc-esdirk-3` | 4 | 3(2) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of Kennedy & Carpenter's ARK3(2)4L[2]SA (2003, App. D), alone; an explicit first stage |
-| `kc-esdirk-4` | 6 | 4(3) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of ARK4(3)6L[2]SA, $\gamma = 1/4$ |
-| `kc-esdirk-5` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of ARK5(4)8L[2]SA, $\gamma = 41/200$ |
-| `wso-432` | 4 | 3 | 1, weak 2 | yes | L-stable | 0 | 0 | Ketcheson, Seibold, Shirokoff & Zhou (2020), §3; published to 10 digits, polished |
-| `wso-433` | 4 | 3 | 1, weak 3 | yes | L-stable | 0 | 0 | Ketcheson et al. (2020), §3; published to 10 digits, polished |
-| `wso-643` | 6 | 4 | 1, weak 3 | yes | L-stable | 0 | 0 | Ketcheson et al. (2020), §3 |
-| `wso-744` | 7 | 4 | 1, weak 4 | yes | L-stable | 0 | 0 | Biswas, Ketcheson, Seibold & Shirokoff (2023), App. A, DIRK-(7,4,4) |
-| `wso-1254` | 12 | 5 | 1, weak 4 | yes | L-stable | 0 | 0 | Biswas et al. (2023), DIRK-(12,5,4) |
-| `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | 0 | Biswas et al. (2023), DIRK-(12,5,5) |
-| `kc-esdirk-437` | 7 | 4(3) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of Kennedy & Carpenter's ARK4(3)7L[2]SA1 (2019, Table 8), alone; $\gamma = 0.1235$, internally L-stable from stage 3 |
-| `kc-esdirk-548` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | the ESDIRK of ARK5(4)8L[2]SA2 (2019, Table 8), $\gamma = 2/9$ |
+| Name | Stages | Order | Stage order | Stiffly accurate | Stability | $R(-\infty)$ | SSP $C$ | Algebraically stable | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| `backward-euler` | 1 | 1 | 1 | yes | L-stable | 0 | ∞ | yes | Euler (1768); Hairer & Wanner (1996), IV.3 |
+| `gauss-1` | 1 | 2 | 1 | no | A-stable, symplectic | $-1$ | 2 | yes | the implicit midpoint rule, the one-stage Gauss method; Hairer & Wanner (1996), IV.3 |
+| `trapezoid` | 2 | 2 | 2 | yes | A-stable | $-1$ | 2 | no | the trapezoidal rule (Crank–Nicolson) as an ESDIRK, an explicit first stage; Kennedy & Carpenter (2016) |
+| `alexander-2` | 2 | 2 | 1 | yes | L-stable | 0 | $1+\sqrt2$ | no | Alexander (1977), $\gamma = 1 - 1/\sqrt2$; Kennedy & Carpenter (2016), §4.1.2 |
+| `crouzeix-3` | 2 | 3 | 1 | no | A-stable | $1 - \sqrt3$ | 0 | yes | $\gamma = (3 + \sqrt3)/6$; Hairer, Nørsett & Wanner (1993), p. 207 |
+| `alexander-3` | 3 | 3 | 1 | yes | L-stable | 0 | 0 | no | Alexander (1977), $\gamma$ the root of $6\gamma^3 - 18\gamma^2 + 9\gamma - 1 = 0$ near 0.4359 |
+| `kc-sdirk-3` | 4 | 3 | 1 | yes | L-stable | 0 | 0 | no | Kennedy & Carpenter (2016), §6.1.3 (SDIRK3M), $\gamma = 9/40$ |
+| `hw-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | 0 | no | Hairer & Wanner (1996), Table IV.6.5, $\gamma = 1/4$, with its embedded third-order weights |
+| `kc-sdirk-43` | 5 | 4(3) | 1 | yes | L-stable | 0 | 0 | no | Kennedy & Carpenter (2016), §7.1.3 (SDIRK4M), $\gamma = 1/4$; $a_{42} = -201/2990$, the review prints $+201/2990$ (a misprint: [notes](#the-misprint-of-sdirk4m)) |
+| `kc-sdirk-5` | 5 | 5 | 1 | no | L-stable | 0 | 0 | no | Kennedy & Carpenter (2016), Table 24 (SDIRK5()5L[1]), $\gamma \approx 0.278$ |
+| `kc-esdirk-3` | 4 | 3(2) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of Kennedy & Carpenter's ARK3(2)4L[2]SA (2003, App. D), alone; an explicit first stage |
+| `kc-esdirk-4` | 6 | 4(3) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of ARK4(3)6L[2]SA, $\gamma = 1/4$ |
+| `kc-esdirk-5` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of ARK5(4)8L[2]SA, $\gamma = 41/200$ |
+| `wso-432` | 4 | 3 | 1, weak 2 | yes | L-stable | 0 | 0 | no | Ketcheson, Seibold, Shirokoff & Zhou (2020), §3; published to 10 digits, polished |
+| `wso-433` | 4 | 3 | 1, weak 3 | yes | L-stable | 0 | 0 | no | Ketcheson et al. (2020), §3; published to 10 digits, polished |
+| `wso-643` | 6 | 4 | 1, weak 3 | yes | L-stable | 0 | 0 | no | Ketcheson et al. (2020), §3 |
+| `wso-744` | 7 | 4 | 1, weak 4 | yes | L-stable | 0 | 0 | no | Biswas, Ketcheson, Seibold & Shirokoff (2023), App. A, DIRK-(7,4,4) |
+| `wso-1254` | 12 | 5 | 1, weak 4 | yes | L-stable | 0 | 0 | no | Biswas et al. (2023), DIRK-(12,5,4) |
+| `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | 0 | no | Biswas et al. (2023), DIRK-(12,5,5) |
+| `kc-esdirk-437` | 7 | 4(3) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of Kennedy & Carpenter's ARK4(3)7L[2]SA1 (2019, Table 8), alone; $\gamma = 0.1235$, internally L-stable from stage 3 |
+| `kc-esdirk-548` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of ARK5(4)8L[2]SA2 (2019, Table 8), $\gamma = 2/9$ |
 
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated

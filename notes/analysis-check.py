@@ -242,6 +242,42 @@ def error_section() -> list[str]:
     return lines, bad
 
 
+def implicit_tableaux() -> list:
+    """(name, kind, A, b, tol) for every DIRK and the implicit tableau of every IMEX pair (the misprinted variants left
+    out)."""
+    out = [(n, 'dirk', a, b, tol) for n, (a, b, tol) in sorted(dirk_json().items())]
+    for f in sorted(DATA.glob('imex/*.json')):
+        d = json.loads(f.read_text())
+        if d.get('expect') == 'fail':
+            continue
+        sc = dirk.Scheme(d)
+        t = sc.tab[dirk.IMPLICIT]
+        out.append((d.get('scheme', d['name']), 'imex', t['am'], t['wm']['b'], coefficient_tol(d, sc.exact)))
+    return out
+
+
+def algebraic_section():
+    """The table of algebraic stability and its checks (the stated results, a planted negative weight)."""
+    lines, bad, verdict = [], [], {}
+    lines.append('\n# Algebraic stability (Burrage & Butcher 1979): b >= 0 and M = BA + A^T B - b b^T >= 0')
+    lines.append(f"{'scheme':18s} {'kind':6s} {'b >= 0':>7s} {'lambda_min(M)':>15s}  algebraically stable")
+    for name, kind, a, b, tol in implicit_tableaux():
+        bpos, lmin = analysis.algebraic_stability(a, b)
+        verdict[name] = stable = bpos and lmin >= -max(tol, analysis.NEGATIVE) * max(1, sum(abs(x) for x in b))
+        lines.append(f'{name:18s} {kind:6s} {str(bpos):>7s} {mp.nstr(lmin, 6, min_fixed=-4, max_fixed=4):>15s}  '
+                     f'{"yes" if stable else "no"}')
+    for name, want in (('backward-euler', True), ('gauss-1', True), ('crouzeix-3', True), ('trapezoid', False)):
+        if verdict.get(name) != want:
+            bad.append(f'{name}: algebraically stable {verdict.get(name)}, stated {want}')
+    planted = analysis.algebraic_stability([[mp.mpf(1), 0], [mp.mpf(-1), mp.mpf(1)]], [mp.mpf(3) / 2, mp.mpf(-1) / 2])
+    if planted[0]:
+        bad.append('a planted weight b_2 < 0 is not rejected')
+    lines.append(f'backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 '
+                 f'computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 '
+                 f'rejected: {"ok" if not bad else "; ".join(bad)}')
+    return lines, bad
+
+
 def _power_ones(a, p):
     """A^p 1 (the tall tree's stage vector of order p + 1)."""
     v = [mp.mpf(1)] * len(a)
@@ -314,6 +350,9 @@ def main() -> int:
     failures += ([] if ok else [f'rk4 A^(5) = {rk4}']) + ebad
     print(f'\nrk4 A^(5) = sqrt(1745)/2880 within 1e-40  {"ok" if ok else "FAIL"}; tall and bushy trees against their '
           f'closed forms: {"ok" if not ebad else "; ".join(ebad)}')
+    alines, abad = algebraic_section()
+    print('\n'.join(alines))
+    failures += abad
     ssp = sorted(n for n, c in radius.items() if c > 0)
     print(f'\n{len(radius)} tableaux, {len(ssp)} with C > 0: {", ".join(ssp)}')
     print(f'{len(failures)} failures' if failures else 'all checks ok')

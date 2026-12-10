@@ -349,3 +349,19 @@ def pair_ratios(ew, b, b_hat, p_hat, trees_of_order, gamma):
     n2, _m, tm = error_norms(ew, b, trees_of_order, gamma, p_hat + 2)
     diff = mp.sqrt(mp.fsum((th[t] - tm[t]) ** 2 for t in th))
     return a_hat, n_hat2 / a_hat, diff / a_hat, n2 / a_hat
+
+
+# ------------------------------------------------------------------------------------------------ algebraic stability
+def algebraic_stability(a, b):
+    """(every b_i >= 0, lambda_min(M)) with M = BA + A^T B - b b^T, B = diag(b) (Burrage & Butcher 1979; Crouzeix
+    1979): the method is algebraically stable (hence B-stable) when b >= 0 and M is positive semidefinite. In mp; the
+    eigenvalues of the symmetric M by mp.eigsy."""
+    s = len(b)
+    m = mp.matrix(s, s)
+    for i in range(s):
+        for j in range(s):
+            aij = a[i, j] if isinstance(a, mp.matrix) else a[i][j]
+            aji = a[j, i] if isinstance(a, mp.matrix) else a[j][i]
+            m[i, j] = b[i] * aij + aji * b[j] - b[i] * b[j]
+    ev = mp.eigsy(m, eigvals_only=True)
+    return all(x >= 0 for x in b), min(ev[i] for i in range(s))

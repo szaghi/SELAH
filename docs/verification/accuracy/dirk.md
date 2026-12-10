@@ -64,6 +64,18 @@ order + 1: `hw-sdirk-43` 4.00, `kc-sdirk-43` 3.99, `kc-esdirk-3` 2.97, `kc-esdir
 On a stiff problem every DIRK keeps the errors its tableau predicts, and falls to its stage order or keeps its weak
 stage order: [P7 Order reduction](/verification/properties/order-reduction).
 
+## Algebraic stability (#14)
+
+A-stability is about $y' = \lambda y$; algebraic stability (Burrage & Butcher 1979; Crouzeix 1979) is about every
+contractive nonlinear problem: the scheme is B-stable when every $b_i \ge 0$ and $M = BA + A^TB - bb^T$ is positive
+semidefinite. `notes/analysis.py` computes $\lambda_{\min}(M)$ in 60 digits for every DIRK and every IMEX pair's implicit
+tableau (`notes/analysis-check.txt`, the column of the [DIRK table](/reference/schemes#diagonally-implicit-runge–kutta-schemes)).
+Of the DIRKs only `backward-euler`, `gauss-1` (the implicit midpoint rule, $M = 0$) and `crouzeix-3` ($M$ singular,
+$\lambda_{\min} = 0$ to 60 digits) are; `trapezoid` is A-stable and not B-stable ($\lambda_{\min} = -1/4$), and every
+L-stable DIRK of the catalogue has a negative weight or an indefinite $M$. Of the IMEX pairs' implicit tableaux:
+`ars-111`, `ars-121`, `ars-122`, `ars-233`, `cb-3a` and `pr-ssp2-222`. Checked: the verdicts on `backward-euler`,
+`gauss-1` and `trapezoid` (Hairer & Wanner II, IV.12) and `crouzeix-3`'s; a planted tableau with $b_2 < 0$ rejected.
+
 ## Findings
 
 - **The recovered derivative is the stiff-safe one.** The step's error is the solve's, whatever the stiffness.
