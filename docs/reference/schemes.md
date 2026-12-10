@@ -687,6 +687,10 @@ from $U^n$).
   `bdf-<k>` is stable on the whole negative real axis (100, the scan's end); on the imaginary axis `bdf-3` and
   `bdf-4` leave the unit circle from the origin ($\lvert\zeta_1\rvert - 1 \approx y^4/4$ and $y^6/3$: bound 0),
   `bdf-5` and `bdf-6` hold to 0.7108 and 0.8431 (80 digits in `notes/foodie-port-check.py`, SELAH's within 1e-4).
+  Their A($\alpha$) angles, the sector around the negative real axis inside the stability region, from the boundary
+  locus of the coefficients SELAH types (`notes/analysis-check.txt`): 90° for `bdf-1` and `bdf-2`, 86.03°, 73.35°,
+  51.84° and 17.84° for `bdf-3` to `bdf-6` (Hairer & Wanner II, V.2's values); the Nordsieck BDF of each order has
+  its multistep twin's.
   BDF is the family for stiff problems, but only through a solve of your own: at $\lambda\Delta t = -100$ the
   fixed point grows by $100\beta$ per iteration, and a caller's Newton step through `stage_gamma` gives the
   closed-form step within 1.5e-14 (`selah_test_fixed_point`;

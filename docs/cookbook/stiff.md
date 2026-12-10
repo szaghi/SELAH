@@ -122,7 +122,10 @@ same heat equation at 100 times forward Euler's bound:
 
 The Nordsieck form's BDF (`nordsieck_stepper`, `NORDSIECK_BDF`: [Schemes](/reference/schemes#the-nordsieck-form))
 has the same implicit stage, $y = E + \gamma R(y)$, from its stage 2: `stage_gamma(2)` is $l_0$, `explicit_part()` is
-$E$, and any of the solvers above takes it, with the step and order free to change between steps.
+$E$, and any of the solvers above takes it, with the step and order free to change between steps. Mind the order on
+oscillatory stiff modes: the BDF of orders 3 to 5 are A($\alpha$)-stable only, $\alpha$ = 86.03°, 73.35°, 51.84° (the
+multistep `bdf-6`: 17.84°, [Schemes](/reference/schemes#the-implicit-multistep-schemes)): an eigenvalue at an angle of
+more than $\alpha$ from the negative real axis needs a lower order (2 or 1: A-stable).
 `selah_test_newton_krylov` runs the heat equation above by its BDF of order 2 and `newton_krylov`: the same discrete
 solution as the stepper's `bdf-2`, within $8\cdot 10^{-14}$ of the dense direct solve.
 

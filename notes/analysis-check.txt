@@ -313,6 +313,16 @@ kc-sdirk-43          4     3    1.5092e-3    2.2873    1.2743    1.3339
 
 rk4 A^(5) = sqrt(1745)/2880 within 1e-40  ok; tall and bushy trees against their closed forms: ok
 
+# A(alpha) of the BDF schemes (boundary locus of the coefficients SELAH types; degrees)
+scheme       A(alpha)  printed  exact rationals' locus
+bdf-1            90.0       90  90.0  ok
+bdf-2            90.0       90  90.0  ok
+bdf-3       86.032367    86.03  86.032367  ok
+bdf-4        73.35167    73.35  73.35167  ok
+bdf-5       51.839756    51.84  51.839756  ok
+bdf-6       17.839778    17.84  17.839778  ok
+The Nordsieck BDF of order q is bdf-<q> at a constant step (notes/nordsieck-check.py): the same angles.
+
 # Algebraic stability (Burrage & Butcher 1979): b >= 0 and M = BA + A^T B - b b^T >= 0
 scheme             kind    b >= 0   lambda_min(M)  algebraically stable
 alexander-2        dirk      True      -0.0857864  no

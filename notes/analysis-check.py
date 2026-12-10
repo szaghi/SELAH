@@ -278,6 +278,26 @@ def algebraic_section():
     return lines, bad
 
 
+def a_alpha_section():
+    """A(alpha) of bdf-1..6 from the literals SELAH types (src/lib/selah_lmm.F90, read by notes/foodie-port-multistep.py),
+    against the textbook angles and the exact rationals' locus."""
+    ms = _module('foodie_port_multistep', 'foodie-port-multistep.py')
+    lit = ms.selah_bdf_literals(HERE.parent)
+    printed = {1: '90', 2: '90', 3: '86.03', 4: '73.35', 5: '51.84', 6: '17.84'}  # Hairer & Wanner II, V.2
+    lines, bad = ['\n# A(alpha) of the BDF schemes (boundary locus of the coefficients SELAH types; degrees)'], []
+    lines.append(f"{'scheme':8s} {'A(alpha)':>12s} {'printed':>8s}  exact rationals' locus")
+    for k in range(1, 7):
+        v = lit[k]
+        ang = analysis.a_alpha(analysis.lmm_locus(v[:k], [v[k]] + [mp.mpf(0)] * k))
+        ex = [mp.mpf(f.numerator) / f.denominator for f in ms.bdf_rationals(k)]
+        ang_x = analysis.a_alpha(analysis.lmm_locus(ex[:k], [ex[k]] + [mp.mpf(0)] * k))
+        ok = abs(ang - mp.mpf(printed[k])) <= mp.mpf('0.005') and abs(ang - ang_x) <= mp.mpf(10) ** -10
+        bad += [] if ok else [f'bdf-{k}: {ang} against {printed[k]} / {ang_x}']
+        lines.append(f'bdf-{k:<4d} {mp.nstr(ang, 8):>12s} {printed[k]:>8s}  {mp.nstr(ang_x, 8)}  {"ok" if ok else "FAIL"}')
+    lines.append('The Nordsieck BDF of order q is bdf-<q> at a constant step (notes/nordsieck-check.py): the same angles.')
+    return lines, bad
+
+
 def _power_ones(a, p):
     """A^p 1 (the tall tree's stage vector of order p + 1)."""
     v = [mp.mpf(1)] * len(a)
@@ -350,6 +370,9 @@ def main() -> int:
     failures += ([] if ok else [f'rk4 A^(5) = {rk4}']) + ebad
     print(f'\nrk4 A^(5) = sqrt(1745)/2880 within 1e-40  {"ok" if ok else "FAIL"}; tall and bushy trees against their '
           f'closed forms: {"ok" if not ebad else "; ".join(ebad)}')
+    llines, lbad = a_alpha_section()
+    print('\n'.join(llines))
+    failures += lbad
     alines, abad = algebraic_section()
     print('\n'.join(alines))
     failures += abad

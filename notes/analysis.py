@@ -365,3 +365,44 @@ def algebraic_stability(a, b):
             m[i, j] = b[i] * aij + aji * b[j] - b[i] * b[j]
     ev = mp.eigsy(m, eigvals_only=True)
     return all(x >= 0 for x in b), min(ev[i] for i in range(s))
+
+
+# ------------------------------------------------------------------------------------------------ A(alpha)
+def lmm_locus(a, b):
+    """The boundary locus z(theta) = rho(e^{i theta}) / sigma(e^{i theta}) of the k-step scheme
+    u^{n+1} = sum_{j=1..k} a_j u^{n+1-j} + dt sum_{j=0..k} b_j R^{n+1-j} (SELAH's convention: a = a_1..a_k,
+    b = b_0..b_k): rho(zeta) = zeta^k - sum_j a_j zeta^{k-j}, sigma(zeta) = sum_j b_j zeta^{k-j}."""
+    k = len(a)
+
+    def z(th):
+        w = mp.exp(1j * th)
+        rho = w ** k - mp.fsum(a[j - 1] * w ** (k - j) for j in range(1, k + 1))
+        sig = mp.fsum(b[j] * w ** (k - j) for j in range(0, k + 1))
+        return rho / sig
+    return z
+
+
+def a_alpha(locus, n=20000):
+    """The A(alpha) angle in degrees of a scheme whose unstable set lies inside its boundary locus, to the right of
+    the origin (BDF): the largest alpha with the sector |arg(-z)| < alpha free of the locus, the minimum over theta of
+    |arg(-z(theta))| over the locus points with Re z < 0; 90 when the locus never enters the left half plane. A scan of
+    n angles, then a ternary search around the smallest."""
+    def ang(th):
+        z = locus(th)
+        return mp.pi / 2 if mp.re(z) >= 0 else abs(mp.arg(-z))
+    best, tb = mp.pi / 2, None
+    for i in range(1, n):
+        th = mp.pi * i / n
+        v = ang(th)
+        if v < best:
+            best, tb = v, th
+    if tb is None:
+        return mp.mpf(90)
+    lo, hi = tb - mp.pi / n, tb + mp.pi / n
+    for _ in range(100):
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if ang(m1) < ang(m2):
+            hi = m2
+        else:
+            lo = m1
+    return ang((lo + hi) / 2) * 180 / mp.pi
