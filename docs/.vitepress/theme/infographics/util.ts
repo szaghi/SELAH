@@ -13,6 +13,8 @@ export interface Scheme {
   order: number
   amplitudeOrder?: string
   ssp?: number
+  errorConstant?: number // A^(p+1), notes/analysis-check.txt (#14)
+  internal?: Record<string, number> // the internal amplification per storage form (#14)
   imag?: number
   real?: number
   nu?: number

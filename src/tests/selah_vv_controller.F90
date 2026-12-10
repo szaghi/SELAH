@@ -73,7 +73,7 @@ contains
    real(R_P), pointer             :: us(:), r(:)
    real(R_P)                      :: t, t_end, dt, dt_try, ts, emax, esum, dts(0:N_LAST)
    integer(I8P)                   :: ncells
-   integer(I4P)                   :: k, accepted, rejected_late, n_target
+   integer(I4P)                   :: k, accepted, rejected_late, n_target, attempts
    real(R8P)                      :: ratio(N_LAST)
    logical                        :: accept
 
@@ -88,7 +88,9 @@ contains
       dt = dt_star
       u = 0.5_R_P * TOL / abs(error_polynomial(bt, -L * dt_star))
    endif
-   do while (t < t_end .and. accepted < 20 * n_target)
+   attempts = 0
+   do while (t < t_end .and. attempts < 40 * n_target) ! accepted and rejected: a step that is always rejected ends
+      attempts = attempts + 1
       dt_try = dt
       call st%begin_step(bx, u)
       do k=1, st%stages()
@@ -113,7 +115,7 @@ contains
    osc = 0._R8P
    ratio = real(dts(1:N_LAST), R8P) / max(real(dts(0:N_LAST-1), R8P), tiny(1._R8P))  ! consecutive accepted steps
    osc = maxval(abs(ratio - 1._R8P), mask=dts(0:N_LAST-1) > 0._R_P)
-   settled = osc < 0.05_R8P .and. rejected_late == 0
+   settled = osc < 0.05_R8P .and. rejected_late == 0 .and. t >= t_end
    mean = sum(real(dts(1:N_LAST), R8P)) / N_LAST / real(dt_star, R8P)
    endsubroutine run
 

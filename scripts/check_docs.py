@@ -897,6 +897,29 @@ def _example_lines(root: Path, name: str) -> list[str]:
     return path.read_text().splitlines() if path.is_file() else []
 
 
+
+def _analysis_facts(root: Path) -> dict:
+    """From notes/analysis-check.txt (#14): per explicit scheme its principal error A^(p+1), and its internal
+    amplification per storage form, keyed as the registers of facts.json (butcher, shu-osher-2r, williamson-2n)."""
+    path = root / 'notes/analysis-check.txt'
+    out: dict = {'error': {}, 'internal': {}}
+    if not path.is_file():
+        return out
+    text = path.read_text()
+    if '# Error constants' in text:
+        for ln in text.split('# Error constants')[1].split('\n\n')[0].splitlines()[2:]:
+            t = ln.split()
+            if len(t) >= 5 and t[1] == 'explicit':
+                out['error'][t[0]] = float(t[4])
+    if '# Internal amplification' in text:
+        key = {'butcher': 'butcher', 'shu-osher': 'shu-osher-2r', 'williamson-2n': 'williamson-2n'}
+        for ln in text.split('# Internal amplification')[1].split('\n\n')[0].splitlines()[2:]:
+            t = ln.split()
+            if len(t) >= 3 and t[1] in key:
+                out['internal'].setdefault(t[0], {})[key[t[1]]] = round(float(t[2]), 4)
+    return out
+
+
 def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
     """The derivable facts of facts.json, from the source; and the findings of the sources that disagree with each
     other. `hand` (the current facts.json) supplies the names derivation needs: the step calls' names, the forms'
@@ -1020,6 +1043,7 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
                                      'imag': abs(_num(r[ci])), 'real': abs(_num(r[cr])),
                                      'ssp': _num(r[cc]) if _num(r[cc]) is not None else 0.0}
     schemes = []
+    analysis = _analysis_facts(root)
     for name in rk:
         c, t, s = catalogue.get(name), tableaux.get(name), stab.get(name)
         if c is None:
@@ -1040,9 +1064,16 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
         if regs != c['registers']:
             out.append(f'facts: {name}: registers_needed of selah_storage.F90 gives {regs}, catalogue.txt prints '
                        f'{c["registers"]}')
-        schemes.append({'name': name, 'constant': rk_const.get(name), 'family': 'rk', 'stages': c['stages'],
-                        'evaluations': c['stages'], 'order': c['order'], 'ssp': c['ssp'], 'imag': s['imag'],
-                        'real': s['real'], 'registers': c['registers'], 'embedded': embedded.get(name, 0)})
+        # C: A5's, the Butcher arrays' radius (#14 1.1), not the stored form's lower bound; the error constant and
+        # the internal amplification per form from notes/analysis-check.txt (#14 1.2, 1.3)
+        entry = {'name': name, 'constant': rk_const.get(name), 'family': 'rk', 'stages': c['stages'],
+                 'evaluations': c['stages'], 'order': c['order'], 'ssp': s['ssp'], 'imag': s['imag'],
+                 'real': s['real'], 'registers': c['registers'], 'embedded': embedded.get(name, 0)}
+        if name in analysis['error']:
+            entry['errorConstant'] = analysis['error'][name]
+        if name in analysis['internal']:
+            entry['internal'] = analysis['internal'][name]
+        schemes.append(entry)
 
     # the splittings: tableaux.txt and catalogue.txt (the library's prints); Lie from selah_additive_splitting.F90
     split_el = array_elements(lib / 'selah_splittings.F90', 'SPLITTING_SCHEMES')

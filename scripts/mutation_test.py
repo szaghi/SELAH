@@ -7,8 +7,10 @@ the storage counts, the SSP coefficient, the stepper's form logic (the residual 
 recipe, the stages on q, the copy of q^n, the splitting sub-flow), and the code v0.3.0 added (the leapfrog's filter,
 start-up and dt check, each pusher's rotation and half step, decay='s phi_1 and stage exponent, the stage current's
 divisor, the look-ahead's row, the companion's filter and stages on q, the Strang half, the additive splitting's
-clocks, the masked_q fill, the forward-Euler fractions). The tests are rebuilt (--force-compile) and run
-with scripts/run_tests.sh; the mutant is *killed* when at least one test fails. A surviving mutant is a defect the
+clocks, the masked_q fill, the forward-Euler fractions), and #14's analyses (notes/analysis.py) and the programs that
+measure them. The tests are rebuilt (--force-compile) and run with scripts/run_tests.sh; the mutant is *killed* when at
+least one test fails; a mutant of notes/ is killed when notes/analysis-check.py fails or no longer reproduces
+notes/analysis-check.txt. A surviving mutant is a defect the
 suite cannot see: the report lists them.
 
 Usage (from the repository root, with fobis and the compilers of the mode on PATH, PENF, FUNDAL and GIDEON fetched):
@@ -29,6 +31,7 @@ import tempfile
 from pathlib import Path
 
 L = 'src/lib/'
+N = 'notes/'
 # (name, file, anchor, old, new): replace the first `old` after `anchor`. Anchors in code, never in comments: a mutated
 # comment is an equivalent mutant.
 MUTANTS = [
@@ -330,6 +333,29 @@ MUTANTS = [
      'be = interleave(self%bt%b, self%bt%b_im)', 'be = interleave(self%bt%b_im, self%bt%b)'),
     ('imex-time', L + 'selah_stepper.F90', 'pure function stage_time_implicit(',
      'c = self%bt%c_im(self%dk_row(k))', 'c = self%bt%c(self%dk_row(k))'),
+    # #14 phase 1: the analyses (notes/analysis.py; killed when notes/analysis-check.py fails or no longer reproduces
+    # notes/analysis-check.txt) and the programs that measure them
+    ('analysis-ssp-ratio', N + 'analysis.py', 'def absolutely_monotonic(', 'v[i] <= 1 + tol', 'v[i] <= 2 + tol'),
+    ('analysis-ssp-negative', N + 'analysis.py', 'def absolutely_monotonic(', 'p[i, j] < -tol * scale',
+     'p[i, j] < -1e-3 * scale'),
+    ('analysis-internal-first-stage', N + 'analysis.py', 'def writes_butcher(', 'np.append(theta[1:], 1.0)',
+     'np.append(theta, 1.0)'),
+    ('analysis-internal-summation', N + 'analysis.py', 'def writes_butcher(', 'terms = 1 + np.abs(a) @ np.abs(z * y)',
+     'terms = np.abs(y)'),
+    ('analysis-internal-islands', N + 'analysis.py', 'def internal_amplification(', 'r[_inside(r, curve)]', 'r'),
+    ('analysis-tree-symmetry', N + 'analysis.py', 'def symmetry(', 's *= factorial(m) * symmetry(u) ** m',
+     's *= symmetry(u) ** m'),
+    ('analysis-algebraic-m', N + 'analysis.py', 'def algebraic_stability(', '- b[i] * b[j]', '- 0 * b[j]'),
+    ('analysis-a-alpha-sector', N + 'analysis.py', 'def a_alpha(', 'abs(mp.arg(-z))', 'abs(mp.arg(z))'),
+    ('analysis-linear-target', N + 'analysis.py', 'def linear_order(', 'mp.mpf(1) / mp.factorial(j)',
+     'mp.mpf(1) / mp.factorial(j + 1)'),
+    ('analysis-controller-gain', N + 'analysis.py', 'def controller_matrix(', 'm[1, 0], m[1, 1] = -b1 / k',
+     'm[1, 0], m[1, 1] = -b1 / (k + 1)'),
+    ('vv-internal-unit', 'src/tests/selah_vv_internal.F90', 'real(QP), parameter :: UNIT_R',
+     'real(epsilon(1._R_P), QP) / 2._QP', 'real(epsilon(1._R_P), QP) / 20._QP'),
+    ('vv-internal-reference', 'src/tests/selah_vv_internal.F90', "case('williamson-2n')",
+     'y = y + real(wn%b(i), QP) * dq', 'y = y + real(wn%a(i), QP) * dq'),
+    ('vv-controller-settled', 'src/tests/selah_vv_controller.F90', 'settled = osc <', '0.05_R8P', '5._R8P'),
 ]
 
 
@@ -343,13 +369,23 @@ def failing_tests(work: Path, mode: str) -> tuple[bool, list[str]]:
     b = run(['fobis', 'build', '--mode', mode, '--force-compile'], work)
     if b.returncode != 0 or not (work / 'exe').exists():
         return False, []
-    t = run(['bash', 'scripts/run_tests.sh'], work)
+    try:  # a mutant that makes a test loop is seen too: the suite timed out (#14 G1: one looped for 20 min)
+        t = run(['bash', 'scripts/run_tests.sh'], work, timeout=1800)
+    except subprocess.TimeoutExpired:  # the looping test outlives the shell: kill it yourself if no watchdog does
+        return True, ['(the suite timed out)']
     # the runner's lines '  FAIL  <program>' / '  XPASS <program>' (the programs' own '  FAIL  <check>' lines are not)
     failed = [line.split()[1].split('/')[-1] for line in t.stdout.splitlines()
               if line.split()[:1] in (['FAIL'], ['XPASS']) and line.split()[1].split('/')[-1].startswith('selah_')]
     if t.returncode != 0 and not failed:
         failed = ['(run_tests.sh failed)']
     return True, failed
+
+
+def failing_analysis(work: Path) -> list[str]:
+    """Run notes/analysis-check.py: ['analysis-check.py'] when it fails or no longer reproduces its committed output."""
+    t = run([sys.executable, '-I', 'notes/analysis-check.py'], work, timeout=7200)
+    same = t.stdout == (work / 'notes/analysis-check.txt').read_text()
+    return [] if t.returncode == 0 and same else ['analysis-check.py']
 
 
 def main() -> int:
@@ -376,9 +412,12 @@ def main() -> int:
     if not built or failed:
         print(f'baseline is not green ({failed}): fix the suite first')
         return 1
+    selected = [m for m in MUTANTS if not args.only or m[0] in args.only]
+    if any(m[1].startswith(N) for m in selected) and failing_analysis(work):
+        print('baseline: notes/analysis-check.py does not reproduce notes/analysis-check.txt: fix it first')
+        return 1
     print(f'baseline green in {work}')
     survivors = []
-    selected = [m for m in MUTANTS if not args.only or m[0] in args.only]
     for name, rel, anchor, old, new in selected:
         path = work / rel
         original = path.read_text()
@@ -389,7 +428,10 @@ def main() -> int:
             survivors.append(name)
             continue
         path.write_text(original[:j] + new + original[j + len(old):])
-        built, failed = failing_tests(work, args.mode)
+        if rel.startswith(N):
+            built, failed = True, failing_analysis(work)
+        else:
+            built, failed = failing_tests(work, args.mode)
         path.write_text(original)
         if not built:
             print(f'{name:28s} does not build (invalid mutant)')

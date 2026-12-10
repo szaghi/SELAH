@@ -1,0 +1,173 @@
+# Full mutation run, 2026-12-09/10 (#14 G1): every mutant of scripts/mutation_test.py (161), mode tests-gnu.
+# The development machine's WSL restarted at 23:25 after 71 mutants; the 90 left were run with --only after it.
+# Two mutants made a test loop and the loop was killed (a test that never ends sees the defect): stage-state-dt
+# (selah_test_events, 20 min) and one in the controller run (selah_vv_controller, 618 s); the harness now catches
+# a suite that times out. Result: 161 of 161 killed.
+
+## Part 1 (2026-12-09 21:08 .. 23:25)
+baseline green in /tmp/claude-1000/s/861717244425/scratchpad/mutants
+foodie-name-ssp33            killed by selah_test_foodie_names
+ssp22-weight                 killed by selah_test_adam_parity, selah_test_companion, selah_test_decay, selah_test_dense, selah_test_forest, selah_test_golden, selah_test_lmm_ssp, selah_test_msrk, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_forms, selah_vv_stability
+ssp33-weight                 killed by selah_test_adam_parity, selah_test_companion, selah_test_decay, selah_test_dense, selah_test_forest, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_forms, selah_vv_ssp_tvd, selah_vv_stability
+rk4-weight                   killed by selah_test_additive_splitting, selah_test_companion, selah_test_decay, selah_test_dense, selah_test_golden, selah_test_history, selah_test_nonautonomous, selah_test_particle_flows, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+ssp54-shu-osher-beta         killed by selah_test_adam_parity, selah_test_companion, selah_test_decay, selah_test_dense, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+ssp104-alpha                 killed by selah_test_schemes
+ssp33-two-register-c         killed by selah_test_adam_parity, selah_test_companion, selah_test_forest, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_ranks, selah_vv_forms
+lsrk33-A                     killed by selah_test_companion, selah_test_decay, selah_test_dense, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+lsrk54-B                     killed by selah_test_decay, selah_test_rk_particles, selah_test_schemes
+lsrk64-B                     killed by selah_test_companion, selah_test_decay, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper_ranks
+lsrk124-A                    killed by selah_test_companion, selah_test_decay, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+dopri-b-hat                  killed by selah_test_schemes, selah_test_step_control, selah_vv_embedded
+cash-karp-A                  killed by selah_test_companion, selah_test_decay, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+step-error-weight            killed by selah_test_constraints, selah_test_embedded, selah_test_step_control, selah_vv_controller, selah_vv_dirk, selah_vv_embedded, selah_vv_imex
+step-size-exponent           killed by selah_test_embedded, selah_vv_embedded
+lssp-factorial               killed by selah_test_golden, selah_test_lssp
+lssp-2r-combination          killed by selah_test_golden, selah_test_lssp
+yoshida-w1                   killed by selah_test_additive_splitting, selah_test_golden, selah_test_nonautonomous, selah_test_particle_flows, selah_test_splittings, selah_test_stepper, selah_test_stepper_ranks
+blanes-moan-s6-a1            killed by selah_test_additive_splitting, selah_test_golden, selah_test_nonautonomous, selah_test_particle_flows, selah_test_splittings, selah_test_stepper, selah_test_stepper_ranks
+ssp-coefficient-max          killed by selah_test_history, selah_test_leapfrog, selah_test_lssp, selah_test_schemes, selah_test_stage_euler, selah_test_tableau_forms
+axpy-sign                    killed by selah_test_companion, selah_test_dense, selah_test_device_kernels, selah_test_dirk, selah_test_forest, selah_test_golden, selah_test_imex, selah_test_kernels, selah_test_lssp, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stepper, selah_test_stepper_ranks, selah_vv_dirk, selah_vv_forms, selah_vv_imex
+lincomb-beta                 killed by selah_test_companion, selah_test_device_kernels, selah_test_dirk, selah_test_fixed_point, selah_test_forest, selah_test_golden, selah_test_imex, selah_test_kernels, selah_test_lssp, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stepper, selah_test_stepper_ranks, selah_vv_dirk, selah_vv_forms, selah_vv_imex
+stage-state-dt               killed by selah_test_additive_splitting, selah_test_companion, selah_test_constraints, selah_test_decay, selah_test_dense, selah_test_device_adam, selah_test_device_kernels, selah_test_embedded, selah_test_events, selah_test_forest, selah_test_fsal, selah_test_golden, selah_test_imex, selah_test_kernels, selah_test_kernels_adam, selah_test_lssp, selah_test_nonautonomous, selah_test_particle_flows, selah_test_stage_current, selah_test_step_control, selah_test_stepper, selah_test_stepper_options, selah_test_stepper_ranks, selah_vv_controller, selah_vv_dirk, selah_vv_embedded, selah_vv_forms, selah_vv_imex, selah_vv_splitting_energy, selah_vv_ssp_tvd
+step-update-dq-zero          killed by selah_test_device_kernels, selah_test_golden, selah_test_kernels, selah_test_kernels_adam, selah_test_stepper_options
+shu-osher-2r-swap            killed by selah_test_companion, selah_test_device_adam, selah_test_device_kernels, selah_test_forest, selah_test_golden, selah_test_kernels, selah_test_kernels_adam, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stepper, selah_test_stepper_ranks, selah_vv_forms, selah_vv_internal
+williamson-a0-reads          killed by selah_test_companion, selah_test_device_kernels, selah_test_forest, selah_test_golden, selah_test_kernels, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stepper, selah_test_stepper_options, selah_test_stepper_ranks, selah_vv_forms
+mask-sign                    killed by selah_test_device_kernels, selah_test_kernels, selah_test_kernels_adam, selah_test_stepper_options, selah_test_stepper_ranks
+box-ghost-bound              killed by selah_test_device_adam, selah_test_forest, selah_test_golden, selah_test_kernels_adam, selah_test_newton, selah_test_newton_krylov, selah_test_nordsieck, selah_test_nystrom, selah_test_stage_current, selah_test_stepper, selah_test_stepper_options, selah_vv_dirk, selah_vv_forms, selah_vv_imex
+stage-state-copy-n1          killed by selah_test_additive_splitting, selah_test_companion, selah_test_constraints, selah_test_decay, selah_test_dense, selah_test_device_adam, selah_test_dirk, selah_test_embedded, selah_test_events, selah_test_forest, selah_test_golden, selah_test_kernels_adam, selah_test_lssp, selah_test_nonautonomous, selah_test_particle_flows, selah_test_rk_particles, selah_test_stage_current, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_ranks, selah_vv_controller, selah_vv_dirk, selah_vv_embedded, selah_vv_forms, selah_vv_internal, selah_vv_ssp_tvd
+registers-butcher            killed by selah_test_additive_splitting, selah_test_companion, selah_test_constraints, selah_test_decay, selah_test_dense, selah_test_embedded, selah_test_events, selah_test_forest, selah_test_fsal, selah_test_golden, selah_test_lssp, selah_test_nonautonomous, selah_test_nystrom, selah_test_rk_particles, selah_test_stage_current, selah_test_stage_euler, selah_test_step_control, selah_test_stepper, selah_test_stepper_options, selah_test_stepper_ranks, selah_test_storage, selah_vv_controller, selah_vv_embedded, selah_vv_internal, selah_vv_ssp_tvd
+rhs-slot                     killed by selah_test_additive_splitting, selah_test_companion, selah_test_constraints, selah_test_decay, selah_test_dense, selah_test_dirk, selah_test_embedded, selah_test_events, selah_test_forest, selah_test_fsal, selah_test_golden, selah_test_imex, selah_test_lssp, selah_test_nonautonomous, selah_test_particle_flows, selah_test_rk_particles, selah_test_stage_current, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_options, selah_test_stepper_ranks, selah_vv_controller, selah_vv_dirk, selah_vv_embedded, selah_vv_forms, selah_vv_imex, selah_vv_internal, selah_vv_splitting_energy, selah_vv_ssp_tvd
+stage-weight-c               killed by selah_test_forest, selah_test_stepper, selah_test_stepper_ranks
+ketcheson-euler-step         killed by selah_test_companion, selah_test_forest, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_ranks, selah_vv_forms
+ketcheson-combination        killed by selah_test_companion, selah_test_forest, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stepper, selah_test_stepper_ranks, selah_vv_forms
+stages-on-q-all              killed by selah_test_forest, selah_test_stepper, selah_test_stepper_ranks, selah_vv_ssp_tvd
+two-register-no-qn           killed by selah_test_companion, selah_test_embedded, selah_test_forest, selah_test_golden, selah_test_leapfrog, selah_test_nonautonomous, selah_test_rk_particles, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_options, selah_test_stepper_ranks, selah_vv_forms, selah_vv_internal
+splitting-subflow            killed by selah_test_golden, selah_test_nonautonomous, selah_test_particle_flows, selah_test_stepper, selah_test_stepper_ranks
+leapfrog-raw-alpha           killed by selah_test_golden, selah_test_leapfrog
+leapfrog-filter-half-nu      killed by selah_test_golden, selah_test_leapfrog, selah_vv_leapfrog
+leapfrog-unfiltered-history  killed by selah_test_golden, selah_test_leapfrog, selah_vv_leapfrog
+leapfrog-startup-no-un       killed by selah_test_golden, selah_test_leapfrog, selah_vv_leapfrog
+leapfrog-dt-check-shrink     killed by selah_test_xfail_leapfrog_dt
+boris-rotation-sign          killed by selah_test_golden, selah_test_pushers
+boris-half-step              killed by selah_test_golden, selah_test_pushers
+boris-rel-rotation-sign      killed by selah_test_golden, selah_test_pushers
+boris-rel-half-step          killed by selah_test_golden, selah_test_pushers
+vay-rotation-sign            killed by selah_test_golden, selah_test_pushers
+vay-half-step                killed by selah_test_golden, selah_test_pushers
+higuera-cary-rotation-sign   killed by selah_test_golden, selah_test_pushers
+higuera-cary-half-step       killed by selah_test_golden, selah_test_pushers
+decay-phi1                   killed by selah_test_decay, selah_test_golden
+decay-stage-exponent         killed by selah_test_decay, selah_test_golden
+am1-weight                   killed by selah_test_fixed_point, selah_test_golden, selah_test_lmm, selah_test_newton, selah_test_nonautonomous, selah_test_nordsieck
+bdf2-beta                    killed by selah_test_golden, selah_test_lmm, selah_test_newton_krylov, selah_test_nonautonomous, selah_test_nordsieck
+abm-predictor-steps          killed by selah_test_golden, selah_test_lmm
+bdf-default-iterations       killed by selah_test_golden, selah_test_lmm, selah_test_nonautonomous
+fixed-point-poly-power       killed by selah_test_fixed_point, selah_test_nordsieck
+aberth-no-restart            killed by selah_test_golden, selah_test_lmm
+fp-lincomb-gamma             killed by selah_test_fixed_point, selah_test_golden, selah_test_nonautonomous
+fp-state-slot                killed by selah_test_fixed_point, selah_test_golden, selah_test_newton, selah_test_newton_krylov, selah_test_nonautonomous
+fp-update-residual           killed by selah_test_fixed_point, selah_test_golden, selah_test_newton, selah_test_newton_krylov, selah_test_nonautonomous, selah_test_nordsieck
+fp-one-stage-e               killed by selah_test_golden, selah_test_nonautonomous
+fp-stage-gamma               killed by selah_test_fixed_point, selah_test_newton, selah_test_newton_krylov, selah_test_nordsieck
+fp-predictor-un              killed by selah_test_golden, selah_test_nonautonomous
+stage-current-divisor        killed by selah_test_golden, selah_test_stage_current
+lookahead-row                killed by selah_test_golden, selah_test_stage_current
+companion-filter             killed by selah_test_leapfrog
+companion-stages-on-q        killed by selah_test_companion
+strang-half                  killed by selah_test_additive_splitting, selah_test_golden, selah_test_nonautonomous, selah_test_particle_flows, selah_test_splittings, selah_test_stage_euler, selah_test_stepper, selah_test_stepper_options, selah_test_stepper_ranks
+additive-substep-time        killed by selah_test_additive_splitting
+masked-q-fill                killed by selah_test_device_kernels, selah_test_golden, selah_test_kernels, selah_test_stepper_options
+
+## Part 2 (2026-12-10 06:25 .., --only the 90 left)
+baseline green in /tmp/claude-1000/s/356297300049/scratchpad/mutants
+euler-fraction-min           killed by selah_test_leapfrog, selah_test_stage_euler
+pi-beta2                     killed by selah_test_step_control
+h211b-alpha                  killed by selah_test_step_control
+control-growth-after-reject  killed by selah_test_step_control
+control-ratio-proposal       killed by selah_test_step_control
+control-reject-exponent      killed by selah_test_step_control
+control-error-floor          killed by selah_test_step_control
+initial-probe-factor         killed by selah_test_step_control
+initial-step-cap             killed by selah_test_step_control
+tol-array-layout             killed by selah_test_embedded
+fsal-copy-slot               killed by selah_test_fsal
+reuse-on-rejection           killed by selah_test_dirk, selah_test_fsal, selah_test_imex, selah_test_step_control
+initial-difference-sign      killed by selah_test_step_control
+initial-norms-register       killed by selah_test_step_control
+bs32-bhat                    killed by selah_test_schemes
+cooper-verner-a31            killed by selah_test_decay, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+zhang10-a42                  killed by selah_test_decay, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks
+ssp53-beta                   killed by selah_test_companion, selah_test_decay, selah_test_dense, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+ssp43-two-register-a         killed by selah_test_embedded, selah_test_golden, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks
+two-register-error-sign      killed by selah_test_embedded
+two-register-error-first     killed by selah_test_embedded
+error-acc-scale              killed by selah_test_embedded
+reject-step-copy             killed by selah_test_embedded
+second-estimate-weights      killed by selah_test_embedded
+dop853-weight                killed by selah_test_step_control
+dense-weight                 killed by selah_test_dense
+dense-horner                 killed by selah_test_dense, selah_test_events
+hermite-h10                  killed by selah_test_dense
+ab-interpolant               killed by selah_test_dense
+event-direction              killed by selah_test_events
+event-resume                 killed by selah_test_events
+newton-elimination           killed by selah_test_newton
+newton-diagonal              killed by selah_test_newton
+anderson-dG                  killed by selah_test_fixed_point
+anderson-backsolve           killed by selah_test_fixed_point
+gmres-jv                     killed by selah_test_newton_krylov, selah_vv_imex
+gmres-orthogonalise          killed by selah_test_newton_krylov, selah_vv_imex
+constraint-ratio             killed by selah_test_constraints
+nordsieck-pascal             killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+nordsieck-correct            killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+nordsieck-rescale            killed by selah_test_golden, selah_test_nordsieck
+nordsieck-retract            killed by selah_test_nordsieck
+nordsieck-adams-l            killed by selah_test_golden, selah_test_nordsieck
+nordsieck-bdf-l              killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+nordsieck-order-up           killed by selah_test_nordsieck
+nordsieck-estimate           killed by selah_test_nordsieck
+nordsieck-cap                killed by selah_test_nordsieck
+nordsieck-detection          killed by selah_test_nordsieck
+nystrom-stage                killed by selah_test_golden, selah_test_nystrom
+nystrom-update-q             killed by selah_test_golden, selah_test_nystrom
+nystrom-update-p             killed by selah_test_golden, selah_test_nystrom
+nystrom-error                killed by selah_test_nystrom
+nystrom-coefficient          killed by selah_test_golden, selah_test_nystrom
+stormer-two-step             killed by selah_test_golden, selah_test_nystrom
+stormer-history              killed by selah_test_golden, selah_test_nystrom
+stormer-ring                 killed by selah_test_golden, selah_test_nystrom
+stormer-weight               killed by selah_test_golden, selah_test_nystrom
+cowell-gamma                 killed by selah_test_golden, selah_test_nystrom
+magnus-coefficient           killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+magnus-node                  killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+magnus-cf8-coefficient       killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-coefficient             killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-numerator               killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-scaling                 killed by selah_test_magnus
+pade-squaring                killed by selah_test_magnus
+magnus-exponential-order     killed by selah_test_golden, selah_vv_magnus
+krylov-subtract              killed by selah_test_golden, selah_test_magnus
+krylov-estimate              killed by selah_test_golden, selah_test_magnus
+krylov-skew                  killed by selah_test_magnus
+krylov-substep               killed by selah_test_magnus
+dirk-coefficient             killed by selah_test_dirk, selah_test_golden, selah_vv_dirk
+dirk-diagonal                killed by selah_test_dirk, selah_test_golden
+dirk-recover                 killed by selah_test_dirk, selah_test_golden, selah_test_imex, selah_vv_dirk, selah_vv_imex
+dirk-iteration               killed by selah_test_dirk, selah_test_golden, selah_test_imex, selah_vv_dirk, selah_vv_imex
+imex-coefficient             killed by selah_test_golden, selah_test_imex, selah_vv_imex
+imex-interleave              killed by selah_test_golden, selah_test_imex, selah_vv_imex
+imex-time                    killed by selah_test_imex
+analysis-ssp-ratio           killed by analysis-check.py
+analysis-ssp-negative        killed by analysis-check.py
+analysis-internal-first-stage killed by analysis-check.py
+analysis-internal-summation  killed by analysis-check.py
+analysis-internal-islands    killed by analysis-check.py
+analysis-tree-symmetry       killed by analysis-check.py
+analysis-algebraic-m         killed by analysis-check.py
+analysis-a-alpha-sector      killed by analysis-check.py
+analysis-linear-target       killed by analysis-check.py
+analysis-controller-gain     killed by analysis-check.py
+vv-internal-unit             killed by selah_vv_internal
+vv-internal-reference        killed by selah_vv_internal
+vv-controller-settled        killed by selah_vv_controller
+90 of 90 mutants killed

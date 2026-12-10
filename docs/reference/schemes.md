@@ -811,7 +811,10 @@ Hamiltonian system), ill-posed on a dissipative one, where the fourth-order sche
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the
 imaginary- and real-axis bounds of [A5](/verification/accuracy/stability), the SSP coefficients of
-[P2](/verification/properties/ssp-coefficients)) and by the cheapest storage form of each:
+[P2](/verification/properties/ssp-coefficients)) and by the cheapest storage form of each. Each card also shows the
+principal error $A^{(p+1)}$ ([A1](/verification/accuracy/order-conditions#error-constants-14)) and how much a register's
+rounding is amplified in that form ([A5](/verification/accuracy/stability#internal-amplification)); at equal work the
+smaller error comes first:
 
 <SelahPicker />
 

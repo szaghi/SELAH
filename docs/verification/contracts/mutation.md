@@ -99,6 +99,10 @@ blind to.
 | nordsieck-pascal, nordsieck-correct, nordsieck-rescale, nordsieck-retract, nordsieck-adams-l, nordsieck-bdf-l, nordsieck-order-up, nordsieck-estimate, nordsieck-cap, nordsieck-detection | the Nordsieck form: the Pascal prediction one column short, the correction's sign, the rescaling, the inverse Pascal of a rejection, the Adams and BDF vectors $l$, the order rise's new column, the error estimate scaled by 0.01, the stability cap, the stability-limit test reversed |
 | nystrom-stage, nystrom-update-q, nystrom-update-p, nystrom-error, nystrom-coefficient | the Runge–Kutta–Nyström form: the stage's sign, the updates of $q$ and $p$ with the wrong power of $h$, the embedded estimate, a coefficient of `rkn-4` |
 | stormer-two-step, stormer-history, stormer-ring, stormer-weight, cowell-gamma | the Störmer and Cowell forms: the two-step sum's sign, the history $y_{n-1}$ written with $q^{n+1}$, the ring's advance, a weight of `stormer-4` a decade off, Cowell's $\gamma$ with one power of $h$ |
+| analysis-ssp-ratio, analysis-ssp-negative | the SSP radius (#14): the bound on $rKe$ doubled, the negativity threshold fixed at $10^{-3}$ instead of the coefficients' precision |
+| analysis-internal-first-stage, analysis-internal-summation, analysis-internal-islands | the internal amplification: the exact first-stage copy counted as a write, the summation bound replaced by $\lvert Y_i\rvert$, the islands of $\lvert R\rvert \le 1$ kept |
+| analysis-tree-symmetry, analysis-algebraic-m, analysis-a-alpha-sector, analysis-linear-target, analysis-controller-gain | the tree symmetry without its factorials, $M$ without $bb^T$, the A($\alpha$) sector measured from the positive axis, the linear order's target $1/(j+1)!$, the controller's gain over $k + 1$ |
+| vv-internal-unit, vv-internal-reference, vv-controller-settled | the measuring programs: the unit roundoff ten times smaller, the exact 2N reference with $A$ for $B$, the settling threshold 5 instead of 0.05 |
 
 ## Program
 
@@ -108,7 +112,14 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
-**148 of 148 mutants killed** (2026-12-06: the 3 of #13's phase 3, on the IMEX pairs: a coupling coefficient of
+**161 of 161 mutants killed** (2026-12-10: a full run of every mutant, the first since 2026-12-01, on the code of
+#14's phase 1: the 13 of #14 among them, the ten on `notes/analysis.py` killed by `notes/analysis-check.py` (which
+fails or no longer reproduces `notes/analysis-check.txt`), the three on the measuring programs by `selah_vv_internal`
+and `selah_vv_controller`. Two mutants made a test loop instead of fail (`stage-state-dt`: `selah_test_events` ran 20
+minutes; one in the controller run: `selah_vv_controller`, its rejected steps then uncapped), both killed by stopping
+the loop; the harness now counts a suite that times out as a kill, and `selah_vv_controller` caps its attempts. The
+machine restarted after 71 mutants and the other 90 ran by `--only` (`notes/mutation-run-2026-12-10.txt`). Then
+2026-12-06: the 3 of #13's phase 3, on the IMEX pairs: a coupling coefficient of
 `kc-ark-3`, the weights interleaved the wrong way, the implicit residual's time taken from the explicit tableau, 3 of
 3 by `--only`, the first two killed by `selah_test_imex`, `selah_vv_imex` and the golden test, the third by
 `selah_test_imex`; and five mutants re-anchored on the code #13's phases 2 and 3 moved (`rhs-slot`,

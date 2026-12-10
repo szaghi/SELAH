@@ -33,9 +33,9 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-09, on the development machine: the gate of #14's 1.7 (the programs
-   `selah_vv_internal` and `selah_vv_controller` added), `64/64 passed` and `60/60 passed`.
-2. **nvfortran and ifx, host R8P and R4P:** 2026-12-09, on the development machine, the same gate and tree:
+1. **gfortran, host R8P and R4P:** 2026-12-10, on the development machine: the gate of #14's G1 (the programs
+   `selah_vv_internal` and `selah_vv_controller` added in its phase 1), `64/64 passed` and `60/60 passed`.
+2. **nvfortran and ifx, host R8P and R4P:** 2026-12-10, on the development machine, the same gate and tree:
    `tests-nvf` and `tests-intel` printed `64/64 passed`, `tests-nvf-r4` and `tests-intel-r4` `60/60 passed`. CI's
    `Matrix` workflow runs the three compilers in both precisions on every push; it passed on e74c257 (run
    47635097269).
@@ -44,7 +44,7 @@ The records behind the cells:
    ([C7 Precision](/verification/contracts/precision)).
 5. **RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's
    code, its comments edited): R8P 54/54 and R4P 52/52 ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-12-09, on the development machine: 64/64 with 4 threads. Up to v0.3.0
+6. **gfortran, host OpenMP:** 2026-12-10, on the development machine: 64/64 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many

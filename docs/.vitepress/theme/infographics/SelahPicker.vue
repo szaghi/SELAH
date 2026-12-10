@@ -15,7 +15,7 @@ withDefaults(defineProps<{ tag?: string }>(), { tag: 'Choose a scheme' })
 const id = useId()
 interface Pick {
   n: string; family: string; g: string; ev: number | null; o: number; C: number; bi: number | null; br: number | null
-  reg: number; form: string; split: boolean; note: string
+  reg: number; form: string; split: boolean; note: string; err: number | null; amp: number | null
 }
 // the implicit families (DIRK, IMEX) are not ranked here: a step bound by stability is the explicit schemes' question;
 // they are listed below, with the families the picker does not rank
@@ -31,7 +31,8 @@ const picks: Pick[] = ranked.map((s) => {
   return { n: s.name, family: facts.familyLabels[s.family], g: groupOf(s), ev: s.family === 'splitting' ? null : (s.evaluations ?? null),
     o: s.order, C: s.ssp ?? 0, bi: s.family === 'splitting' ? null : (s.imag ?? 0),
     br: s.family === 'splitting' ? null : (s.real ?? 0), reg: best?.n ?? 0, form: best?.form.label ?? '',
-    split: s.family === 'splitting', note }
+    split: s.family === 'splitting', note, err: s.errorConstant ?? null,
+    amp: s.internal ? (s.internal[best?.form.value ?? 'butcher'] ?? s.internal.butcher ?? null) : null }
 })
 const orders = [...new Set(picks.map((p) => p.o))].sort((a, b) => a - b)
 const regMax = Math.max(...picks.map((p) => p.reg), ...ranked.flatMap((s) => Object.values(s.registers)))
@@ -63,7 +64,8 @@ const result = computed(() => {
     if (r) no.push({ p, reason: r })
     else fit.push(p)
   }
-  fit.sort((a, b) => (a.ev ?? 0) - (b.ev ?? 0) || a.reg - b.reg)
+  // fewer evaluations first; at equal work the smaller principal error, then fewer registers
+  fit.sort((a, b) => (a.ev ?? 0) - (b.ev ?? 0) || (a.err ?? Infinity) - (b.err ?? Infinity) || a.reg - b.reg)
   // by family, in the reading order of `groups`; within a family the order above
   const byGroup = <T,>(xs: T[], key: (x: T) => string) =>
     groups.map((gr) => ({ gr, items: xs.filter((x) => key(x) === gr.key) })).filter((x) => x.items.length)
@@ -156,6 +158,8 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
               <span class="kv"><b>evals</b> {{ p.ev }}/step</span>
             </template>
             <span class="kv"><b>registers</b> {{ p.reg }} · {{ p.form }}</span>
+            <span v-if="p.err !== null" class="kv" title="the 2-norm of the order p+1 error coefficients"><b>A<sup>(p+1)</sup></b> {{ p.err.toExponential(2) }}</span>
+            <span v-if="p.amp !== null" class="kv" title="the largest amplification of a register's rounding over the stability region, in this form"><b>rounding ×</b> {{ num(p.amp, 1) }}</span>
           </div>
           <p v-if="p.note" class="nt">{{ p.note }}</p>
         </li>
