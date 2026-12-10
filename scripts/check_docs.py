@@ -2037,6 +2037,10 @@ def self_test(src: Path) -> int:
     # a program device.md does not record (a hard-coded name goes stale when a device run records it)
     recorded = set(re.findall(r'\b(selah_\w+)', (src / DEVICE_PAGE).read_text()))
     host_only = next(p for p in test_programs(src) if p not in recorded)
+    # a scoped mutation statement of its own: the landing states the scope only when it holds for the latest tag
+    fxm = json.loads((src / FACTS_JSON).read_text())
+    mut_fx, mut_release = fxm['mutants'], fxm['release']
+    mut_scope = 'before' if mut_fx['onPreviousRelease'] == mut_fx['count'] else 'of'
     planted: dict[str, tuple[Callable[[Path], None], bool]] = {
         'prose-programs-digits': (lambda r: _append(r / 'docs/index.md', f'\n{f["programs"] + 4} test programs.\n'),
                                   True),
@@ -2153,10 +2157,10 @@ def self_test(src: Path) -> int:
             where='medooza job 1370966')), True),
         'facts-wrong-of': (lambda r: _edit_json(r, lambda f: f['runs']['toolchains'][0]['cells']['r4'][0].update(
             passed=99, of=99)), True),
-        'facts-source-moved': (lambda r: _edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | -2.512745 | 1.732051 |',
-                                               '| `ssp-33` | 3 | 3 | -2.512745 | 1.832051 |'), True),
-        'facts-correct': (lambda r: (_edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | -2.512745 | 1.732051 |',
-                                           '| `ssp-33` | 3 | 3 | -2.512745 | 1.832051 |'),
+        'facts-source-moved': (lambda r: _edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | 3 | -2.512745 | 1.732051 |',
+                                               '| `ssp-33` | 3 | 3 | 3 | -2.512745 | 1.832051 |'), True),
+        'facts-correct': (lambda r: (_edit(r / STABILITY_TABLE, '| `ssp-33` | 3 | 3 | 3 | -2.512745 | 1.732051 |',
+                                           '| `ssp-33` | 3 | 3 | 3 | -2.512745 | 1.832051 |'),
                                      _edit_json(r, lambda f: _scheme(f, 'ssp-33').update(imag=1.832051))), False),
         # --facts, the landing page and the README (check_landing): a number no rule covers, and wrong facts of
         # each kind; correct, one statement per rule
@@ -2177,11 +2181,11 @@ def self_test(src: Path) -> int:
                                                     'golden file of 1313 values'), True),
         'facts-landing-mutants': (lambda r: _edit_re(r / 'docs/index.md', r'\d+ of (\d+) mutants',
                                                      lambda m: f'27 of {m.group(1)} mutants'), True),
-        'facts-landing-release': (lambda r: _edit_re(r / 'docs/index.md', r'code (before|of) v[\d.]+',
-                                                     lambda m: f'code {m.group(1)} v0.9.0'), True),
-        'facts-landing-mutant-scope': (lambda r: _edit_re(r / 'docs/index.md', r'code (before|of) (v[\d.]+)',
-                                                          lambda m: f'code {"of" if m.group(1) == "before" else "before"}'
-                                                          f' {m.group(2)}'), True),
+        'facts-landing-release': (lambda r: _append(r / 'docs/index.md', f'\nThe runs killed {mut_fx["killed"]} of '
+                                                    f'{mut_fx["count"]} mutants on the code {mut_scope} v0.9.0.\n'), True),
+        'facts-landing-mutant-scope': (lambda r: _append(r / 'docs/index.md', f'\nThe runs killed {mut_fx["killed"]} of '
+                                                         f'{mut_fx["count"]} mutants on the code '
+                                                         f'{"of" if mut_scope == "before" else "before"} {mut_release}.\n'), True),
         'facts-landing-rank': (lambda r: _edit(r / 'docs/index.md', 'rank 1 to 5', 'rank 1 to 6'), True),
         'facts-landing-half': (lambda r: _edit(r / 'README.md', 'with half the residual', 'with a third the residual'),
                                True),
