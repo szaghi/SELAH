@@ -16,6 +16,7 @@ program selah_vv_stability
 !< notes/analysis-check.py reads its committed copy notes/methods/library-tableaux.dat, for the schemes typed only in
 !< Fortran), and their stored low-storage forms (forms.dat: the Shu–Osher alpha and beta, the Williamson 2N A and B;
 !< committed copy notes/methods/library-forms.dat, for the internal amplification of each form, #14 1.2).
+!< And the linear-SSP family's tableaux (lssp-tableaux.dat, copied to notes/methods/library-lssp.dat, #14 1.6).
 use selah, lib_stability_polynomial => stability_polynomial
 use selah_test_tools, only : QP, check, failures
 use selah_vv_cases
@@ -125,6 +126,21 @@ do s=1, size(RK_SCHEMES)
 enddo
 if (vv_report()) close(us)
 if (vv_report()) close(ut)
+if (vv_report()) then ! the linear-SSP family, for its linear order and SSP coefficient (#14 1.6): lssp-tableaux.dat
+   call vv_open('lssp-tableaux.dat', ut, 'scheme stages order ssp_coefficient embedded_order; A; b (R8P digits)')
+   do s=2, LSSP_MAX_STAGES
+      do j=1, 2
+         name = lssp_name(int(s, I4P), j == 1)
+         bt = butcher(name)
+         write(ut, '(A,2I4,ES26.17E3,I4)') name, bt%stages, bt%order, real(bt%ssp_coefficient, R8P), 0
+         do i=1, bt%stages
+            write(ut, '(*(ES26.17E3))') real(bt%a(i,:), R8P)
+         enddo
+         write(ut, '(*(ES26.17E3))') real(bt%b, R8P)
+      enddo
+   enddo
+   close(ut)
+endif
 if (vv_report()) close(uf)
 if (failures > 0) error stop 'selah_vv_stability: failed'
 print '(A)', 'selah_vv_stability: ok'

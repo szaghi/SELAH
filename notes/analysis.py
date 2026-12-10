@@ -406,3 +406,28 @@ def a_alpha(locus, n=20000):
         else:
             lo = m1
     return ang((lo + hi) / 2) * 180 / mp.pi
+
+
+# ------------------------------------------------------------------------------------------------ linear order
+def linear_order(a, b, tol, jmax=None):
+    """The largest p with b^T A^{j-1} 1 = 1/j! for j = 1..p: the order on u' = lambda u (R(z) = e^z + O(z^{p+1})), for
+    an explicit or diagonally implicit tableau. A condition holds when its defect is within tol times its scale,
+    max(1, |b|^T |A|^{j-1} 1) (methods-check.py's: the sum of the absolute values of its terms, at least 1); j runs
+    to jmax (default 2s + 2). Returns (p, limited): limited when the scan stopped because 1/(p+1)! is below 100 tol, the
+    precision of the coefficients (lssp-17's 1/18! from R8P digits): p is then a lower bound."""
+    s = len(b)
+    jmax = 2 * s + 2 if jmax is None else jmax
+    v, va = [mp.mpf(1)] * s, [mp.mpf(1)] * s
+    p = 0
+    for j in range(1, jmax + 1):
+        g = mp.fsum(mp.mpf(b[i]) * v[i] for i in range(s))
+        ga = mp.fsum(abs(mp.mpf(b[i])) * va[i] for i in range(s))
+        target = mp.mpf(1) / mp.factorial(j)
+        if target < 100 * tol * max(1, ga):
+            return p, True
+        if abs(g - target) > tol * max(1, ga):
+            break
+        p = j
+        v = [mp.fsum(mp.mpf(a[i][k]) * v[k] for k in range(s)) for i in range(s)]
+        va = [mp.fsum(abs(mp.mpf(a[i][k])) * va[k] for k in range(s)) for i in range(s)]
+    return p, False

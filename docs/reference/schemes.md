@@ -174,6 +174,11 @@ buffer included:
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
 
+**Linear order.** On a linear constant-coefficient problem, $u' = Lu$, a tableau's accuracy is set by its stability
+polynomial alone: its linear order, the largest $p$ with $b^TA^{j-1}\mathbf 1 = 1/j!$ for $j \le p$, can exceed its order.
+Of the catalogue's tableaux `dopri-65` and `tsit-pap-64` (order 6) have linear order 7, and `shanks-7b` (order 7) has 8
+([A5's table](/verification/accuracy/stability), column *Linear order*; `notes/analysis-check.txt` for every tableau).
+
 ### The linear-SSP family
 
 FOODIE's linear strong-stability-preserving schemes (Gottlieb, Shu & Tadmor 2001), for every stage count

@@ -313,6 +313,132 @@ kc-sdirk-43          4     3    1.5092e-3    2.2873    1.2743    1.3339
 
 rk4 A^(5) = sqrt(1745)/2880 within 1e-40  ok; tall and bushy trees against their closed forms: ok
 
+# Linear order: the largest p with b^T A^(j-1) 1 = 1/j!, j <= p (u' = lambda u)
+scheme             kind     order linear order
+euler              explicit     1            1
+ssp-22             explicit     2            2
+ssp-33             explicit     3            3
+ssp-54             explicit     4            4
+ssp-104            explicit     4            4
+rk4                explicit     4            4
+lsrk-33            explicit     3            3
+lsrk-54            explicit     4            4
+lsrk-64            explicit     4            4
+lsrk-74            explicit     4            4
+lsrk-124           explicit     4            4
+lsrk-134           explicit     4            4
+lsrk-144           explicit     4            4
+heun-euler-21      explicit     2            2
+cash-karp-54       explicit     5            5
+dopri-54           explicit     5            5
+calvo-65           explicit     6            6
+feagin-108         explicit    10           10
+runge-2            explicit     2            2
+heun-2             explicit     2            2
+kutta-3            explicit     3            3
+ralston-4          explicit     4            4
+shanks-4           explicit     4            4
+butcher-6          explicit     6            6
+ssp-53             explicit     3            3
+jiang-shu-4        explicit     4            4
+ssp-43             explicit     3            3
+shanks-7           explicit     7            7
+shanks-7b          explicit     7            8  (above the order)
+shanks-8           explicit     8            8
+cooper-verner-8    explicit     8            8
+tmy-7s             explicit     7            7
+stepanov-10        explicit    10           10
+zhang-10           explicit    10           10
+bs-32              explicit     3            3
+fehlberg-45        explicit     4            4
+tsitouras-54       explicit     5            5
+stepanov-54        explicit     5            5
+pp-54a             explicit     5            5
+pp-54b             explicit     5            5
+dopri-65           explicit     6            7  (above the order)
+tsit-pap-64        explicit     6            7  (above the order)
+verner-65a         explicit     6            6
+verner-65r         explicit     6            6
+tsit-pap-75        explicit     7            7
+verner-76e         explicit     7            7
+verner-76r         explicit     7            7
+sharp-smart-76     explicit     7            7
+fehlberg-78        explicit     7            7
+verner-78a         explicit     7            7
+tsit-pap-86        explicit     8            8
+dopri-87           explicit     8            8
+verner-87e         explicit     8            8
+verner-87r         explicit     8            8
+enright-ver-87     explicit     8            8
+fehlberg-89        explicit     8            8
+verner-89          explicit     8            8
+tsitouras-98       explicit     9            9
+verner-98e         explicit     9            9
+verner-98r         explicit     9            9
+sharp-98           explicit     9            9
+dopri-853          explicit     8            8
+bs-54              explicit     5            5
+alexander-2        dirk         2            2
+alexander-3        dirk         3            3
+backward-euler     dirk         1            1
+crouzeix-3         dirk         3            3
+gauss-1            dirk         2            2
+hw-sdirk-43        dirk         4            4
+kc-esdirk-3        dirk         3            3
+kc-esdirk-4        dirk         4            4
+kc-esdirk-437      dirk         4            4
+kc-esdirk-5        dirk         5            5
+kc-esdirk-548      dirk         5            5
+kc-sdirk-3         dirk         3            3
+kc-sdirk-43        dirk         4            4
+kc-sdirk-5         dirk         5            5
+trapezoid          dirk         2            2
+wso-1254           dirk         5            5
+wso-1255           dirk         5            5
+wso-432            dirk         3            3
+wso-433            dirk         3            3
+wso-643            dirk         4            4
+wso-744            dirk         4            4
+lssp-2             lssp         2            2  C = 1.0
+lssp-2-1           lssp         1            1  C = 2.0
+lssp-3             lssp         3            3  C = 1.0
+lssp-3-1           lssp         2            2  C = 2.0
+lssp-4             lssp         4            4  C = 1.0
+lssp-4-1           lssp         3            3  C = 2.0
+lssp-5             lssp         5            5  C = 1.0
+lssp-5-1           lssp         4            4  C = 2.0
+lssp-6             lssp         6            6  C = 1.0
+lssp-6-1           lssp         5            5  C = 2.0
+lssp-7             lssp         7            7  C = 1.0
+lssp-7-1           lssp         6            6  C = 2.0
+lssp-8             lssp         8            8  C = 1.0
+lssp-8-1           lssp         7            7  C = 2.0
+lssp-9             lssp         9            9  C = 1.0
+lssp-9-1           lssp         8            8  C = 2.0
+lssp-10            lssp        10           10  C = 1.0
+lssp-10-1          lssp         9            9  C = 2.0
+lssp-11            lssp        11           11  C = 1.0
+lssp-11-1          lssp        10           10  C = 2.0
+lssp-12            lssp        12           12  C = 1.0
+lssp-12-1          lssp        11           11  C = 2.0
+lssp-13            lssp        13           13  C = 1.0
+lssp-13-1          lssp        12           12  C = 2.0
+lssp-14            lssp        14        >= 14  C = 1.0
+lssp-14-1          lssp        13           13  C = 2.0
+lssp-15            lssp        15        >= 14  C = 1.0
+lssp-15-1          lssp        14        >= 14  C = 2.0
+lssp-16            lssp        16        >= 14  C = 1.0
+lssp-16-1          lssp        15        >= 14  C = 2.0
+lssp-17            lssp        17        >= 14  C = 1.0
+lssp-17-1          lssp        16        >= 14  C = 2.0
+lssp-18            lssp        18        >= 14  C = 1.0
+lssp-18-1          lssp        17        >= 14  C = 2.0
+lssp-19            lssp        19        >= 14  C = 1.0
+lssp-19-1          lssp        18        >= 14  C = 2.0
+lssp-20            lssp        20        >= 14  C = 1.0
+lssp-20-1          lssp        19        >= 14  C = 2.0
+every linear order >= the order (">= p": the next condition is below the coefficients' precision, 1/(p+1)! < tol); lssp-<s> s, lssp-<s>-1 s - 1, C stored = Kraaijevanger's; rk4 with a_43 + 1e-20: linear order 1: ok
+
 # A(alpha) of the BDF schemes (boundary locus of the coefficients SELAH types; degrees)
 scheme       A(alpha)  printed  exact rationals' locus
 bdf-1            90.0       90  90.0  ok

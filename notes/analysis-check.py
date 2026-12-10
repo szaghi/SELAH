@@ -42,6 +42,7 @@ import mpmath as mp
 HERE = Path(__file__).resolve().parent
 DATA = HERE / 'methods'
 DUMP = DATA / 'library-tableaux.dat'
+LSSP = DATA / 'library-lssp.dat'
 FORMS = DATA / 'library-forms.dat'
 UNIT_R4P = 2.0 ** -24  # R4P unit roundoff
 EPS_R8P = mp.mpf(2) ** -52
@@ -65,10 +66,12 @@ TOL_R8P = 64 * EPS_R8P  # the dump's coefficients: R8P digits
 
 
 def coefficient_tol(data: dict, exact: bool):
-    """The precision of a JSON tableau's coefficients: 1e-40 when exact, 10 * 10^-d for d published digits."""
-    if exact or not data.get('digits'):
-        return analysis.NEGATIVE
-    return 10 * mp.mpf(10) ** -int(data['digits'])
+    """The precision of a JSON tableau's coefficients: 10 * 10^-d when the file gives d digits (decimals, or rationals
+    that only approximate the designed coefficients: tsit-pap-75's 20-digit rationals, Kennedy and Carpenter's
+    13-digit ratios), 1e-40 otherwise (exact)."""
+    if data.get('digits'):  # never below the working precision (60 digits): stepanov-10's 90 digits are read at 60
+        return max(10 * mp.mpf(10) ** -int(data['digits']), mp.mpf(10) ** -50)
+    return analysis.NEGATIVE
 
 
 def explicit_json() -> dict:
@@ -178,7 +181,7 @@ def internal_fortran(rows: list) -> str:
 
 
 def error_tableaux() -> list:
-    """(name, kind, A rows, b, order, b_hat or None, embedded order) for every explicit tableau (the JSON's exact or
+    """(name, kind, A rows, b, order, b_hat or None, embedded order, tol) for every explicit tableau (the JSON's exact or
     published digits where there is one, the library dump otherwise) and every DIRK."""
     out = []
     jsons = {f.stem: json.loads(f.read_text()) for f in sorted(DATA.glob('*.json'))}
@@ -190,7 +193,8 @@ def error_tableaux() -> list:
             b = [methods.to_mp(x) for x in t.weights['b']]
             bh = [methods.to_mp(x) for x in t.weights['b_hat']] if 'b_hat' in t.weights else None
             order, pe = int(d['order']), int(d.get('embedded_order', 0))
-        out.append((name, 'explicit', a, b, order, bh, pe))
+        tol = coefficient_tol(jsons[name], methods.Tableau(jsons[name]).exact) if name in jsons else TOL_R8P
+        out.append((name, 'explicit', a, b, order, bh, pe, tol))
     for f in sorted(DATA.glob('dirk/*.json')):
         d = json.loads(f.read_text())
         if d.get('expect') == 'fail':
@@ -200,7 +204,7 @@ def error_tableaux() -> list:
         a = [[t['am'][i, j] for j in range(sc.s)] for i in range(sc.s)]
         bh = t['wm'].get('b_hat')
         out.append((d.get('scheme', d['name']), 'dirk', a, t['wm']['b'], int(d['order']), bh,
-                    int(d.get('embedded_order', 0)) if bh else 0))
+                    int(d.get('embedded_order', 0)) if bh else 0, coefficient_tol(d, sc.exact)))
     return out
 
 
@@ -212,7 +216,7 @@ def error_section() -> list[str]:
     lines.append(f"{'scheme':18s} {'kind':8s} {'s':>3s} {'p':>3s}  {'A^(p+1)':>11s} {'max|tau|':>11s} {'A^(p+2)':>11s}"
                  f"  {'index':>9s}")
     pairs = []
-    for name, kind, a, b, p, bh, pe in error_tableaux():
+    for name, kind, a, b, p, bh, pe, _tol in error_tableaux():
         ew = analysis.ElementaryWeights(a)
         a1, m1, t1 = analysis.error_norms(ew, b, methods.trees, methods.gamma, p + 1)
         a2, _m2, _t2 = analysis.error_norms(ew, b, methods.trees, methods.gamma, p + 2)
@@ -298,6 +302,46 @@ def a_alpha_section():
     return lines, bad
 
 
+def lssp_dump() -> dict:
+    """name -> (A, b, stored C, order): the linear-SSP family (notes/methods/library-lssp.dat)."""
+    out, lines = {}, [x for x in LSSP.read_text().splitlines() if x.strip() and not x.startswith('#')]
+    i = 0
+    while i < len(lines):
+        name, s, order, c, _pe = lines[i].split()
+        s = int(s)
+        a = [[mp.mpf(x) for x in lines[i + 1 + r].split()] for r in range(s)]
+        out[name] = (a, [mp.mpf(x) for x in lines[i + 1 + s].split()], mp.mpf(c), int(order))
+        i += s + 2
+    return out
+
+
+def linear_section():
+    """Linear order of every tableau (and of the linear-SSP family, with its SSP coefficient), with its checks."""
+    lines, bad = ['\n# Linear order: the largest p with b^T A^(j-1) 1 = 1/j!, j <= p (u\' = lambda u)'], []
+    lines.append(f"{'scheme':18s} {'kind':8s} {'order':>5s} {'linear order':>12s}")
+    for name, kind, a, b, p, _bh, _pe, tol in error_tableaux():
+        lo, limit = analysis.linear_order(a, b, tol)
+        if lo < p:
+            bad.append(f'{name}: linear order {lo} below its order {p}')
+        shown = f'>= {lo}' if limit else str(lo)
+        lines.append(f'{name:18s} {kind:8s} {p:5d} {shown:>12s}' + ('  (above the order)' if lo > p else ''))
+    for name, (a, b, c, p) in lssp_dump().items():
+        lo, limit = analysis.linear_order(a, b, TOL_R8P)
+        cr = analysis.ssp_radius(a, b, tol=TOL_R8P)
+        good = (lo == p or (limit and lo <= p)) and abs(cr - c) <= 100 * TOL_R8P * max(1, c)
+        bad += [] if good else [f'{name}: linear order {lo} (declared {p}), C {cr} (stored {c})']
+        shown = f'>= {lo}' if limit else str(lo)
+        lines.append(f'{name:18s} {"lssp":8s} {p:5d} {shown:>12s}  C = {mp.nstr(cr, 6)}')
+    rk4a = [[0, 0, 0, 0], [mp.mpf(1) / 2, 0, 0, 0], [0, mp.mpf(1) / 2, 0, 0], [0, 0, 1 + mp.mpf(10) ** -20, 0]]
+    rk4b = [mp.mpf(1) / 6, mp.mpf(1) / 3, mp.mpf(1) / 3, mp.mpf(1) / 6]
+    planted = analysis.linear_order(rk4a, rk4b, analysis.NEGATIVE)[0]
+    bad += [] if planted < 4 else ['rk4 with a_43 + 1e-20 keeps linear order 4']
+    lines.append(f'every linear order >= the order (">= p": the next condition is below the coefficients\' '
+                 f'precision, 1/(p+1)! < tol); lssp-<s> s, lssp-<s>-1 s - 1, C stored = Kraaijevanger\'s; rk4 with '
+                 f'a_43 + 1e-20: linear order {planted}: {"ok" if not bad else "; ".join(bad)}')
+    return lines, bad
+
+
 def _power_ones(a, p):
     """A^p 1 (the tall tree's stage vector of order p + 1)."""
     v = [mp.mpf(1)] * len(a)
@@ -370,6 +414,9 @@ def main() -> int:
     failures += ([] if ok else [f'rk4 A^(5) = {rk4}']) + ebad
     print(f'\nrk4 A^(5) = sqrt(1745)/2880 within 1e-40  {"ok" if ok else "FAIL"}; tall and bushy trees against their '
           f'closed forms: {"ok" if not ebad else "; ".join(ebad)}')
+    nlines, nbad = linear_section()
+    print('\n'.join(nlines))
+    failures += nbad
     llines, lbad = a_alpha_section()
     print('\n'.join(llines))
     failures += lbad

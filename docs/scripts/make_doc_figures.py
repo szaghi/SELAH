@@ -66,6 +66,18 @@ def analysis_ssp() -> dict:
     return out
 
 
+def analysis_linear() -> dict:
+    """Scheme -> its linear order as the tables print it, from notes/analysis-check.txt (#14 1.6)."""
+    text = (Path(__file__).resolve().parents[2] / 'notes/analysis-check.txt').read_text()
+    block = text.split('# Linear order')[1].split('\nevery linear order')[0]
+    out = {}
+    for line in block.splitlines()[2:]:
+        t = line.split()
+        if len(t) >= 4:
+            out[t[0]] = ' '.join(t[3:5]) if t[3] == '>=' else t[3]
+    return out
+
+
 def analysis_internal() -> list:
     """(scheme, form, amplification, z*, R4P floor, bound) from notes/analysis-check.txt (#14 1.2): the internal
     amplification of every explicit scheme in each form the stepper runs."""
@@ -292,12 +304,12 @@ class Figures:
         axs[3].set_ylim(-4, 4)
         self.save(fig, 'stability')
         body = []
-        ssp = analysis_ssp()
+        ssp, lin = analysis_ssp(), analysis_linear()
         for r in rows:
-            body.append([f'`{r[0]}`', r[1], r[2], f'{ffloat(r[3]):.6f}', f'{ffloat(r[4]):.6f}',
+            body.append([f'`{r[0]}`', r[1], r[2], lin[r[0]], f'{ffloat(r[3]):.6f}', f'{ffloat(r[4]):.6f}',
                          ssp[r[0]], f'{-ffloat(r[3]) / int(r[1]):.4f}'])
-        self.table('stability', ['Scheme', 'Stages', 'Order', 'Real-axis limit', 'Imaginary-axis limit',
-                                 'SSP coefficient $C$', 'Real limit / stages'], body)
+        self.table('stability', ['Scheme', 'Stages', 'Order', 'Linear order', 'Real-axis limit',
+                                 'Imaginary-axis limit', 'SSP coefficient $C$', 'Real limit / stages'], body)
 
     # ------------------------------------------------------------------------------------------ A1 error constants
     def error_constants(self) -> None:
