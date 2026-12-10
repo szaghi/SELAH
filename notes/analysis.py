@@ -431,3 +431,56 @@ def linear_order(a, b, tol, jmax=None):
         v = [mp.fsum(mp.mpf(a[i][k]) * v[k] for k in range(s)) for i in range(s)]
         va = [mp.fsum(abs(mp.mpf(a[i][k])) * va[k] for k in range(s)) for i in range(s)]
     return p, False
+
+
+# ------------------------------------------------------------------------------------------------ controller stability
+# Where the step is limited by stability, not accuracy, a controller and the solution form a coupled map (Hall 1985;
+# Hall & Higham 1988; Hairer & Wanner II, IV.2): on u' = lambda u, with log|y_n| = u_n, log dt_n = v_n,
+# u_{n+1} = u_n + log|R(z_n)| and the error log e_n = log|E(z_n)| + u_n + const, E = R - R-hat. SELAH's controller is
+# Soderlind's filter dt_{n+1} = dt_n s e_n^{-b1/k} e_{n-1}^{-b2/k} e_{n-2}^{-b3/k} rho_{n-1}^{-a2} rho_{n-2}^{-a3},
+# k = p-hat + 1 (docs/reference/step-control.md). Its fixed point has |R(z*)| = 1; linearised there, with
+# a = d log|R| / d log dt and b = d log|E| / d log dt at z*, the map is the 6 x 6 matrix below, stable when its
+# spectral radius is below 1.
+
+CONTROLLERS = {'elementary': ((1.0, 0.0, 0.0), (0.0, 0.0)), 'pi': ((0.7, -0.4, 0.0), (0.0, 0.0)),
+               'h211b': ((0.25, 0.25, 0.0), (0.25, 0.0)), 'pi42': ((0.6, -0.2, 0.0), (0.0, 0.0))}
+
+
+def dlog_modulus(g, z):
+    """d log|P(z dt)| / d log dt at z, P(z) = sum g_k z^k: Re(z P'(z) / P(z))."""
+    p = sum(c * z ** k for k, c in enumerate(g))
+    dp = sum(k * c * z ** k for k, c in enumerate(g))
+    return float((dp / p).real)
+
+
+def controller_matrix(a, b, k, beta, alpha):
+    """The linearised map of (u_n, v_n, u_{n-1}, v_{n-1}, u_{n-2}, v_{n-2}) at the fixed point."""
+    import numpy as np
+    b1, b2, b3 = beta
+    a2, a3 = alpha
+    m = np.zeros((6, 6))
+    m[0, 0], m[0, 1] = 1, a                           # u_{n+1} = u_n + a v_n
+    m[1, 0], m[1, 1] = -b1 / k, 1 - b1 * b / k - a2   # v_{n+1}: the filter on e_n = u_n + b v_n, e_{n-1}, e_{n-2}
+    m[1, 2], m[1, 3] = -b2 / k, -b2 * b / k + a2 - a3
+    m[1, 4], m[1, 5] = -b3 / k, -b3 * b / k + a3
+    m[2, 0] = m[3, 1] = m[4, 2] = m[5, 3] = 1
+    return m
+
+
+def spectral_radius(m) -> float:
+    import numpy as np
+    return float(max(abs(np.linalg.eigvals(m))))
+
+
+def real_boundary(g) -> float:
+    """The point where the stability interval on the negative real axis ends: the largest negative root of
+    R(x) = 1 or R(x) = -1."""
+    import numpy as np
+    c = np.array(g[::-1], dtype=float)
+    roots = []
+    for sign in (1, -1):
+        cc = c.copy()
+        cc[-1] -= sign
+        r = np.roots(cc)
+        roots += [x.real for x in r if abs(x.imag) < 1e-9 and x.real < -1e-9]
+    return max(roots)

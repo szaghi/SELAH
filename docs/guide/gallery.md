@@ -7,11 +7,11 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 42 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 43 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
 <li><a href="#accuracy">Accuracy <span>16</span></a></li>
-<li><a href="#properties">Properties <span>7</span></a></li>
+<li><a href="#properties">Properties <span>8</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
 <li><a href="#cookbook">Cookbook <span>4</span></a></li>
@@ -90,6 +90,8 @@ Strong stability, energy, conservation and exact decay: what a scheme keeps over
 [![Exact decay: stability and order](/verification/decay.png)<strong>P5 Exact decay</strong><span>The coupled pair at $\lambda\Delta t = 50$, with `decay=` and with $-\lambda\psi$ in the residual, every scheme; and its order at $\lambda = 2$.</span>](/verification/properties/decay#results)
 
 [![Order reduction of the DIRK schemes on the Prothero–Robinson problem](/verification/order-reduction.png)<strong>P7 Order reduction</strong><span>Order reduction of the DIRK schemes on the Prothero–Robinson problem</span>](/verification/properties/order-reduction#results)
+
+[![Controller stability](/verification/controller-stability.png)<strong>P8 Controller stability</strong><span>The spectral radius of the linearised controller–solution map at the real-axis stability boundary, per pair and controller: below 1 (blue) the step settles at the boundary, above 1 (red) it oscillates.</span>](/verification/properties/controller-stability#results)
 
 </div>
 

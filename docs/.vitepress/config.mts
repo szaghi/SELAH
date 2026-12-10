@@ -191,6 +191,7 @@ export default withMermaid({
           { text: 'P5 Exact decay',            link: '/verification/properties/decay' },
           { text: 'P6 Leapfrog filter',        link: '/verification/properties/leapfrog' },
           { text: 'P7 Order reduction',        link: '/verification/properties/order-reduction' },
+          { text: 'P8 Controller stability',   link: '/verification/properties/controller-stability' },
         ] },
         { text: 'Verification: Contracts', collapsed: true, items: [
           { text: 'Overview',                 link: '/verification/contracts/' },

@@ -17,3 +17,4 @@ of a Hamiltonian, conservation through a flux register.
 | [P5 Exact decay](./decay) | physics | a linear decay integrated exactly (`decay=`): frozen source exact at any step, equilibria, stability, order 2 |
 | [P6 Leapfrog filter](./leapfrog) | physics | the RAW filter damps the computational mode by its analytic factor, conserves the three-level mean at $\alpha = 1/2$, leaves a linear sequence alone |
 | [P7 Order reduction](./order-reduction) | physics | every DIRK on a stiff Prothero–Robinson problem: the library's errors equal the 100-digit predictions; stage order 1 gives order 1, stage order 2 about 2, weak stage order restores the order |
+| [P8 Controller stability](./controller-stability) | physics | every pair with every controller at the stability boundary: the step settles where the linearised map's spectral radius is below 1 and oscillates where it is above, 130 of 130 |

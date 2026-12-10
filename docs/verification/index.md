@@ -128,6 +128,8 @@ filter and the order reduction of the DIRKs. [Group page](./properties/).
 
 [![Order reduction](/verification/order-reduction.png)<strong>P7 Order reduction</strong><span>the DIRKs on Prothero–Robinson at λ = −10⁴: each scheme's reduced order, the errors as computed in 100 digits</span><em>physics</em>](./properties/order-reduction)
 
+[![Controller stability](/verification/controller-stability.png)<strong>P8 Controller stability</strong><span>every pair and controller at the stability boundary: the linearised map's spectral radius, the step settles where it is below 1</span><em>physics</em>](./properties/controller-stability)
+
 </div>
 
 ## Contracts

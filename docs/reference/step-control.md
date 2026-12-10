@@ -68,10 +68,18 @@ the steps you took, which may differ from the proposals (the last step of a run,
   limit), the elementary rule makes the step oscillate around the boundary, with a rejection every few steps. `pi`
   and `pi42` damp the oscillation: above, `dopri-54` on $y' = -500(y - \cos t) - \sin t$, $t \le 2$, rtol = atol =
   $10^{-4}$ (`custom` is PI.4.2 written out). FOODIE's rule never grows the step from its $10^{-3}$ start.
-- **`h211b` for smooth steps.** It filters the step sequence itself (its $\alpha_2$), at the cost of a slower response.
+- **`h211b` for smooth steps.** It filters the step sequence itself (its $\alpha_2$), at the cost of a slower response;
+  at the stability boundary it oscillates with every pair but `verner-87e`.
 - **Any of them in the asymptotic range.** The global error follows the tolerance: with `dopri-54` on the logistic
   equation, $t \le 10$, the largest global error against tol $= 10^{-4} \dots 10^{-10}$ has slope 0.97 (`elementary`),
   0.90 (`pi`), 0.99 (`h211b`, `pi42`).
+
+## At the stability boundary, pair by pair
+
+Linearised at the stability boundary, the controller and the solution settle or oscillate depending on the pair as much
+as on the controller: [P8 Controller stability](/verification/properties/controller-stability) predicts it for every
+pair and controller and observes it, 130 of 130. `pi` and `pi42` settle for most pairs; `tsit-pap-86`,
+`enright-ver-87` and `ssp-43` oscillate whatever the controller (choose another pair for a stiff problem).
 
 ## The starting step
 

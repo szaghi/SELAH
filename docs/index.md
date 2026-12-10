@@ -75,7 +75,7 @@ features:
       width: 44
       height: 44
     title: Verification you can read
-    details: 63 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 15168 values; the mutation runs killed 148 of 148 mutants on the code of v0.6.0. Every figure regenerated from the programs.
+    details: 64 verification programs, also the test suite. Order conditions, observed orders, stability, strong stability, conservation, a golden file of 15168 values; the mutation runs killed 148 of 148 mutants on the code of v0.6.0. Every figure regenerated from the programs.
     link: /verification/
     linkText: Verification
   - icon:

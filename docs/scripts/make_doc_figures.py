@@ -311,6 +311,29 @@ class Figures:
         self.table('stability', ['Scheme', 'Stages', 'Order', 'Linear order', 'Real-axis limit',
                                  'Imaginary-axis limit', 'SSP coefficient $C$', 'Real limit / stages'], body)
 
+    # --------------------------------------------------------------------------------------- P8 controller stability
+    def controller(self) -> None:
+        text = (Path(__file__).resolve().parents[2] / 'notes/analysis-check.txt').read_text()
+        block = text.split('# Controller stability')[1].split('\nnot modelled')[0].splitlines()[2:]
+        rows = [ln.split() for ln in block]
+        names = ['elementary', 'pi', 'h211b', 'pi42']
+        rho = np.array([[float(x) for x in r[5:9]] for r in rows])
+        fig, ax = plt.subplots(figsize=(5.2, 0.19 * len(rows) + 1.2))
+        im = ax.imshow(rho, aspect='auto', cmap='RdBu_r', vmin=0.5, vmax=1.5)
+        ax.set_xticks(range(4), names, fontsize=8)
+        ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=7)
+        for i in range(len(rows)):
+            for j in range(4):
+                ax.text(j, i, f'{rho[i, j]:.2f}', ha='center', va='center', fontsize=6,
+                        color='white' if abs(rho[i, j] - 1) > 0.3 else STYLE['ink'] if 'ink' in STYLE else 'black')
+        fig.colorbar(im, ax=ax, label='spectral radius (< 1: stable)', shrink=0.6)
+        ax.set_title('Controllers at the real-axis stability boundary', fontsize=10)
+        self.save(fig, 'controller-stability')
+        body = [[f'`{r[0]}`', f'{float(r[1]):.4f}', r[4]] +
+                [(f'**{x}**' if float(x) > 1.02 else x) for x in r[5:9]] for r in rows]
+        self.table('controller', ['Pair', '$z^*$', '$k$', '`elementary`', '`pi`', '`h211b`', '`pi42`'], body,
+                   'Bold: unstable (spectral radius above 1.02). Within 0.02 of 1: marginal.')
+
     # ------------------------------------------------------------------------------------------ A1 error constants
     def error_constants(self) -> None:
         text = (Path(__file__).resolve().parents[2] / 'notes/analysis-check.txt').read_text()
@@ -1104,6 +1127,7 @@ def main() -> int:
         'stability': f.stability,
         'internal': f.internal,
         'error-constants': f.error_constants,
+        'controller': f.controller,
         'ssp-tvd': f.ssp_tvd,
         'splitting-energy': f.splitting_energy,
         'telescoping': f.telescoping,
