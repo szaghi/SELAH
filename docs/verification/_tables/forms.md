@@ -12,5 +12,10 @@
 | `ssprk-162` | two-register | 2.65e-15 |
 | `ssprk-93` | Ketcheson | 1.80e-15 |
 | `ssprk-163` | Ketcheson | 3.73e-15 |
+| `kcl-32-2r` | kcl-2r | 1.52e-15 |
+| `kcl-43-2r` | kcl-2r | 1.20e-15 |
+| `kcl-54-2r` | kcl-2r | 1.47e-15 |
+| `kcl-43-3r` | kcl-3r | 9.02e-16 |
+| `kcl-54-3r` | kcl-3r | 1.11e-15 |
 
 Bound asserted: 1000 ε (the dashed line). A zero difference shows as 0.

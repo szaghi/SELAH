@@ -106,6 +106,11 @@ read these coefficients.
 | `ssprk-93` | 9 | 3 | 6 | $8.97\cdot10^{-3}$ | Shu–Osher | Butcher, Ketcheson | Ketcheson (2008) |
 | `ssprk-163` | 16 | 3 | 12 | $4.31\cdot10^{-3}$ | Shu–Osher | Butcher, Ketcheson | Ketcheson (2008) |
 | `ssp-63` | 6 | 3 | 3.518392309 | $1.20\cdot10^{-2}$ | Shu–Osher | Butcher | Ruuth (2006) |
+| `kcl-32-2r` | 4 | 3(2) | 0 | $1.12\cdot10^{-2}$ | Butcher | KCL 2R+ | Kennedy, Carpenter & Lewis (2000) |
+| `kcl-43-2r` | 5 | 4(3) | 0 | $5.12\cdot10^{-3}$ | Butcher | KCL 2R+ | Kennedy, Carpenter & Lewis (2000) |
+| `kcl-54-2r` | 9 | 5(4) | 0 | $1.01\cdot10^{-3}$ | Butcher | KCL 2R+ | Kennedy, Carpenter & Lewis (2000) |
+| `kcl-43-3r` | 5 | 4(3) | 0 | $3.86\cdot10^{-3}$ | Butcher | KCL 3R+ | Kennedy, Carpenter & Lewis (2000) |
+| `kcl-54-3r` | 8 | 5(4) | 0 | $8.31\cdot10^{-4}$ | Butcher | KCL 3R+ | Kennedy, Carpenter & Lewis (2000) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -136,7 +141,8 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 (`SCHEME_SSPRK_42`, `SCHEME_SSPRK_52`, `SCHEME_SSPRK_62`, `SCHEME_SSPRK_72`, `SCHEME_SSPRK_82`, `SCHEME_SSPRK_92`,
 `SCHEME_SSPRK_102`, `SCHEME_SSPRK_112`, `SCHEME_SSPRK_122`, `SCHEME_SSPRK_132`, `SCHEME_SSPRK_142`,
 `SCHEME_SSPRK_152`), `SCHEME_SSPRK_93`, `SCHEME_SSPRK_163` and `SCHEME_SSP_63`
-([below](#ssp-families)); `RK_SCHEMES` lists them all. The order of a pair is
+([below](#ssp-families)), and Kennedy, Carpenter & Lewis's low-storage pairs `SCHEME_KCL_32_2R`, `SCHEME_KCL_43_2R`,
+`SCHEME_KCL_54_2R`, `SCHEME_KCL_43_3R`, `SCHEME_KCL_54_3R` ([below](#kcl-pairs)); `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -200,6 +206,8 @@ buffer included:
 | `FORM_SHU_OSHER_2R`  | 2 (3 for `ssp-43`, its error accumulator) | `euler`, `ssp-22`, `ssp-33`, `ssp-43`, `ssprk-32` to `ssprk-162` |
 | `FORM_WILLIAMSON_2N` | 2 | `lsrk-33` to `lsrk-144` |
 | `FORM_KETCHESON_2R`  | 2 | `ssp-104`, `ssprk-93`, `ssprk-163` |
+| `FORM_KCL_2R`        | 4 (the next stage's state, the residual, the estimate, $u^n$) | `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` (`KCL2R_SCHEMES`) |
+| `FORM_KCL_3R`        | 5 (and the part of a residual the stage after the next reads) | `kcl-43-3r`, `kcl-54-3r` (`KCL3R_SCHEMES`) |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
@@ -208,6 +216,30 @@ buffer included:
 
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
+
+### The Kennedy–Carpenter–Lewis pairs {#kcl-pairs}
+
+Kennedy, Carpenter & Lewis (2000) built explicit pairs whose Butcher array has $a_{ij} = b_j$ below its first
+(2R) or first two (3R) subdiagonals: each stage then needs the solution so far and the last one or two residuals
+only. SELAH runs them in `FORM_KCL_2R` and `FORM_KCL_3R`, one fused pass per stage (`selah_kcl_stage`): the next
+stage's state, the solution advanced, and the error estimate accumulated, with $u^n$ kept for `reject_step` and the
+estimate's relative tolerance (the paper's "+" registers): 4 and 5 registers whatever the stages, against $s + 1$ in the
+Butcher form (10 for `kcl-54-2r`). Their stages past the first are in a register of their own (`stage_state_is_q` is
+false for them).
+
+| Name | Stages | Order | Form | Registers | Paper |
+|---|---|---|---|---|---|
+| `kcl-32-2r` | 4 | 3(2) | `FORM_KCL_2R` | 4 | RK3(2)4[2R+]C |
+| `kcl-43-2r` | 5 | 4(3) | `FORM_KCL_2R` | 4 | RK4(3)5[2R+]C |
+| `kcl-54-2r` | 9 | 5(4) | `FORM_KCL_2R` | 4 | RK5(4)9[2R+]S |
+| `kcl-43-3r` | 5 | 4(3) | `FORM_KCL_3R` | 5 | RK4(3)5[3R+]C |
+| `kcl-54-3r` | 8 | 5(4) | `FORM_KCL_3R` | 5 | RK5(4)8[3R+]C |
+
+The paper prints its coefficients as fractions of 9- to 15-digit integers that meet the order conditions to about
+$10^{-26}$ (they round the designed values): `notes/methods/kcl-*.json` record them with 25 digits, and the Butcher
+arrays follow from the forms' structure. Verified: each form gives its Butcher form's solution within 1.5e-15 over 40
+steps and its estimate within its rounding, and a rejected step comes back bitwise
+([C2](/verification/contracts/forms#kcl-forms)).
 
 ### The SSP families of issue #14 {#ssp-families}
 

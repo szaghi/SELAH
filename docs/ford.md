@@ -145,6 +145,11 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_SSPRK_93` | `'ssprk-93'` | 9 | 3 | 6 | Butcher (10), Ketcheson (2) | Ketcheson (2008) |
 | `SCHEME_SSPRK_163` | `'ssprk-163'` | 16 | 3 | 12 | Butcher (17), Ketcheson (2) | Ketcheson (2008) |
 | `SCHEME_SSP_63` | `'ssp-63'` | 6 | 3 | 3.518392309 | Butcher (7) | Ruuth (2006) |
+| `SCHEME_KCL_32_2R` | `'kcl-32-2r'` | 4 | 3(2) | — | Butcher (5), KCL 2R+ (4) | Kennedy, Carpenter & Lewis (2000) |
+| `SCHEME_KCL_43_2R` | `'kcl-43-2r'` | 5 | 4(3) | — | Butcher (6), KCL 2R+ (4) | Kennedy, Carpenter & Lewis (2000) |
+| `SCHEME_KCL_54_2R` | `'kcl-54-2r'` | 9 | 5(4) | — | Butcher (10), KCL 2R+ (4) | Kennedy, Carpenter & Lewis (2000) |
+| `SCHEME_KCL_43_3R` | `'kcl-43-3r'` | 5 | 4(3) | — | Butcher (6), KCL 3R+ (5) | Kennedy, Carpenter & Lewis (2000) |
+| `SCHEME_KCL_54_3R` | `'kcl-54-3r'` | 8 | 5(4) | — | Butcher (9), KCL 3R+ (5) | Kennedy, Carpenter & Lewis (2000) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|
@@ -194,7 +199,7 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `FORM_LINEAR_SSP_2R` | `'linear-ssp-2r'` |
 | `FORM_MULTISTEP` | `'multistep'` |
 | `FORM_IMEX_LOW_STORAGE` | `'imex-low-storage'` |
-| `RK_SCHEMES` | the 91 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
+| `RK_SCHEMES` | the 96 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
 | `DIRK_SCHEMES` | the 53 diagonally implicit Runge–Kutta names, blank-padded |
 | `IMEX_SCHEMES` | the 27 IMEX pairs' names, blank-padded |
 | `SPLITTING_SCHEMES` | the 4 splitting names, blank-padded |

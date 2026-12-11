@@ -14,7 +14,7 @@ icon: selah
 A scheme with a low-storage form computes the same step in two registers. The two-register, Williamson 2N and
 Ketcheson forms store other coefficients and add the stage terms in another order. Over a run they must stay on the
 Butcher form's solution to round-off: otherwise a coefficient of the low-storage form, or the form's recipe in the
-stepper, is wrong. `selah_vv_forms` compares the six schemes of the Setup; `ssp-43` in its two-register form and
+stepper, is wrong. `selah_vv_forms` compares the fifteen schemes of the Setup; `ssp-43` in its two-register form and
 `lsrk-64` to `lsrk-144` are not compared with their Butcher form, only checked at their order in every form
 ([A3](/verification/accuracy/stepper-orders)); the linear-SSP family's two forms agree within $10^{-14}$ in
 `selah_test_lssp`, and every low-storage IMEX pair is compared with its Butcher form
@@ -24,7 +24,7 @@ stepper, is wrong. `selah_vv_forms` compares the six schemes of the Setup; `ssp-
 
 | Item | Value |
 |---|---|
-| Pairs | euler, ssp-22, ssp-33: two-register; lsrk-33, lsrk-54: Williamson 2N; ssp-104: Ketcheson |
+| Pairs | euler, ssp-22, ssp-33, ssprk-32, ssprk-162: two-register; lsrk-33, lsrk-54: Williamson 2N; ssp-104, ssprk-93, ssprk-163: Ketcheson; kcl-32-2r, kcl-43-2r, kcl-54-2r: KCL 2R+; kcl-43-3r, kcl-54-3r: KCL 3R+ (#14) |
 | Problem | periodic advection, 64 cells, central residual, CFL 0.5, a sine plus a jump |
 | Steps | 40, through the stepper |
 | Bound | $\max |q_{form} - q_{Butcher}| \le 1000\,\varepsilon \max|q|$ at every step |
@@ -43,6 +43,18 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_forms      # forms.dat
 *The relative difference between each low-storage form and the Butcher form of the same scheme, step by step.*
 
 <!--@include: ../_tables/forms.md-->
+
+
+### The Kennedy–Carpenter–Lewis forms (#14) {#kcl-forms}
+
+The five low-storage pairs of Kennedy, Carpenter & Lewis (2000) run in `FORM_KCL_2R` and `FORM_KCL_3R`: per stage
+one fused pass, `selah_kcl_stage`, writes the next stage's state $X = q + \Delta t\,a_{k+1,k}R$ (3R: $+ T$, the part
+$\Delta t(a_{k+2,k} - b_k)F_{k-1}$ of the residual before), advances $q$ by $\Delta t\,b_kR$ and accumulates the
+estimate $\Delta t(b_k - \hat b_k)R$; $u^n$ is kept for a rejected step and the estimate's relative tolerance (the
+paper's "+" registers). In `selah_vv_forms` each stays on its Butcher form within 0.9 to 1.5e-15 over 40 steps; in
+`selah_test_embedded` the estimate's `emax` and `esum` equal the Butcher form's within their rounding, `reject_step`
+puts $q^n$ back bitwise, and the step done again equals the Butcher form's within 64 ε. 4 registers (2R+) and 5 (3R+)
+against 5 to 10 in the Butcher form.
 
 ## Findings
 

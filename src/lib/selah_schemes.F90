@@ -42,6 +42,8 @@ module selah_schemes
 !<| `ssprk-<s>2`, 3 <= s <= 16 | s | 2 | s - 1 | Shu–Osher | Butcher, two-register | Ketcheson (2008), SSPRK(s,2) |
 !<| `ssprk-93`, `ssprk-163` | 9, 16 | 3 | 6, 12 | Shu–Osher | Butcher, Ketcheson two-register | Ketcheson (2008), SSPRK(n^2,3) |
 !<| `ssp-63`    | 6 | 3 | 3.518 | Shu–Osher | Butcher | Ruuth (2006) |
+!<| `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` | 4, 5, 9 | 3(2), 4(3), 5(4) | 0 | Butcher | KCL 2R+ | Kennedy, Carpenter & Lewis (2000) |
+!<| `kcl-43-3r`, `kcl-54-3r` | 5, 8 | 4(3), 5(4) | 0 | Butcher | KCL 3R+ | Kennedy, Carpenter & Lewis (2000) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -95,6 +97,7 @@ public :: SCHEME_WANG_SPITERI_53, SCHEME_MERSON_43, SCHEME_ZONNEVELD_43, SCHEME_
 public :: SCHEME_HIGHAM_HALL_54S, SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, SCHEME_SSPRK_62, SCHEME_SSPRK_72
 public :: SCHEME_SSPRK_82, SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132
 public :: SCHEME_SSPRK_142, SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, SCHEME_SSPRK_163, SCHEME_SSP_63
+public :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, SCHEME_KCL_54_3R
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: DIRK_SCHEMES
@@ -103,7 +106,7 @@ public :: butcher
 public :: shu_osher
 public :: shu_osher_2r
 public :: williamson_2n
-public :: ssprk2_stages, SSPRK2_SCHEMES
+public :: ssprk2_stages, SSPRK2_SCHEMES, KCL2R_SCHEMES, KCL3R_SCHEMES
 
 character(*), parameter :: SCHEME_EULER   = 'euler'   !< Forward Euler.
 character(*), parameter :: SCHEME_SSP_22  = 'ssp-22'  !< SSP, 2 stages, order 2 (Heun).
@@ -197,8 +200,13 @@ character(*), parameter :: SCHEME_SSPRK_162       = 'ssprk-162'       !< #14: Ke
 character(*), parameter :: SCHEME_SSPRK_93        = 'ssprk-93'        !< #14: Ketcheson (2008), SSPRK(9,3): 9 stages, order 3, C = 6.
 character(*), parameter :: SCHEME_SSPRK_163       = 'ssprk-163'       !< #14: Ketcheson (2008), SSPRK(16,3): 16 stages, order 3, C = 12.
 character(*), parameter :: SCHEME_SSP_63          = 'ssp-63'          !< #14: Ruuth (2006), SSP(6,3): 6 stages, order 3, C = 3.518.
+character(*), parameter :: SCHEME_KCL_32_2R       = 'kcl-32-2r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK3(2)4[2R+]C: 4 stages, order 3(2).
+character(*), parameter :: SCHEME_KCL_43_2R       = 'kcl-43-2r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK4(3)5[2R+]C: 5 stages, order 4(3).
+character(*), parameter :: SCHEME_KCL_54_2R       = 'kcl-54-2r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK5(4)9[2R+]S: 9 stages, order 5(4).
+character(*), parameter :: SCHEME_KCL_43_3R       = 'kcl-43-3r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK4(3)5[3R+]C: 5 stages, order 4(3).
+character(*), parameter :: SCHEME_KCL_54_3R       = 'kcl-54-3r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK5(4)8[3R+]C: 8 stages, order 5(4).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(91) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(96) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -247,7 +255,9 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(91) = [character(SCHEME_NAME
                                                            SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, &
                                                            SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
                                                            SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, &
-                                                           SCHEME_SSPRK_163, SCHEME_SSP_63] !< Every RK scheme.
+                                                           SCHEME_SSPRK_163, SCHEME_SSP_63, SCHEME_KCL_32_2R, &
+                                                           SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, &
+                                                           SCHEME_KCL_54_3R] !< Every RK scheme.
 ! Ketcheson's SSPRK(s,2), 3 <= s <= 16 (#14 2.2): every one runs in two registers (FORM_SHU_OSHER_2R)
 character(SCHEME_NAME_LEN), parameter :: SSPRK2_SCHEMES(14) = [character(SCHEME_NAME_LEN) :: &
                                                                 SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, &
@@ -255,6 +265,11 @@ character(SCHEME_NAME_LEN), parameter :: SSPRK2_SCHEMES(14) = [character(SCHEME_
                                                                 SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, &
                                                                 SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
                                                                 SCHEME_SSPRK_152, SCHEME_SSPRK_162] !< SSPRK(s,2).
+! Kennedy, Carpenter & Lewis's low-storage pairs (#14 2.3), by the form they run in (FORM_KCL_2R, FORM_KCL_3R)
+character(SCHEME_NAME_LEN), parameter :: KCL2R_SCHEMES(3) = [character(SCHEME_NAME_LEN) :: SCHEME_KCL_32_2R, &
+                                                               SCHEME_KCL_43_2R, SCHEME_KCL_54_2R] !< The 2R+ pairs.
+character(SCHEME_NAME_LEN), parameter :: KCL3R_SCHEMES(2) = [character(SCHEME_NAME_LEN) :: SCHEME_KCL_43_3R, &
+                                                               SCHEME_KCL_54_3R] !< The 3R+ pairs.
 ! the diagonally implicit Runge–Kutta schemes of issue #13 (selah_schemes_dirk, generated by notes/dirk-imex-check.py):
 ! implicit, so outside RK_SCHEMES, whose every element is explicit
 character(SCHEME_NAME_LEN), parameter :: DIRK_SCHEMES(53) = [character(SCHEME_NAME_LEN) :: &
@@ -374,7 +389,12 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_SSPRK_162), &
                                                              len(SCHEME_SSPRK_93), &
                                                              len(SCHEME_SSPRK_163), &
-                                                             len(SCHEME_SSP_63)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_SSP_63), &
+                                                             len(SCHEME_KCL_32_2R), &
+                                                             len(SCHEME_KCL_43_2R), &
+                                                             len(SCHEME_KCL_54_2R), &
+                                                             len(SCHEME_KCL_43_3R), &
+                                                             len(SCHEME_KCL_54_3R)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

@@ -26,6 +26,13 @@ call check(registers_needed(SCHEME_SSPRK_162, FORM_SHU_OSHER_2R) == 2 .and. regi
            FORM_SHU_OSHER_2R) == 2, 'ssprk-<s>2 two-register: 2 (Ketcheson 2008, 2N*: u^n kept)')
 call check(registers_needed(SCHEME_SSPRK_93, FORM_KETCHESON_2R) == 2 .and. registers_needed(SCHEME_SSPRK_163, &
            FORM_KETCHESON_2R) == 2, 'ssprk-93, ssprk-163 Ketcheson two-register: 2 (Ketcheson 2008, 2N)')
+call check(all([registers_needed(SCHEME_KCL_32_2R, FORM_KCL_2R), registers_needed(SCHEME_KCL_43_2R, FORM_KCL_2R), &
+                registers_needed(SCHEME_KCL_54_2R, FORM_KCL_2R)] == 4) .and. all([registers_needed(SCHEME_KCL_43_3R, &
+                FORM_KCL_3R), registers_needed(SCHEME_KCL_54_3R, FORM_KCL_3R)] == 5), &
+           'kcl-*-2r: 4 registers, kcl-*-3r: 5 (the next state, the residual, the estimate, u^n; 3R: the carried part)')
+call check(registers_needed(SCHEME_KCL_54_2R, FORM_BUTCHER) == 10 .and. registers_needed(SCHEME_KCL_43_3R, FORM_KCL_2R) &
+           == -1 .and. registers_needed(SCHEME_KCL_43_2R, FORM_KCL_3R) == -1, &
+           'kcl-54-2r Butcher: 10; a 3R pair has no 2R form and the reverse')
 call check(registers_needed(SCHEME_SSPRK_163, FORM_BUTCHER) == 17 .and. registers_needed(SCHEME_SSP_63, &
            FORM_SHU_OSHER_2R) == -1, 'ssprk-163 Butcher: 17; ssp-63: no two-register form')
 do s=1, size(SPLITTING_SCHEMES)

@@ -1,0 +1,53 @@
+{
+ "name": "kcl-32-2r",
+ "title": "Kennedy, Carpenter & Lewis RK3(2)4[2R+]C: 4 stages, order 3(2), 2 registers plus the error register",
+ "source": "C. A. Kennedy, M. H. Carpenter, R. M. Lewis (2000), Low-storage, explicit Runge-Kutta schemes for the compressible Navier-Stokes equations, Appl. Numer. Math. 35, 177-219, Table 1",
+ "provenance": "the report version NASA/CR-1999-209349 (ICASE Report 99-22), https://ntrs.nasa.gov/api/citations/19990064369/downloads/19990064369.pdf, Table 1 (report p. 34), read from 600-dpi renders of the scan: the paper prints a_(i,i-1), b and b_hat as signed fractions of 9-15-digit integers; the Butcher array is its 2R structure, a_ij = b_j for j < i - 1 (sec. 3), and c = A 1. The fractions meet the order conditions to about 1e-26, not exactly (they round the designed coefficients): 25 digits. The journal version was not compared",
+ "exact": false,
+ "digits": 25,
+ "stages": 4,
+ "order": 3,
+ "embedded_order": 2,
+ "c": [
+  "0",
+  "11847461282814/36547543011857",
+  "2079258608735161403527719/3144780143828896577027540",
+  "41775191021672206476512620310545281003/67383242951014563804622635478530729598"
+ ],
+ "a": [
+  [],
+  [
+   "11847461282814/36547543011857"
+  ],
+  [
+   "1017324711453/9774461848756",
+   "3943225443063/7078155732230"
+  ],
+  [
+   "1017324711453/9774461848756",
+   "8237718856693/13685301971492",
+   "-346793006927/4029903576067"
+  ]
+ ],
+ "b": [
+  "1017324711453/9774461848756",
+  "8237718856693/13685301971492",
+  "57731312506979/19404895981398",
+  "-101169746363290/37734290219643"
+ ],
+ "b_hat": [
+  "15763415370699/46270243929542",
+  "514528521746/5659431552419",
+  "27030193851939/9429696342944",
+  "-69544964788955/30262026368149"
+ ],
+ "low_storage": {
+  "form": "2R",
+  "printed": "RK3(2)4[2R+]C",
+  "a_sub": {
+   "a21": "11847461282814/36547543011857",
+   "a32": "3943225443063/7078155732230",
+   "a43": "-346793006927/4029903576067"
+  }
+ }
+}

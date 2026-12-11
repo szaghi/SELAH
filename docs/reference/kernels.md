@@ -63,6 +63,7 @@ the rank-5 view: pass a lower-rank field to the stepper, which takes it at its o
 | `selah_step_error_acc`      | the same reductions of an error e accumulated during the stages (the two-register form of a pair), over atol + rtol max(\|q⁰\|, \|q\|), q⁰ = qⁿ and q = qⁿ⁺¹ both in memory (box only; nothing written); scalar or per-component tolerances |
 | `selah_shu_osher_2r_stage`  | q = a q⁰ + b q + Δt c r: a stage of a two-register Shu–Osher form |
 | `selah_shu_osher_2r_stage_err` | q = a q⁰ + b q + Δt c r and e = e + Δt w r (w = b_k − b̂_k; at the first stage e = Δt w r, e not read): the stage of a two-register form that carries its pair's error estimate, the residual read once (box only) |
+| `selah_kcl_stage` | x = q + Δt a r (+ t, 3R), t = Δt c r (3R), q = q + Δt b r, e = e + Δt w r: a stage of Kennedy, Carpenter & Lewis's 2R+ and 3R+ forms (#14), the residual read once; at the first stage t and e are not read; masked, the inactive cells' x take q (box only) |
 | `selah_williamson_2n_stage` | ΔQ = A ΔQ + Δt r; q = q + B ΔQ: a stage of a Williamson 2N form |
 | `selah_stage_current`       | y = (h − Σₖ<ₙ coef(k) regs(k)) / coef(n): the stage current of a charge-conserving scheme (box only, no mask) |
 | `selah_leapfrog_step`       | w = h + 2Δt r; d = ν/2 (h − 2q + w); h = q + α d; q = w + (α − 1) d: a leapfrog step with its filter, in place (ν = 0: h = q, q = w, bitwise the plain leapfrog) |

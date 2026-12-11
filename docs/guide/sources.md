@@ -30,6 +30,11 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
   `ssprk-163`, with their two-register implementations (the abscissa ranges of eq. (3.11) are misprinted; his 2009
   thesis, eq. (6.19), has them right).
 - J. H. Williamson, *Low-storage Runge–Kutta schemes*, J. Comput. Phys. 35 (1980) 48–56. The 2N form, `lsrk-33`.
+- C. A. Kennedy, M. H. Carpenter, R. M. Lewis, *Low-storage, explicit Runge–Kutta schemes for the compressible
+  Navier–Stokes equations*, Appl. Numer. Math. 35 (2000) 177–219; read in the report NASA/CR-1999-209349 (ICASE 99-22),
+  Tables 1 and 2 and the algorithms of App. A. The 2R+ and 3R+ forms (#14) and their pairs, `kcl-32-2r`
+  (RK3(2)4[2R+]C), `kcl-43-2r` (RK4(3)5[2R+]C), `kcl-54-2r` (RK5(4)9[2R+]S), `kcl-43-3r` (RK4(3)5[3R+]C) and
+  `kcl-54-3r` (RK5(4)8[3R+]C).
 - M. H. Carpenter, C. A. Kennedy, *Fourth-order 2N-storage Runge–Kutta schemes*, NASA TM-109112, 1994. `lsrk-54`.
 
 ### The schemes ported from FOODIE (issue #10)

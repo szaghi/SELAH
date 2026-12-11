@@ -249,6 +249,9 @@ type :: stepper
    integer(I4P)                :: k2_m = 0_I4P            !< Ketcheson 2R: the stage after which q2 = q.
    integer(I4P)                :: k2_kc = 0_I4P           !< Ketcheson 2R: the combining stage.
    real(R_P)                   :: k2_r = 0._R_P           !< Ketcheson 2R: the Euler steps' dt/r.
+   integer(I4P)                :: kcl_d = 0_I4P           !< KCL forms (#14): 2 (2R) or 3 (3R), 0 for another form.
+   real(R_P), allocatable      :: kcl_a(:)                !< KCL: a_{k+1,k} (0 at the last stage).
+   real(R_P), allocatable      :: kcl_c(:)                !< KCL 3R: a_{k+2,k} - b_k (0 at the last two stages).
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
@@ -528,6 +531,8 @@ contains
    case(FORM_WILLIAMSON_2N)
       self%w2n = williamson_2n(self%scheme)
       self%nstages = self%w2n%stages
+   case(FORM_KCL_2R, FORM_KCL_3R) ! Kennedy, Carpenter & Lewis (2000): the registers X, R, E, u^n (and T, 3R)
+      call kcl_setup(self)
    case(FORM_KETCHESON_2R)
       self%nstages = self%bt%stages
       self%k2_n = 0_I4P ! ssp-104
@@ -573,7 +578,7 @@ contains
    allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)), &
             self%ef(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)))
    call euler_steps(self)
-   if (self%form == FORM_MULTISTEP) then ! stage 1 on U^n, the others in the stage-state register
+   if (self%form == FORM_MULTISTEP .or. self%kcl_d > 0_I4P) then ! stage 1 on U^n, the others in their register
       self%on_q = .false.
       self%on_q(1) = .true.
    elseif (self%form == FORM_BUTCHER .or. self%ls) then
@@ -1037,6 +1042,9 @@ contains
    if (allocated(self%ef)) deallocate(self%ef)
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
    if (allocated(self%be_lo)) deallocate(self%be_lo)
+   if (allocated(self%kcl_a)) deallocate(self%kcl_a)
+   if (allocated(self%kcl_c)) deallocate(self%kcl_c)
+   self%kcl_d = 0_I4P
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
    self%step_open = .false. ; self%fsal = .false. ; self%fsal_ready = .false. ; self%reuse1 = .false.
@@ -1071,6 +1079,8 @@ contains
    select case(self%form)
    case(FORM_SHU_OSHER_2R, FORM_KETCHESON_2R) ! u^n (two-register) or q2 (Ketcheson) start as the solution
       call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+   case(FORM_KCL_2R, FORM_KCL_3R) ! u^n kept for a rejected step and the estimate's relative tolerance
+      call selah_copy(bx, q, self%regs(:,:,:,:,:,4), mask, mask_comp)
    case(FORM_LEAPFROG) ! the start-up's u^n, which is the history U^0 after it
       if (.not. history_ready(self)) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n (copied first: the register is scratch)
@@ -1159,6 +1169,13 @@ contains
          call selah_shu_osher_2r_stage(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), r1, self%regs(:,:,:,:,:,2), &
                                        q, mask, mask_comp)
       endif
+   case(FORM_KCL_2R) ! X = q + dt a_{k+1,k} R; q = q + dt b_k R; E = E + dt (b_k - b_hat_k) R
+      call selah_kcl_stage(bx, dt, self%kcl_a(k), 0._R_P, self%bt%b(k), self%be_lo(k), k == 1_I4P, &
+                           self%regs(:,:,:,:,:,2), r1, q, e=self%regs(:,:,:,:,:,3), mask=mask, mask_comp=mask_comp)
+   case(FORM_KCL_3R) ! as 2R, with X = q + dt a_{k+1,k} R + T and T = dt (a_{k+2,k} - b_k) R
+      call selah_kcl_stage(bx, dt, self%kcl_a(k), self%kcl_c(k), self%bt%b(k), self%be_lo(k), k == 1_I4P, &
+                           self%regs(:,:,:,:,:,2), r1, q, t=self%regs(:,:,:,:,:,5), e=self%regs(:,:,:,:,:,3), &
+                           mask=mask, mask_comp=mask_comp)
    case(FORM_WILLIAMSON_2N) ! dQ = A_k dQ + dt R; q = q + B_k dQ
       call selah_williamson_2n_stage(bx, dt, self%w2n%a(k), self%w2n%b(k), self%regs(:,:,:,:,:,2), r1, q, mask, mask_comp)
    case(FORM_KETCHESON_2R) ! Ketcheson (2008): Euler steps of dt/6, the mid-step combination, the last stage
@@ -1527,6 +1544,9 @@ contains
    if (self%form == FORM_SHU_OSHER_2R) then ! q is q^{n+1} already, u^n in register 1, the estimate in register 3
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
+   elseif (self%kcl_d > 0_I4P) then ! the KCL forms: the estimate in register 3, u^n in register 4
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,4), q, atol, rtol, emax, esum, ncells, &
+                                mask, mask_comp)
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
@@ -1593,6 +1613,9 @@ contains
    endif
    if (self%form == FORM_SHU_OSHER_2R) then
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
+                                esum, ncells, mask, mask_comp)
+   elseif (self%kcl_d > 0_I4P) then
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,4), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
@@ -1663,15 +1686,43 @@ contains
    select case(self%form)
    case(FORM_BUTCHER)
       if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
-   case(FORM_SHU_OSHER_2R)
+   case(FORM_SHU_OSHER_2R, FORM_KCL_2R, FORM_KCL_3R)
       if (.not. allocated(self%be_lo)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
    case default
-      error stop 'selah stepper: step_error is the Butcher and the two-register Shu-Osher forms'''
+      error stop 'selah stepper: step_error is the Butcher, the two-register Shu-Osher and the KCL forms'''
    endselect
    if (self%k_last /= self%stages()) error stop 'selah stepper: step_error comes after the last end_stage of the step'
    if (is_second(second) .and. .not. associated(self%be2_d)) &
       error stop 'selah stepper: step_error(second=.true.) needs a pair with two estimates (b_hat2: dopri-853, bs-54)'
    endsubroutine check_step_error
+
+   subroutine kcl_setup(self)
+   !< The Kennedy–Carpenter–Lewis forms (#14 2.3): the coefficients of each stage from the Butcher tableau, which must
+   !< have the form's structure (a_ij = b_j for j < i - d + 1, d = 2 or 3: KCL's 2R and 3R), and the error weights.
+   class(stepper), intent(inout) :: self !< Stepper.
+   integer(I4P)                  :: s, i, j !< Stages, counters.
+
+   self%kcl_d = merge(2_I4P, 3_I4P, self%form == FORM_KCL_2R)
+   s = self%bt%stages
+   self%nstages = s
+   if (.not. allocated(self%bt%b_hat)) error stop 'selah stepper: the KCL forms are those of the KCL pairs (b_hat)'
+   do i=1, s
+      do j=1, i - self%kcl_d
+         if (self%bt%a(i,j) /= self%bt%b(j)) error stop 'selah stepper: the tableau has not the KCL form''s structure'
+      enddo
+   enddo
+   allocate(self%kcl_a(s), self%kcl_c(s))
+   self%kcl_a = 0._R_P ; self%kcl_c = 0._R_P
+   do i=1, s-1
+      self%kcl_a(i) = self%bt%a(i+1,i)
+   enddo
+   if (self%kcl_d == 3_I4P) then
+      do i=1, s-2
+         self%kcl_c(i) = self%bt%a(i+2,i) - self%bt%b(i)
+      enddo
+   endif
+   self%be_lo = self%bt%b - self%bt%b_hat
+   endsubroutine kcl_setup
 
    pure function is_second(second) result(yes)
    !< The optional second= is present and true.
@@ -1694,6 +1745,7 @@ contains
 
    call check_step_error(self)
    if (self%form == FORM_SHU_OSHER_2R) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)
+   if (self%kcl_d > 0_I4P) call selah_copy(bx, self%regs(:,:,:,:,:,4), q, mask, mask_comp) ! u^n from register 4
    endsubroutine reject_step_r5
 
    subroutine reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
@@ -1926,7 +1978,7 @@ contains
    slot = 0_I4P
    if (self%k_active == 0_I4P) return
    if (self%on_q(self%k_active)) return
-   if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP .or. self%ls) slot = 1_I4P
+   if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP .or. self%ls .or. self%kcl_d > 0_I4P) slot = 1_I4P
    if (self%fp .and. history_ready(self)) slot = fp_state_slot(self, self%k_active) ! a fixed-point stage's
    endfunction state_slot
 
@@ -2929,7 +2981,8 @@ contains
    class(stepper), intent(in) :: self !< Stepper.
    logical                    :: yes  !< Aliasing.
 
-   yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP .and. self%form /= FORM_IMEX_LOW_STORAGE
+   yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP .and. self%form /= FORM_IMEX_LOW_STORAGE .and. &
+         self%form /= FORM_KCL_2R .and. self%form /= FORM_KCL_3R
    endfunction state_aliases_q
 
    pure function stage_state_is_q(self, k) result(yes)

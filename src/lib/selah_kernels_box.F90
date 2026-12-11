@@ -54,6 +54,7 @@ public :: step_error_acc_box_tol
 public :: shu_osher_2r_stage_box
 public :: shu_osher_2r_stage_err_box
 public :: williamson_2n_stage_box
+public :: kcl_stage_box
 public :: stage_current_box
 public :: leapfrog_box
 public :: history_box
@@ -494,6 +495,77 @@ contains
    endif
    endsubroutine shu_osher_2r_stage_err_box
 
+   subroutine kcl_stage_box(bx, dt, a, c, b, w, first, r, x, q, t, e, mask, mask_comp)
+   !< A stage of the Kennedy–Carpenter–Lewis low-storage forms over the box (#14 2.3): x = q + dt a r (+ t, 3R), the
+   !< next stage's state; t = dt c r (3R, with t present); q = q + dt b r; e = e + dt w r (with e present, the error
+   !< accumulator of the pair). The first stage reads neither t nor e. Masked: the inactive cells' x take q.
+   type(box),    intent(in)              :: bx                 !< Box.
+   real(R_P),    intent(in)              :: dt                 !< Time step.
+   real(R_P),    intent(in)              :: a, c, b, w         !< a_{k+1,k}, a_{k+2,k} - b_k, b_k, b_k - b_hat_k.
+   logical,      intent(in)              :: first              !< The first stage: t and e overwritten, not read.
+   real(R_P),    intent(in)              :: r(SELAH_BOUNDS)    !< Residual of the stage.
+   real(R_P),    intent(inout)           :: x(SELAH_BOUNDS)    !< The next stage's state.
+   real(R_P),    intent(inout)           :: q(SELAH_BOUNDS)    !< Solution, advanced.
+   real(R_P),    intent(inout), optional :: t(SELAH_BOUNDS)    !< 3R: the carried part of the residual.
+   real(R_P),    intent(inout), optional :: e(SELAH_BOUNDS)    !< Error accumulator.
+   real(R_P),    intent(in),    optional :: mask(SELAH_BOUNDS) !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in),    optional :: mask_comp          !< Mask component (default: the last).
+   character(:), allocatable             :: v                  !< The variant.
+
+   v = merge('3r', '2r', present(t))
+   if (present(e)) v = v//'_err'
+   if (first .and. (present(t) .or. present(e))) v = v//'_first'
+   if (present(mask)) then
+      v = v//merge('_masked_first', '_masked_last ', bx%layout == LAYOUT_V_FIRST)
+   else
+      v = v//'_plain'
+   endif
+   select case(trim(v))
+   case('2r_masked_first')
+      call kcl_stage_box_2r_masked_first(bx, dt, a, b, r, x, q, mask, mask_comp)
+   case('2r_masked_last')
+      call kcl_stage_box_2r_masked_last(bx, dt, a, b, r, x, q, mask, mask_comp)
+   case('2r_plain')
+      call kcl_stage_box_2r_plain(bx, dt, a, b, r, x, q)
+   case('2r_err_masked_first')
+      call kcl_stage_box_2r_err_masked_first(bx, dt, a, b, r, x, q, w, e, mask, mask_comp)
+   case('2r_err_masked_last')
+      call kcl_stage_box_2r_err_masked_last(bx, dt, a, b, r, x, q, w, e, mask, mask_comp)
+   case('2r_err_plain')
+      call kcl_stage_box_2r_err_plain(bx, dt, a, b, r, x, q, w, e)
+   case('2r_err_first_masked_first')
+      call kcl_stage_box_2r_err_first_masked_first(bx, dt, a, b, r, x, q, w, e, mask, mask_comp)
+   case('2r_err_first_masked_last')
+      call kcl_stage_box_2r_err_first_masked_last(bx, dt, a, b, r, x, q, w, e, mask, mask_comp)
+   case('2r_err_first_plain')
+      call kcl_stage_box_2r_err_first_plain(bx, dt, a, b, r, x, q, w, e)
+   case('3r_masked_first')
+      call kcl_stage_box_3r_masked_first(bx, dt, a, b, r, x, q, c, t, mask, mask_comp)
+   case('3r_masked_last')
+      call kcl_stage_box_3r_masked_last(bx, dt, a, b, r, x, q, c, t, mask, mask_comp)
+   case('3r_plain')
+      call kcl_stage_box_3r_plain(bx, dt, a, b, r, x, q, c, t)
+   case('3r_first_masked_first')
+      call kcl_stage_box_3r_first_masked_first(bx, dt, a, b, r, x, q, c, t, mask, mask_comp)
+   case('3r_first_masked_last')
+      call kcl_stage_box_3r_first_masked_last(bx, dt, a, b, r, x, q, c, t, mask, mask_comp)
+   case('3r_first_plain')
+      call kcl_stage_box_3r_first_plain(bx, dt, a, b, r, x, q, c, t)
+   case('3r_err_masked_first')
+      call kcl_stage_box_3r_err_masked_first(bx, dt, a, b, r, x, q, c, t, w, e, mask, mask_comp)
+   case('3r_err_masked_last')
+      call kcl_stage_box_3r_err_masked_last(bx, dt, a, b, r, x, q, c, t, w, e, mask, mask_comp)
+   case('3r_err_plain')
+      call kcl_stage_box_3r_err_plain(bx, dt, a, b, r, x, q, c, t, w, e)
+   case('3r_err_first_masked_first')
+      call kcl_stage_box_3r_err_first_masked_first(bx, dt, a, b, r, x, q, c, t, w, e, mask, mask_comp)
+   case('3r_err_first_masked_last')
+      call kcl_stage_box_3r_err_first_masked_last(bx, dt, a, b, r, x, q, c, t, w, e, mask, mask_comp)
+   case('3r_err_first_plain')
+      call kcl_stage_box_3r_err_first_plain(bx, dt, a, b, r, x, q, c, t, w, e)
+   endselect
+   endsubroutine kcl_stage_box
+
    subroutine williamson_2n_stage_box(bx, dt, a, b, r, dqr, q, mask, mask_comp)
    !< dqr = a dqr + dt r; q = q + b dqr over the box: a stage of a Williamson 2N form (r = F(q)). With a = 0 dqr is not
    !< read (dqr = dt r): the first stage needs no prior content of the register.
@@ -732,6 +804,315 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC step_error_acc_box_plain
 #include "selah_kernel_step_error_acc_proc.INC"
+
+   ! kcl_stage (#14 2.3): 2R and 3R, with and without the error accumulator, the first stage, masked per layout,
+   ! unmasked
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_2r_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_2r_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_2r_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_2r_err_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_2r_err_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_2r_err_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_2r_err_first_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_2r_err_first_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_T_ARG
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_2r_err_first_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_3r_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_E_ARG
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_first_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_E_ARG
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_first_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_E_ARG
+#define SELAH_FIRST
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_3r_first_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_err_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_err_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_3r_err_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_err_first_masked_first
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC kcl_stage_box_3r_err_first_masked_last
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
+#define SELAH_KCL_3R
+#define SELAH_T_ARG , t
+#define SELAH_KCL_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG
+#define SELAH_PROC kcl_stage_box_3r_err_first_plain
+#include "selah_kernel_kcl_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_KCL_3R
+#undef SELAH_KCL_ERR
+#undef SELAH_FIRST
+#undef SELAH_T_ARG
+#undef SELAH_E_ARG
 
    ! shu_osher_2r_stage_err: the first stage (e not read) and the others, masked per layout, unmasked
 #undef SELAH_MASK_ARG

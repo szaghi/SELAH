@@ -14,6 +14,7 @@ module selah_kernels
 !<| `selah_shu_osher_2r_stage`  | q = a q0 + b q + dt c r                 | masked | unmasked |
 !<| `selah_shu_osher_2r_stage_err` | q = a q0 + b q + dt c r; e = e + dt w r (e = dt w r first) | masked | — |
 !<| `selah_williamson_2n_stage` | dqr = a dqr + dt r; q = q + b dqr       | masked | unmasked |
+!<| `selah_kcl_stage` | x = q + dt a r (+ t); t = dt c r (3R); q = q + dt b r; e = e + dt w r (a pair) | masked | — |
 !<| `selah_stage_current`       | y = (h - sum_k coef(k) regs(k)) / coef(n) | unmasked | — |
 !<| `selah_leapfrog_step`       | w = h + 2 dt r; d = nu/2 (h - 2q + w); h = q + alpha d; q = w + (alpha - 1) d | masked | unmasked |
 !<| `selah_history`             | q = c0 q + sum coef(m) regs(slot(m)) + dt sum coef(m) regs(slot(m)), the old q saved into a slot | masked | — |
@@ -27,6 +28,7 @@ private
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
 public :: selah_step_error, selah_step_error_acc
 public :: selah_shu_osher_2r_stage_err
+public :: selah_kcl_stage
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 public :: selah_history, selah_history_stage
 
@@ -65,6 +67,10 @@ endinterface selah_shu_osher_2r_stage
 interface selah_shu_osher_2r_stage_err !< Two-register Shu–Osher stage with the error accumulator (box only).
    module procedure shu_osher_2r_stage_err_box
 endinterface selah_shu_osher_2r_stage_err
+
+interface selah_kcl_stage !< Kennedy–Carpenter–Lewis low-storage stage (#14; box only).
+   module procedure kcl_stage_box
+endinterface selah_kcl_stage
 
 interface selah_williamson_2n_stage !< Williamson 2N stage: dqr = a dqr + dt r; q = q + b dqr.
    module procedure williamson_2n_stage_box, williamson_2n_stage_flat

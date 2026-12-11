@@ -17,7 +17,7 @@ program selah_test_embedded
 !<+ **A rejected step leaves q.** After the stages and step_error, without finish_step, q is bitwise q^n; the step done
 !<  again with dt/2 and finished equals a fresh step of dt/2, bitwise.
 !<+ **The low-storage estimate.** ssp-43 (Kraaijevanger's SSP(4,3), Conde, Fekete & Shadid's 3(2) pair) in the
-!<  two-register form accumulates dt sum_k (b_k - b_hat_k) R_k in a third register during the stages: its emax and esum
+!<  two-register form, and Kennedy, Carpenter & Lewis's pairs in their 2R+ and 3R+ forms (#14, 4 and 5 registers), accumulate dt sum_k (b_k - b_hat_k) R_k in a third register during the stages: its emax and esum
 !<  equal the Butcher form's within 64 eps times the scaled sum of the terms' magnitudes (e cancels, summed in another
 !<  order: 270 eps relative on esum with gfortran); reject_step puts q^n back bitwise; the step finished in each form agrees.
 !<+ **Fehlberg's 7(8) on a quadrature.** b - b_hat lives on stages 1, 11, 12, 13, whose abscissas are 0, 1, 0, 1:
@@ -64,7 +64,13 @@ do s=1, size(PAIRS)
    call partials(trim(PAIRS(s)), .true.)
    call rejected(trim(PAIRS(s)))
 enddo
-call low_storage(SCHEME_SSP_43)
+call low_storage(SCHEME_SSP_43, FORM_SHU_OSHER_2R, 3_I4P)
+do s=1, size(KCL2R_SCHEMES) ! #14 2.3: Kennedy, Carpenter & Lewis's 2R+ and 3R+ pairs
+   call low_storage(trim(KCL2R_SCHEMES(s)), FORM_KCL_2R, 4_I4P)
+enddo
+do s=1, size(KCL3R_SCHEMES)
+   call low_storage(trim(KCL3R_SCHEMES(s)), FORM_KCL_3R, 5_I4P)
+enddo
 call quadrature(SCHEME_FEHLBERG_78)
 call step_size_rule
 call components(LAYOUT_V_FIRST)
@@ -239,9 +245,11 @@ contains
    call dev_free(u) ; call dev_free(v)
    endsubroutine rejected
 
-   subroutine low_storage(name)
-   !< A pair in the two-register form (its error accumulated in a third register) against the Butcher form.
+   subroutine low_storage(name, form, nreg)
+   !< A pair in a low-storage form (its error accumulated in a register of its own) against the Butcher form.
    character(*), intent(in) :: name
+   character(*), intent(in) :: form !< The low-storage form.
+   integer(I4P), intent(in) :: nreg !< Its registers.
    type(stepper)            :: sb, sl
    type(box)                :: bx
    real(R_P), pointer       :: ub(:)=>null(), ul(:)=>null()
@@ -259,8 +267,8 @@ contains
    call dev_memcpy_to_device(dst=ub, src=h0) ; call dev_memcpy_to_device(dst=ul, src=h0)
    bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
    call sb%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
-   call sl%initialize(name, FORM_SHU_OSHER_2R, lb=[0_I4P], ub=[M+1], components=.false.)
-   call check(registers_needed(name, FORM_SHU_OSHER_2R) == 3_I4P, name//': two-register form, 3 registers with its estimate')
+   call sl%initialize(name, form, lb=[0_I4P], ub=[M+1], components=.false.)
+   call check(registers_needed(name, form) == nreg, name//' '//form//': its registers, the estimate''s included')
    dt = 0.25_R_P
    call one_step(sb, bx, dt, ub, rk, ub, .false., t0=0.5_R_P)
    call sb%step_error(bx, dt, ub, ATOL, RTOL, eb, sb2, nb)
@@ -270,7 +278,7 @@ contains
    call one_step(sl, bx, dt, ul, rk, ul, .false., t0=0.5_R_P)
    call sl%step_error(bx, dt, ul, ATOL, RTOL, el, sl2, nl)
    call sl%step_error(bx, dt, ul, [ATOL], [RTOL], et, st2, nt)
-   print '(A,4ES12.4)', '        '//name//': emax, esum (Butcher; two-register)', eb, sb2, el, sl2
+   print '(A,4ES12.4)', '        '//name//': emax, esum (Butcher; '//form//')', eb, sb2, el, sl2
    call check(eb > 0._R_P .and. nl == nb, name//': an estimate over every cell')
    ! e sums terms that cancel (b and b_hat agree to order 2) in another order: its rounding is eps times the sum of their
    ! magnitudes, rabs (the largest over the cells, scaled), as in partials
@@ -279,13 +287,13 @@ contains
    do j=1, M
       rabs = max(rabs, dt * sum(abs((bt%b - bt%b_hat) * rk(j, 1:bt%stages))) / (ATOL + RTOL * abs(hb(j))))
    enddo
-   call check(abs(el - eb) <= 64._R_P * epsilon(1._R_P) * rabs, name//': two-register emax = Butcher emax within its rounding')
+   call check(abs(el - eb) <= 64._R_P * epsilon(1._R_P) * rabs, name//' '//form//': emax = Butcher emax within its rounding')
    call check(abs(sqrt(sl2) - sqrt(sb2)) <= 64._R_P * epsilon(1._R_P) * rabs * sqrt(real(nb, R_P)), &
-              name//': two-register esum = Butcher esum within its rounding')
-   call check(same_partials(et, el, st2, sl2) .and. nt == nl, name//': two-register, uniform tolerance arrays = scalars')
+              name//' '//form//': esum = Butcher esum within its rounding')
+   call check(same_partials(et, el, st2, sl2) .and. nt == nl, name//' '//form//': uniform tolerance arrays = scalars')
    call sl%reject_step(bx, ul)
    call dev_memcpy_from_device(dst=hl, src=ul)
-   call check(all(hl == h0), name//': reject_step puts q^n back bitwise (two-register form)')
+   call check(all(hl == h0), name//' '//form//': reject_step puts q^n back bitwise')
    call one_step(sl, bx, dt, ul, rk, ul, .false., t0=0.5_R_P) ; call sl%finish_step(bx, dt, ul)
    call sb%finish_step(bx, dt, ub)
    call dev_memcpy_from_device(dst=hl, src=ul) ; call dev_memcpy_from_device(dst=hb, src=ub)

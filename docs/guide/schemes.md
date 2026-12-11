@@ -17,7 +17,9 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     whatever the stages), `ssp-43` with an embedded estimate, and the [linear-SSP family](/reference/schemes#the-linear-ssp-family)
     `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
   - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
-    whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region.
+    whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region. The pairs of
+    Kennedy, Carpenter and Lewis, `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` and `kcl-43-3r`, `kcl-54-3r`, adapt their
+    step in four or five registers.
   - *Classical, fixed step*: `rk4`, `runge-2`, `ralston-2`, `heun-2`, `heun-3`, `kutta-3`, `ralston-4`, `shanks-4`,
     `butcher-6`, `jiang-shu-4`, and Wang & Spiteri's `wang-spiteri-21`, `-32`, `-33`, `-53` (built for WENO's
     linear stability).

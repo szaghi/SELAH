@@ -95,7 +95,7 @@ The optional checks (OPTIONAL_CHECKS, each run alone by its option):
   release; "before" only when every mutant is on the previous release's code, "of" only when some are not), "N tests
   and M expected failures", the golden file's values, every vX.Y.Z (the two releases), every GPU (a run record on it
   passed), "N compilers" (the toolchains), SSP(s,p) and LSRK(s,p) (a scheme with those stages and order), the
-  scheme names, Blanes–Moan S6/S10, the forms' names (Williamson 2N), "N registers instead of s + 1 (M with an error estimate)" (every RK
+  scheme names, Blanes–Moan S6/S10, the forms' names (Williamson 2N), "N registers instead of s + 1 (M with an error estimate; P or Q for ...)" (every RK
   scheme), "SSP(s,p) in N registers", "half the residual evaluations of SSP(s,p) per unit time" (at the SSP
   limit, to 5 %), "rank 1 to 5" (the begin_stage specifics), "N layouts" (LAYOUT_*), the license names and files
   (fpm.toml, the root), and the Psalms' count (the About page's: the Hebrew text's count, not the repository's).
@@ -1559,8 +1559,11 @@ def check_landing(root: Path, fx: dict) -> list[str]:
          lambda m: None if all(f'blanes-moan-s{n}' in schemes for n in m.groups() if n) else 'no such scheme'),
         *[(rf'\b{re.escape(x[k])}\b', lambda m: None) for x in fx.get('forms', []) for k in ('label', 'short')
           if re.search(r'\d', x[k])],  # the forms' names (Williamson 2N), derived from the source
-        (r'\b({N})\s+registers\s+instead\s+of\s+s\s*\+\s*(\d+)(?:\s*\(({N})\s+with\s+an\s+error\s+estimate\))?',
-         lambda m: None if rk and all(n in (number(m.group(1)), number(m.group(3) or m.group(1)))
+        # "N registers instead of s + 1 (M with an error estimate; P or Q for <the pairs>)": every RK scheme's other
+        # forms take one of the counts stated (#14: Kennedy-Carpenter-Lewis's 4 and 5)
+        (r'\b({N})\s+registers\s+instead\s+of\s+s\s*\+\s*(\d+)(?:\s*\(({N})\s+with\s+an\s+error\s+estimate'
+         r'(?:;\s*({N})\s+or\s+({N})\s+for\s+[^)]*)?\))?',
+         lambda m: None if rk and all(n in [number(g) for g in m.group(1, 3, 4, 5) if g]
                                       for s in rk for k, n in s['registers'].items() if k != 'butcher') and
          all(s['registers'].get('butcher') == s['stages'] + int(m.group(2)) for s in rk) else
          'the registers of the RK schemes: ' + ', '.join(f'{s["name"]} {s["registers"]}' for s in rk)),
@@ -1726,6 +1729,8 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                             "error accumulator and q^n's register; the adaptive-step recipe's low-storage loop calls it",
     'selah_shu_osher_2r_stage_err': "the box kernel behind end_stage in the two-register form of a pair, which passes it "
                                     "the stage's coefficients and b_k - b_hat_k; the low-storage loop runs the form",
+    'selah_kcl_stage': "the box kernel behind end_stage in the Kennedy-Carpenter-Lewis forms (#14), which passes it the "
+                       "stage's coefficients and registers; the low-storage loop runs the forms",
     'selah_history': "the box kernel behind the multistep form's steps, which passes it the weights and the ring "
                      'slots of each level; the checkpoint recipe runs the form',
     'selah_history_stage': "the box kernel behind the multistep form's stage states (the start-up's), which passes it "
@@ -2187,6 +2192,9 @@ def self_test(src: Path) -> int:
                                                          f'{mut_fx["count"]} mutants on the code '
                                                          f'{"of" if mut_scope == "before" else "before"} {mut_release}.\n'), True),
         'facts-landing-rank': (lambda r: _edit(r / 'docs/index.md', 'rank 1 to 5', 'rank 1 to 6'), True),
+        # the registers of the low-storage forms (#14): a count the forms do not take
+        'facts-landing-registers': (lambda r: _edit(r / 'README.md', '4 or 5 for the Kennedy–Carpenter–Lewis pairs',
+                                                    '4 or 6 for the Kennedy–Carpenter–Lewis pairs'), True),
         'facts-landing-half': (lambda r: _edit(r / 'README.md', 'with half the residual', 'with a third the residual'),
                                True),
         'facts-landing-psalms': (lambda r: _edit_re(r / 'README.md', r'\d+ times in the Psalms', '72 times in the Psalms'),

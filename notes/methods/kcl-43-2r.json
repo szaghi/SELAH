@@ -1,0 +1,63 @@
+{
+ "name": "kcl-43-2r",
+ "title": "Kennedy, Carpenter & Lewis RK4(3)5[2R+]C: 5 stages, order 4(3), 2 registers plus the error register",
+ "source": "C. A. Kennedy, M. H. Carpenter, R. M. Lewis (2000), Low-storage, explicit Runge-Kutta schemes for the compressible Navier-Stokes equations, Appl. Numer. Math. 35, 177-219, Table 1",
+ "provenance": "the report version NASA/CR-1999-209349 (ICASE Report 99-22), https://ntrs.nasa.gov/api/citations/19990064369/downloads/19990064369.pdf, Table 1 (report p. 34), read from 600-dpi renders of the scan: the paper prints a_(i,i-1), b and b_hat as signed fractions of 9-15-digit integers; the Butcher array is its 2R structure, a_ij = b_j for j < i - 1 (sec. 3), and c = A 1. The fractions meet the order conditions to about 1e-26, not exactly (they round the designed coefficients): 25 digits. The journal version was not compared",
+ "exact": false,
+ "digits": 25,
+ "stages": 5,
+ "order": 4,
+ "embedded_order": 3,
+ "c": [
+  "0",
+  "970286171893/4311952581923",
+  "18020302501594987297224499/30272352378568762325374449",
+  "940957347754451928235896289983310398260/1631475460071027605339136597003329167263",
+  "4519092517377938740012740374534284758676356982474582/5344901890171955106880252766897021593462563040791273"
+ ],
+ "a": [
+  [],
+  [
+   "970286171893/4311952581923"
+  ],
+  [
+   "1153189308089/22510343858157",
+   "6584761158862/12103376702013"
+  ],
+  [
+   "1153189308089/22510343858157",
+   "1772645290293/4653164025191",
+   "2251764453980/15575788980749"
+  ],
+  [
+   "1153189308089/22510343858157",
+   "1772645290293/4653164025191",
+   "-1672844663538/4480602732383",
+   "26877169314380/34165994151039"
+  ]
+ ],
+ "b": [
+  "1153189308089/22510343858157",
+  "1772645290293/4653164025191",
+  "-1672844663538/4480602732383",
+  "2114624349019/3568978502595",
+  "5198255086312/14908931495163"
+ ],
+ "b_hat": [
+  "1016888040809/7410784769900",
+  "11231460423587/58533540763752",
+  "-1563879915014/6823010717585",
+  "606302364029/971179775848",
+  "1097981568119/3980877426909"
+ ],
+ "low_storage": {
+  "form": "2R",
+  "printed": "RK4(3)5[2R+]C",
+  "a_sub": {
+   "a21": "970286171893/4311952581923",
+   "a32": "6584761158862/12103376702013",
+   "a43": "2251764453980/15575788980749",
+   "a54": "26877169314380/34165994151039"
+  }
+ }
+}

@@ -60,7 +60,9 @@ PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54
          'verner-78a', 'tsit-pap-86', 'dopri-87', 'verner-87e', 'verner-87r', 'enright-ver-87',
          'fehlberg-89', 'verner-89', 'tsitouras-98', 'verner-98e', 'verner-98r', 'sharp-98', 'dopri-853', 'bs-54',
          # #14, phase 2 (step 2.1)
-         'merson-43', 'zonneveld-43', 'fehlberg-34', 'higham-hall-54', 'higham-hall-54s']
+         'merson-43', 'zonneveld-43', 'fehlberg-34', 'higham-hall-54', 'higham-hall-54s',
+         # #14, phase 2 (step 2.3): the Kennedy-Carpenter-Lewis low-storage pairs
+         'kcl-32-2r', 'kcl-43-2r', 'kcl-54-2r', 'kcl-43-3r', 'kcl-54-3r']
 
 
 # ------------------------------------------------------------------------------------------------ numbers
