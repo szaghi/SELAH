@@ -56,7 +56,7 @@ bash scripts/run_tests.sh       # runs the xfail programs and passes them when t
 All checks pass on every compiler, in both precisions, and on the GPU: 1935 in `selah_test_stepper` (1297 in R4P),
 214 in `selah_test_stepper_options`, 4955 in `selah_test_stepper_ranks` (4353 in R4P), 376 in `selah_test_dirk` and
 670 in `selah_test_imex` (gfortran 16.2, 2026-12-06). The four expected failures of the error-stops row stop with
-their messages. The latest A30 jobs, 1372717 and 1372718 ([C5](./device)), ran every program of the device build.
+their messages. The latest A30 jobs, 1372734 and 1372735 ([C5](./device)), ran every program of the device build.
 
 ## Findings
 

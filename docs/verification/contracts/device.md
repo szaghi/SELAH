@@ -82,10 +82,13 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1371939 (2026-12-06) | e74c2572f125, single precision (`tests-nvf-oac-r4`) | 52/52: 45 passed, 7 expected failures |
 | 1372717 (2026-12-11) | the Runge–Kutta–Chebyshev form (#14 3.2, its night's step 02): `selah_test_rkc`'s FORM_RKC within $6.0\times10^{-15}$ of the Butcher form | 55/55: 48 passed, 7 expected failures |
 | 1372718 (2026-12-11) | the same, single precision (`tests-nvf-oac-r4`): FORM_RKC within $8.9\times10^{-6}$ (500 ε) | 53/53: 46 passed, 7 expected failures |
+| 1372734 (2026-12-11) | the RKC verification (#14 3.4, its night's step 04): `selah_vv_rkc`'s orders and stability limits; `selah_test_rkc`'s checksums the host's within $2.8\times10^{-14}$ | 56/56: 49 passed, 7 expected failures |
+| 1372735 (2026-12-11) | the same, single precision (`tests-nvf-oac-r4`) | 54/54: 47 passed, 7 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
-same code the same day.
+same code the same day. Its verification (#14 3.4) ran in jobs 1372734 and 1372735 (NVIDIA A30,
+driver 575.51.03) on 2026-12-11: 56/56 and, in single precision, 54/54.
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

@@ -33,18 +33,18 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-11, on the development machine: the gate of #14's step 3.2 (the program
-   `selah_test_rkc` added), `65/65 passed` and `61/61 passed`.
+1. **gfortran, host R8P and R4P:** 2026-12-11, on the development machine: the gate of #14's step 3.4 (the program
+   `selah_vv_rkc` added), `66/66 passed` and `62/62 passed`.
 2. **nvfortran and ifx, host R8P and R4P:** 2026-12-11, on the development machine, the same gate and tree:
-   `tests-nvf` and `tests-intel` printed `65/65 passed`, `tests-nvf-r4` and `tests-intel-r4` `61/61 passed`. CI's
+   `tests-nvf` and `tests-intel` printed `66/66 passed`, `tests-nvf-r4` and `tests-intel-r4` `62/62 passed`. CI's
    `Matrix` workflow runs the three compilers in both precisions on every push; it passed on e74c257 (run
    47635097269).
-3. **A30, R8P:** 2026-12-11, medooza job 1372717 (the code of #14's step 3.2, the RKC form): 48 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
-4. **A30, R4P:** 2026-12-11, medooza job 1372718 (the same code): 46 passed, 7 expected failures
+3. **A30, R8P:** 2026-12-11, medooza job 1372734 (the code of #14's step 3.4): 49 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
+4. **A30, R4P:** 2026-12-11, medooza job 1372735 (the same code): 47 passed, 7 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. **RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.2:
-   R8P 55/55 and R4P 53/53 ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-12-11, on the development machine: 65/65 with 4 threads. Up to v0.3.0
+5. **RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.4:
+   R8P 56/56 and R4P 54/54 ([C5 Device](/verification/contracts/device)).
+6. **gfortran, host OpenMP:** 2026-12-11, on the development machine: 66/66 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many
@@ -330,12 +330,12 @@ The third-order scheme misses $e^{-0.1}$ by the first term it drops, $\Delta t^4
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 65/65 passed
-fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 61/61 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 66/66 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 62/62 passed
 ```
 
-`tests-gnu` builds 65 programs: 58 regular ones and 7 expected failures (`selah_test_xfail_*`), which must stop with
-their error. `tests-gnu-r4` builds 61: the R4P build leaves out the three programs that compare with ADAM's double-precision
+`tests-gnu` builds 66 programs: 59 regular ones and 7 expected failures (`selah_test_xfail_*`), which must stop with
+their error. `tests-gnu-r4` builds 62: the R4P build leaves out the three programs that compare with ADAM's double-precision
 code and the long-time energy check of the high-order splittings. `scripts/run_tests.sh` runs every program of `exe/` (or
 of `--exe-dir`), prints `PASS`, `FAIL`, `XFAIL` (an expected failure that failed) or `XPASS` (one that did not) for
 each, the output of each failure, then the count, and exits with the number of failures:
@@ -350,8 +350,8 @@ each, the output of each failure, then the count, and exits with the number of f
   ...
   PASS  selah_vv_stability
 
-65/65 passed
+66/66 passed
 ```
 
-On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 55 programs
+On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 56 programs
 of the device build. What each program checks: [Test programs](/verification/unit-tests).

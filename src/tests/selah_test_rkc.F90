@@ -122,6 +122,7 @@ contains
    call dev_memcpy_from_device(dst=hr, src=ur) ; call dev_memcpy_from_device(dst=hb, src=ub)
    print '(A,ES10.2)', '        '//tag//': max |FORM_RKC - Butcher| / max |u| =', &
          maxval(abs(hr(1:M) - hb(1:M))) / maxval(abs(hb(1:M)))
+   print '(A,ES26.17)', '        '//tag//': checksum sum u (FORM_RKC; the A30 log against the host''s) =', sum(hr(1:M))
    call check(maxval(abs(hr(1:M) - hb(1:M))) <= TOL * maxval(abs(hb(1:M))), &
               tag//': FORM_RKC = the Butcher form over 100 steps within 500 eps')
    if (masked) then

@@ -927,6 +927,50 @@ class Figures:
                    "The observed order of the last halving whose finer error is above 1e-12, in both modes (Newton's "
                    "tolerance is 1e-15); y' = -(y^2 - g^2)/5 + g' on [0, 1] (`selah_vv_dirk`).")
 
+    def rkc(self) -> None:
+        """A13: the RKC schemes' observed orders on the 1-D heat equation and their largest stable step, bisected on
+        the 3-D one, against beta(s) (R8P report data)."""
+        if not self.has('rkc-orders.dat', 'rkc-stability.dat'):
+            return
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
+        body = []
+        for i, r in enumerate(self.rows('rkc-orders.dat')):
+            name, p, s = r[0], int(r[1]), int(r[2])
+            steps = [int(r[3 + 2 * k]) for k in range(6)]
+            err = [ffloat(r[4 + 2 * k]) for k in range(6)]
+            axs[0].loglog(steps, err, 'os^vD<'[i % 6] + ('--' if p == 1 else '-'), color=colours[i % len(colours)],
+                          mfc='none', ms=4, lw=1.0, label=f'{name}')
+            obs = orders(steps, err)
+            body.append([f'`{name}`', str(p), str(s), str(steps[0]), fmt(err[0]), fmt(err[-1]), f'{obs[-1]:.3f}'])
+        axs[0].set_title('error at $t = 0.05$, from the first stable step', fontsize=10)
+        axs[0].set_xlabel('steps')
+        axs[0].set_ylabel('largest error')
+        axs[0].grid(alpha=0.3, which='both')
+        axs[0].legend(fontsize=7)
+        rows = self.rows('rkc-stability.dat')
+        sb = []
+        for k, (kind, gain) in enumerate(((1, 1.936), (2, 0.653))):
+            pts = [r for r in rows if r[0].startswith(f'rkc{kind}-')]
+            ss = np.arange(2, 17)
+            axs[1].plot(ss, gain * ss**2, ':', color=colours[k], lw=1.0, label=f'RKC{kind}: ${gain}\\,s^2$')
+            axs[1].plot([int(r[1]) for r in pts], [ffloat(r[4]) * ffloat(r[3]) for r in pts], 'os'[k],
+                        color=colours[k], mfc='none', ms=6, label=f'RKC{kind}: bisected $\\Delta t\\,\\lambda_{{max}}$')
+            sb += [[f'`{r[0]}`', r[1], f'{ffloat(r[2]):.4f}', f'{ffloat(r[5]):.6f}'] for r in pts]
+        axs[1].set_title('largest stable step on the 3-D heat equation', fontsize=10)
+        axs[1].set_xlabel('stages $s$')
+        axs[1].set_ylabel(r'$\beta(s)$')
+        axs[1].grid(alpha=0.3)
+        axs[1].legend(fontsize=7)
+        self.save(fig, 'rkc')
+        self.table('rkc-orders', ['Scheme', 'Order', 'Stages', 'First steps', 'Error there', 'Error at 32x',
+                                  'Observed (last halving)'], body,
+                   'u_t = u_xx + 2 on 63 cells to t = 0.05 against the exact solution of the semi-discrete system '
+                   '(`selah_vv_rkc`).')
+        self.table('rkc-stability', ['Scheme', 'Stages', 'beta(s)', 'Bisected dt lambda_max / beta'], sb,
+                   'The largest dt keeping the highest mode of the 3-D heat equation (16^3 cells) below twice its '
+                   'amplitude over 100 steps (`selah_vv_rkc`).')
+
     def imex_orders(self) -> None:
         """A12: the observed orders of the IMEX pairs in both modes, and Kaps' problem at eps = 1e-6 (R8P report data)."""
         if not self.has('imex-orders.dat'):
@@ -1145,6 +1189,7 @@ def main() -> int:
         'stability-dirk': f.stability_dirk,
         'order-reduction': f.order_reduction,
         'imex-orders': f.imex_orders,
+        'rkc': f.rkc,
         'imex-pde': f.imex_pde,
     }
     for th in themes(args.theme):

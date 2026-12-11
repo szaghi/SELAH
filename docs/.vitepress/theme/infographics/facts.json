@@ -1,2121 +1,3845 @@
 {
- "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
- "release": "v0.6.0",
- "previousRelease": "v0.5.1",
- "programs": {"total": 65, "regular": 58, "xfail": 7},
- "modes": {
-  "tests-gnu": 65,
-  "tests-gnu-debug": 65,
-  "tests-gnu-coverage": 65,
-  "tests-gnu-omp": 65,
-  "tests-nvf": 65,
-  "tests-nvf-debug": 65,
-  "tests-nvf-oac": 55,
-  "tests-intel": 65,
-  "tests-intel-debug": 65,
-  "tests-gnu-r4": 61,
-  "tests-gnu-debug-r4": 61,
-  "tests-nvf-r4": 61,
-  "tests-nvf-oac-r4": 53,
-  "tests-intel-r4": 61
- },
- "stepCalls": [
-  {"name": "begin_step", "args": ["bx", "q"]},
-  {"name": "begin_stage", "args": ["k", "bx", "dt", "q"]},
-  {"name": "end_stage", "args": ["k", "bx", "dt", "q"]},
-  {"name": "finish_step", "args": ["bx", "dt", "q"]}
- ],
- "forms": [
-  {"constant": "FORM_BUTCHER", "value": "butcher", "label": "Butcher", "short": "Butcher", "stateIsQ": false},
-  {"constant": "FORM_SHU_OSHER_2R", "value": "shu-osher-2r", "label": "Shu–Osher 2R", "short": "2R", "stateIsQ": true},
-  {"constant": "FORM_WILLIAMSON_2N", "value": "williamson-2n", "label": "Williamson 2N", "short": "2N", "stateIsQ": true},
-  {"constant": "FORM_KETCHESON_2R", "value": "ketcheson-2r", "label": "Ketcheson 2R", "short": "Ketcheson", "stateIsQ": true},
-  {"constant": "FORM_SPLITTING", "value": "splitting", "label": "Splitting", "short": "splitting", "stateIsQ": true},
-  {"constant": "FORM_LEAPFROG", "value": "leapfrog", "label": "Leapfrog", "short": "leapfrog", "stateIsQ": true},
-  {"constant": "FORM_LINEAR_SSP_2R", "value": "linear-ssp-2r", "label": "Linear SSP 2R", "short": "linear SSP", "stateIsQ": true},
-  {"constant": "FORM_MULTISTEP", "value": "multistep", "label": "Multistep", "short": "multistep", "stateIsQ": false},
-  {"constant": "FORM_IMEX_LOW_STORAGE", "value": "imex-low-storage", "label": "Low-storage IMEX", "short": "IMEX LS", "stateIsQ": false},
-  {"constant": "FORM_KCL_2R", "value": "kcl-2r", "label": "Kennedy–Carpenter–Lewis 2R+", "short": "KCL 2R+", "stateIsQ": false},
-  {"constant": "FORM_KCL_3R", "value": "kcl-3r", "label": "Kennedy–Carpenter–Lewis 3R+", "short": "KCL 3R+", "stateIsQ": false},
-  {"constant": "FORM_KETCHESON_3S", "value": "ketcheson-3s", "label": "Ketcheson 3S*", "short": "3S*", "stateIsQ": true},
-  {"constant": "FORM_RKC", "value": "rkc", "label": "Runge–Kutta–Chebyshev", "short": "RKC", "stateIsQ": false}
- ],
- "familyLabels": {
-  "rk": "Runge–Kutta",
-  "dirk": "Diagonally implicit Runge–Kutta",
-  "imex": "IMEX pairs",
-  "splitting": "Splitting",
-  "leapfrog": "Leapfrog",
-  "multistep": "Multistep"
- },
- "schemes": [
-  {
-   "name": "euler",
-   "constant": "SCHEME_EULER",
-   "family": "rk",
-   "stages": 1,
-   "evaluations": 1,
-   "order": 1,
-   "ssp": 1.0,
-   "imag": 0.0,
-   "real": 2.0,
-   "registers": {"butcher": 2, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.5,
-   "internal": {"butcher": 1.0, "shu-osher-2r": 1.0}
-  },
-  {
-   "name": "ssp-22",
-   "constant": "SCHEME_SSP_22",
-   "family": "rk",
-   "stages": 2,
-   "evaluations": 2,
-   "order": 2,
-   "ssp": 1.0,
-   "imag": 0.0,
-   "real": 2.0,
-   "registers": {"butcher": 3, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.18634,
-   "internal": {"butcher": 1.0987, "shu-osher-2r": 1.0}
-  },
-  {
-   "name": "ssp-33",
-   "constant": "SCHEME_SSP_33",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 3,
-   "ssp": 1.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 4, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.072169,
-   "internal": {"butcher": 1.692, "shu-osher-2r": 1.5961}
-  },
-  {
-   "name": "ssp-54",
-   "constant": "SCHEME_SSP_54",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 1.5082,
-   "imag": 3.278356,
-   "real": 5.331473,
-   "registers": {"butcher": 6},
-   "embedded": 0,
-   "errorConstant": 0.0064387,
-   "internal": {"butcher": 2.0378}
-  },
-  {
-   "name": "ssp-104",
-   "constant": "SCHEME_SSP_104",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 4,
-   "ssp": 6.0,
-   "imag": 4.921453,
-   "real": 13.917047,
-   "registers": {"butcher": 11, "ketcheson-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.0022112,
-   "internal": {"butcher": 4.2189}
-  },
-  {
-   "name": "rk4",
-   "constant": "SCHEME_RK4",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 2.828427,
-   "real": 2.785294,
-   "registers": {"butcher": 5},
-   "embedded": 0,
-   "errorConstant": 0.014505,
-   "internal": {"butcher": 1.6754}
-  },
-  {
-   "name": "lsrk-33",
-   "constant": "SCHEME_LSRK_33",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 4, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.043981,
-   "internal": {"butcher": 3.0013, "williamson-2n": 2.1787}
-  },
-  {
-   "name": "lsrk-54",
-   "constant": "SCHEME_LSRK_54",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 3.340718,
-   "real": 4.656757,
-   "registers": {"butcher": 6, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.0057334,
-   "internal": {"butcher": 6.4712, "williamson-2n": 4.2139}
-  },
-  {
-   "name": "lsrk-64",
-   "constant": "SCHEME_LSRK_64",
-   "family": "rk",
-   "stages": 6,
-   "evaluations": 6,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 4.894764,
-   "real": 3.228919,
-   "registers": {"butcher": 7, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.0036642,
-   "internal": {"butcher": 10.4239, "williamson-2n": 6.9993}
-  },
-  {
-   "name": "lsrk-74",
-   "constant": "SCHEME_LSRK_74",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 5.676989,
-   "real": 3.957467,
-   "registers": {"butcher": 8, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.0013119,
-   "internal": {"butcher": 10.8995, "williamson-2n": 6.5922}
-  },
-  {
-   "name": "lsrk-124",
-   "constant": "SCHEME_LSRK_124",
-   "family": "rk",
-   "stages": 12,
-   "evaluations": 12,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 10.953794,
-   "real": 4.046504,
-   "registers": {"butcher": 13, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.0020883,
-   "internal": {"butcher": 795.2666, "williamson-2n": 700.6853}
-  },
-  {
-   "name": "lsrk-134",
-   "constant": "SCHEME_LSRK_134",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 6.549102,
-   "real": 10.926161,
-   "registers": {"butcher": 14, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.0012382,
-   "internal": {"butcher": 159.5051, "williamson-2n": 141.764}
-  },
-  {
-   "name": "lsrk-144",
-   "constant": "SCHEME_LSRK_144",
-   "family": "rk",
-   "stages": 14,
-   "evaluations": 14,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 6.079328,
-   "real": 18.521468,
-   "registers": {"butcher": 15, "williamson-2n": 2},
-   "embedded": 0,
-   "errorConstant": 0.00067487,
-   "internal": {"butcher": 884.8304, "williamson-2n": 782.4631}
-  },
-  {
-   "name": "heun-euler-21",
-   "constant": "SCHEME_HEUN_EULER_21",
-   "family": "rk",
-   "stages": 2,
-   "evaluations": 2,
-   "order": 2,
-   "ssp": 1.0,
-   "imag": 0.0,
-   "real": 2.0,
-   "registers": {"butcher": 3},
-   "embedded": 1,
-   "errorConstant": 0.18634,
-   "internal": {"butcher": 1.0987}
-  },
-  {
-   "name": "cash-karp-54",
-   "constant": "SCHEME_CASH_KARP_54",
-   "family": "rk",
-   "stages": 6,
-   "evaluations": 6,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 3.73436,
-   "registers": {"butcher": 7},
-   "embedded": 4,
-   "errorConstant": 0.00094829,
-   "internal": {"butcher": 4.6377}
-  },
-  {
-   "name": "dopri-54",
-   "constant": "SCHEME_DOPRI_54",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.997189,
-   "real": 3.306568,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 0.00039908,
-   "internal": {"butcher": 5.1795}
-  },
-  {
-   "name": "calvo-65",
-   "constant": "SCHEME_CALVO_65",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 6,
-   "ssp": 0.0,
-   "imag": 2.609268,
-   "real": 4.463377,
-   "registers": {"butcher": 10},
-   "embedded": 5,
-   "errorConstant": 6.0053e-05,
-   "internal": {"butcher": 6.7464}
-  },
-  {
-   "name": "feagin-108",
-   "constant": "SCHEME_FEAGIN_108",
-   "family": "rk",
-   "stages": 17,
-   "evaluations": 17,
-   "order": 10,
-   "ssp": 0.0,
-   "imag": 1.154018,
-   "real": 2.527945,
-   "registers": {"butcher": 18},
-   "embedded": 8,
-   "errorConstant": 2.1892e-05,
-   "internal": {"butcher": 11.733}
-  },
-  {
-   "name": "runge-2",
-   "constant": "SCHEME_RUNGE_2",
-   "family": "rk",
-   "stages": 2,
-   "evaluations": 2,
-   "order": 2,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 2.0,
-   "registers": {"butcher": 3},
-   "embedded": 0,
-   "errorConstant": 0.1718,
-   "internal": {"butcher": 2.1974}
-  },
-  {
-   "name": "heun-2",
-   "constant": "SCHEME_HEUN_2",
-   "family": "rk",
-   "stages": 2,
-   "evaluations": 2,
-   "order": 2,
-   "ssp": 1.0,
-   "imag": 0.0,
-   "real": 2.0,
-   "registers": {"butcher": 3},
-   "embedded": 0,
-   "errorConstant": 0.18634,
-   "internal": {"butcher": 1.0987}
-  },
-  {
-   "name": "kutta-3",
-   "constant": "SCHEME_KUTTA_3",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 4},
-   "embedded": 0,
-   "errorConstant": 0.058926,
-   "internal": {"butcher": 2.2322}
-  },
-  {
-   "name": "ralston-4",
-   "constant": "SCHEME_RALSTON_4",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 2.828427,
-   "real": 2.785294,
-   "registers": {"butcher": 5},
-   "embedded": 0,
-   "errorConstant": 0.013704,
-   "internal": {"butcher": 6.4383}
-  },
-  {
-   "name": "shanks-4",
-   "constant": "SCHEME_SHANKS_4",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 2.828427,
-   "real": 2.785294,
-   "registers": {"butcher": 5},
-   "embedded": 0,
-   "errorConstant": 0.01646,
-   "internal": {"butcher": 99.2582}
-  },
-  {
-   "name": "butcher-6",
-   "constant": "SCHEME_BUTCHER_6",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 6,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 2.856109,
-   "registers": {"butcher": 8},
-   "embedded": 0,
-   "errorConstant": 0.001502,
-   "internal": {"butcher": 2.5326}
-  },
-  {
-   "name": "ssp-53",
-   "constant": "SCHEME_SSP_53",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 3,
-   "ssp": 2.6506,
-   "imag": 2.695173,
-   "real": 6.213612,
-   "registers": {"butcher": 6},
-   "embedded": 0,
-   "errorConstant": 0.016622,
-   "internal": {"butcher": 1.7872}
-  },
-  {
-   "name": "jiang-shu-4",
-   "constant": "SCHEME_JIANG_SHU_4",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 2.828427,
-   "real": 2.785294,
-   "registers": {"butcher": 5},
-   "embedded": 0,
-   "errorConstant": 0.014505,
-   "internal": {"butcher": 1.6754}
-  },
-  {
-   "name": "ssp-43",
-   "constant": "SCHEME_SSP_43",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 3,
-   "ssp": 2.0,
-   "imag": 2.15618,
-   "real": 5.149486,
-   "registers": {"butcher": 5, "shu-osher-2r": 3},
-   "embedded": 2,
-   "errorConstant": 0.036084,
-   "internal": {"butcher": 2.5747, "shu-osher-2r": 1.5747}
-  },
-  {
-   "name": "shanks-7",
-   "constant": "SCHEME_SHANKS_7",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 1.94841,
-   "real": 4.473105,
-   "registers": {"butcher": 10},
-   "embedded": 0,
-   "errorConstant": 0.00041031,
-   "internal": {"butcher": 3.2412}
-  },
-  {
-   "name": "shanks-7b",
-   "constant": "SCHEME_SHANKS_7B",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 2.861619,
-   "real": 4.050732,
-   "registers": {"butcher": 11},
-   "embedded": 0,
-   "errorConstant": 7.9819e-05,
-   "internal": {"butcher": 12.7394}
-  },
-  {
-   "name": "shanks-8",
-   "constant": "SCHEME_SHANKS_8",
-   "family": "rk",
-   "stages": 12,
-   "evaluations": 12,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 3.382015,
-   "registers": {"butcher": 13},
-   "embedded": 0,
-   "errorConstant": 2.0986e-05,
-   "internal": {"butcher": 69.8066}
-  },
-  {
-   "name": "cooper-verner-8",
-   "constant": "SCHEME_COOPER_VERNER_8",
-   "family": "rk",
-   "stages": 11,
-   "evaluations": 11,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 3.001784,
-   "real": 3.715376,
-   "registers": {"butcher": 12},
-   "embedded": 0,
-   "errorConstant": 0.00012264,
-   "internal": {"butcher": 8.3922}
-  },
-  {
-   "name": "tmy-7s",
-   "constant": "SCHEME_TMY_7S",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 2.470832,
-   "real": 7.17672,
-   "registers": {"butcher": 10},
-   "embedded": 0,
-   "errorConstant": 0.00011587,
-   "internal": {"butcher": 159.0924}
-  },
-  {
-   "name": "stepanov-10",
-   "constant": "SCHEME_STEPANOV_10",
-   "family": "rk",
-   "stages": 15,
-   "evaluations": 15,
-   "order": 10,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.429318,
-   "registers": {"butcher": 16},
-   "embedded": 0,
-   "errorConstant": 3.4966e-06,
-   "internal": {"butcher": 39.5272}
-  },
-  {
-   "name": "zhang-10",
-   "constant": "SCHEME_ZHANG_10",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 10,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.724052,
-   "registers": {"butcher": 17},
-   "embedded": 0,
-   "errorConstant": 1.4293e-06,
-   "internal": {"butcher": 38.0416}
-  },
-  {
-   "name": "bs-32",
-   "constant": "SCHEME_BS_32",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 5},
-   "embedded": 2,
-   "errorConstant": 0.041811,
-   "internal": {"butcher": 1.9882}
-  },
-  {
-   "name": "fehlberg-45",
-   "constant": "SCHEME_FEHLBERG_45",
-   "family": "rk",
-   "stages": 6,
-   "evaluations": 6,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 3.020018,
-   "registers": {"butcher": 7},
-   "embedded": 5,
-   "errorConstant": 0.0018392,
-   "internal": {"butcher": 6.068}
-  },
-  {
-   "name": "tsitouras-54",
-   "constant": "SCHEME_TSITOURAS_54",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.477979,
-   "real": 3.506847,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 0.00013851,
-   "internal": {"butcher": 11.2474}
-  },
-  {
-   "name": "stepanov-54",
-   "constant": "SCHEME_STEPANOV_54",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.525568,
-   "real": 3.49652,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 0.00012239,
-   "internal": {"butcher": 9.8313}
-  },
-  {
-   "name": "pp-54a",
-   "constant": "SCHEME_PP_54A",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.372017,
-   "real": 3.525747,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 6.5497e-05,
-   "internal": {"butcher": 47.869}
-  },
-  {
-   "name": "pp-54b",
-   "constant": "SCHEME_PP_54B",
-   "family": "rk",
-   "stages": 6,
-   "evaluations": 6,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 3.684797,
-   "registers": {"butcher": 7},
-   "embedded": 4,
-   "errorConstant": 0.0008694,
-   "internal": {"butcher": 4.4132}
-  },
-  {
-   "name": "dopri-65",
-   "constant": "SCHEME_DOPRI_65",
-   "family": "rk",
-   "stages": 8,
-   "evaluations": 8,
-   "order": 6,
-   "ssp": 0.0,
-   "imag": 1.764421,
-   "real": 3.95413,
-   "registers": {"butcher": 9},
-   "embedded": 5,
-   "errorConstant": 0.00023263,
-   "internal": {"butcher": 11.4194}
-  },
-  {
-   "name": "tsit-pap-64",
-   "constant": "SCHEME_TSIT_PAP_64",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 6,
-   "ssp": 0.0,
-   "imag": 1.764421,
-   "real": 3.95413,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 0.00021172,
-   "internal": {"butcher": 7.7081}
-  },
-  {
-   "name": "verner-65a",
-   "constant": "SCHEME_VERNER_65A",
-   "family": "rk",
-   "stages": 8,
-   "evaluations": 8,
-   "order": 6,
-   "ssp": 0.0,
-   "imag": 1.306765,
-   "real": 4.064777,
-   "registers": {"butcher": 9},
-   "embedded": 5,
-   "errorConstant": 0.0020724,
-   "internal": {"butcher": 5.0116}
-  },
-  {
-   "name": "verner-65r",
-   "constant": "SCHEME_VERNER_65R",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 6,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.324026,
-   "registers": {"butcher": 10},
-   "embedded": 5,
-   "errorConstant": 0.00010103,
-   "internal": {"butcher": 21.5886}
-  },
-  {
-   "name": "tsit-pap-75",
-   "constant": "SCHEME_TSIT_PAP_75",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.502531,
-   "registers": {"butcher": 10},
-   "embedded": 5,
-   "errorConstant": 2.832e-05,
-   "internal": {"butcher": 96.3082}
-  },
-  {
-   "name": "verner-76e",
-   "constant": "SCHEME_VERNER_76E",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.640024,
-   "registers": {"butcher": 11},
-   "embedded": 6,
-   "errorConstant": 1.6756e-05,
-   "internal": {"butcher": 533.7374}
-  },
-  {
-   "name": "verner-76r",
-   "constant": "SCHEME_VERNER_76R",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.635489,
-   "registers": {"butcher": 11},
-   "embedded": 6,
-   "errorConstant": 2.7015e-05,
-   "internal": {"butcher": 534.5013}
-  },
-  {
-   "name": "sharp-smart-76",
-   "constant": "SCHEME_SHARP_SMART_76",
-   "family": "rk",
-   "stages": 11,
-   "evaluations": 11,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 3.906896,
-   "real": 3.899453,
-   "registers": {"butcher": 12},
-   "embedded": 6,
-   "errorConstant": 1.2747e-05,
-   "internal": {"butcher": 102.8249}
-  },
-  {
-   "name": "fehlberg-78",
-   "constant": "SCHEME_FEHLBERG_78",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 1.882412,
-   "real": 5.036207,
-   "registers": {"butcher": 14},
-   "embedded": 8,
-   "errorConstant": 1.1007e-05,
-   "internal": {"butcher": 78.1897}
-  },
-  {
-   "name": "verner-78a",
-   "constant": "SCHEME_VERNER_78A",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 7,
-   "ssp": 0.0,
-   "imag": 4.08385,
-   "real": 5.538305,
-   "registers": {"butcher": 14},
-   "embedded": 8,
-   "errorConstant": 3.8236e-05,
-   "internal": {"butcher": 185.6686}
-  },
-  {
-   "name": "tsit-pap-86",
-   "constant": "SCHEME_TSIT_PAP_86",
-   "family": "rk",
-   "stages": 12,
-   "evaluations": 12,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 2.914891,
-   "real": 5.906883,
-   "registers": {"butcher": 13},
-   "embedded": 6,
-   "errorConstant": 7.3487e-07,
-   "internal": {"butcher": 47.5438}
-  },
-  {
-   "name": "dopri-87",
-   "constant": "SCHEME_DOPRI_87",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 5.166634,
-   "registers": {"butcher": 14},
-   "embedded": 7,
-   "errorConstant": 4.5074e-06,
-   "internal": {"butcher": 136.1573}
-  },
-  {
-   "name": "verner-87e",
-   "constant": "SCHEME_VERNER_87E",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 5.864113,
-   "registers": {"butcher": 14},
-   "embedded": 7,
-   "errorConstant": 2.8279e-07,
-   "internal": {"butcher": 162.7799}
-  },
-  {
-   "name": "verner-87r",
-   "constant": "SCHEME_VERNER_87R",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 2.591347,
-   "real": 4.819754,
-   "registers": {"butcher": 14},
-   "embedded": 7,
-   "errorConstant": 7.5468e-06,
-   "internal": {"butcher": 65.3856}
-  },
-  {
-   "name": "enright-ver-87",
-   "constant": "SCHEME_ENRIGHT_VER_87",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 3.00152,
-   "real": 5.642564,
-   "registers": {"butcher": 14},
-   "embedded": 7,
-   "errorConstant": 1.2955e-06,
-   "internal": {"butcher": 50.697}
-  },
-  {
-   "name": "fehlberg-89",
-   "constant": "SCHEME_FEHLBERG_89",
-   "family": "rk",
-   "stages": 17,
-   "evaluations": 17,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 2.845699,
-   "registers": {"butcher": 18},
-   "embedded": 9,
-   "errorConstant": 1.415e-06,
-   "internal": {"butcher": 2.0166}
-  },
-  {
-   "name": "verner-89",
-   "constant": "SCHEME_VERNER_89",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 0.241068,
-   "real": 4.15624,
-   "registers": {"butcher": 17},
-   "embedded": 9,
-   "errorConstant": 0.00011574,
-   "internal": {"butcher": 189.7842}
-  },
-  {
-   "name": "tsitouras-98",
-   "constant": "SCHEME_TSITOURAS_98",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 9,
-   "ssp": 0.0,
-   "imag": 2.689604,
-   "real": 4.501341,
-   "registers": {"butcher": 17},
-   "embedded": 8,
-   "errorConstant": 3.6164e-07,
-   "internal": {"butcher": 189.6933}
-  },
-  {
-   "name": "verner-98e",
-   "constant": "SCHEME_VERNER_98E",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 9,
-   "ssp": 0.0,
-   "imag": 2.756965,
-   "real": 4.476173,
-   "registers": {"butcher": 17},
-   "embedded": 8,
-   "errorConstant": 3.4905e-07,
-   "internal": {"butcher": 185.6565}
-  },
-  {
-   "name": "verner-98r",
-   "constant": "SCHEME_VERNER_98R",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 9,
-   "ssp": 0.0,
-   "imag": 2.702185,
-   "real": 4.521448,
-   "registers": {"butcher": 17},
-   "embedded": 8,
-   "errorConstant": 3.5118e-07,
-   "internal": {"butcher": 181.1614}
-  },
-  {
-   "name": "sharp-98",
-   "constant": "SCHEME_SHARP_98",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 9,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 5.19169,
-   "registers": {"butcher": 17},
-   "embedded": 8,
-   "errorConstant": 7.4616e-07,
-   "internal": {"butcher": 116.7649}
-  },
-  {
-   "name": "dopri-853",
-   "constant": "SCHEME_DOPRI_853",
-   "family": "rk",
-   "stages": 12,
-   "evaluations": 12,
-   "order": 8,
-   "ssp": 0.0,
-   "imag": 5.96036,
-   "real": 6.393652,
-   "registers": {"butcher": 13},
-   "embedded": 5,
-   "errorConstant": 6.2634e-06,
-   "internal": {"butcher": 806.1304}
-  },
-  {
-   "name": "bs-54",
-   "constant": "SCHEME_BS_54",
-   "family": "rk",
-   "stages": 8,
-   "evaluations": 8,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 1.664317,
-   "real": 3.987927,
-   "registers": {"butcher": 9},
-   "embedded": 4,
-   "errorConstant": 2.2169e-05,
-   "internal": {"butcher": 7.072}
-  },
-  {
-   "name": "heun-3",
-   "constant": "SCHEME_HEUN_3",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 4},
-   "embedded": 0,
-   "errorConstant": 0.046296,
-   "internal": {"butcher": 3.2208}
-  },
-  {
-   "name": "ralston-2",
-   "constant": "SCHEME_RALSTON_2",
-   "family": "rk",
-   "stages": 2,
-   "evaluations": 2,
-   "order": 2,
-   "ssp": 0.5,
-   "imag": 0.0,
-   "real": 2.0,
-   "registers": {"butcher": 3},
-   "embedded": 0,
-   "errorConstant": 0.16667,
-   "internal": {"butcher": 1.648}
-  },
-  {
-   "name": "wang-spiteri-21",
-   "constant": "SCHEME_WANG_SPITERI_21",
-   "family": "rk",
-   "stages": 2,
-   "evaluations": 2,
-   "order": 1,
-   "ssp": 0.0,
-   "imag": 0.942809,
-   "real": 1.333333,
-   "registers": {"butcher": 3},
-   "embedded": 0,
-   "errorConstant": 0.25,
-   "internal": {"butcher": 1.7223}
-  },
-  {
-   "name": "wang-spiteri-32",
-   "constant": "SCHEME_WANG_SPITERI_32",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 2,
-   "ssp": 0.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 4},
-   "embedded": 0,
-   "errorConstant": 0.083333,
-   "internal": {"butcher": 3.2208}
-  },
-  {
-   "name": "wang-spiteri-33",
-   "constant": "SCHEME_WANG_SPITERI_33",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 1.732051,
-   "real": 2.512745,
-   "registers": {"butcher": 4},
-   "embedded": 0,
-   "errorConstant": 0.090248,
-   "internal": {"butcher": 2.4156}
-  },
-  {
-   "name": "wang-spiteri-53",
-   "constant": "SCHEME_WANG_SPITERI_53",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 2.782843,
-   "real": 3.38401,
-   "registers": {"butcher": 6},
-   "embedded": 0,
-   "errorConstant": 0.02271,
-   "internal": {"butcher": 12.9416}
-  },
-  {
-   "name": "merson-43",
-   "constant": "SCHEME_MERSON_43",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 3.548322,
-   "registers": {"butcher": 6},
-   "embedded": 3,
-   "errorConstant": 0.0057054,
-   "internal": {"butcher": 5.5844}
-  },
-  {
-   "name": "zonneveld-43",
-   "constant": "SCHEME_ZONNEVELD_43",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 2.828427,
-   "real": 2.785294,
-   "registers": {"butcher": 6},
-   "embedded": 3,
-   "errorConstant": 0.014505,
-   "internal": {"butcher": 1.6754}
-  },
-  {
-   "name": "fehlberg-34",
-   "constant": "SCHEME_FEHLBERG_34",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 2.582728,
-   "registers": {"butcher": 6},
-   "embedded": 4,
-   "errorConstant": 0.0068979,
-   "internal": {"butcher": 5.0087}
-  },
-  {
-   "name": "higham-hall-54",
-   "constant": "SCHEME_HIGHAM_HALL_54",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.394953,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 0.0017971,
-   "internal": {"butcher": 12.0237}
-  },
-  {
-   "name": "higham-hall-54s",
-   "constant": "SCHEME_HIGHAM_HALL_54S",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 4.299544,
-   "registers": {"butcher": 8},
-   "embedded": 4,
-   "errorConstant": 0.0024883,
-   "internal": {"butcher": 5.6351}
-  },
-  {
-   "name": "ssprk-32",
-   "constant": "SCHEME_SSPRK_32",
-   "family": "rk",
-   "stages": 3,
-   "evaluations": 3,
-   "order": 2,
-   "ssp": 2.0,
-   "imag": 0.0,
-   "real": 4.519842,
-   "registers": {"butcher": 4, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.093169,
-   "internal": {"butcher": 1.8982, "shu-osher-2r": 1.0583}
-  },
-  {
-   "name": "ssprk-42",
-   "constant": "SCHEME_SSPRK_42",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 2,
-   "ssp": 3.0,
-   "imag": 0.0,
-   "real": 6.0,
-   "registers": {"butcher": 5, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.062113,
-   "internal": {"butcher": 1.9261, "shu-osher-2r": 1.1001}
-  },
-  {
-   "name": "ssprk-52",
-   "constant": "SCHEME_SSPRK_52",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 2,
-   "ssp": 4.0,
-   "imag": 0.0,
-   "real": 8.337887,
-   "registers": {"butcher": 6, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.046585,
-   "internal": {"butcher": 2.1269, "shu-osher-2r": 1.1065}
-  },
-  {
-   "name": "ssprk-62",
-   "constant": "SCHEME_SSPRK_62",
-   "family": "rk",
-   "stages": 6,
-   "evaluations": 6,
-   "order": 2,
-   "ssp": 5.0,
-   "imag": 0.0,
-   "real": 10.0,
-   "registers": {"butcher": 7, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.037268,
-   "internal": {"butcher": 2.0768, "shu-osher-2r": 1.103}
-  },
-  {
-   "name": "ssprk-72",
-   "constant": "SCHEME_SSPRK_72",
-   "family": "rk",
-   "stages": 7,
-   "evaluations": 7,
-   "order": 2,
-   "ssp": 6.0,
-   "imag": 0.0,
-   "real": 12.251722,
-   "registers": {"butcher": 8, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.031056,
-   "internal": {"butcher": 2.1495, "shu-osher-2r": 1.0968}
-  },
-  {
-   "name": "ssprk-82",
-   "constant": "SCHEME_SSPRK_82",
-   "family": "rk",
-   "stages": 8,
-   "evaluations": 8,
-   "order": 2,
-   "ssp": 7.0,
-   "imag": 0.0,
-   "real": 14.0,
-   "registers": {"butcher": 9, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.02662,
-   "internal": {"butcher": 2.107, "shu-osher-2r": 1.0902}
-  },
-  {
-   "name": "ssprk-92",
-   "constant": "SCHEME_SSPRK_92",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 2,
-   "ssp": 8.0,
-   "imag": 0.0,
-   "real": 16.200829,
-   "registers": {"butcher": 10, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.023292,
-   "internal": {"butcher": 2.1413, "shu-osher-2r": 1.0839}
-  },
-  {
-   "name": "ssprk-102",
-   "constant": "SCHEME_SSPRK_102",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 2,
-   "ssp": 9.0,
-   "imag": 0.0,
-   "real": 18.0,
-   "registers": {"butcher": 11, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.020704,
-   "internal": {"butcher": 2.1093, "shu-osher-2r": 1.0781}
-  },
-  {
-   "name": "ssprk-112",
-   "constant": "SCHEME_SSPRK_112",
-   "family": "rk",
-   "stages": 11,
-   "evaluations": 11,
-   "order": 2,
-   "ssp": 10.0,
-   "imag": 0.0,
-   "real": 20.167128,
-   "registers": {"butcher": 12, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.018634,
-   "internal": {"butcher": 2.1283, "shu-osher-2r": 1.073}
-  },
-  {
-   "name": "ssprk-122",
-   "constant": "SCHEME_SSPRK_122",
-   "family": "rk",
-   "stages": 12,
-   "evaluations": 12,
-   "order": 2,
-   "ssp": 11.0,
-   "imag": 0.0,
-   "real": 22.0,
-   "registers": {"butcher": 13, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.01694,
-   "internal": {"butcher": 2.1042, "shu-osher-2r": 1.0684}
-  },
-  {
-   "name": "ssprk-132",
-   "constant": "SCHEME_SSPRK_132",
-   "family": "rk",
-   "stages": 13,
-   "evaluations": 13,
-   "order": 2,
-   "ssp": 12.0,
-   "imag": 0.0,
-   "real": 24.14314,
-   "registers": {"butcher": 14, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.015528,
-   "internal": {"butcher": 2.1159, "shu-osher-2r": 1.0642}
-  },
-  {
-   "name": "ssprk-142",
-   "constant": "SCHEME_SSPRK_142",
-   "family": "rk",
-   "stages": 14,
-   "evaluations": 14,
-   "order": 2,
-   "ssp": 13.0,
-   "imag": 0.0,
-   "real": 26.0,
-   "registers": {"butcher": 15, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.014334,
-   "internal": {"butcher": 2.0973, "shu-osher-2r": 1.0605}
-  },
-  {
-   "name": "ssprk-152",
-   "constant": "SCHEME_SSPRK_152",
-   "family": "rk",
-   "stages": 15,
-   "evaluations": 15,
-   "order": 2,
-   "ssp": 14.0,
-   "imag": 0.0,
-   "real": 28.125186,
-   "registers": {"butcher": 16, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.01331,
-   "internal": {"butcher": 2.1051, "shu-osher-2r": 1.0572}
-  },
-  {
-   "name": "ssprk-162",
-   "constant": "SCHEME_SSPRK_162",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 2,
-   "ssp": 15.0,
-   "imag": 0.0,
-   "real": 30.0,
-   "registers": {"butcher": 17, "shu-osher-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.012423,
-   "internal": {"butcher": 2.0903, "shu-osher-2r": 1.0542}
-  },
-  {
-   "name": "ssprk-93",
-   "constant": "SCHEME_SSPRK_93",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 3,
-   "ssp": 6.0,
-   "imag": 4.117648,
-   "real": 13.28976,
-   "registers": {"butcher": 10, "ketcheson-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.0089652,
-   "internal": {"butcher": 3.4623}
-  },
-  {
-   "name": "ssprk-163",
-   "constant": "SCHEME_SSPRK_163",
-   "family": "rk",
-   "stages": 16,
-   "evaluations": 16,
-   "order": 3,
-   "ssp": 12.0,
-   "imag": 5.984969,
-   "real": 25.419039,
-   "registers": {"butcher": 17, "ketcheson-2r": 2},
-   "embedded": 0,
-   "errorConstant": 0.0043112,
-   "internal": {"butcher": 3.7041}
-  },
-  {
-   "name": "ssp-63",
-   "constant": "SCHEME_SSP_63",
-   "family": "rk",
-   "stages": 6,
-   "evaluations": 6,
-   "order": 3,
-   "ssp": 3.5184,
-   "imag": 3.067086,
-   "real": 7.213034,
-   "registers": {"butcher": 7},
-   "embedded": 0,
-   "errorConstant": 0.012048,
-   "internal": {"butcher": 2.3975}
-  },
-  {
-   "name": "kcl-32-2r",
-   "constant": "SCHEME_KCL_32_2R",
-   "family": "rk",
-   "stages": 4,
-   "evaluations": 4,
-   "order": 3,
-   "ssp": 0.0,
-   "imag": 2.828427,
-   "real": 2.785294,
-   "registers": {"butcher": 5, "kcl-2r": 4},
-   "embedded": 2,
-   "errorConstant": 0.011152,
-   "internal": {"butcher": 8.8113}
-  },
-  {
-   "name": "kcl-43-2r",
-   "constant": "SCHEME_KCL_43_2R",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 3.32393,
-   "real": 4.816957,
-   "registers": {"butcher": 6, "kcl-2r": 4},
-   "embedded": 3,
-   "errorConstant": 0.0051214,
-   "internal": {"butcher": 4.4141}
-  },
-  {
-   "name": "kcl-54-2r",
-   "constant": "SCHEME_KCL_54_2R",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 3.548947,
-   "real": 6.313323,
-   "registers": {"butcher": 10, "kcl-2r": 4},
-   "embedded": 4,
-   "errorConstant": 0.0010145,
-   "internal": {"butcher": 9.6892}
-  },
-  {
-   "name": "kcl-43-3r",
-   "constant": "SCHEME_KCL_43_3R",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 3.340718,
-   "real": 4.656757,
-   "registers": {"butcher": 6, "kcl-3r": 5},
-   "embedded": 3,
-   "errorConstant": 0.0038588,
-   "internal": {"butcher": 2.5985}
-  },
-  {
-   "name": "kcl-54-3r",
-   "constant": "SCHEME_KCL_54_3R",
-   "family": "rk",
-   "stages": 8,
-   "evaluations": 8,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 2.61272,
-   "real": 6.090979,
-   "registers": {"butcher": 9, "kcl-3r": 5},
-   "embedded": 4,
-   "errorConstant": 0.0008306,
-   "internal": {"butcher": 232.8787}
-  },
-  {
-   "name": "ketcheson-43-3s",
-   "constant": "SCHEME_KETCHESON_43_3S",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 3.341637,
-   "real": 4.648354,
-   "registers": {"butcher": 6, "ketcheson-3s": 4},
-   "embedded": 3,
-   "errorConstant": 0.0055214,
-   "internal": {"butcher": 60.0665}
-  },
-  {
-   "name": "pkd-53-3s",
-   "constant": "SCHEME_PKD_53_3S",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 3,
-   "ssp": 0.1214,
-   "imag": 2.739335,
-   "real": 4.928283,
-   "registers": {"butcher": 6, "ketcheson-3s": 3},
-   "embedded": 0,
-   "errorConstant": 0.009929,
-   "internal": {"butcher": 3.2244}
-  },
-  {
-   "name": "pkd-94-3s",
-   "constant": "SCHEME_PKD_94_3S",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 5.030336,
-   "real": 9.468967,
-   "registers": {"butcher": 10, "ketcheson-3s": 3},
-   "embedded": 0,
-   "errorConstant": 0.0005064,
-   "internal": {"butcher": 3.9936}
-  },
-  {
-   "name": "pkd-105-3s",
-   "constant": "SCHEME_PKD_105_3S",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 8.231881,
-   "registers": {"butcher": 11, "ketcheson-3s": 3},
-   "embedded": 0,
-   "errorConstant": 5.0975e-05,
-   "internal": {"butcher": 79.4807}
-  },
-  {
-   "name": "rdpk-32-3s",
-   "constant": "SCHEME_RDPK_32_3S",
-   "family": "rk",
-   "stages": 5,
-   "evaluations": 5,
-   "order": 3,
-   "ssp": 0.1214,
-   "imag": 2.739335,
-   "real": 4.928286,
-   "registers": {"butcher": 6, "ketcheson-3s": 4},
-   "embedded": 2,
-   "errorConstant": 0.009929,
-   "internal": {"butcher": 3.2244}
-  },
-  {
-   "name": "rdpk-43-3s",
-   "constant": "SCHEME_RDPK_43_3S",
-   "family": "rk",
-   "stages": 9,
-   "evaluations": 9,
-   "order": 4,
-   "ssp": 0.0,
-   "imag": 5.030333,
-   "real": 9.468943,
-   "registers": {"butcher": 10, "ketcheson-3s": 4},
-   "embedded": 3,
-   "errorConstant": 0.0005064,
-   "internal": {"butcher": 3.9936}
-  },
-  {
-   "name": "rdpk-54-3s",
-   "constant": "SCHEME_RDPK_54_3S",
-   "family": "rk",
-   "stages": 10,
-   "evaluations": 10,
-   "order": 5,
-   "ssp": 0.0,
-   "imag": 0.0,
-   "real": 8.231881,
-   "registers": {"butcher": 11, "ketcheson-3s": 4},
-   "embedded": 4,
-   "errorConstant": 5.0975e-05,
-   "internal": {"butcher": 79.4807}
-  },
-  {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
-  {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},
-  {"name": "blanes-moan-s6", "constant": "SCHEME_BLANES_MOAN_S6", "family": "splitting", "flows": 13, "order": 4, "registers": {"splitting": 1}},
-  {"name": "blanes-moan-s10", "constant": "SCHEME_BLANES_MOAN_S10", "family": "splitting", "flows": 21, "order": 6, "registers": {"splitting": 1}},
-  {"name": "lie", "constant": "SCHEME_LIE", "family": "splitting", "flows": 2, "order": 1, "registers": {}, "additiveOnly": true},
-  {
-   "name": "leapfrog",
-   "constant": "SCHEME_LEAPFROG",
-   "family": "leapfrog",
-   "evaluations": 1,
-   "order": 2,
-   "amplitudeOrder": "exact",
-   "nu": 0.0,
-   "alpha": null,
-   "imag": 1.0,
-   "real": 0.0,
-   "registers": {"leapfrog": 2}
-  },
-  {
-   "name": "leapfrog-raw",
-   "constant": "SCHEME_LEAPFROG_RAW",
-   "family": "leapfrog",
-   "evaluations": 1,
-   "order": 2,
-   "amplitudeOrder": "1",
-   "nu": 0.2,
-   "alpha": 0.53,
-   "imag": 0.4371414817,
-   "real": 0.1988071571,
-   "registers": {"leapfrog": 2}
-  },
-  {
-   "name": "lmm-ssp-32",
-   "constant": "SCHEME_LMM_SSP_32",
-   "family": "multistep",
-   "steps": 3,
-   "order": 2,
-   "variableStep": false,
-   "evaluations": 1,
-   "ssp": 0.5,
-   "real": 1.3333,
-   "imag": 0.0,
-   "registers": {"multistep": 3}
-  },
-  {
-   "name": "lmm-ssp-43",
-   "constant": "SCHEME_LMM_SSP_43",
-   "family": "multistep",
-   "steps": 4,
-   "order": 3,
-   "variableStep": false,
-   "evaluations": 1,
-   "ssp": 0.3333,
-   "real": 0.8889,
-   "imag": 0.4247,
-   "registers": {"multistep": 9}
-  },
-  {
-   "name": "lmm-ssp-53",
-   "constant": "SCHEME_LMM_SSP_53",
-   "family": "multistep",
-   "steps": 5,
-   "order": 3,
-   "variableStep": false,
-   "evaluations": 1,
-   "ssp": 0.5,
-   "real": 1.0667,
-   "imag": 0.4918,
-   "registers": {"multistep": 11}
-  },
-  {
-   "name": "lmm-ssp-vss-22",
-   "constant": "SCHEME_LMM_SSP_VSS_22",
-   "family": "multistep",
-   "steps": 2,
-   "order": 2,
-   "variableStep": true,
-   "evaluations": 1,
-   "ssp": 0.0,
-   "real": 0.0,
-   "imag": 1.0,
-   "registers": {"multistep": 2}
-  },
-  {
-   "name": "lmm-ssp-vss-32",
-   "constant": "SCHEME_LMM_SSP_VSS_32",
-   "family": "multistep",
-   "steps": 3,
-   "order": 2,
-   "variableStep": true,
-   "evaluations": 1,
-   "ssp": 0.5,
-   "real": 1.3333,
-   "imag": 0.0,
-   "registers": {"multistep": 3}
-  },
-  {
-   "name": "lmm-ssp-vss-33",
-   "constant": "SCHEME_LMM_SSP_VSS_33",
-   "family": "multistep",
-   "steps": 3,
-   "order": 3,
-   "variableStep": true,
-   "evaluations": 1,
-   "ssp": 0.0,
-   "real": 0.0,
-   "imag": 0.0,
-   "registers": {"multistep": 7}
-  },
-  {
-   "name": "lmm-ssp-vss-43",
-   "constant": "SCHEME_LMM_SSP_VSS_43",
-   "family": "multistep",
-   "steps": 4,
-   "order": 3,
-   "variableStep": true,
-   "evaluations": 1,
-   "ssp": 0.3333,
-   "real": 0.8889,
-   "imag": 0.4247,
-   "registers": {"multistep": 9}
-  },
-  {
-   "name": "lmm-ssp-vss-53",
-   "constant": "SCHEME_LMM_SSP_VSS_53",
-   "family": "multistep",
-   "steps": 5,
-   "order": 3,
-   "variableStep": true,
-   "evaluations": 1,
-   "ssp": 0.5,
-   "real": 1.0667,
-   "imag": 0.4918,
-   "registers": {"multistep": 11}
-  },
-  {
-   "name": "msrk-ssp-223",
-   "constant": "SCHEME_MSRK_SSP_223",
-   "family": "multistep",
-   "steps": 2,
-   "order": 3,
-   "variableStep": false,
-   "evaluations": 1,
-   "ssp": 0.7321,
-   "real": 2.1962,
-   "imag": 1.18,
-   "registers": {"multistep": 5}
-  },
-  {
-   "name": "msrk-ssp-323",
-   "constant": "SCHEME_MSRK_SSP_323",
-   "family": "multistep",
-   "steps": 3,
-   "order": 3,
-   "variableStep": false,
-   "evaluations": 1,
-   "ssp": 1.1129,
-   "real": 2.4906,
-   "imag": 0.9934,
-   "registers": {"multistep": 7}
-  },
-  {
-   "name": "msrk-ssp-458",
-   "constant": "SCHEME_MSRK_SSP_458",
-   "family": "multistep",
-   "steps": 4,
-   "order": 8,
-   "variableStep": false,
-   "evaluations": 1,
-   "ssp": 0.2391,
-   "real": 1.6056,
-   "imag": 1.4538,
-   "registers": {"multistep": 24}
-  },
-  {"name": "backward-euler", "constant": null, "family": "dirk", "stages": 1, "order": 1, "registers": {"butcher": 3}},
-  {"name": "gauss-1", "constant": null, "family": "dirk", "stages": 1, "order": 2, "registers": {"butcher": 3}},
-  {"name": "trapezoid", "constant": null, "family": "dirk", "stages": 2, "order": 2, "registers": {"butcher": 4}},
-  {"name": "alexander-2", "constant": null, "family": "dirk", "stages": 2, "order": 2, "registers": {"butcher": 4}},
-  {"name": "crouzeix-3", "constant": null, "family": "dirk", "stages": 2, "order": 3, "registers": {"butcher": 4}},
-  {"name": "alexander-3", "constant": null, "family": "dirk", "stages": 3, "order": 3, "registers": {"butcher": 5}},
-  {"name": "kc-sdirk-3", "constant": null, "family": "dirk", "stages": 4, "order": 3, "registers": {"butcher": 6}},
-  {"name": "hw-sdirk-43", "constant": null, "family": "dirk", "stages": 5, "order": 4, "registers": {"butcher": 7}},
-  {"name": "kc-sdirk-43", "constant": null, "family": "dirk", "stages": 5, "order": 4, "registers": {"butcher": 7}},
-  {"name": "kc-sdirk-5", "constant": null, "family": "dirk", "stages": 5, "order": 5, "registers": {"butcher": 7}},
-  {"name": "kc-esdirk-3", "constant": null, "family": "dirk", "stages": 4, "order": 3, "registers": {"butcher": 6}},
-  {"name": "kc-esdirk-4", "constant": null, "family": "dirk", "stages": 6, "order": 4, "registers": {"butcher": 8}},
-  {"name": "kc-esdirk-5", "constant": null, "family": "dirk", "stages": 8, "order": 5, "registers": {"butcher": 10}},
-  {"name": "wso-432", "constant": null, "family": "dirk", "stages": 4, "order": 3, "registers": {"butcher": 6}},
-  {"name": "wso-433", "constant": null, "family": "dirk", "stages": 4, "order": 3, "registers": {"butcher": 6}},
-  {"name": "wso-643", "constant": null, "family": "dirk", "stages": 6, "order": 4, "registers": {"butcher": 8}},
-  {"name": "wso-744", "constant": null, "family": "dirk", "stages": 7, "order": 4, "registers": {"butcher": 9}},
-  {"name": "wso-1254", "constant": null, "family": "dirk", "stages": 12, "order": 5, "registers": {"butcher": 14}},
-  {"name": "wso-1255", "constant": null, "family": "dirk", "stages": 12, "order": 5, "registers": {"butcher": 14}},
-  {"name": "kc-esdirk-437", "constant": null, "family": "dirk", "stages": 7, "order": 4, "registers": {"butcher": 9}},
-  {"name": "kc-esdirk-548", "constant": null, "family": "dirk", "stages": 8, "order": 5, "registers": {"butcher": 10}},
-  {"name": "tr-bdf2", "constant": null, "family": "dirk", "stages": 3, "order": 2, "registers": {"butcher": 5}},
-  {"name": "norsett-sdirk-34", "constant": null, "family": "dirk", "stages": 3, "order": 4, "registers": {"butcher": 5}},
-  {"name": "sspirk-22", "constant": null, "family": "dirk", "stages": 2, "order": 2, "registers": {"butcher": 4}},
-  {"name": "sspirk-32", "constant": null, "family": "dirk", "stages": 3, "order": 2, "registers": {"butcher": 5}},
-  {"name": "sspirk-42", "constant": null, "family": "dirk", "stages": 4, "order": 2, "registers": {"butcher": 6}},
-  {"name": "sspirk-52", "constant": null, "family": "dirk", "stages": 5, "order": 2, "registers": {"butcher": 7}},
-  {"name": "sspirk-62", "constant": null, "family": "dirk", "stages": 6, "order": 2, "registers": {"butcher": 8}},
-  {"name": "sspirk-72", "constant": null, "family": "dirk", "stages": 7, "order": 2, "registers": {"butcher": 9}},
-  {"name": "sspirk-82", "constant": null, "family": "dirk", "stages": 8, "order": 2, "registers": {"butcher": 10}},
-  {"name": "sspirk-92", "constant": null, "family": "dirk", "stages": 9, "order": 2, "registers": {"butcher": 11}},
-  {"name": "sspirk-102", "constant": null, "family": "dirk", "stages": 10, "order": 2, "registers": {"butcher": 12}},
-  {"name": "sspirk-112", "constant": null, "family": "dirk", "stages": 11, "order": 2, "registers": {"butcher": 13}},
-  {"name": "sspirk-122", "constant": null, "family": "dirk", "stages": 12, "order": 2, "registers": {"butcher": 14}},
-  {"name": "sspirk-132", "constant": null, "family": "dirk", "stages": 13, "order": 2, "registers": {"butcher": 15}},
-  {"name": "sspirk-142", "constant": null, "family": "dirk", "stages": 14, "order": 2, "registers": {"butcher": 16}},
-  {"name": "sspirk-152", "constant": null, "family": "dirk", "stages": 15, "order": 2, "registers": {"butcher": 17}},
-  {"name": "sspirk-162", "constant": null, "family": "dirk", "stages": 16, "order": 2, "registers": {"butcher": 18}},
-  {"name": "sspirk-23", "constant": null, "family": "dirk", "stages": 2, "order": 3, "registers": {"butcher": 4}},
-  {"name": "sspirk-33", "constant": null, "family": "dirk", "stages": 3, "order": 3, "registers": {"butcher": 5}},
-  {"name": "sspirk-43", "constant": null, "family": "dirk", "stages": 4, "order": 3, "registers": {"butcher": 6}},
-  {"name": "sspirk-53", "constant": null, "family": "dirk", "stages": 5, "order": 3, "registers": {"butcher": 7}},
-  {"name": "sspirk-63", "constant": null, "family": "dirk", "stages": 6, "order": 3, "registers": {"butcher": 8}},
-  {"name": "sspirk-73", "constant": null, "family": "dirk", "stages": 7, "order": 3, "registers": {"butcher": 9}},
-  {"name": "sspirk-83", "constant": null, "family": "dirk", "stages": 8, "order": 3, "registers": {"butcher": 10}},
-  {"name": "sspirk-93", "constant": null, "family": "dirk", "stages": 9, "order": 3, "registers": {"butcher": 11}},
-  {"name": "sspirk-103", "constant": null, "family": "dirk", "stages": 10, "order": 3, "registers": {"butcher": 12}},
-  {"name": "sspirk-113", "constant": null, "family": "dirk", "stages": 11, "order": 3, "registers": {"butcher": 13}},
-  {"name": "sspirk-123", "constant": null, "family": "dirk", "stages": 12, "order": 3, "registers": {"butcher": 14}},
-  {"name": "sspirk-133", "constant": null, "family": "dirk", "stages": 13, "order": 3, "registers": {"butcher": 15}},
-  {"name": "sspirk-143", "constant": null, "family": "dirk", "stages": 14, "order": 3, "registers": {"butcher": 16}},
-  {"name": "sspirk-153", "constant": null, "family": "dirk", "stages": 15, "order": 3, "registers": {"butcher": 17}},
-  {"name": "sspirk-163", "constant": null, "family": "dirk", "stages": 16, "order": 3, "registers": {"butcher": 18}},
-  {"name": "ars-111", "constant": null, "family": "imex", "stages": 2, "order": 1, "registers": {"butcher": 6, "imex-low-storage": 4}},
-  {"name": "ars-121", "constant": null, "family": "imex", "stages": 2, "order": 1, "registers": {"butcher": 6, "imex-low-storage": 4}},
-  {"name": "ars-122", "constant": null, "family": "imex", "stages": 2, "order": 2, "registers": {"butcher": 6, "imex-low-storage": 4}},
-  {"name": "ars-222", "constant": null, "family": "imex", "stages": 3, "order": 2, "registers": {"butcher": 8, "imex-low-storage": 4}},
-  {"name": "ars-232", "constant": null, "family": "imex", "stages": 3, "order": 2, "registers": {"butcher": 8, "imex-low-storage": 6}},
-  {"name": "ars-233", "constant": null, "family": "imex", "stages": 3, "order": 3, "registers": {"butcher": 8, "imex-low-storage": 6}},
-  {"name": "ars-343", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10}},
-  {"name": "ars-443", "constant": null, "family": "imex", "stages": 5, "order": 3, "registers": {"butcher": 12}},
-  {"name": "kc-ark-3", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10}},
-  {"name": "kc-ark-4", "constant": null, "family": "imex", "stages": 6, "order": 4, "registers": {"butcher": 14}},
-  {"name": "kc-ark-5", "constant": null, "family": "imex", "stages": 8, "order": 5, "registers": {"butcher": 18}},
-  {"name": "pr-ssp2-222", "constant": null, "family": "imex", "stages": 2, "order": 2, "registers": {"butcher": 6, "imex-low-storage": 4}},
-  {"name": "pr-ssp2-322", "constant": null, "family": "imex", "stages": 3, "order": 2, "registers": {"butcher": 8, "imex-low-storage": 4}},
-  {"name": "pr-ssp2-332", "constant": null, "family": "imex", "stages": 3, "order": 2, "registers": {"butcher": 8, "imex-low-storage": 6}},
-  {"name": "pr-ssp3-332", "constant": null, "family": "imex", "stages": 3, "order": 2, "registers": {"butcher": 8, "imex-low-storage": 6}},
-  {"name": "pr-ssp3-433", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10}},
-  {"name": "cb-2", "constant": null, "family": "imex", "stages": 3, "order": 2, "registers": {"butcher": 8, "imex-low-storage": 4}},
-  {"name": "cb-3a", "constant": null, "family": "imex", "stages": 3, "order": 3, "registers": {"butcher": 8, "imex-low-storage": 4}},
-  {"name": "cb-3b", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10, "imex-low-storage": 4}},
-  {"name": "cb-3c", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10, "imex-low-storage": 4}},
-  {"name": "cb-3d", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10, "imex-low-storage": 4}},
-  {"name": "cb-3e", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10, "imex-low-storage": 4}},
-  {"name": "cb-3f", "constant": null, "family": "imex", "stages": 4, "order": 3, "registers": {"butcher": 10, "imex-low-storage": 6}},
-  {"name": "cb-4", "constant": null, "family": "imex", "stages": 6, "order": 4, "registers": {"butcher": 14, "imex-low-storage": 6}},
-  {"name": "cn-rkw3", "constant": null, "family": "imex", "stages": 4, "order": 2, "registers": {"butcher": 10, "imex-low-storage": 4}},
-  {"name": "kc-ark-437", "constant": null, "family": "imex", "stages": 7, "order": 4, "registers": {"butcher": 16}},
-  {"name": "kc-ark-548", "constant": null, "family": "imex", "stages": 8, "order": 5, "registers": {"butcher": 18}}
- ],
- "cases": [
-  {"id": "A1", "title": "Order conditions", "group": "Accuracy", "link": "/verification/accuracy/order-conditions", "new": false},
-  {"id": "A2", "title": "Orders on scalar ODEs", "group": "Accuracy", "link": "/verification/accuracy/scalar-orders", "new": false},
-  {"id": "A3", "title": "Orders through the stepper", "group": "Accuracy", "link": "/verification/accuracy/stepper-orders", "new": false},
-  {"id": "A4", "title": "Splittings", "group": "Accuracy", "link": "/verification/accuracy/splittings", "new": false},
-  {"id": "A5", "title": "Linear stability", "group": "Accuracy", "link": "/verification/accuracy/stability", "new": false},
-  {"id": "A6", "title": "Additive splitting", "group": "Accuracy", "link": "/verification/accuracy/additive-splitting", "new": false},
-  {"id": "A7", "title": "Particle sub-flows", "group": "Accuracy", "link": "/verification/accuracy/particle-flows", "new": false},
-  {"id": "A8", "title": "Particle pushers", "group": "Accuracy", "link": "/verification/accuracy/pushers", "new": false},
-  {"id": "A9", "title": "Leapfrog", "group": "Accuracy", "link": "/verification/accuracy/leapfrog", "new": false},
-  {"id": "A10", "title": "Magnus schemes", "group": "Accuracy", "link": "/verification/accuracy/magnus", "new": false},
-  {"id": "A11", "title": "DIRK schemes", "group": "Accuracy", "link": "/verification/accuracy/dirk", "new": true},
-  {"id": "A12", "title": "IMEX pairs", "group": "Accuracy", "link": "/verification/accuracy/imex", "new": true},
-  {"id": "P1", "title": "Strong stability (TVD)", "group": "Properties", "link": "/verification/properties/ssp-tvd", "new": false},
-  {"id": "P2", "title": "SSP coefficients", "group": "Properties", "link": "/verification/properties/ssp-coefficients", "new": false},
-  {"id": "P3", "title": "Splitting energy", "group": "Properties", "link": "/verification/properties/splitting-energy", "new": false},
-  {"id": "P4", "title": "Conservation", "group": "Properties", "link": "/verification/properties/conservation", "new": false},
-  {"id": "P5", "title": "Exact decay", "group": "Properties", "link": "/verification/properties/decay", "new": false},
-  {"id": "P6", "title": "Leapfrog filter", "group": "Properties", "link": "/verification/properties/leapfrog", "new": false},
-  {"id": "P7", "title": "Order reduction", "group": "Properties", "link": "/verification/properties/order-reduction", "new": true},
-  {"id": "P8", "title": "Controller stability", "group": "Properties", "link": "/verification/properties/controller-stability", "new": true},
-  {"id": "C1", "title": "Equivalence with ADAM", "group": "Contracts", "link": "/verification/contracts/adam-equivalence", "new": false},
-  {"id": "C2", "title": "Storage forms", "group": "Contracts", "link": "/verification/contracts/forms", "new": false},
-  {"id": "C3", "title": "Stage contract", "group": "Contracts", "link": "/verification/contracts/stage-contract", "new": false},
-  {"id": "C4", "title": "Golden regression", "group": "Contracts", "link": "/verification/contracts/golden", "new": false},
-  {"id": "C5", "title": "Device", "group": "Contracts", "link": "/verification/contracts/device", "new": false},
-  {"id": "C6", "title": "Mutation testing", "group": "Contracts", "link": "/verification/contracts/mutation", "new": false},
-  {"id": "C7", "title": "Precision", "group": "Contracts", "link": "/verification/contracts/precision", "new": false},
-  {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
-  {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
- ],
- "mutants": {"count": 177, "killed": 177, "date": "2026-12-11", "onPreviousRelease": 138},
- "golden": {
-  "file": "selah_golden_v14.txt",
-  "version": 14,
-  "cases": 633,
-  "values": 20256,
-  "kinds": {
-   "rk": 147,
-   "split": 4,
-   "box": 28,
-   "flat": 9,
-   "leapfrog": 6,
-   "decay": 20,
-   "current": 36,
-   "push": 24,
-   "multistep": 97,
-   "nordsieck": 17,
-   "nystrom": 6,
-   "stormer": 32,
-   "magnus": 9,
-   "dirk": 106,
-   "imex": 92
+  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
+  "release": "v0.6.0",
+  "previousRelease": "v0.5.1",
+  "programs": {
+    "total": 66,
+    "regular": 59,
+    "xfail": 7
+  },
+  "modes": {
+    "tests-gnu": 66,
+    "tests-gnu-debug": 66,
+    "tests-gnu-coverage": 66,
+    "tests-gnu-omp": 66,
+    "tests-nvf": 66,
+    "tests-nvf-debug": 66,
+    "tests-nvf-oac": 56,
+    "tests-intel": 66,
+    "tests-intel-debug": 66,
+    "tests-gnu-r4": 62,
+    "tests-gnu-debug-r4": 62,
+    "tests-nvf-r4": 62,
+    "tests-nvf-oac-r4": 54,
+    "tests-intel-r4": 62
+  },
+  "stepCalls": [
+    {
+      "name": "begin_step",
+      "args": [
+        "bx",
+        "q"
+      ]
+    },
+    {
+      "name": "begin_stage",
+      "args": [
+        "k",
+        "bx",
+        "dt",
+        "q"
+      ]
+    },
+    {
+      "name": "end_stage",
+      "args": [
+        "k",
+        "bx",
+        "dt",
+        "q"
+      ]
+    },
+    {
+      "name": "finish_step",
+      "args": [
+        "bx",
+        "dt",
+        "q"
+      ]
+    }
+  ],
+  "forms": [
+    {
+      "constant": "FORM_BUTCHER",
+      "value": "butcher",
+      "label": "Butcher",
+      "short": "Butcher",
+      "stateIsQ": false
+    },
+    {
+      "constant": "FORM_SHU_OSHER_2R",
+      "value": "shu-osher-2r",
+      "label": "Shu–Osher 2R",
+      "short": "2R",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_WILLIAMSON_2N",
+      "value": "williamson-2n",
+      "label": "Williamson 2N",
+      "short": "2N",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_KETCHESON_2R",
+      "value": "ketcheson-2r",
+      "label": "Ketcheson 2R",
+      "short": "Ketcheson",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_SPLITTING",
+      "value": "splitting",
+      "label": "Splitting",
+      "short": "splitting",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_LEAPFROG",
+      "value": "leapfrog",
+      "label": "Leapfrog",
+      "short": "leapfrog",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_LINEAR_SSP_2R",
+      "value": "linear-ssp-2r",
+      "label": "Linear SSP 2R",
+      "short": "linear SSP",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_MULTISTEP",
+      "value": "multistep",
+      "label": "Multistep",
+      "short": "multistep",
+      "stateIsQ": false
+    },
+    {
+      "constant": "FORM_IMEX_LOW_STORAGE",
+      "value": "imex-low-storage",
+      "label": "Low-storage IMEX",
+      "short": "IMEX LS",
+      "stateIsQ": false
+    },
+    {
+      "constant": "FORM_KCL_2R",
+      "value": "kcl-2r",
+      "label": "Kennedy–Carpenter–Lewis 2R+",
+      "short": "KCL 2R+",
+      "stateIsQ": false
+    },
+    {
+      "constant": "FORM_KCL_3R",
+      "value": "kcl-3r",
+      "label": "Kennedy–Carpenter–Lewis 3R+",
+      "short": "KCL 3R+",
+      "stateIsQ": false
+    },
+    {
+      "constant": "FORM_KETCHESON_3S",
+      "value": "ketcheson-3s",
+      "label": "Ketcheson 3S*",
+      "short": "3S*",
+      "stateIsQ": true
+    },
+    {
+      "constant": "FORM_RKC",
+      "value": "rkc",
+      "label": "Runge–Kutta–Chebyshev",
+      "short": "RKC",
+      "stateIsQ": false
+    }
+  ],
+  "familyLabels": {
+    "rk": "Runge–Kutta",
+    "dirk": "Diagonally implicit Runge–Kutta",
+    "imex": "IMEX pairs",
+    "splitting": "Splitting",
+    "leapfrog": "Leapfrog",
+    "multistep": "Multistep"
+  },
+  "schemes": [
+    {
+      "name": "euler",
+      "constant": "SCHEME_EULER",
+      "family": "rk",
+      "stages": 1,
+      "evaluations": 1,
+      "order": 1,
+      "ssp": 1.0,
+      "imag": 0.0,
+      "real": 2.0,
+      "registers": {
+        "butcher": 2,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.5,
+      "internal": {
+        "butcher": 1.0,
+        "shu-osher-2r": 1.0
+      }
+    },
+    {
+      "name": "ssp-22",
+      "constant": "SCHEME_SSP_22",
+      "family": "rk",
+      "stages": 2,
+      "evaluations": 2,
+      "order": 2,
+      "ssp": 1.0,
+      "imag": 0.0,
+      "real": 2.0,
+      "registers": {
+        "butcher": 3,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.18634,
+      "internal": {
+        "butcher": 1.0987,
+        "shu-osher-2r": 1.0
+      }
+    },
+    {
+      "name": "ssp-33",
+      "constant": "SCHEME_SSP_33",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 3,
+      "ssp": 1.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 4,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.072169,
+      "internal": {
+        "butcher": 1.692,
+        "shu-osher-2r": 1.5961
+      }
+    },
+    {
+      "name": "ssp-54",
+      "constant": "SCHEME_SSP_54",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 1.5082,
+      "imag": 3.278356,
+      "real": 5.331473,
+      "registers": {
+        "butcher": 6
+      },
+      "embedded": 0,
+      "errorConstant": 0.0064387,
+      "internal": {
+        "butcher": 2.0378
+      }
+    },
+    {
+      "name": "ssp-104",
+      "constant": "SCHEME_SSP_104",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 4,
+      "ssp": 6.0,
+      "imag": 4.921453,
+      "real": 13.917047,
+      "registers": {
+        "butcher": 11,
+        "ketcheson-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0022112,
+      "internal": {
+        "butcher": 4.2189
+      }
+    },
+    {
+      "name": "rk4",
+      "constant": "SCHEME_RK4",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 2.828427,
+      "real": 2.785294,
+      "registers": {
+        "butcher": 5
+      },
+      "embedded": 0,
+      "errorConstant": 0.014505,
+      "internal": {
+        "butcher": 1.6754
+      }
+    },
+    {
+      "name": "lsrk-33",
+      "constant": "SCHEME_LSRK_33",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 4,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.043981,
+      "internal": {
+        "butcher": 3.0013,
+        "williamson-2n": 2.1787
+      }
+    },
+    {
+      "name": "lsrk-54",
+      "constant": "SCHEME_LSRK_54",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 3.340718,
+      "real": 4.656757,
+      "registers": {
+        "butcher": 6,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0057334,
+      "internal": {
+        "butcher": 6.4712,
+        "williamson-2n": 4.2139
+      }
+    },
+    {
+      "name": "lsrk-64",
+      "constant": "SCHEME_LSRK_64",
+      "family": "rk",
+      "stages": 6,
+      "evaluations": 6,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 4.894764,
+      "real": 3.228919,
+      "registers": {
+        "butcher": 7,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0036642,
+      "internal": {
+        "butcher": 10.4239,
+        "williamson-2n": 6.9993
+      }
+    },
+    {
+      "name": "lsrk-74",
+      "constant": "SCHEME_LSRK_74",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 5.676989,
+      "real": 3.957467,
+      "registers": {
+        "butcher": 8,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0013119,
+      "internal": {
+        "butcher": 10.8995,
+        "williamson-2n": 6.5922
+      }
+    },
+    {
+      "name": "lsrk-124",
+      "constant": "SCHEME_LSRK_124",
+      "family": "rk",
+      "stages": 12,
+      "evaluations": 12,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 10.953794,
+      "real": 4.046504,
+      "registers": {
+        "butcher": 13,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0020883,
+      "internal": {
+        "butcher": 795.2666,
+        "williamson-2n": 700.6853
+      }
+    },
+    {
+      "name": "lsrk-134",
+      "constant": "SCHEME_LSRK_134",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 6.549102,
+      "real": 10.926161,
+      "registers": {
+        "butcher": 14,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0012382,
+      "internal": {
+        "butcher": 159.5051,
+        "williamson-2n": 141.764
+      }
+    },
+    {
+      "name": "lsrk-144",
+      "constant": "SCHEME_LSRK_144",
+      "family": "rk",
+      "stages": 14,
+      "evaluations": 14,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 6.079328,
+      "real": 18.521468,
+      "registers": {
+        "butcher": 15,
+        "williamson-2n": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.00067487,
+      "internal": {
+        "butcher": 884.8304,
+        "williamson-2n": 782.4631
+      }
+    },
+    {
+      "name": "heun-euler-21",
+      "constant": "SCHEME_HEUN_EULER_21",
+      "family": "rk",
+      "stages": 2,
+      "evaluations": 2,
+      "order": 2,
+      "ssp": 1.0,
+      "imag": 0.0,
+      "real": 2.0,
+      "registers": {
+        "butcher": 3
+      },
+      "embedded": 1,
+      "errorConstant": 0.18634,
+      "internal": {
+        "butcher": 1.0987
+      }
+    },
+    {
+      "name": "cash-karp-54",
+      "constant": "SCHEME_CASH_KARP_54",
+      "family": "rk",
+      "stages": 6,
+      "evaluations": 6,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 3.73436,
+      "registers": {
+        "butcher": 7
+      },
+      "embedded": 4,
+      "errorConstant": 0.00094829,
+      "internal": {
+        "butcher": 4.6377
+      }
+    },
+    {
+      "name": "dopri-54",
+      "constant": "SCHEME_DOPRI_54",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.997189,
+      "real": 3.306568,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 0.00039908,
+      "internal": {
+        "butcher": 5.1795
+      }
+    },
+    {
+      "name": "calvo-65",
+      "constant": "SCHEME_CALVO_65",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 6,
+      "ssp": 0.0,
+      "imag": 2.609268,
+      "real": 4.463377,
+      "registers": {
+        "butcher": 10
+      },
+      "embedded": 5,
+      "errorConstant": 6.0053e-05,
+      "internal": {
+        "butcher": 6.7464
+      }
+    },
+    {
+      "name": "feagin-108",
+      "constant": "SCHEME_FEAGIN_108",
+      "family": "rk",
+      "stages": 17,
+      "evaluations": 17,
+      "order": 10,
+      "ssp": 0.0,
+      "imag": 1.154018,
+      "real": 2.527945,
+      "registers": {
+        "butcher": 18
+      },
+      "embedded": 8,
+      "errorConstant": 2.1892e-05,
+      "internal": {
+        "butcher": 11.733
+      }
+    },
+    {
+      "name": "runge-2",
+      "constant": "SCHEME_RUNGE_2",
+      "family": "rk",
+      "stages": 2,
+      "evaluations": 2,
+      "order": 2,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 2.0,
+      "registers": {
+        "butcher": 3
+      },
+      "embedded": 0,
+      "errorConstant": 0.1718,
+      "internal": {
+        "butcher": 2.1974
+      }
+    },
+    {
+      "name": "heun-2",
+      "constant": "SCHEME_HEUN_2",
+      "family": "rk",
+      "stages": 2,
+      "evaluations": 2,
+      "order": 2,
+      "ssp": 1.0,
+      "imag": 0.0,
+      "real": 2.0,
+      "registers": {
+        "butcher": 3
+      },
+      "embedded": 0,
+      "errorConstant": 0.18634,
+      "internal": {
+        "butcher": 1.0987
+      }
+    },
+    {
+      "name": "kutta-3",
+      "constant": "SCHEME_KUTTA_3",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 4
+      },
+      "embedded": 0,
+      "errorConstant": 0.058926,
+      "internal": {
+        "butcher": 2.2322
+      }
+    },
+    {
+      "name": "ralston-4",
+      "constant": "SCHEME_RALSTON_4",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 2.828427,
+      "real": 2.785294,
+      "registers": {
+        "butcher": 5
+      },
+      "embedded": 0,
+      "errorConstant": 0.013704,
+      "internal": {
+        "butcher": 6.4383
+      }
+    },
+    {
+      "name": "shanks-4",
+      "constant": "SCHEME_SHANKS_4",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 2.828427,
+      "real": 2.785294,
+      "registers": {
+        "butcher": 5
+      },
+      "embedded": 0,
+      "errorConstant": 0.01646,
+      "internal": {
+        "butcher": 99.2582
+      }
+    },
+    {
+      "name": "butcher-6",
+      "constant": "SCHEME_BUTCHER_6",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 6,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 2.856109,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 0,
+      "errorConstant": 0.001502,
+      "internal": {
+        "butcher": 2.5326
+      }
+    },
+    {
+      "name": "ssp-53",
+      "constant": "SCHEME_SSP_53",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 3,
+      "ssp": 2.6506,
+      "imag": 2.695173,
+      "real": 6.213612,
+      "registers": {
+        "butcher": 6
+      },
+      "embedded": 0,
+      "errorConstant": 0.016622,
+      "internal": {
+        "butcher": 1.7872
+      }
+    },
+    {
+      "name": "jiang-shu-4",
+      "constant": "SCHEME_JIANG_SHU_4",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 2.828427,
+      "real": 2.785294,
+      "registers": {
+        "butcher": 5
+      },
+      "embedded": 0,
+      "errorConstant": 0.014505,
+      "internal": {
+        "butcher": 1.6754
+      }
+    },
+    {
+      "name": "ssp-43",
+      "constant": "SCHEME_SSP_43",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 3,
+      "ssp": 2.0,
+      "imag": 2.15618,
+      "real": 5.149486,
+      "registers": {
+        "butcher": 5,
+        "shu-osher-2r": 3
+      },
+      "embedded": 2,
+      "errorConstant": 0.036084,
+      "internal": {
+        "butcher": 2.5747,
+        "shu-osher-2r": 1.5747
+      }
+    },
+    {
+      "name": "shanks-7",
+      "constant": "SCHEME_SHANKS_7",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 1.94841,
+      "real": 4.473105,
+      "registers": {
+        "butcher": 10
+      },
+      "embedded": 0,
+      "errorConstant": 0.00041031,
+      "internal": {
+        "butcher": 3.2412
+      }
+    },
+    {
+      "name": "shanks-7b",
+      "constant": "SCHEME_SHANKS_7B",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 2.861619,
+      "real": 4.050732,
+      "registers": {
+        "butcher": 11
+      },
+      "embedded": 0,
+      "errorConstant": 7.9819e-05,
+      "internal": {
+        "butcher": 12.7394
+      }
+    },
+    {
+      "name": "shanks-8",
+      "constant": "SCHEME_SHANKS_8",
+      "family": "rk",
+      "stages": 12,
+      "evaluations": 12,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 3.382015,
+      "registers": {
+        "butcher": 13
+      },
+      "embedded": 0,
+      "errorConstant": 2.0986e-05,
+      "internal": {
+        "butcher": 69.8066
+      }
+    },
+    {
+      "name": "cooper-verner-8",
+      "constant": "SCHEME_COOPER_VERNER_8",
+      "family": "rk",
+      "stages": 11,
+      "evaluations": 11,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 3.001784,
+      "real": 3.715376,
+      "registers": {
+        "butcher": 12
+      },
+      "embedded": 0,
+      "errorConstant": 0.00012264,
+      "internal": {
+        "butcher": 8.3922
+      }
+    },
+    {
+      "name": "tmy-7s",
+      "constant": "SCHEME_TMY_7S",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 2.470832,
+      "real": 7.17672,
+      "registers": {
+        "butcher": 10
+      },
+      "embedded": 0,
+      "errorConstant": 0.00011587,
+      "internal": {
+        "butcher": 159.0924
+      }
+    },
+    {
+      "name": "stepanov-10",
+      "constant": "SCHEME_STEPANOV_10",
+      "family": "rk",
+      "stages": 15,
+      "evaluations": 15,
+      "order": 10,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.429318,
+      "registers": {
+        "butcher": 16
+      },
+      "embedded": 0,
+      "errorConstant": 3.4966e-06,
+      "internal": {
+        "butcher": 39.5272
+      }
+    },
+    {
+      "name": "zhang-10",
+      "constant": "SCHEME_ZHANG_10",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 10,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.724052,
+      "registers": {
+        "butcher": 17
+      },
+      "embedded": 0,
+      "errorConstant": 1.4293e-06,
+      "internal": {
+        "butcher": 38.0416
+      }
+    },
+    {
+      "name": "bs-32",
+      "constant": "SCHEME_BS_32",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 5
+      },
+      "embedded": 2,
+      "errorConstant": 0.041811,
+      "internal": {
+        "butcher": 1.9882
+      }
+    },
+    {
+      "name": "fehlberg-45",
+      "constant": "SCHEME_FEHLBERG_45",
+      "family": "rk",
+      "stages": 6,
+      "evaluations": 6,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 3.020018,
+      "registers": {
+        "butcher": 7
+      },
+      "embedded": 5,
+      "errorConstant": 0.0018392,
+      "internal": {
+        "butcher": 6.068
+      }
+    },
+    {
+      "name": "tsitouras-54",
+      "constant": "SCHEME_TSITOURAS_54",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.477979,
+      "real": 3.506847,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 0.00013851,
+      "internal": {
+        "butcher": 11.2474
+      }
+    },
+    {
+      "name": "stepanov-54",
+      "constant": "SCHEME_STEPANOV_54",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.525568,
+      "real": 3.49652,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 0.00012239,
+      "internal": {
+        "butcher": 9.8313
+      }
+    },
+    {
+      "name": "pp-54a",
+      "constant": "SCHEME_PP_54A",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.372017,
+      "real": 3.525747,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 6.5497e-05,
+      "internal": {
+        "butcher": 47.869
+      }
+    },
+    {
+      "name": "pp-54b",
+      "constant": "SCHEME_PP_54B",
+      "family": "rk",
+      "stages": 6,
+      "evaluations": 6,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 3.684797,
+      "registers": {
+        "butcher": 7
+      },
+      "embedded": 4,
+      "errorConstant": 0.0008694,
+      "internal": {
+        "butcher": 4.4132
+      }
+    },
+    {
+      "name": "dopri-65",
+      "constant": "SCHEME_DOPRI_65",
+      "family": "rk",
+      "stages": 8,
+      "evaluations": 8,
+      "order": 6,
+      "ssp": 0.0,
+      "imag": 1.764421,
+      "real": 3.95413,
+      "registers": {
+        "butcher": 9
+      },
+      "embedded": 5,
+      "errorConstant": 0.00023263,
+      "internal": {
+        "butcher": 11.4194
+      }
+    },
+    {
+      "name": "tsit-pap-64",
+      "constant": "SCHEME_TSIT_PAP_64",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 6,
+      "ssp": 0.0,
+      "imag": 1.764421,
+      "real": 3.95413,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 0.00021172,
+      "internal": {
+        "butcher": 7.7081
+      }
+    },
+    {
+      "name": "verner-65a",
+      "constant": "SCHEME_VERNER_65A",
+      "family": "rk",
+      "stages": 8,
+      "evaluations": 8,
+      "order": 6,
+      "ssp": 0.0,
+      "imag": 1.306765,
+      "real": 4.064777,
+      "registers": {
+        "butcher": 9
+      },
+      "embedded": 5,
+      "errorConstant": 0.0020724,
+      "internal": {
+        "butcher": 5.0116
+      }
+    },
+    {
+      "name": "verner-65r",
+      "constant": "SCHEME_VERNER_65R",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 6,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.324026,
+      "registers": {
+        "butcher": 10
+      },
+      "embedded": 5,
+      "errorConstant": 0.00010103,
+      "internal": {
+        "butcher": 21.5886
+      }
+    },
+    {
+      "name": "tsit-pap-75",
+      "constant": "SCHEME_TSIT_PAP_75",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.502531,
+      "registers": {
+        "butcher": 10
+      },
+      "embedded": 5,
+      "errorConstant": 2.832e-05,
+      "internal": {
+        "butcher": 96.3082
+      }
+    },
+    {
+      "name": "verner-76e",
+      "constant": "SCHEME_VERNER_76E",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.640024,
+      "registers": {
+        "butcher": 11
+      },
+      "embedded": 6,
+      "errorConstant": 1.6756e-05,
+      "internal": {
+        "butcher": 533.7374
+      }
+    },
+    {
+      "name": "verner-76r",
+      "constant": "SCHEME_VERNER_76R",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.635489,
+      "registers": {
+        "butcher": 11
+      },
+      "embedded": 6,
+      "errorConstant": 2.7015e-05,
+      "internal": {
+        "butcher": 534.5013
+      }
+    },
+    {
+      "name": "sharp-smart-76",
+      "constant": "SCHEME_SHARP_SMART_76",
+      "family": "rk",
+      "stages": 11,
+      "evaluations": 11,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 3.906896,
+      "real": 3.899453,
+      "registers": {
+        "butcher": 12
+      },
+      "embedded": 6,
+      "errorConstant": 1.2747e-05,
+      "internal": {
+        "butcher": 102.8249
+      }
+    },
+    {
+      "name": "fehlberg-78",
+      "constant": "SCHEME_FEHLBERG_78",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 1.882412,
+      "real": 5.036207,
+      "registers": {
+        "butcher": 14
+      },
+      "embedded": 8,
+      "errorConstant": 1.1007e-05,
+      "internal": {
+        "butcher": 78.1897
+      }
+    },
+    {
+      "name": "verner-78a",
+      "constant": "SCHEME_VERNER_78A",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 7,
+      "ssp": 0.0,
+      "imag": 4.08385,
+      "real": 5.538305,
+      "registers": {
+        "butcher": 14
+      },
+      "embedded": 8,
+      "errorConstant": 3.8236e-05,
+      "internal": {
+        "butcher": 185.6686
+      }
+    },
+    {
+      "name": "tsit-pap-86",
+      "constant": "SCHEME_TSIT_PAP_86",
+      "family": "rk",
+      "stages": 12,
+      "evaluations": 12,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 2.914891,
+      "real": 5.906883,
+      "registers": {
+        "butcher": 13
+      },
+      "embedded": 6,
+      "errorConstant": 7.3487e-07,
+      "internal": {
+        "butcher": 47.5438
+      }
+    },
+    {
+      "name": "dopri-87",
+      "constant": "SCHEME_DOPRI_87",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 5.166634,
+      "registers": {
+        "butcher": 14
+      },
+      "embedded": 7,
+      "errorConstant": 4.5074e-06,
+      "internal": {
+        "butcher": 136.1573
+      }
+    },
+    {
+      "name": "verner-87e",
+      "constant": "SCHEME_VERNER_87E",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 5.864113,
+      "registers": {
+        "butcher": 14
+      },
+      "embedded": 7,
+      "errorConstant": 2.8279e-07,
+      "internal": {
+        "butcher": 162.7799
+      }
+    },
+    {
+      "name": "verner-87r",
+      "constant": "SCHEME_VERNER_87R",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 2.591347,
+      "real": 4.819754,
+      "registers": {
+        "butcher": 14
+      },
+      "embedded": 7,
+      "errorConstant": 7.5468e-06,
+      "internal": {
+        "butcher": 65.3856
+      }
+    },
+    {
+      "name": "enright-ver-87",
+      "constant": "SCHEME_ENRIGHT_VER_87",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 3.00152,
+      "real": 5.642564,
+      "registers": {
+        "butcher": 14
+      },
+      "embedded": 7,
+      "errorConstant": 1.2955e-06,
+      "internal": {
+        "butcher": 50.697
+      }
+    },
+    {
+      "name": "fehlberg-89",
+      "constant": "SCHEME_FEHLBERG_89",
+      "family": "rk",
+      "stages": 17,
+      "evaluations": 17,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 2.845699,
+      "registers": {
+        "butcher": 18
+      },
+      "embedded": 9,
+      "errorConstant": 1.415e-06,
+      "internal": {
+        "butcher": 2.0166
+      }
+    },
+    {
+      "name": "verner-89",
+      "constant": "SCHEME_VERNER_89",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 0.241068,
+      "real": 4.15624,
+      "registers": {
+        "butcher": 17
+      },
+      "embedded": 9,
+      "errorConstant": 0.00011574,
+      "internal": {
+        "butcher": 189.7842
+      }
+    },
+    {
+      "name": "tsitouras-98",
+      "constant": "SCHEME_TSITOURAS_98",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 9,
+      "ssp": 0.0,
+      "imag": 2.689604,
+      "real": 4.501341,
+      "registers": {
+        "butcher": 17
+      },
+      "embedded": 8,
+      "errorConstant": 3.6164e-07,
+      "internal": {
+        "butcher": 189.6933
+      }
+    },
+    {
+      "name": "verner-98e",
+      "constant": "SCHEME_VERNER_98E",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 9,
+      "ssp": 0.0,
+      "imag": 2.756965,
+      "real": 4.476173,
+      "registers": {
+        "butcher": 17
+      },
+      "embedded": 8,
+      "errorConstant": 3.4905e-07,
+      "internal": {
+        "butcher": 185.6565
+      }
+    },
+    {
+      "name": "verner-98r",
+      "constant": "SCHEME_VERNER_98R",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 9,
+      "ssp": 0.0,
+      "imag": 2.702185,
+      "real": 4.521448,
+      "registers": {
+        "butcher": 17
+      },
+      "embedded": 8,
+      "errorConstant": 3.5118e-07,
+      "internal": {
+        "butcher": 181.1614
+      }
+    },
+    {
+      "name": "sharp-98",
+      "constant": "SCHEME_SHARP_98",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 9,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 5.19169,
+      "registers": {
+        "butcher": 17
+      },
+      "embedded": 8,
+      "errorConstant": 7.4616e-07,
+      "internal": {
+        "butcher": 116.7649
+      }
+    },
+    {
+      "name": "dopri-853",
+      "constant": "SCHEME_DOPRI_853",
+      "family": "rk",
+      "stages": 12,
+      "evaluations": 12,
+      "order": 8,
+      "ssp": 0.0,
+      "imag": 5.96036,
+      "real": 6.393652,
+      "registers": {
+        "butcher": 13
+      },
+      "embedded": 5,
+      "errorConstant": 6.2634e-06,
+      "internal": {
+        "butcher": 806.1304
+      }
+    },
+    {
+      "name": "bs-54",
+      "constant": "SCHEME_BS_54",
+      "family": "rk",
+      "stages": 8,
+      "evaluations": 8,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 1.664317,
+      "real": 3.987927,
+      "registers": {
+        "butcher": 9
+      },
+      "embedded": 4,
+      "errorConstant": 2.2169e-05,
+      "internal": {
+        "butcher": 7.072
+      }
+    },
+    {
+      "name": "heun-3",
+      "constant": "SCHEME_HEUN_3",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 4
+      },
+      "embedded": 0,
+      "errorConstant": 0.046296,
+      "internal": {
+        "butcher": 3.2208
+      }
+    },
+    {
+      "name": "ralston-2",
+      "constant": "SCHEME_RALSTON_2",
+      "family": "rk",
+      "stages": 2,
+      "evaluations": 2,
+      "order": 2,
+      "ssp": 0.5,
+      "imag": 0.0,
+      "real": 2.0,
+      "registers": {
+        "butcher": 3
+      },
+      "embedded": 0,
+      "errorConstant": 0.16667,
+      "internal": {
+        "butcher": 1.648
+      }
+    },
+    {
+      "name": "wang-spiteri-21",
+      "constant": "SCHEME_WANG_SPITERI_21",
+      "family": "rk",
+      "stages": 2,
+      "evaluations": 2,
+      "order": 1,
+      "ssp": 0.0,
+      "imag": 0.942809,
+      "real": 1.333333,
+      "registers": {
+        "butcher": 3
+      },
+      "embedded": 0,
+      "errorConstant": 0.25,
+      "internal": {
+        "butcher": 1.7223
+      }
+    },
+    {
+      "name": "wang-spiteri-32",
+      "constant": "SCHEME_WANG_SPITERI_32",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 2,
+      "ssp": 0.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 4
+      },
+      "embedded": 0,
+      "errorConstant": 0.083333,
+      "internal": {
+        "butcher": 3.2208
+      }
+    },
+    {
+      "name": "wang-spiteri-33",
+      "constant": "SCHEME_WANG_SPITERI_33",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 1.732051,
+      "real": 2.512745,
+      "registers": {
+        "butcher": 4
+      },
+      "embedded": 0,
+      "errorConstant": 0.090248,
+      "internal": {
+        "butcher": 2.4156
+      }
+    },
+    {
+      "name": "wang-spiteri-53",
+      "constant": "SCHEME_WANG_SPITERI_53",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 2.782843,
+      "real": 3.38401,
+      "registers": {
+        "butcher": 6
+      },
+      "embedded": 0,
+      "errorConstant": 0.02271,
+      "internal": {
+        "butcher": 12.9416
+      }
+    },
+    {
+      "name": "merson-43",
+      "constant": "SCHEME_MERSON_43",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 3.548322,
+      "registers": {
+        "butcher": 6
+      },
+      "embedded": 3,
+      "errorConstant": 0.0057054,
+      "internal": {
+        "butcher": 5.5844
+      }
+    },
+    {
+      "name": "zonneveld-43",
+      "constant": "SCHEME_ZONNEVELD_43",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 2.828427,
+      "real": 2.785294,
+      "registers": {
+        "butcher": 6
+      },
+      "embedded": 3,
+      "errorConstant": 0.014505,
+      "internal": {
+        "butcher": 1.6754
+      }
+    },
+    {
+      "name": "fehlberg-34",
+      "constant": "SCHEME_FEHLBERG_34",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 2.582728,
+      "registers": {
+        "butcher": 6
+      },
+      "embedded": 4,
+      "errorConstant": 0.0068979,
+      "internal": {
+        "butcher": 5.0087
+      }
+    },
+    {
+      "name": "higham-hall-54",
+      "constant": "SCHEME_HIGHAM_HALL_54",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.394953,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 0.0017971,
+      "internal": {
+        "butcher": 12.0237
+      }
+    },
+    {
+      "name": "higham-hall-54s",
+      "constant": "SCHEME_HIGHAM_HALL_54S",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 4.299544,
+      "registers": {
+        "butcher": 8
+      },
+      "embedded": 4,
+      "errorConstant": 0.0024883,
+      "internal": {
+        "butcher": 5.6351
+      }
+    },
+    {
+      "name": "ssprk-32",
+      "constant": "SCHEME_SSPRK_32",
+      "family": "rk",
+      "stages": 3,
+      "evaluations": 3,
+      "order": 2,
+      "ssp": 2.0,
+      "imag": 0.0,
+      "real": 4.519842,
+      "registers": {
+        "butcher": 4,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.093169,
+      "internal": {
+        "butcher": 1.8982,
+        "shu-osher-2r": 1.0583
+      }
+    },
+    {
+      "name": "ssprk-42",
+      "constant": "SCHEME_SSPRK_42",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 2,
+      "ssp": 3.0,
+      "imag": 0.0,
+      "real": 6.0,
+      "registers": {
+        "butcher": 5,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.062113,
+      "internal": {
+        "butcher": 1.9261,
+        "shu-osher-2r": 1.1001
+      }
+    },
+    {
+      "name": "ssprk-52",
+      "constant": "SCHEME_SSPRK_52",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 2,
+      "ssp": 4.0,
+      "imag": 0.0,
+      "real": 8.337887,
+      "registers": {
+        "butcher": 6,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.046585,
+      "internal": {
+        "butcher": 2.1269,
+        "shu-osher-2r": 1.1065
+      }
+    },
+    {
+      "name": "ssprk-62",
+      "constant": "SCHEME_SSPRK_62",
+      "family": "rk",
+      "stages": 6,
+      "evaluations": 6,
+      "order": 2,
+      "ssp": 5.0,
+      "imag": 0.0,
+      "real": 10.0,
+      "registers": {
+        "butcher": 7,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.037268,
+      "internal": {
+        "butcher": 2.0768,
+        "shu-osher-2r": 1.103
+      }
+    },
+    {
+      "name": "ssprk-72",
+      "constant": "SCHEME_SSPRK_72",
+      "family": "rk",
+      "stages": 7,
+      "evaluations": 7,
+      "order": 2,
+      "ssp": 6.0,
+      "imag": 0.0,
+      "real": 12.251722,
+      "registers": {
+        "butcher": 8,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.031056,
+      "internal": {
+        "butcher": 2.1495,
+        "shu-osher-2r": 1.0968
+      }
+    },
+    {
+      "name": "ssprk-82",
+      "constant": "SCHEME_SSPRK_82",
+      "family": "rk",
+      "stages": 8,
+      "evaluations": 8,
+      "order": 2,
+      "ssp": 7.0,
+      "imag": 0.0,
+      "real": 14.0,
+      "registers": {
+        "butcher": 9,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.02662,
+      "internal": {
+        "butcher": 2.107,
+        "shu-osher-2r": 1.0902
+      }
+    },
+    {
+      "name": "ssprk-92",
+      "constant": "SCHEME_SSPRK_92",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 2,
+      "ssp": 8.0,
+      "imag": 0.0,
+      "real": 16.200829,
+      "registers": {
+        "butcher": 10,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.023292,
+      "internal": {
+        "butcher": 2.1413,
+        "shu-osher-2r": 1.0839
+      }
+    },
+    {
+      "name": "ssprk-102",
+      "constant": "SCHEME_SSPRK_102",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 2,
+      "ssp": 9.0,
+      "imag": 0.0,
+      "real": 18.0,
+      "registers": {
+        "butcher": 11,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.020704,
+      "internal": {
+        "butcher": 2.1093,
+        "shu-osher-2r": 1.0781
+      }
+    },
+    {
+      "name": "ssprk-112",
+      "constant": "SCHEME_SSPRK_112",
+      "family": "rk",
+      "stages": 11,
+      "evaluations": 11,
+      "order": 2,
+      "ssp": 10.0,
+      "imag": 0.0,
+      "real": 20.167128,
+      "registers": {
+        "butcher": 12,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.018634,
+      "internal": {
+        "butcher": 2.1283,
+        "shu-osher-2r": 1.073
+      }
+    },
+    {
+      "name": "ssprk-122",
+      "constant": "SCHEME_SSPRK_122",
+      "family": "rk",
+      "stages": 12,
+      "evaluations": 12,
+      "order": 2,
+      "ssp": 11.0,
+      "imag": 0.0,
+      "real": 22.0,
+      "registers": {
+        "butcher": 13,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.01694,
+      "internal": {
+        "butcher": 2.1042,
+        "shu-osher-2r": 1.0684
+      }
+    },
+    {
+      "name": "ssprk-132",
+      "constant": "SCHEME_SSPRK_132",
+      "family": "rk",
+      "stages": 13,
+      "evaluations": 13,
+      "order": 2,
+      "ssp": 12.0,
+      "imag": 0.0,
+      "real": 24.14314,
+      "registers": {
+        "butcher": 14,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.015528,
+      "internal": {
+        "butcher": 2.1159,
+        "shu-osher-2r": 1.0642
+      }
+    },
+    {
+      "name": "ssprk-142",
+      "constant": "SCHEME_SSPRK_142",
+      "family": "rk",
+      "stages": 14,
+      "evaluations": 14,
+      "order": 2,
+      "ssp": 13.0,
+      "imag": 0.0,
+      "real": 26.0,
+      "registers": {
+        "butcher": 15,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.014334,
+      "internal": {
+        "butcher": 2.0973,
+        "shu-osher-2r": 1.0605
+      }
+    },
+    {
+      "name": "ssprk-152",
+      "constant": "SCHEME_SSPRK_152",
+      "family": "rk",
+      "stages": 15,
+      "evaluations": 15,
+      "order": 2,
+      "ssp": 14.0,
+      "imag": 0.0,
+      "real": 28.125186,
+      "registers": {
+        "butcher": 16,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.01331,
+      "internal": {
+        "butcher": 2.1051,
+        "shu-osher-2r": 1.0572
+      }
+    },
+    {
+      "name": "ssprk-162",
+      "constant": "SCHEME_SSPRK_162",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 2,
+      "ssp": 15.0,
+      "imag": 0.0,
+      "real": 30.0,
+      "registers": {
+        "butcher": 17,
+        "shu-osher-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.012423,
+      "internal": {
+        "butcher": 2.0903,
+        "shu-osher-2r": 1.0542
+      }
+    },
+    {
+      "name": "ssprk-93",
+      "constant": "SCHEME_SSPRK_93",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 3,
+      "ssp": 6.0,
+      "imag": 4.117648,
+      "real": 13.28976,
+      "registers": {
+        "butcher": 10,
+        "ketcheson-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0089652,
+      "internal": {
+        "butcher": 3.4623
+      }
+    },
+    {
+      "name": "ssprk-163",
+      "constant": "SCHEME_SSPRK_163",
+      "family": "rk",
+      "stages": 16,
+      "evaluations": 16,
+      "order": 3,
+      "ssp": 12.0,
+      "imag": 5.984969,
+      "real": 25.419039,
+      "registers": {
+        "butcher": 17,
+        "ketcheson-2r": 2
+      },
+      "embedded": 0,
+      "errorConstant": 0.0043112,
+      "internal": {
+        "butcher": 3.7041
+      }
+    },
+    {
+      "name": "ssp-63",
+      "constant": "SCHEME_SSP_63",
+      "family": "rk",
+      "stages": 6,
+      "evaluations": 6,
+      "order": 3,
+      "ssp": 3.5184,
+      "imag": 3.067086,
+      "real": 7.213034,
+      "registers": {
+        "butcher": 7
+      },
+      "embedded": 0,
+      "errorConstant": 0.012048,
+      "internal": {
+        "butcher": 2.3975
+      }
+    },
+    {
+      "name": "kcl-32-2r",
+      "constant": "SCHEME_KCL_32_2R",
+      "family": "rk",
+      "stages": 4,
+      "evaluations": 4,
+      "order": 3,
+      "ssp": 0.0,
+      "imag": 2.828427,
+      "real": 2.785294,
+      "registers": {
+        "butcher": 5,
+        "kcl-2r": 4
+      },
+      "embedded": 2,
+      "errorConstant": 0.011152,
+      "internal": {
+        "butcher": 8.8113
+      }
+    },
+    {
+      "name": "kcl-43-2r",
+      "constant": "SCHEME_KCL_43_2R",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 3.32393,
+      "real": 4.816957,
+      "registers": {
+        "butcher": 6,
+        "kcl-2r": 4
+      },
+      "embedded": 3,
+      "errorConstant": 0.0051214,
+      "internal": {
+        "butcher": 4.4141
+      }
+    },
+    {
+      "name": "kcl-54-2r",
+      "constant": "SCHEME_KCL_54_2R",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 3.548947,
+      "real": 6.313323,
+      "registers": {
+        "butcher": 10,
+        "kcl-2r": 4
+      },
+      "embedded": 4,
+      "errorConstant": 0.0010145,
+      "internal": {
+        "butcher": 9.6892
+      }
+    },
+    {
+      "name": "kcl-43-3r",
+      "constant": "SCHEME_KCL_43_3R",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 3.340718,
+      "real": 4.656757,
+      "registers": {
+        "butcher": 6,
+        "kcl-3r": 5
+      },
+      "embedded": 3,
+      "errorConstant": 0.0038588,
+      "internal": {
+        "butcher": 2.5985
+      }
+    },
+    {
+      "name": "kcl-54-3r",
+      "constant": "SCHEME_KCL_54_3R",
+      "family": "rk",
+      "stages": 8,
+      "evaluations": 8,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 2.61272,
+      "real": 6.090979,
+      "registers": {
+        "butcher": 9,
+        "kcl-3r": 5
+      },
+      "embedded": 4,
+      "errorConstant": 0.0008306,
+      "internal": {
+        "butcher": 232.8787
+      }
+    },
+    {
+      "name": "ketcheson-43-3s",
+      "constant": "SCHEME_KETCHESON_43_3S",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 3.341637,
+      "real": 4.648354,
+      "registers": {
+        "butcher": 6,
+        "ketcheson-3s": 4
+      },
+      "embedded": 3,
+      "errorConstant": 0.0055214,
+      "internal": {
+        "butcher": 60.0665
+      }
+    },
+    {
+      "name": "pkd-53-3s",
+      "constant": "SCHEME_PKD_53_3S",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 3,
+      "ssp": 0.1214,
+      "imag": 2.739335,
+      "real": 4.928283,
+      "registers": {
+        "butcher": 6,
+        "ketcheson-3s": 3
+      },
+      "embedded": 0,
+      "errorConstant": 0.009929,
+      "internal": {
+        "butcher": 3.2244
+      }
+    },
+    {
+      "name": "pkd-94-3s",
+      "constant": "SCHEME_PKD_94_3S",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 5.030336,
+      "real": 9.468967,
+      "registers": {
+        "butcher": 10,
+        "ketcheson-3s": 3
+      },
+      "embedded": 0,
+      "errorConstant": 0.0005064,
+      "internal": {
+        "butcher": 3.9936
+      }
+    },
+    {
+      "name": "pkd-105-3s",
+      "constant": "SCHEME_PKD_105_3S",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 8.231881,
+      "registers": {
+        "butcher": 11,
+        "ketcheson-3s": 3
+      },
+      "embedded": 0,
+      "errorConstant": 5.0975e-05,
+      "internal": {
+        "butcher": 79.4807
+      }
+    },
+    {
+      "name": "rdpk-32-3s",
+      "constant": "SCHEME_RDPK_32_3S",
+      "family": "rk",
+      "stages": 5,
+      "evaluations": 5,
+      "order": 3,
+      "ssp": 0.1214,
+      "imag": 2.739335,
+      "real": 4.928286,
+      "registers": {
+        "butcher": 6,
+        "ketcheson-3s": 4
+      },
+      "embedded": 2,
+      "errorConstant": 0.009929,
+      "internal": {
+        "butcher": 3.2244
+      }
+    },
+    {
+      "name": "rdpk-43-3s",
+      "constant": "SCHEME_RDPK_43_3S",
+      "family": "rk",
+      "stages": 9,
+      "evaluations": 9,
+      "order": 4,
+      "ssp": 0.0,
+      "imag": 5.030333,
+      "real": 9.468943,
+      "registers": {
+        "butcher": 10,
+        "ketcheson-3s": 4
+      },
+      "embedded": 3,
+      "errorConstant": 0.0005064,
+      "internal": {
+        "butcher": 3.9936
+      }
+    },
+    {
+      "name": "rdpk-54-3s",
+      "constant": "SCHEME_RDPK_54_3S",
+      "family": "rk",
+      "stages": 10,
+      "evaluations": 10,
+      "order": 5,
+      "ssp": 0.0,
+      "imag": 0.0,
+      "real": 8.231881,
+      "registers": {
+        "butcher": 11,
+        "ketcheson-3s": 4
+      },
+      "embedded": 4,
+      "errorConstant": 5.0975e-05,
+      "internal": {
+        "butcher": 79.4807
+      }
+    },
+    {
+      "name": "strang",
+      "constant": "SCHEME_STRANG",
+      "family": "splitting",
+      "flows": 3,
+      "order": 2,
+      "registers": {
+        "splitting": 1
+      }
+    },
+    {
+      "name": "yoshida-4",
+      "constant": "SCHEME_YOSHIDA_4",
+      "family": "splitting",
+      "flows": 7,
+      "order": 4,
+      "registers": {
+        "splitting": 1
+      }
+    },
+    {
+      "name": "blanes-moan-s6",
+      "constant": "SCHEME_BLANES_MOAN_S6",
+      "family": "splitting",
+      "flows": 13,
+      "order": 4,
+      "registers": {
+        "splitting": 1
+      }
+    },
+    {
+      "name": "blanes-moan-s10",
+      "constant": "SCHEME_BLANES_MOAN_S10",
+      "family": "splitting",
+      "flows": 21,
+      "order": 6,
+      "registers": {
+        "splitting": 1
+      }
+    },
+    {
+      "name": "lie",
+      "constant": "SCHEME_LIE",
+      "family": "splitting",
+      "flows": 2,
+      "order": 1,
+      "registers": {},
+      "additiveOnly": true
+    },
+    {
+      "name": "leapfrog",
+      "constant": "SCHEME_LEAPFROG",
+      "family": "leapfrog",
+      "evaluations": 1,
+      "order": 2,
+      "amplitudeOrder": "exact",
+      "nu": 0.0,
+      "alpha": null,
+      "imag": 1.0,
+      "real": 0.0,
+      "registers": {
+        "leapfrog": 2
+      }
+    },
+    {
+      "name": "leapfrog-raw",
+      "constant": "SCHEME_LEAPFROG_RAW",
+      "family": "leapfrog",
+      "evaluations": 1,
+      "order": 2,
+      "amplitudeOrder": "1",
+      "nu": 0.2,
+      "alpha": 0.53,
+      "imag": 0.4371414817,
+      "real": 0.1988071571,
+      "registers": {
+        "leapfrog": 2
+      }
+    },
+    {
+      "name": "lmm-ssp-32",
+      "constant": "SCHEME_LMM_SSP_32",
+      "family": "multistep",
+      "steps": 3,
+      "order": 2,
+      "variableStep": false,
+      "evaluations": 1,
+      "ssp": 0.5,
+      "real": 1.3333,
+      "imag": 0.0,
+      "registers": {
+        "multistep": 3
+      }
+    },
+    {
+      "name": "lmm-ssp-43",
+      "constant": "SCHEME_LMM_SSP_43",
+      "family": "multistep",
+      "steps": 4,
+      "order": 3,
+      "variableStep": false,
+      "evaluations": 1,
+      "ssp": 0.3333,
+      "real": 0.8889,
+      "imag": 0.4247,
+      "registers": {
+        "multistep": 9
+      }
+    },
+    {
+      "name": "lmm-ssp-53",
+      "constant": "SCHEME_LMM_SSP_53",
+      "family": "multistep",
+      "steps": 5,
+      "order": 3,
+      "variableStep": false,
+      "evaluations": 1,
+      "ssp": 0.5,
+      "real": 1.0667,
+      "imag": 0.4918,
+      "registers": {
+        "multistep": 11
+      }
+    },
+    {
+      "name": "lmm-ssp-vss-22",
+      "constant": "SCHEME_LMM_SSP_VSS_22",
+      "family": "multistep",
+      "steps": 2,
+      "order": 2,
+      "variableStep": true,
+      "evaluations": 1,
+      "ssp": 0.0,
+      "real": 0.0,
+      "imag": 1.0,
+      "registers": {
+        "multistep": 2
+      }
+    },
+    {
+      "name": "lmm-ssp-vss-32",
+      "constant": "SCHEME_LMM_SSP_VSS_32",
+      "family": "multistep",
+      "steps": 3,
+      "order": 2,
+      "variableStep": true,
+      "evaluations": 1,
+      "ssp": 0.5,
+      "real": 1.3333,
+      "imag": 0.0,
+      "registers": {
+        "multistep": 3
+      }
+    },
+    {
+      "name": "lmm-ssp-vss-33",
+      "constant": "SCHEME_LMM_SSP_VSS_33",
+      "family": "multistep",
+      "steps": 3,
+      "order": 3,
+      "variableStep": true,
+      "evaluations": 1,
+      "ssp": 0.0,
+      "real": 0.0,
+      "imag": 0.0,
+      "registers": {
+        "multistep": 7
+      }
+    },
+    {
+      "name": "lmm-ssp-vss-43",
+      "constant": "SCHEME_LMM_SSP_VSS_43",
+      "family": "multistep",
+      "steps": 4,
+      "order": 3,
+      "variableStep": true,
+      "evaluations": 1,
+      "ssp": 0.3333,
+      "real": 0.8889,
+      "imag": 0.4247,
+      "registers": {
+        "multistep": 9
+      }
+    },
+    {
+      "name": "lmm-ssp-vss-53",
+      "constant": "SCHEME_LMM_SSP_VSS_53",
+      "family": "multistep",
+      "steps": 5,
+      "order": 3,
+      "variableStep": true,
+      "evaluations": 1,
+      "ssp": 0.5,
+      "real": 1.0667,
+      "imag": 0.4918,
+      "registers": {
+        "multistep": 11
+      }
+    },
+    {
+      "name": "msrk-ssp-223",
+      "constant": "SCHEME_MSRK_SSP_223",
+      "family": "multistep",
+      "steps": 2,
+      "order": 3,
+      "variableStep": false,
+      "evaluations": 1,
+      "ssp": 0.7321,
+      "real": 2.1962,
+      "imag": 1.18,
+      "registers": {
+        "multistep": 5
+      }
+    },
+    {
+      "name": "msrk-ssp-323",
+      "constant": "SCHEME_MSRK_SSP_323",
+      "family": "multistep",
+      "steps": 3,
+      "order": 3,
+      "variableStep": false,
+      "evaluations": 1,
+      "ssp": 1.1129,
+      "real": 2.4906,
+      "imag": 0.9934,
+      "registers": {
+        "multistep": 7
+      }
+    },
+    {
+      "name": "msrk-ssp-458",
+      "constant": "SCHEME_MSRK_SSP_458",
+      "family": "multistep",
+      "steps": 4,
+      "order": 8,
+      "variableStep": false,
+      "evaluations": 1,
+      "ssp": 0.2391,
+      "real": 1.6056,
+      "imag": 1.4538,
+      "registers": {
+        "multistep": 24
+      }
+    },
+    {
+      "name": "backward-euler",
+      "constant": null,
+      "family": "dirk",
+      "stages": 1,
+      "order": 1,
+      "registers": {
+        "butcher": 3
+      }
+    },
+    {
+      "name": "gauss-1",
+      "constant": null,
+      "family": "dirk",
+      "stages": 1,
+      "order": 2,
+      "registers": {
+        "butcher": 3
+      }
+    },
+    {
+      "name": "trapezoid",
+      "constant": null,
+      "family": "dirk",
+      "stages": 2,
+      "order": 2,
+      "registers": {
+        "butcher": 4
+      }
+    },
+    {
+      "name": "alexander-2",
+      "constant": null,
+      "family": "dirk",
+      "stages": 2,
+      "order": 2,
+      "registers": {
+        "butcher": 4
+      }
+    },
+    {
+      "name": "crouzeix-3",
+      "constant": null,
+      "family": "dirk",
+      "stages": 2,
+      "order": 3,
+      "registers": {
+        "butcher": 4
+      }
+    },
+    {
+      "name": "alexander-3",
+      "constant": null,
+      "family": "dirk",
+      "stages": 3,
+      "order": 3,
+      "registers": {
+        "butcher": 5
+      }
+    },
+    {
+      "name": "kc-sdirk-3",
+      "constant": null,
+      "family": "dirk",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 6
+      }
+    },
+    {
+      "name": "hw-sdirk-43",
+      "constant": null,
+      "family": "dirk",
+      "stages": 5,
+      "order": 4,
+      "registers": {
+        "butcher": 7
+      }
+    },
+    {
+      "name": "kc-sdirk-43",
+      "constant": null,
+      "family": "dirk",
+      "stages": 5,
+      "order": 4,
+      "registers": {
+        "butcher": 7
+      }
+    },
+    {
+      "name": "kc-sdirk-5",
+      "constant": null,
+      "family": "dirk",
+      "stages": 5,
+      "order": 5,
+      "registers": {
+        "butcher": 7
+      }
+    },
+    {
+      "name": "kc-esdirk-3",
+      "constant": null,
+      "family": "dirk",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 6
+      }
+    },
+    {
+      "name": "kc-esdirk-4",
+      "constant": null,
+      "family": "dirk",
+      "stages": 6,
+      "order": 4,
+      "registers": {
+        "butcher": 8
+      }
+    },
+    {
+      "name": "kc-esdirk-5",
+      "constant": null,
+      "family": "dirk",
+      "stages": 8,
+      "order": 5,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "wso-432",
+      "constant": null,
+      "family": "dirk",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 6
+      }
+    },
+    {
+      "name": "wso-433",
+      "constant": null,
+      "family": "dirk",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 6
+      }
+    },
+    {
+      "name": "wso-643",
+      "constant": null,
+      "family": "dirk",
+      "stages": 6,
+      "order": 4,
+      "registers": {
+        "butcher": 8
+      }
+    },
+    {
+      "name": "wso-744",
+      "constant": null,
+      "family": "dirk",
+      "stages": 7,
+      "order": 4,
+      "registers": {
+        "butcher": 9
+      }
+    },
+    {
+      "name": "wso-1254",
+      "constant": null,
+      "family": "dirk",
+      "stages": 12,
+      "order": 5,
+      "registers": {
+        "butcher": 14
+      }
+    },
+    {
+      "name": "wso-1255",
+      "constant": null,
+      "family": "dirk",
+      "stages": 12,
+      "order": 5,
+      "registers": {
+        "butcher": 14
+      }
+    },
+    {
+      "name": "kc-esdirk-437",
+      "constant": null,
+      "family": "dirk",
+      "stages": 7,
+      "order": 4,
+      "registers": {
+        "butcher": 9
+      }
+    },
+    {
+      "name": "kc-esdirk-548",
+      "constant": null,
+      "family": "dirk",
+      "stages": 8,
+      "order": 5,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "tr-bdf2",
+      "constant": null,
+      "family": "dirk",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 5
+      }
+    },
+    {
+      "name": "norsett-sdirk-34",
+      "constant": null,
+      "family": "dirk",
+      "stages": 3,
+      "order": 4,
+      "registers": {
+        "butcher": 5
+      }
+    },
+    {
+      "name": "sspirk-22",
+      "constant": null,
+      "family": "dirk",
+      "stages": 2,
+      "order": 2,
+      "registers": {
+        "butcher": 4
+      }
+    },
+    {
+      "name": "sspirk-32",
+      "constant": null,
+      "family": "dirk",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 5
+      }
+    },
+    {
+      "name": "sspirk-42",
+      "constant": null,
+      "family": "dirk",
+      "stages": 4,
+      "order": 2,
+      "registers": {
+        "butcher": 6
+      }
+    },
+    {
+      "name": "sspirk-52",
+      "constant": null,
+      "family": "dirk",
+      "stages": 5,
+      "order": 2,
+      "registers": {
+        "butcher": 7
+      }
+    },
+    {
+      "name": "sspirk-62",
+      "constant": null,
+      "family": "dirk",
+      "stages": 6,
+      "order": 2,
+      "registers": {
+        "butcher": 8
+      }
+    },
+    {
+      "name": "sspirk-72",
+      "constant": null,
+      "family": "dirk",
+      "stages": 7,
+      "order": 2,
+      "registers": {
+        "butcher": 9
+      }
+    },
+    {
+      "name": "sspirk-82",
+      "constant": null,
+      "family": "dirk",
+      "stages": 8,
+      "order": 2,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "sspirk-92",
+      "constant": null,
+      "family": "dirk",
+      "stages": 9,
+      "order": 2,
+      "registers": {
+        "butcher": 11
+      }
+    },
+    {
+      "name": "sspirk-102",
+      "constant": null,
+      "family": "dirk",
+      "stages": 10,
+      "order": 2,
+      "registers": {
+        "butcher": 12
+      }
+    },
+    {
+      "name": "sspirk-112",
+      "constant": null,
+      "family": "dirk",
+      "stages": 11,
+      "order": 2,
+      "registers": {
+        "butcher": 13
+      }
+    },
+    {
+      "name": "sspirk-122",
+      "constant": null,
+      "family": "dirk",
+      "stages": 12,
+      "order": 2,
+      "registers": {
+        "butcher": 14
+      }
+    },
+    {
+      "name": "sspirk-132",
+      "constant": null,
+      "family": "dirk",
+      "stages": 13,
+      "order": 2,
+      "registers": {
+        "butcher": 15
+      }
+    },
+    {
+      "name": "sspirk-142",
+      "constant": null,
+      "family": "dirk",
+      "stages": 14,
+      "order": 2,
+      "registers": {
+        "butcher": 16
+      }
+    },
+    {
+      "name": "sspirk-152",
+      "constant": null,
+      "family": "dirk",
+      "stages": 15,
+      "order": 2,
+      "registers": {
+        "butcher": 17
+      }
+    },
+    {
+      "name": "sspirk-162",
+      "constant": null,
+      "family": "dirk",
+      "stages": 16,
+      "order": 2,
+      "registers": {
+        "butcher": 18
+      }
+    },
+    {
+      "name": "sspirk-23",
+      "constant": null,
+      "family": "dirk",
+      "stages": 2,
+      "order": 3,
+      "registers": {
+        "butcher": 4
+      }
+    },
+    {
+      "name": "sspirk-33",
+      "constant": null,
+      "family": "dirk",
+      "stages": 3,
+      "order": 3,
+      "registers": {
+        "butcher": 5
+      }
+    },
+    {
+      "name": "sspirk-43",
+      "constant": null,
+      "family": "dirk",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 6
+      }
+    },
+    {
+      "name": "sspirk-53",
+      "constant": null,
+      "family": "dirk",
+      "stages": 5,
+      "order": 3,
+      "registers": {
+        "butcher": 7
+      }
+    },
+    {
+      "name": "sspirk-63",
+      "constant": null,
+      "family": "dirk",
+      "stages": 6,
+      "order": 3,
+      "registers": {
+        "butcher": 8
+      }
+    },
+    {
+      "name": "sspirk-73",
+      "constant": null,
+      "family": "dirk",
+      "stages": 7,
+      "order": 3,
+      "registers": {
+        "butcher": 9
+      }
+    },
+    {
+      "name": "sspirk-83",
+      "constant": null,
+      "family": "dirk",
+      "stages": 8,
+      "order": 3,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "sspirk-93",
+      "constant": null,
+      "family": "dirk",
+      "stages": 9,
+      "order": 3,
+      "registers": {
+        "butcher": 11
+      }
+    },
+    {
+      "name": "sspirk-103",
+      "constant": null,
+      "family": "dirk",
+      "stages": 10,
+      "order": 3,
+      "registers": {
+        "butcher": 12
+      }
+    },
+    {
+      "name": "sspirk-113",
+      "constant": null,
+      "family": "dirk",
+      "stages": 11,
+      "order": 3,
+      "registers": {
+        "butcher": 13
+      }
+    },
+    {
+      "name": "sspirk-123",
+      "constant": null,
+      "family": "dirk",
+      "stages": 12,
+      "order": 3,
+      "registers": {
+        "butcher": 14
+      }
+    },
+    {
+      "name": "sspirk-133",
+      "constant": null,
+      "family": "dirk",
+      "stages": 13,
+      "order": 3,
+      "registers": {
+        "butcher": 15
+      }
+    },
+    {
+      "name": "sspirk-143",
+      "constant": null,
+      "family": "dirk",
+      "stages": 14,
+      "order": 3,
+      "registers": {
+        "butcher": 16
+      }
+    },
+    {
+      "name": "sspirk-153",
+      "constant": null,
+      "family": "dirk",
+      "stages": 15,
+      "order": 3,
+      "registers": {
+        "butcher": 17
+      }
+    },
+    {
+      "name": "sspirk-163",
+      "constant": null,
+      "family": "dirk",
+      "stages": 16,
+      "order": 3,
+      "registers": {
+        "butcher": 18
+      }
+    },
+    {
+      "name": "ars-111",
+      "constant": null,
+      "family": "imex",
+      "stages": 2,
+      "order": 1,
+      "registers": {
+        "butcher": 6,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "ars-121",
+      "constant": null,
+      "family": "imex",
+      "stages": 2,
+      "order": 1,
+      "registers": {
+        "butcher": 6,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "ars-122",
+      "constant": null,
+      "family": "imex",
+      "stages": 2,
+      "order": 2,
+      "registers": {
+        "butcher": 6,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "ars-222",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "ars-232",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 6
+      }
+    },
+    {
+      "name": "ars-233",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 3,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 6
+      }
+    },
+    {
+      "name": "ars-343",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "ars-443",
+      "constant": null,
+      "family": "imex",
+      "stages": 5,
+      "order": 3,
+      "registers": {
+        "butcher": 12
+      }
+    },
+    {
+      "name": "kc-ark-3",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "kc-ark-4",
+      "constant": null,
+      "family": "imex",
+      "stages": 6,
+      "order": 4,
+      "registers": {
+        "butcher": 14
+      }
+    },
+    {
+      "name": "kc-ark-5",
+      "constant": null,
+      "family": "imex",
+      "stages": 8,
+      "order": 5,
+      "registers": {
+        "butcher": 18
+      }
+    },
+    {
+      "name": "pr-ssp2-222",
+      "constant": null,
+      "family": "imex",
+      "stages": 2,
+      "order": 2,
+      "registers": {
+        "butcher": 6,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "pr-ssp2-322",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "pr-ssp2-332",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 6
+      }
+    },
+    {
+      "name": "pr-ssp3-332",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 6
+      }
+    },
+    {
+      "name": "pr-ssp3-433",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10
+      }
+    },
+    {
+      "name": "cb-2",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 2,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "cb-3a",
+      "constant": null,
+      "family": "imex",
+      "stages": 3,
+      "order": 3,
+      "registers": {
+        "butcher": 8,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "cb-3b",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "cb-3c",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "cb-3d",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "cb-3e",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "cb-3f",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 3,
+      "registers": {
+        "butcher": 10,
+        "imex-low-storage": 6
+      }
+    },
+    {
+      "name": "cb-4",
+      "constant": null,
+      "family": "imex",
+      "stages": 6,
+      "order": 4,
+      "registers": {
+        "butcher": 14,
+        "imex-low-storage": 6
+      }
+    },
+    {
+      "name": "cn-rkw3",
+      "constant": null,
+      "family": "imex",
+      "stages": 4,
+      "order": 2,
+      "registers": {
+        "butcher": 10,
+        "imex-low-storage": 4
+      }
+    },
+    {
+      "name": "kc-ark-437",
+      "constant": null,
+      "family": "imex",
+      "stages": 7,
+      "order": 4,
+      "registers": {
+        "butcher": 16
+      }
+    },
+    {
+      "name": "kc-ark-548",
+      "constant": null,
+      "family": "imex",
+      "stages": 8,
+      "order": 5,
+      "registers": {
+        "butcher": 18
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "A1",
+      "title": "Order conditions",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/order-conditions",
+      "new": false
+    },
+    {
+      "id": "A2",
+      "title": "Orders on scalar ODEs",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/scalar-orders",
+      "new": false
+    },
+    {
+      "id": "A3",
+      "title": "Orders through the stepper",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/stepper-orders",
+      "new": false
+    },
+    {
+      "id": "A4",
+      "title": "Splittings",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/splittings",
+      "new": false
+    },
+    {
+      "id": "A5",
+      "title": "Linear stability",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/stability",
+      "new": false
+    },
+    {
+      "id": "A6",
+      "title": "Additive splitting",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/additive-splitting",
+      "new": false
+    },
+    {
+      "id": "A7",
+      "title": "Particle sub-flows",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/particle-flows",
+      "new": false
+    },
+    {
+      "id": "A8",
+      "title": "Particle pushers",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/pushers",
+      "new": false
+    },
+    {
+      "id": "A9",
+      "title": "Leapfrog",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/leapfrog",
+      "new": false
+    },
+    {
+      "id": "A10",
+      "title": "Magnus schemes",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/magnus",
+      "new": false
+    },
+    {
+      "id": "A11",
+      "title": "DIRK schemes",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/dirk",
+      "new": true
+    },
+    {
+      "id": "A12",
+      "title": "IMEX pairs",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/imex",
+      "new": true
+    },
+    {
+      "id": "A13",
+      "title": "Runge–Kutta–Chebyshev",
+      "group": "Accuracy",
+      "link": "/verification/accuracy/rkc",
+      "new": true
+    },
+    {
+      "id": "P1",
+      "title": "Strong stability (TVD)",
+      "group": "Properties",
+      "link": "/verification/properties/ssp-tvd",
+      "new": false
+    },
+    {
+      "id": "P2",
+      "title": "SSP coefficients",
+      "group": "Properties",
+      "link": "/verification/properties/ssp-coefficients",
+      "new": false
+    },
+    {
+      "id": "P3",
+      "title": "Splitting energy",
+      "group": "Properties",
+      "link": "/verification/properties/splitting-energy",
+      "new": false
+    },
+    {
+      "id": "P4",
+      "title": "Conservation",
+      "group": "Properties",
+      "link": "/verification/properties/conservation",
+      "new": false
+    },
+    {
+      "id": "P5",
+      "title": "Exact decay",
+      "group": "Properties",
+      "link": "/verification/properties/decay",
+      "new": false
+    },
+    {
+      "id": "P6",
+      "title": "Leapfrog filter",
+      "group": "Properties",
+      "link": "/verification/properties/leapfrog",
+      "new": false
+    },
+    {
+      "id": "P7",
+      "title": "Order reduction",
+      "group": "Properties",
+      "link": "/verification/properties/order-reduction",
+      "new": true
+    },
+    {
+      "id": "P8",
+      "title": "Controller stability",
+      "group": "Properties",
+      "link": "/verification/properties/controller-stability",
+      "new": true
+    },
+    {
+      "id": "C1",
+      "title": "Equivalence with ADAM",
+      "group": "Contracts",
+      "link": "/verification/contracts/adam-equivalence",
+      "new": false
+    },
+    {
+      "id": "C2",
+      "title": "Storage forms",
+      "group": "Contracts",
+      "link": "/verification/contracts/forms",
+      "new": false
+    },
+    {
+      "id": "C3",
+      "title": "Stage contract",
+      "group": "Contracts",
+      "link": "/verification/contracts/stage-contract",
+      "new": false
+    },
+    {
+      "id": "C4",
+      "title": "Golden regression",
+      "group": "Contracts",
+      "link": "/verification/contracts/golden",
+      "new": false
+    },
+    {
+      "id": "C5",
+      "title": "Device",
+      "group": "Contracts",
+      "link": "/verification/contracts/device",
+      "new": false
+    },
+    {
+      "id": "C6",
+      "title": "Mutation testing",
+      "group": "Contracts",
+      "link": "/verification/contracts/mutation",
+      "new": false
+    },
+    {
+      "id": "C7",
+      "title": "Precision",
+      "group": "Contracts",
+      "link": "/verification/contracts/precision",
+      "new": false
+    },
+    {
+      "id": "C8",
+      "title": "Companion states",
+      "group": "Contracts",
+      "link": "/verification/contracts/companion",
+      "new": false
+    },
+    {
+      "id": "C9",
+      "title": "Stage currents",
+      "group": "Contracts",
+      "link": "/verification/contracts/stage-currents",
+      "new": false
+    }
+  ],
+  "mutants": {
+    "count": 177,
+    "killed": 177,
+    "date": "2026-12-11",
+    "onPreviousRelease": 138
+  },
+  "golden": {
+    "file": "selah_golden_v14.txt",
+    "version": 14,
+    "cases": 633,
+    "values": 20256,
+    "kinds": {
+      "rk": 147,
+      "split": 4,
+      "box": 28,
+      "flat": 9,
+      "leapfrog": 6,
+      "decay": 20,
+      "current": 36,
+      "push": 24,
+      "multistep": 97,
+      "nordsieck": 17,
+      "nystrom": 6,
+      "stormer": 32,
+      "magnus": 9,
+      "dirk": 106,
+      "imex": 92
+    }
+  },
+  "goldenMissing": [],
+  "followUp": {
+    "issue": 7,
+    "decision": "D4"
+  },
+  "ownership": {
+    "caller": [
+      {
+        "what": "the solution `q`",
+        "why": "any rank 1 to 5, your bounds and layout"
+      },
+      {
+        "what": "its ghost cells",
+        "why": "filled by you inside each stage window"
+      },
+      {
+        "what": "the residual",
+        "why": "written into `rhs_register()`"
+      },
+      {
+        "what": "the time loop and dt",
+        "why": "CFL, output, regrid, restart"
+      },
+      {
+        "what": "the mask",
+        "why": "solid cells; SELAH applies the policy"
+      },
+      {
+        "what": "optionally the registers",
+        "why": "`registers=`: SELAH never frees them"
+      }
+    ],
+    "selah": [
+      {
+        "what": "the registers",
+        "why": "`registers_needed(scheme, form)` buffers, freed by `destroy`"
+      },
+      {
+        "what": "the coefficients",
+        "why": "tableaux, Shu–Osher, 2N, splitting fractions"
+      },
+      {
+        "what": "every update rule",
+        "why": "stage states, step update, flows, filter"
+      },
+      {
+        "what": "stage times and weights",
+        "why": "`stage_time(k)`, `stage_weight(k)`"
+      },
+      {
+        "what": "the queries",
+        "why": "`ssp_coefficient()`, `stage_euler_fraction(k)`, `imag_axis_bound()`"
+      },
+      {
+        "what": "the leapfrog history",
+        "why": "the one register kept across steps"
+      }
+    ],
+    "fundal": [
+      {
+        "what": "device memory",
+        "why": "`dev_alloc`: registers live on the GPU in a device build"
+      },
+      {
+        "what": "the directives",
+        "why": "one kernel source for the host, OpenMP and OpenACC"
+      },
+      {
+        "what": "transfers",
+        "why": "`dev_memcpy_*` when you move data"
+      }
+    ]
+  },
+  "runs": {
+    "columns": [
+      {
+        "key": "r8",
+        "label": "Host, R8P",
+        "backend": "host",
+        "require": [],
+        "forbid": [
+          "_R_P_IS_R4P",
+          "DEV_OAC",
+          "-fopenmp|-qopenmp|-mp\\b"
+        ]
+      },
+      {
+        "key": "r4",
+        "label": "Host, R4P",
+        "backend": "host",
+        "require": [
+          "_R_P_IS_R4P"
+        ],
+        "forbid": [
+          "DEV_OAC",
+          "-fopenmp|-qopenmp|-mp\\b"
+        ]
+      },
+      {
+        "key": "omp",
+        "label": "Host, OpenMP",
+        "backend": "host OpenMP",
+        "require": [
+          "-fopenmp|-qopenmp|-mp\\b"
+        ],
+        "forbid": [
+          "DEV_OAC",
+          "_R_P_IS_R4P"
+        ]
+      },
+      {
+        "key": "gpu",
+        "label": "GPU, OpenACC",
+        "backend": "GPU OpenACC",
+        "require": [
+          "DEV_OAC"
+        ],
+        "forbid": []
+      }
+    ],
+    "toolchains": [
+      {
+        "name": "gfortran",
+        "version": "16.2.0",
+        "compiler": "gnu",
+        "cells": {
+          "r8": [
+            {
+              "state": "ok",
+              "mode": "tests-gnu",
+              "passed": 66,
+              "of": 66,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine"
+                },
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "`66/66 passed`"
+                }
+              ]
+            }
+          ],
+          "r4": [
+            {
+              "state": "ok",
+              "mode": "tests-gnu-r4",
+              "passed": 62,
+              "of": 62,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine"
+                },
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "`62/62 passed`"
+                }
+              ]
+            }
+          ],
+          "omp": [
+            {
+              "state": "ok",
+              "mode": "tests-gnu-omp",
+              "passed": 66,
+              "of": 66,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "detail": "4 threads",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine: 66/66 with 4 threads"
+                }
+              ]
+            }
+          ],
+          "gpu": []
+        }
+      },
+      {
+        "name": "nvfortran",
+        "version": "26.9",
+        "compiler": "nvfortran",
+        "cells": {
+          "r8": [
+            {
+              "state": "ok",
+              "mode": "tests-nvf",
+              "passed": 66,
+              "of": 66,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine"
+                },
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "`66/66 passed`"
+                }
+              ]
+            }
+          ],
+          "r4": [
+            {
+              "state": "ok",
+              "mode": "tests-nvf-r4",
+              "passed": 62,
+              "of": 62,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine"
+                },
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "`62/62 passed`"
+                }
+              ]
+            }
+          ],
+          "omp": [],
+          "gpu": [
+            {
+              "state": "ok",
+              "mode": "tests-nvf-oac",
+              "passed": 56,
+              "of": 56,
+              "gpu": "A30",
+              "where": "medooza job 1372734",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/verification/contracts/device.md",
+                  "text": "| 1372734 (2026-12-11) | the RKC verification (#14 3.4, its night"
+                },
+                {
+                  "page": "docs/verification/contracts/device.md",
+                  "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 56/56"
+                }
+              ]
+            },
+            {
+              "state": "ok",
+              "mode": "tests-nvf-oac-r4",
+              "passed": 54,
+              "of": 54,
+              "gpu": "A30",
+              "where": "medooza job 1372735",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/verification/contracts/device.md",
+                  "text": "| 1372735 (2026-12-11) | the same, single precision (`tests-nvf-o"
+                },
+                {
+                  "page": "docs/verification/contracts/device.md",
+                  "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 56/56 and, in single precision, 54/54"
+                }
+              ]
+            },
+            {
+              "state": "ok",
+              "mode": "tests-nvf-oac",
+              "passed": 56,
+              "of": 56,
+              "gpu": "RTX 4070",
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.4:\n   R8P 56/56"
+                }
+              ]
+            },
+            {
+              "state": "ok",
+              "mode": "tests-nvf-oac-r4",
+              "passed": 54,
+              "of": 54,
+              "gpu": "RTX 4070",
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.4:\n   R8P 56/56 and R4P 54/54"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "ifx",
+        "version": "2026.2",
+        "compiler": "intel_nextgen",
+        "cells": {
+          "r8": [
+            {
+              "state": "ok",
+              "mode": "tests-intel",
+              "passed": 66,
+              "of": 66,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine"
+                },
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "`66/66 passed`"
+                }
+              ]
+            }
+          ],
+          "r4": [
+            {
+              "state": "ok",
+              "mode": "tests-intel-r4",
+              "passed": 62,
+              "of": 62,
+              "where": "development machine",
+              "date": "2026-12-11",
+              "cite": [
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "2026-12-11, on the development machine"
+                },
+                {
+                  "page": "docs/guide/installation.md",
+                  "text": "`62/62 passed`"
+                }
+              ]
+            }
+          ],
+          "omp": [],
+          "gpu": []
+        }
+      }
+    ]
   }
- },
- "goldenMissing": [],
- "followUp": {"issue": 7, "decision": "D4"},
- "ownership": {
-  "caller": [
-   {"what": "the solution `q`", "why": "any rank 1 to 5, your bounds and layout"},
-   {"what": "its ghost cells", "why": "filled by you inside each stage window"},
-   {"what": "the residual", "why": "written into `rhs_register()`"},
-   {"what": "the time loop and dt", "why": "CFL, output, regrid, restart"},
-   {"what": "the mask", "why": "solid cells; SELAH applies the policy"},
-   {"what": "optionally the registers", "why": "`registers=`: SELAH never frees them"}
-  ],
-  "selah": [
-   {"what": "the registers", "why": "`registers_needed(scheme, form)` buffers, freed by `destroy`"},
-   {"what": "the coefficients", "why": "tableaux, Shu–Osher, 2N, splitting fractions"},
-   {"what": "every update rule", "why": "stage states, step update, flows, filter"},
-   {"what": "stage times and weights", "why": "`stage_time(k)`, `stage_weight(k)`"},
-   {"what": "the queries", "why": "`ssp_coefficient()`, `stage_euler_fraction(k)`, `imag_axis_bound()`"},
-   {"what": "the leapfrog history", "why": "the one register kept across steps"}
-  ],
-  "fundal": [
-   {"what": "device memory", "why": "`dev_alloc`: registers live on the GPU in a device build"},
-   {"what": "the directives", "why": "one kernel source for the host, OpenMP and OpenACC"},
-   {"what": "transfers", "why": "`dev_memcpy_*` when you move data"}
-  ]
- },
- "runs": {
-  "columns": [
-   {"key": "r8", "label": "Host, R8P", "backend": "host", "require": [], "forbid": ["_R_P_IS_R4P", "DEV_OAC", "-fopenmp|-qopenmp|-mp\\b"]},
-   {"key": "r4", "label": "Host, R4P", "backend": "host", "require": ["_R_P_IS_R4P"], "forbid": ["DEV_OAC", "-fopenmp|-qopenmp|-mp\\b"]},
-   {"key": "omp", "label": "Host, OpenMP", "backend": "host OpenMP", "require": ["-fopenmp|-qopenmp|-mp\\b"], "forbid": ["DEV_OAC", "_R_P_IS_R4P"]},
-   {"key": "gpu", "label": "GPU, OpenACC", "backend": "GPU OpenACC", "require": ["DEV_OAC"], "forbid": []}
-  ],
-  "toolchains": [
-   {
-    "name": "gfortran",
-    "version": "16.2.0",
-    "compiler": "gnu",
-    "cells": {
-     "r8": [
-      {
-       "state": "ok",
-       "mode": "tests-gnu",
-       "passed": 65,
-       "of": 65,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
-       ]
-      }
-     ],
-     "r4": [
-      {
-       "state": "ok",
-       "mode": "tests-gnu-r4",
-       "passed": 61,
-       "of": 61,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`61/61 passed`"}
-       ]
-      }
-     ],
-     "omp": [
-      {
-       "state": "ok",
-       "mode": "tests-gnu-omp",
-       "passed": 65,
-       "of": 65,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine: 65/65 with 4 threads"}]
-      }
-     ],
-     "gpu": []
-    }
-   },
-   {
-    "name": "nvfortran",
-    "version": "26.9",
-    "compiler": "nvfortran",
-    "cells": {
-     "r8": [
-      {
-       "state": "ok",
-       "mode": "tests-nvf",
-       "passed": 65,
-       "of": 65,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
-       ]
-      }
-     ],
-     "r4": [
-      {
-       "state": "ok",
-       "mode": "tests-nvf-r4",
-       "passed": 61,
-       "of": 61,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`61/61 passed`"}
-       ]
-      }
-     ],
-     "omp": [],
-     "gpu": [
-      {
-       "state": "ok",
-       "mode": "tests-nvf-oac",
-       "passed": 55,
-       "of": 55,
-       "gpu": "A30",
-       "where": "medooza job 1372717",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1372717 (2026-12-11) | the Runge–Kutta–Chebyshev form (#14 3.2, its night's step 02)"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 55/55"}
-       ]
-      },
-      {
-       "state": "ok",
-       "mode": "tests-nvf-oac-r4",
-       "passed": 53,
-       "of": 53,
-       "gpu": "A30",
-       "where": "medooza job 1372718",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1372718 (2026-12-11) | the same, single precision (`tests-nvf-oac-r4`)"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53"}
-       ]
-      },
-      {
-       "state": "ok",
-       "mode": "tests-nvf-oac",
-       "passed": 55,
-       "of": 55,
-       "gpu": "RTX 4070",
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {
-         "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.2:\n   R8P 55/55"
-        }
-       ]
-      },
-      {
-       "state": "ok",
-       "mode": "tests-nvf-oac-r4",
-       "passed": 53,
-       "of": 53,
-       "gpu": "RTX 4070",
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {
-         "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.2:\n   R8P 55/55 and R4P 53/53"
-        }
-       ]
-      }
-     ]
-    }
-   },
-   {
-    "name": "ifx",
-    "version": "2026.2",
-    "compiler": "intel_nextgen",
-    "cells": {
-     "r8": [
-      {
-       "state": "ok",
-       "mode": "tests-intel",
-       "passed": 65,
-       "of": 65,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
-       ]
-      }
-     ],
-     "r4": [
-      {
-       "state": "ok",
-       "mode": "tests-intel-r4",
-       "passed": 61,
-       "of": 61,
-       "where": "development machine",
-       "date": "2026-12-11",
-       "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`61/61 passed`"}
-       ]
-      }
-     ],
-     "omp": [],
-     "gpu": []
-    }
-   }
-  ]
- }
 }

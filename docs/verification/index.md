@@ -103,6 +103,8 @@ stability regions, the Magnus schemes, the diagonally implicit schemes and the I
 
 [![IMEX orders](/verification/imex-orders.png)<strong>A12 IMEX pairs</strong><span>every pair's order on split problems, Kaps' and Van der Pol's stiff limits, advection–diffusion and a relaxation</span><em>physics</em>](./accuracy/imex)
 
+[![RKC](/verification/rkc.png)<strong>A13 Runge–Kutta–Chebyshev</strong><span>orders 1 and 2 on the heat equation, the largest stable step against β(s) on the 3-D one, the cost against lsrk-144</span><em>physics</em>](./accuracy/rkc)
+
 </div>
 
 ## Properties
