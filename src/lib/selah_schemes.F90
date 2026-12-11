@@ -109,7 +109,7 @@ public :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R
 public :: SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, SCHEME_RDPK_32_3S
 public :: SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
-public :: RKC_MAX_STAGES, rkc_name, rkc_kind_of, rkc_stages_of, rkc
+public :: RKC_MAX_STAGES, rkc_name, rkc_kind_of, rkc_stages_of, rkc, rkc_stages
 public :: RK_SCHEMES
 public :: DIRK_SCHEMES
 public :: IMEX_SCHEMES
@@ -1125,6 +1125,33 @@ contains
    if (rkc_stages_of(scheme) == 0_I4P) return
    f = rkc_coefficients(rkc_kind_of(scheme), rkc_stages_of(scheme))
    endfunction rkc
+
+   pure function rkc_stages(kind, rho_dt, safety) result(s)
+   !< The stage count of `RKC<kind>` for a step whose spectral radius times dt is rho_dt (#14, D5): the smallest s with
+   !< beta(s) >= safety rho_dt, 2 <= s <= RKC_MAX_STAGES; 0 when even s = RKC_MAX_STAGES is too short (the caller then
+   !< lowers dt). Host scalar arithmetic on the typed limits: no recurrence, nothing on the device. The caller's rho is
+   !< a bound of the real spectrum of its residual's Jacobian (Gershgorin's, or 4 nu / h^2 per direction for central
+   !< diffusion); safety > 1 (default 1) when it is an estimate.
+   integer(I4P), intent(in)           :: kind   !< 1 (RKC1) or 2 (RKC2).
+   real(R_P),    intent(in)           :: rho_dt !< rho(J) dt, >= 0.
+   real(R_P),    intent(in), optional :: safety !< The margin on beta (default 1).
+   integer(I4P)                       :: s      !< Stages, 0 if none is long enough.
+   type(rkc_form)                     :: f      !< Coefficients of a candidate.
+   real(R_P)                          :: need   !< safety rho_dt.
+   integer(I4P)                       :: n      !< Candidate.
+
+   s = 0_I4P
+   if (kind /= 1_I4P .and. kind /= 2_I4P) return
+   need = rho_dt
+   if (present(safety)) need = safety * rho_dt
+   do n=2, RKC_MAX_STAGES
+      f = rkc_coefficients(kind, n)
+      if (f%beta >= need) then
+         s = n
+         return
+      endif
+   enddo
+   endfunction rkc_stages
 
    pure function rkc_tableau(f) result(bt)
    !< The Butcher arrays of an RKC recurrence: stage i evaluates F at Y_{i-1}, so row i of A holds Y_{i-1}'s weights

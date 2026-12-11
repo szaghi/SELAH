@@ -1,0 +1,6 @@
+$ cookbook_diffusion_rkc
+rkc2 to t = 0.1: 81 steps (1 rejected)
+stages per step from rho dt: 2 to 13
+residuals evaluated: 393
+max error against the exact solution of the semi-discrete system:  2.66E-05
+rk4 at its stable step would evaluate: 2356

@@ -255,6 +255,7 @@ type :: stepper
    real(R_P), allocatable      :: kcl_c(:)                !< KCL 3R: a_{k+2,k} - b_k (0 at the last two stages).
    type(ketcheson_3s_form)     :: k3s                     !< Ketcheson's 3S* form (#14).
    type(rkc_form)              :: rc                      !< Runge-Kutta-Chebyshev coefficients (#14, phase 3).
+   integer(I4P)                :: rc_r0 = 3_I4P           !< RKC: the register of F(Y_0) (3 or 2; the other is the residual's).
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
@@ -437,6 +438,7 @@ type :: stepper
       procedure, pass(self) :: stage_needs_explicit_residual
       procedure, pass(self) :: first_same_as_last
       procedure, pass(self) :: invalidate_residuals
+      procedure, pass(self) :: rkc_set_stages
 endtype stepper
 
 contains
@@ -539,6 +541,7 @@ contains
    case(FORM_RKC) ! Y_0 = u^n (1), the residual (2), F(Y_0) (3), Y_j by parity (4: odd j, 5: even j)
       self%rc = rkc(self%scheme)
       self%nstages = self%rc%stages
+      self%rc_r0 = 3_I4P
    case(FORM_KETCHESON_3S) ! Ketcheson's 3S*: S2 (1), the residual (2), S3 = u^n (3), a pair's E (4)
       self%k3s = ketcheson_3s(self%scheme)
       self%nstages = self%k3s%stages
@@ -585,13 +588,15 @@ contains
       error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
    if (present(iterations) .and. .not. (self%fp .or. self%dk)) &
       error stop 'selah stepper: iterations= is the implicit schemes'' (am-<k>, abm-<k>, bdf-<k>, the DIRKs)'
-   allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)), &
-            self%ef(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)))
+   k = max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)
+   if (self%form == FORM_RKC) k = RKC_MAX_STAGES + 1_I4P ! any s (rkc_set_stages), and stage s + 1 of the estimate
+   allocate(self%on_q(k), self%ef(k))
    call euler_steps(self)
    if (self%form == FORM_MULTISTEP .or. self%kcl_d > 0_I4P .or. self%form == FORM_RKC) then ! stage 1 on U^n, the
                                                                     ! others in their register
       self%on_q = .false.
       self%on_q(1) = .true.
+      if (self%form == FORM_RKC) self%on_q(self%nstages+1:) = .true. ! stage s + 1 (the estimate's) on Y_s = q
    elseif (self%form == FORM_BUTCHER .or. self%ls) then
       self%on_q = .false.
       if (present(stages_on_q)) then
@@ -607,8 +612,12 @@ contains
    endif
    if (present(fsal)) then
       if (fsal) then
-         if (self%form /= FORM_BUTCHER) error stop 'selah stepper: fsal= is the Butcher form''s'
-         if (.not. self%first_same_as_last()) error stop 'selah stepper: fsal= needs a first-same-as-last scheme'
+         if (self%form == FORM_RKC) then ! the RKC2 estimate: stage s + 1 evaluates F(Y_s), the next step's F(Y_0)
+            if (self%rc%kind /= 2_I4P) error stop 'selah stepper: fsal= on FORM_RKC needs an RKC2 scheme (its estimate)'
+         else
+            if (self%form /= FORM_BUTCHER) error stop 'selah stepper: fsal= is the Butcher form''s (and the RKC form''s)'
+            if (.not. self%first_same_as_last()) error stop 'selah stepper: fsal= needs a first-same-as-last scheme'
+         endif
          self%fsal = .true.
       endif
    endif
@@ -1086,6 +1095,14 @@ contains
          self%reuse1 = .true.
       endif
    endif
+   if (self%form == FORM_RKC) then
+      if (self%step_open .and. self%k_last >= 1_I4P) then ! begun again (rejected): F(Y_0) = F(q^n) is still in place
+         self%reuse1 = .true.
+      elseif (self%fsal_ready) then ! the accepted step's F(Y_s) = F(q^n): its register becomes F(Y_0)'s, no copy
+         self%rc_r0 = 5_I4P - self%rc_r0
+         self%reuse1 = .true.
+      endif
+   endif
    self%fsal_ready = .false.
    self%dense_ready = .false.
    self%step_open = .true.
@@ -1203,8 +1220,8 @@ contains
       call selah_kcl_stage(bx, dt, self%kcl_a(k), self%kcl_c(k), self%bt%b(k), self%be_lo(k), k == 1_I4P, &
                            self%regs(:,:,:,:,:,2), r1, q, t=self%regs(:,:,:,:,:,5), e=self%regs(:,:,:,:,:,3), &
                            mask=mask, mask_comp=mask_comp)
-   case(FORM_RKC) ! Y_k from Y_0, Y_{k-1}, Y_{k-2}, F(Y_{k-1}) and F(Y_0); Y_s into q
-      call rkc_end_stage(self, k, bx, dt, q, mask, mask_comp)
+   case(FORM_RKC) ! Y_k from Y_0, Y_{k-1}, Y_{k-2}, F(Y_{k-1}) and F(Y_0); Y_s into q (stage s + 1: F(Y_s) only)
+      if (k <= self%nstages) call rkc_end_stage(self, k, bx, dt, q, mask, mask_comp)
    case(FORM_WILLIAMSON_2N) ! dQ = A_k dQ + dt R; q = q + B_k dQ
       call selah_williamson_2n_stage(bx, dt, self%w2n%a(k), self%w2n%b(k), self%regs(:,:,:,:,:,2), r1, q, mask, mask_comp)
    case(FORM_KETCHESON_2R) ! Ketcheson (2008): Euler steps of dt/6, the mid-step combination, the last stage
@@ -1269,6 +1286,9 @@ contains
    elseif (self%form == FORM_BUTCHER) then
       call selah_step_update(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
       self%fsal_ready = self%fsal .and. self%k_last == self%nstages
+   elseif (self%form == FORM_RKC) then
+      if (present(dq)) error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
+      self%fsal_ready = self%fsal .and. self%k_last == self%nstages + 1_I4P ! F(Y_s) evaluated at stage s + 1
    elseif (present(dq)) then
       error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
    endif
@@ -1579,6 +1599,10 @@ contains
    elseif (self%form == FORM_KETCHESON_3S) then ! 3S*: the estimate in register 4, u^n in register 3
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,3), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
+   elseif (self%form == FORM_RKC) then ! the RKC2 estimate into register 4, then as the low-storage forms
+      call rkc_estimate(self, bx, dt, q, mask, mask_comp)
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
+                                mask, mask_comp)
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
@@ -1652,6 +1676,10 @@ contains
    elseif (self%form == FORM_KETCHESON_3S) then
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,3), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
+   elseif (self%form == FORM_RKC) then
+      call rkc_estimate(self, bx, dt, q, mask, mask_comp)
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
+                                esum, ncells, mask, mask_comp)
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
@@ -1723,8 +1751,10 @@ contains
       if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
    case(FORM_SHU_OSHER_2R, FORM_KCL_2R, FORM_KCL_3R, FORM_KETCHESON_3S)
       if (.not. allocated(self%be_lo)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
+   case(FORM_RKC)
+      if (.not. self%fsal) error stop 'selah stepper: step_error in the RKC form needs fsal=.true. (an RKC2 scheme)'
    case default
-      error stop 'selah stepper: step_error is the Butcher, the two-register Shu-Osher, the KCL and the 3S* forms'''
+      error stop 'selah stepper: step_error is the Butcher, the two-register Shu-Osher, the KCL, the 3S* and the RKC forms'''
    endselect
    if (self%k_last /= self%stages()) error stop 'selah stepper: step_error comes after the last end_stage of the step'
    if (is_second(second) .and. .not. associated(self%be2_d)) &
@@ -1754,7 +1784,8 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P)                            :: c0        !< 1 - mu_k - nu_k.
 
-   associate(f=>self%rc, y0=>self%regs(:,:,:,:,:,1), r=>self%regs(:,:,:,:,:,2), r0=>self%regs(:,:,:,:,:,3))
+   associate(f=>self%rc, y0=>self%regs(:,:,:,:,:,1), r=>self%regs(:,:,:,:,:,5_I4P-self%rc_r0), &
+             r0=>self%regs(:,:,:,:,:,self%rc_r0))
    if (k == 1_I4P) then ! Y_1 = Y_0 + mut_1 dt F(Y_0)
       call selah_rkc_stage(bx, dt, 1._R_P, 0._R_P, 0._R_P, f%mut(1), 0._R_P, r0, r0, y0, y0, self%regs(:,:,:,:,:,4), &
                            ym2=y0, mask=mask, mask_comp=mask_comp)
@@ -1775,6 +1806,43 @@ contains
    endif
    endassociate
    endsubroutine rkc_end_stage
+
+   subroutine rkc_estimate(self, bx, dt, q, mask, mask_comp)
+   !< The RKC2 error estimate of Sommeijer, Shampine & Verwer (1997) into register 4 (free after the step):
+   !< e = 4/5 (Y_0 - Y_s) + 2/5 dt (F(Y_0) + F(Y_s)), one pass of the RKC stage kernel (c0 = 4/5 on Y_0, mu = -4/5 on
+   !< q = Y_s, nu = 0, mut = gamt = 2/5): no kernel and no reduction of its own; F(Y_s) is stage s + 1's residual.
+   class(stepper), intent(in)           :: self      !< Stepper.
+   type(box),      intent(in)           :: bx        !< Box.
+   real(R_P),      intent(in)           :: dt        !< Time step.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution, Y_s.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call selah_rkc_stage(bx, dt, 0.8_R_P, -0.8_R_P, 0._R_P, 0.4_R_P, 0.4_R_P, self%regs(:,:,:,:,:,5_I4P-self%rc_r0), &
+                        self%regs(:,:,:,:,:,self%rc_r0), self%regs(:,:,:,:,:,1), q, self%regs(:,:,:,:,:,4), &
+                        ym2=self%regs(:,:,:,:,:,1), mask=mask, mask_comp=mask_comp)
+   endsubroutine rkc_estimate
+
+   subroutine rkc_set_stages(self, s)
+   !< The RKC form with s stages from the next step on (#14, D5: s = rkc_stages(kind, rho dt)): the coefficient set of
+   !< `rkc<kind>-<s>` replaces the current one, the registers stay (five for every s), and F(Y_0) kept for the next
+   !< step (fsal=.true.) stays valid. Between steps only (no stage open).
+   class(stepper), intent(inout) :: self !< Stepper.
+   integer(I4P),   intent(in)    :: s    !< Stages, 2..RKC_MAX_STAGES.
+
+   if (self%form /= FORM_RKC) error stop 'selah stepper: rkc_set_stages is the RKC form''s'
+   if (s < 2_I4P .or. s > RKC_MAX_STAGES) error stop 'selah stepper: rkc_set_stages needs 2 <= s <= RKC_MAX_STAGES'
+   if (self%k_active /= 0_I4P .or. (self%step_open .and. self%k_last > 0_I4P .and. self%k_last < self%stages())) &
+      error stop 'selah stepper: rkc_set_stages between steps only'
+   if (s == self%nstages) return
+   self%scheme = rkc_name(self%rc%kind, s)
+   self%rc = rkc(self%scheme)
+   self%bt = butcher(self%scheme)
+   self%nstages = s
+   self%on_q = .false.
+   self%on_q(1) = .true.
+   self%on_q(s+1:) = .true.
+   endsubroutine rkc_set_stages
 
    subroutine kcl_setup(self)
    !< The Kennedy–Carpenter–Lewis forms (#14 2.3): the coefficients of each stage from the Butcher tableau, which must
@@ -1827,6 +1895,7 @@ contains
    if (self%form == FORM_SHU_OSHER_2R) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)
    if (self%kcl_d > 0_I4P) call selah_copy(bx, self%regs(:,:,:,:,:,4), q, mask, mask_comp) ! u^n from register 4
    if (self%form == FORM_KETCHESON_3S) call selah_copy(bx, self%regs(:,:,:,:,:,3), q, mask, mask_comp) ! S3 = u^n
+   if (self%form == FORM_RKC) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp) ! Y_0 = u^n
    endsubroutine reject_step_r5
 
    subroutine reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
@@ -2076,8 +2145,8 @@ contains
       slot = kslot_e(self, row_of(self, self%k_active))
    case(FORM_SPLITTING)
       slot = 1_I4P
-   case(FORM_RKC) ! F(Y_0) in its own register, read by every stage; the others in register 2
-      slot = merge(3_I4P, 2_I4P, self%k_active == 1_I4P)
+   case(FORM_RKC) ! F(Y_0) in its own register, read by every stage; the others (F(Y_s) at stage s + 1) in the other
+      slot = merge(self%rc_r0, 5_I4P - self%rc_r0, self%k_active == 1_I4P)
    case(FORM_MULTISTEP) ! R(Y_1) = R^n at the head of the residual ring; the others in their stage registers
       slot = ref_slot(self, REF_STAGE * REF_BASE + self%k_active, self%hs_phase)
       if (self%fp .and. history_ready(self) .and. self%k_active > 1_I4P) slot = fp_rhs_slot(self, self%k_active)
@@ -2887,6 +2956,7 @@ contains
 
    n = self%nstages
    if (self%dk) n = self%dk_nv
+   if (self%form == FORM_RKC .and. self%fsal) n = self%nstages + 1_I4P ! stage s + 1: F(Y_s), for the estimate
    if (self%form == FORM_LEAPFROG .and. .not. history_ready(self)) n = self%r2%stages ! the start-up step
    if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) n = max(self%st_stages, 1_I4P) ! a start-up step
    endfunction stages
@@ -2910,6 +2980,8 @@ contains
       elseif (self%st_stages > 0_I4P) then
          c = self%st_c(k)
       endif
+   elseif (self%form == FORM_RKC .and. k > self%nstages) then ! stage s + 1, on Y_s = q^{n+1}
+      c = 1._R_P
    else
       c = self%bt%c(row_of(self, k))
    endif

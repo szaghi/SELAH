@@ -137,6 +137,7 @@ export default withMermaid({
           { text: 'Dense output',  link: '/cookbook/dense-output' },
           { text: 'Events',  link: '/cookbook/events' },
           { text: 'Stiff terms',       link: '/cookbook/stiff' },
+          { text: 'Diffusion with RKC', link: '/cookbook/diffusion-rkc' },
           { text: 'IMEX pairs',        link: '/cookbook/imex' },
           { text: 'Second-order systems', link: '/cookbook/second-order' },
           { text: 'Magnus schemes', link: '/cookbook/magnus' },

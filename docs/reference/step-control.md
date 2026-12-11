@@ -24,7 +24,8 @@ call ctl%propose(dt_try, err, dt, accept)   ! accept: finish_step; otherwise q i
 
 ## The controllers
 
-With $k = \hat p + 1$, the power of $\Delta t$ in the estimate of a pair whose embedded order is $\hat p$, the step
+With $k = \hat p + 1$, the power of $\Delta t$ in the estimate of a pair whose embedded order is $\hat p$ (RKC2's
+estimate is $O(\Delta t^3)$: $\hat p = 2$, [Diffusion with RKC](/cookbook/diffusion-rkc)), the step
 after an accepted one is Söderlind's digital filter (Söderlind 2003):
 
 $$

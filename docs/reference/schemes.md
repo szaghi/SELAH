@@ -289,9 +289,15 @@ computed once in 50 digits by `notes/rkc-check.py`, which checks the order (the 
 every rooted-tree condition) and $\beta(s)$ (a bisection of $|P_s| = 1$ through the stage recurrence against the closed
 forms, to $10^{-41}$): no recurrence runs on the device. `FORM_RKC` keeps five registers for every s, $Y_{j-1}$ and
 $Y_{j-2}$ swapping roles by index, never by copy, one fused pass per stage (`selah_rkc_stage`); its stage states past
-the first are registers whose masked cells hold $u^n$ (the Butcher form's `masked_q=.true.`). Verified: each scheme in
-`FORM_RKC` equals its Butcher form within $2.9\times10^{-14}$ over 100 steps of the 1-D heat equation at
-$0.9\,\beta(s)/\rho$, and grows past $1.1\,\beta(s)/\rho$ (`selah_test_rkc`).
+the first are registers whose masked cells hold $u^n$ (the Butcher form's `masked_q=.true.`). The stage count is the caller's to give
+(decision D5 of #14): `rkc_stages(kind, rho_dt [, safety])` returns the fewest stages with
+$\beta(s) \ge$ `safety` $\rho\Delta t$ (0 above $\beta(16)$), and `stepper%rkc_set_stages(s)` switches the coefficient
+set between steps, the registers unchanged. RKC2 carries the estimate of Sommeijer, Shampine & Verwer (1997),
+$\frac45(Y_0 - Y_s) + \frac25\Delta t\,(F(Y_0) + F(Y_s))$, with `fsal=.true.`: $F(Y_s)$ is evaluated as stage $s + 1$ and
+reused as the next step's $F(Y_0)$, so the estimate costs no residual ([Diffusion with RKC](/cookbook/diffusion-rkc)).
+Verified: each scheme in `FORM_RKC` equals its Butcher form within $2.9\times10^{-14}$ over 100 steps of the 1-D heat
+equation at $0.9\,\beta(s)/\rho$, and grows past $1.1\,\beta(s)/\rho$; `rkc_stages` is exact against the typed
+limits; the estimate equals a host reference and falls by 8 when $\Delta t$ halves (`selah_test_rkc`).
 
 ### The SSP families of issue #14 {#ssp-families}
 

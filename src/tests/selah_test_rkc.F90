@@ -13,16 +13,30 @@ program selah_test_rkc
 !<  max |u|: the recurrence and its Butcher arrays (`butcher`, built from the same constants) are the same scheme.
 !<+ **Stable at 0.9 beta, unstable at 1.1 beta.** 100 steps stay below 1 at 0.9 beta(s) / rho, and the highest mode
 !<  grows tenfold within 400 steps at 1.1 beta(s) / rho (beta, the scheme's limit on the real axis).
+!<+ **Stage count (#14, D5).** `rkc_stages(kind, rho_dt)` is the smallest s with beta(s) >= rho_dt: s at beta(s),
+!<  s + 1 just above it, 0 above beta(16); safety scales rho_dt.
+!<+ **The RKC2 estimate.** With fsal=.true. a step has s + 1 stages, the last evaluating F(Y_s) on q: step_error gives
+!<  e = 4/5 (Y_0 - Y_s) + 2/5 dt (F(Y_0) + F(Y_s)) (Sommeijer, Shampine & Verwer 1997) scaled as every estimate, its
+!<  emax and esum a host reference's within 64 eps of the scale of its terms (they cancel); on the smooth problem
+!<  (x (1 - x) + sin(pi x), exact discrete modes) emax falls by 8 when dt halves (between 7 and 9: O(dt^3); R8P only:
+!<  in R4P the estimate, near 1e-6, is below the rounding of its cancelling terms).
+!<+ **s from step to step, one residual per stage.** A run of 12 steps of varying dt, s = rkc_stages(2, rho dt) set
+!<  before each (rkc_set_stages), with fsal=.true., is bitwise a fresh stepper of that s per step; it evaluates
+!<  1 + sum(s_n) residuals, stage 1 of every step after the first reused (stage_needs_residual false): the estimate
+!<  costs none.
+!<+ **A rejected step.** After step_error, reject_step puts q^n back bitwise, stage 1's residual is kept, and the step
+!<  done again with dt/2 is bitwise a fresh stepper's.
 !<+ **Mask.** With the even cells masked, the inactive cells of q are bitwise unchanged and the active ones equal the
 !<  Butcher form's masked step (masked_q=.true.: FORM_RKC's stage states always hold q^n in the masked cells) within
 !<  500 eps.
-use penf, only : I4P
+use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
 use fundal, only : dev_init
 #endif
 use selah
 use selah_test_tools, only : check, failures
+use gideon, only : gideon_fd_d2_c2      ! the space operator: GIDEON's centred second derivative
 implicit none
 integer(I4P), parameter :: M = 63                    !< Interior cells.
 real(R_P),    parameter :: H = 1._R_P / real(M + 1, R_P) !< Cell size.
@@ -45,6 +59,10 @@ do kind=1, 2
    enddo
 enddo
 call check(registers_needed(SCHEME_RK4, FORM_RKC) == -1_I4P, 'rk4 has no RKC form')
+call stage_count
+call estimate
+call varying
+call rejected
 
 if (failures > 0) error stop 'selah_test_rkc: failed'
 print '(A)', 'selah_test_rkc: ok'
@@ -143,6 +161,154 @@ contains
    call dev_free(ur) ; call dev_free(mk)
    endsubroutine limit
 
+   subroutine stage_count
+   !< rkc_stages against the typed limits.
+   type(rkc_form) :: f, g
+   integer(I4P)   :: k, n
+   logical        :: ok
+
+   ok = .true.
+   do k=1, 2
+      do n=2, RKC_MAX_STAGES
+         f = rkc(rkc_name(k, n))
+         ok = ok .and. rkc_stages(k, f%beta) == n
+         if (n < RKC_MAX_STAGES) then
+            ok = ok .and. rkc_stages(k, f%beta * (1._R_P + 4._R_P * epsilon(1._R_P))) == n + 1_I4P
+         else
+            ok = ok .and. rkc_stages(k, f%beta * (1._R_P + 4._R_P * epsilon(1._R_P))) == 0_I4P
+         endif
+         g = rkc(rkc_name(k, 2_I4P))
+         ok = ok .and. rkc_stages(k, f%beta / 2._R_P, safety=2._R_P) == n .and. rkc_stages(k, 0._R_P) == 2_I4P
+      enddo
+   enddo
+   call check(ok, 'rkc_stages: the smallest s with beta(s) >= safety rho dt, 0 above beta(16), both kinds')
+   call check(rkc_stages(3_I4P, 1._R_P) == 0_I4P, 'rkc_stages: 0 for a kind other than 1 and 2')
+   endsubroutine stage_count
+
+   subroutine estimate
+   !< step_error of rkc2-16 against the host reference, and its decay with dt on the smooth problem.
+   type(stepper)            :: st
+   real(R_P), pointer       :: u(:)=>null(), mk(:)=>null()
+   real(R_P)                :: h0(0:M+1), hs(0:M+1), f0(0:M+1), fs(0:M+1), w(1:M), sc(1:M), dt, emax, esum, e(2), &
+                               ref, refsum, scale
+   integer(I8P)             :: nc
+   integer(I4P)             :: j, n, ierr
+   real(R_P), parameter     :: ATOL = 1.e-6_R_P, RTOL = 1.e-3_R_P
+
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=mk, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   do n=1, 2
+      dt = 0.004_R_P / real(n, R_P)
+      h0 = 0._R_P
+      h0(1:M) = [(real(j, R_P) * H * (1._R_P - real(j, R_P) * H) + sin(PI * real(j, R_P) * H), j=1, M)]
+      call dev_memcpy_to_device(dst=u, src=h0)
+      call st%initialize('rkc2-16', FORM_RKC, lb=[0_I4P], ub=[M+1], components=.false., fsal=.true.)
+      call check(st%stages() == 17_I4P, 'rkc2-16 with fsal=.true.: 17 stages (F(Y_s) the last)')
+      call one_step(st, dt, u, mk, .false., finish=.false.)
+      call st%step_error(bx1(), dt, u, ATOL, RTOL, emax, esum, nc)
+      call dev_memcpy_from_device(dst=hs, src=u)
+      call heat_host(2._R_P, h0, f0) ; call heat_host(2._R_P, hs, fs)
+      do j=1, M
+         sc(j) = ATOL + RTOL * max(abs(h0(j)), abs(hs(j)))
+         w(j) = (0.8_R_P * (h0(j) - hs(j)) + 0.4_R_P * dt * (f0(j) + fs(j))) / sc(j)
+      enddo
+      ref = maxval(abs(w)) ; refsum = sum(w**2)
+      scale = maxval([((0.8_R_P * (abs(h0(j)) + abs(hs(j))) + 0.4_R_P * dt * (abs(f0(j)) + abs(fs(j)))) / sc(j), j=1, M)])
+      call check(abs(emax - ref) <= 64._R_P * epsilon(1._R_P) * scale .and. nc == M .and. &
+                 abs(sqrt(esum) - sqrt(refsum)) <= 64._R_P * epsilon(1._R_P) * scale * sqrt(real(M, R_P)), &
+                 'rkc2-16: step_error = the host reference of 4/5 (Y_0 - Y_s) + 2/5 dt (F_0 + F_s) within its rounding')
+      e(n) = emax
+      call st%finish_step(bx1(), dt, u)
+      call st%destroy
+   enddo
+   print '(A,2ES12.4,F8.3)', '        rkc2-16 estimate at dt, dt/2 and their ratio:', e, e(1) / e(2)
+   if (R_P == R8P) & ! in R4P the estimate (near 1e-6 here) is below the rounding of its cancelling terms (R4P: 1.17)
+      call check(e(1) / e(2) > 7._R_P .and. e(1) / e(2) < 9._R_P, 'rkc2-16: the estimate falls by 8 when dt halves (O(dt^3))')
+   call dev_free(u) ; call dev_free(mk)
+   endsubroutine estimate
+
+   subroutine varying
+   !< s = rkc_stages(2, rho dt) per step with fsal=.true. against a fresh stepper per step, and the residuals counted.
+   type(stepper)            :: st, sf
+   real(R_P), pointer       :: u(:)=>null(), v(:)=>null(), mk(:)=>null()
+   real(R_P)                :: h0(0:M+1), hu(0:M+1), hv(0:M+1), dt
+   integer(I4P)             :: n, s, ierr, evals, total
+
+   call initial(h0)
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=v, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=mk, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h0) ; call dev_memcpy_to_device(dst=v, src=h0)
+   call st%initialize('rkc2-2', FORM_RKC, lb=[0_I4P], ub=[M+1], components=.false., fsal=.true.)
+   evals = 0 ; total = 1
+   do n=1, 12
+      dt = 0.002_R_P * (1._R_P + 0.9_R_P * sin(real(n, R_P)))
+      s = rkc_stages(2_I4P, 4._R_P / (H * H) * dt)
+      call st%rkc_set_stages(s)
+      call one_step(st, dt, u, mk, .false., evals=evals)
+      call sf%initialize(rkc_name(2_I4P, s), FORM_RKC, lb=[0_I4P], ub=[M+1], components=.false.)
+      call one_step(sf, dt, v, mk, .false.)
+      call sf%destroy
+      total = total + s
+   enddo
+   call dev_memcpy_from_device(dst=hu, src=u) ; call dev_memcpy_from_device(dst=hv, src=v)
+   call check(all(hu == hv), 'rkc_set_stages per step with fsal=.true. = a fresh stepper of that s per step, bitwise')
+   call check(evals == total, 'one residual per stage: 1 + sum(s_n) evaluations over the run, the estimate''s included')
+   call st%destroy
+   call dev_free(u) ; call dev_free(v) ; call dev_free(mk)
+   endsubroutine varying
+
+   subroutine rejected
+   !< reject_step puts q^n back; the step again with dt/2 is a fresh stepper's.
+   type(stepper)            :: st, sf
+   real(R_P), pointer       :: u(:)=>null(), v(:)=>null(), mk(:)=>null()
+   real(R_P)                :: h0(0:M+1), hu(0:M+1), hv(0:M+1), dt, emax, esum
+   integer(I8P)             :: nc
+   integer(I4P)             :: ierr
+
+   call initial(h0)
+   call dev_alloc(fptr_dev=u, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=v, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=mk, ubounds=[M+1], lbounds=[0_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=h0) ; call dev_memcpy_to_device(dst=v, src=h0)
+   call st%initialize('rkc2-9', FORM_RKC, lb=[0_I4P], ub=[M+1], components=.false., fsal=.true.)
+   dt = 0.9_R_P * 53._R_P * H * H / 4._R_P
+   call one_step(st, dt, u, mk, .false., finish=.false.)
+   call st%step_error(bx1(), dt, u, 1.e-6_R_P, 1.e-3_R_P, emax, esum, nc)
+   call st%reject_step(bx1(), u)
+   call dev_memcpy_from_device(dst=hu, src=u)
+   call check(all(hu == h0), 'rkc2-9: reject_step puts q^n back bitwise')
+   call st%begin_step(bx1(), u)
+   call check(.not. st%stage_needs_residual(1_I4P), 'rkc2-9: after reject_step, stage 1''s residual F(q^n) is kept')
+   call st%invalidate_residuals
+   call one_step(st, 0.5_R_P * dt, u, mk, .false.)
+   call sf%initialize('rkc2-9', FORM_RKC, lb=[0_I4P], ub=[M+1], components=.false.)
+   call one_step(sf, 0.5_R_P * dt, v, mk, .false.)
+   call dev_memcpy_from_device(dst=hu, src=u) ; call dev_memcpy_from_device(dst=hv, src=v)
+   call check(all(hu == hv), 'rkc2-9: the step again with dt/2 = a fresh stepper''s, bitwise')
+   call st%destroy ; call sf%destroy
+   call dev_free(u) ; call dev_free(v) ; call dev_free(mk)
+   endsubroutine rejected
+
+   function bx1() result(bx)
+   !< The box of the field: the M interior cells, one ghost cell each side.
+   type(box) :: bx
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   endfunction bx1
+
+   subroutine heat_host(f, u, r)
+   !< The residual of heat_residual on the host.
+   real(R_P), intent(in)  :: f, u(0:)
+   real(R_P), intent(out) :: r(0:)
+   real(R_P)              :: w(3), d
+   integer(I4P)           :: j
+   r = 0._R_P
+   do j=1, M
+      w(1) = u(j-1) ; w(2) = u(j) ; w(3) = u(j+1) ; call gideon_fd_d2_c2(w, H, d)
+      r(j) = d + f
+   enddo
+   endsubroutine heat_host
+
    subroutine initial(h0)
    !< x (1 - x) + sin(pi x) / 2 + sin(9 pi x) / 4 at the cell centres; 0 in the ghost cells.
    real(R_P), intent(out) :: h0(0:)
@@ -156,7 +322,7 @@ contains
    enddo
    endsubroutine initial
 
-   subroutine one_step(st, dt, u, mk, masked, forcing)
+   subroutine one_step(st, dt, u, mk, masked, forcing, finish, evals)
    !< One step of u_t = u_xx (+ 2 with forcing, the default), u = 0 at both ends; with the mask mk if masked.
    !< (No optional pointer dummy passed on as an optional actual: nvfortran 26.9 segfaults in its copy-in when it is
    !< absent.)
@@ -166,6 +332,8 @@ contains
    real(R_P), pointer, intent(in)    :: mk(:)
    logical,            intent(in)    :: masked
    logical, optional,  intent(in)    :: forcing
+   logical, optional,  intent(in)    :: finish   !< finish_step (default .true.).
+   integer(I4P), optional, intent(inout) :: evals !< Residual evaluations, counted.
    type(box)                         :: bx
    real(R_P), pointer                :: us(:), r(:)
    real(R_P)                         :: f
@@ -185,19 +353,25 @@ contains
       else
          call st%begin_stage(k, bx, dt, u)
       endif
-      if (st%stage_state_is_q(k)) then
-         us => u
-      else
-         call st%stage_state_view(us)
+      if (st%stage_needs_residual(k)) then ! stage 1 after an accepted step with fsal=.true.: F(q^n) is in place
+         if (st%stage_state_is_q(k)) then
+            us => u
+         else
+            call st%stage_state_view(us)
+         endif
+         call st%rhs_register_view(r)
+         call heat_residual(f, us, r)
+         if (present(evals)) evals = evals + 1
       endif
-      call st%rhs_register_view(r)
-      call heat_residual(f, us, r)
       if (masked) then
          call st%end_stage(k, bx, dt, u, mask=mk)
       else
          call st%end_stage(k, bx, dt, u)
       endif
    enddo
+   if (present(finish)) then
+      if (.not. finish) return
+   endif
    if (masked) then
       call st%finish_step(bx, dt, u, mask=mk)
    else
@@ -206,20 +380,19 @@ contains
    endsubroutine one_step
 
    subroutine heat_residual(f, us, r)
-   !< r = (us(j-1) - 2 us(j) + us(j+1)) / h^2 + f in the interior, us = 0 beyond both ends (the ghost cells not read).
+   !< r = u_xx + f in the interior, GIDEON's centred second derivative; the ghost cells hold u = 0 (q's are 0, and the
+   !< registers', zeroed at initialize, are never written: the kernels visit the box only).
    real(R_P), intent(in)    :: f
    real(R_P), intent(in)    :: us(0:)
    real(R_P), intent(inout) :: r(0:)
-   real(R_P)                :: left, right
+   real(R_P)                :: w(3), d
    integer(I4P)             :: j
 
-   !$acc parallel loop independent DEVICEVAR(us, r) private(left, right)
-   !$omp OMPLOOP DEVICEPTR(us, r) private(left, right)
+   !$acc parallel loop independent DEVICEVAR(us, r) private(w, d)
+   !$omp OMPLOOP DEVICEPTR(us, r) private(w, d)
    do j=1, M
-      left = 0._R_P ; right = 0._R_P
-      if (j > 1) left = us(j-1)
-      if (j < M) right = us(j+1)
-      r(j) = (left - 2._R_P * us(j) + right) / (H * H) + f
+      w(1) = us(j-1) ; w(2) = us(j) ; w(3) = us(j+1) ; call gideon_fd_d2_c2(w, H, d)
+      r(j) = d + f
    enddo
    endsubroutine heat_residual
 endprogram selah_test_rkc
