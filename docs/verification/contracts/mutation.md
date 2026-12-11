@@ -112,7 +112,15 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
-**161 of 161 mutants killed** (2026-12-10: a full run of every mutant, the first since 2026-12-01, on the code of
+**177 of 177 mutants killed** (2026-12-11: a full run of every mutant on the code of #14's phase 2, the 16 of that phase
+among them: the weights of `nystrom-3` and `milne-simpson-2` and Simpson's order (killed by `selah_test_lmm` and
+`selah_test_nonautonomous`), a coefficient of `heun-3`, of `higham-hall-54s`'s estimate, of `ssp-63`, of `pkd-53-3s`
+and of `sspirk-32`, SSPRK(s,2)'s two-register form, SSPRK(n²,3)'s saved stage and recombination (`selah_vv_forms`, the
+stepper tests and the golden test), the KCL kernel's carried term and error weight and the KCL setup's coefficient,
+the 3S* kernel's delta and the 3S* form's `reject_step` (`selah_test_embedded`, `selah_vv_forms`, the golden test).
+Run as two halves side by side (`notes/mutation-run-2026-12-11.txt`); `stage-state-dt` made `selah_test_events` loop
+again, the harness's suite timeout counted it a kill. Then 2026-12-10: 161 of 161, a full run of every mutant, the
+first since 2026-12-01, on the code of
 #14's phase 1: the 13 of #14 among them, the ten on `notes/analysis.py` killed by `notes/analysis-check.py` (which
 fails or no longer reproduces `notes/analysis-check.txt`), the three on the measuring programs by `selah_vv_internal`
 and `selah_vv_controller`. Two mutants made a test loop instead of fail (`stage-state-dt`: `selah_test_events` ran 20
