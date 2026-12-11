@@ -12,8 +12,9 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
 
 - **[Explicit Runge–Kutta](/reference/schemes#runge–kutta-schemes)**: one step from the current state, through its
   stages; the Butcher form for every scheme, a low-storage form where one exists.
-  - *Strong-stability preserving*: `euler`, `ssp-22`, `ssp-33`, `ssp-53`, `ssp-54`, `ssp-104` (two registers in
-    Ketcheson's form), `ssp-43` with an embedded estimate, and the [linear-SSP family](/reference/schemes#the-linear-ssp-family)
+  - *Strong-stability preserving*: `euler`, `ssp-22`, `ssp-33`, `ssp-53`, `ssp-63`, `ssp-54`, `ssp-104` (two registers
+    in Ketcheson's form), Ketcheson's families `ssprk-32` … `ssprk-162` and `ssprk-93`, `ssprk-163` (two registers
+    whatever the stages), `ssp-43` with an embedded estimate, and the [linear-SSP family](/reference/schemes#the-linear-ssp-family)
     `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
   - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
     whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region.

@@ -29,14 +29,17 @@ step up to $\Delta t_{FE}$, an SSP scheme with coefficient $C$ keeps that proper
 <<< @/examples/output/schemes-ssp-dt.txt{text}
 
 - `C / stages` is the effective coefficient: the fraction of a forward-Euler step gained per residual evaluation.
-- `ssp-104` (Ketcheson's SSPRK(10,4)) has the best: 0.6. It needs half the residuals of `ssp-54` per unit time, in two
-  registers instead of six.
+- `ssp-104` (Ketcheson's SSPRK(10,4)) has the best of order 4: 0.6. It needs half the residuals of `ssp-54` per unit
+  time, in two registers instead of six.
+- At lower order Ketcheson's families go further, in two registers whatever their stages
+  ([SSP families](/reference/schemes#ssp-families)): `ssprk-<s>2` has $1 - 1/s$ (0.94 for `ssprk-162`, order 2),
+  `ssprk-93` and `ssprk-163` $1 - 1/n$ (0.67 and 0.75, order 3); `ssp-63` 0.59 (order 3).
 
 The bound is verified on a TVD advection in [P1](/verification/properties/ssp-tvd).
 
 ![The stability regions of the strong-stability-preserving Runge–Kutta schemes, from their own polynomials](/verification/stability-rk-ssp.png)
 
-*Where each SSP scheme is stable on $y' = \lambda y$, $z = \lambda\Delta t$: `ssp-104` reaches farthest along the negative real axis (13.9), and of the schemes of order 3 and up it keeps the most per stage (1.39; `ssp-43` 1.29, `ssp-53` 1.24, `ssp-54` 1.07). Drawn from the stability polynomial the library computes from each tableau ([A5](/verification/accuracy/stability)).*
+*Where each SSP scheme is stable on $y' = \lambda y$, $z = \lambda\Delta t$: `ssprk-162` reaches farthest along the negative real axis (30, 1.88 per stage, order 2); of order 3, `ssprk-163` (25.4, 1.59 per stage) and `ssprk-93` (13.3, 1.48); of order 4, `ssp-104` (13.9, 1.39; `ssp-54` 1.07). Drawn from the stability polynomial the library computes from each tableau ([A5](/verification/accuracy/stability)).*
 
 ## The optimised low-storage schemes
 

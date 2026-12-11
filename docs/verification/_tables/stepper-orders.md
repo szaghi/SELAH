@@ -162,3 +162,53 @@
 | `higham-hall-54` | Butcher, stages on q | 5 | 5.001 | 5.000 | 5.000 | 9.62e-12 |
 | `higham-hall-54s` | Butcher | 5 | 5.001 | 5.000 | 5.000 | 9.79e-12 |
 | `higham-hall-54s` | Butcher, stages on q | 5 | 5.001 | 5.000 | 5.000 | 9.79e-12 |
+| `ssprk-32` | Butcher | 2 | 2.001 | 2.001 | 2.000 | 1.96e-05 |
+| `ssprk-32` | Butcher, stages on q | 2 | 2.001 | 2.001 | 2.000 | 1.96e-05 |
+| `ssprk-32` | two-register | 2 | 2.001 | 2.001 | 2.000 | 1.96e-05 |
+| `ssprk-42` | Butcher | 2 | 2.001 | 2.001 | 2.000 | 1.31e-05 |
+| `ssprk-42` | Butcher, stages on q | 2 | 2.001 | 2.001 | 2.000 | 1.31e-05 |
+| `ssprk-42` | two-register | 2 | 2.001 | 2.001 | 2.000 | 1.31e-05 |
+| `ssprk-52` | Butcher | 2 | 2.001 | 2.000 | 2.000 | 9.80e-06 |
+| `ssprk-52` | Butcher, stages on q | 2 | 2.001 | 2.000 | 2.000 | 9.80e-06 |
+| `ssprk-52` | two-register | 2 | 2.001 | 2.000 | 2.000 | 9.80e-06 |
+| `ssprk-62` | Butcher | 2 | 2.001 | 2.000 | 2.000 | 7.84e-06 |
+| `ssprk-62` | Butcher, stages on q | 2 | 2.001 | 2.000 | 2.000 | 7.84e-06 |
+| `ssprk-62` | two-register | 2 | 2.001 | 2.000 | 2.000 | 7.84e-06 |
+| `ssprk-72` | Butcher | 2 | 2.001 | 2.000 | 2.000 | 6.53e-06 |
+| `ssprk-72` | Butcher, stages on q | 2 | 2.001 | 2.000 | 2.000 | 6.53e-06 |
+| `ssprk-72` | two-register | 2 | 2.001 | 2.000 | 2.000 | 6.53e-06 |
+| `ssprk-82` | Butcher | 2 | 2.001 | 2.000 | 2.000 | 5.60e-06 |
+| `ssprk-82` | Butcher, stages on q | 2 | 2.001 | 2.000 | 2.000 | 5.60e-06 |
+| `ssprk-82` | two-register | 2 | 2.001 | 2.000 | 2.000 | 5.60e-06 |
+| `ssprk-92` | Butcher | 2 | 2.001 | 2.000 | 2.000 | 4.90e-06 |
+| `ssprk-92` | Butcher, stages on q | 2 | 2.001 | 2.000 | 2.000 | 4.90e-06 |
+| `ssprk-92` | two-register | 2 | 2.001 | 2.000 | 2.000 | 4.90e-06 |
+| `ssprk-102` | Butcher | 2 | 2.001 | 2.000 | 2.000 | 4.36e-06 |
+| `ssprk-102` | Butcher, stages on q | 2 | 2.001 | 2.000 | 2.000 | 4.36e-06 |
+| `ssprk-102` | two-register | 2 | 2.001 | 2.000 | 2.000 | 4.36e-06 |
+| `ssprk-112` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.92e-06 |
+| `ssprk-112` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.92e-06 |
+| `ssprk-112` | two-register | 2 | 2.000 | 2.000 | 2.000 | 3.92e-06 |
+| `ssprk-122` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.56e-06 |
+| `ssprk-122` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.56e-06 |
+| `ssprk-122` | two-register | 2 | 2.000 | 2.000 | 2.000 | 3.56e-06 |
+| `ssprk-132` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.27e-06 |
+| `ssprk-132` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.27e-06 |
+| `ssprk-132` | two-register | 2 | 2.000 | 2.000 | 2.000 | 3.27e-06 |
+| `ssprk-142` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.02e-06 |
+| `ssprk-142` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.02e-06 |
+| `ssprk-142` | two-register | 2 | 2.000 | 2.000 | 2.000 | 3.02e-06 |
+| `ssprk-152` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 2.80e-06 |
+| `ssprk-152` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 2.80e-06 |
+| `ssprk-152` | two-register | 2 | 2.000 | 2.000 | 2.000 | 2.80e-06 |
+| `ssprk-162` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 2.61e-06 |
+| `ssprk-162` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 2.61e-06 |
+| `ssprk-162` | two-register | 2 | 2.000 | 2.000 | 2.000 | 2.61e-06 |
+| `ssprk-93` | Butcher | 3 | 3.001 | 3.000 | 3.000 | 6.67e-09 |
+| `ssprk-93` | Butcher, stages on q | 3 | 3.001 | 3.000 | 3.000 | 6.67e-09 |
+| `ssprk-93` | Ketcheson | 3 | 3.001 | 3.000 | 3.000 | 6.67e-09 |
+| `ssprk-163` | Butcher | 3 | 3.000 | 3.000 | 3.000 | 1.67e-09 |
+| `ssprk-163` | Butcher, stages on q | 3 | 3.000 | 3.000 | 3.000 | 1.67e-09 |
+| `ssprk-163` | Ketcheson | 3 | 3.000 | 3.000 | 3.000 | 1.67e-09 |
+| `ssp-63` | Butcher | 3 | 3.001 | 3.001 | 3.000 | 1.89e-08 |
+| `ssp-63` | Butcher, stages on q | 3 | 3.001 | 3.001 | 3.000 | 1.89e-08 |

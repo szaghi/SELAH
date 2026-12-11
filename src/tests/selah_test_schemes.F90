@@ -101,6 +101,18 @@ contains
       call check(same(bt, butcher_from_shu_osher(shu_osher(name))), name//': Shu-Osher form -> same tableau')
       call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
    case(SCHEME_SSP_53, SCHEME_SSP_54, SCHEME_SSP_104)
+   case(SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, SCHEME_SSPRK_62, SCHEME_SSPRK_72, SCHEME_SSPRK_82, &
+        SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
+        SCHEME_SSPRK_152, SCHEME_SSPRK_162) ! Ketcheson's SSPRK(s,2) (#14 2.2): C = s - 1, from its two-register form
+      call check(abs(bt%ssp_coefficient - real(bt%stages - 1, R_P)) <= max(1.e-12_R_P, real(TOL_COEF, R_P)) * bt%stages, &
+                 name//': SSP coefficient s - 1')
+      call check(same(bt, butcher_from_shu_osher_2r(shu_osher_2r(name))), name//': two-register form -> same tableau')
+   case(SCHEME_SSPRK_93, SCHEME_SSPRK_163) ! SSPRK(n^2,3) (#14 2.2): C = n^2 - n
+      call check(abs(bt%ssp_coefficient - real(bt%stages - nint(sqrt(real(bt%stages))), R_P)) <= &
+                 max(1.e-12_R_P, real(TOL_COEF, R_P)) * bt%stages, name//': SSP coefficient n^2 - n')
+   case(SCHEME_SSP_63) ! Ruuth (2006), 15 printed digits: C = 3.51839230899685
+      call check(abs(bt%ssp_coefficient - 3.51839230899685_R_P) <= max(1.e-12_R_P, 10._R_P * real(TOL_COEF, R_P)), &
+                 name//': SSP coefficient 3.51839230899685 (the printed digits)')
    case(SCHEME_JIANG_SHU_4) ! published in a Shu-Osher form with a negative coefficient: rk4, not SSP
       call check(bt%ssp_coefficient == 0._R_P, name//': not SSP (alpha(5,1) = -1/3)')
       call check(same(bt, butcher(SCHEME_RK4)), name//': Shu-Osher form -> the tableau of rk4')

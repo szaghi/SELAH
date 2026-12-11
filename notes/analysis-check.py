@@ -46,7 +46,8 @@ LSSP = DATA / 'library-lssp.dat'
 FORMS = DATA / 'library-forms.dat'
 UNIT_R4P = 2.0 ** -24  # R4P unit roundoff
 EPS_R8P = mp.mpf(2) ** -52
-OPTIMAL_FORMS = ('euler', 'ssp-22', 'ssp-33', 'ssp-43', 'ssp-53', 'ssp-54', 'ssp-104')
+OPTIMAL_FORMS = ('euler', 'ssp-22', 'ssp-33', 'ssp-43', 'ssp-53', 'ssp-54', 'ssp-104', 'ssp-63', 'ssprk-93', 'ssprk-163',
+                 *(f'ssprk-{s}2' for s in range(3, 17)))
 
 
 def _module(name: str, file: str):
@@ -62,6 +63,9 @@ dirk = _module('dirk_imex_check', 'dirk-imex-check.py')
 mp.mp.dps = 60  # the modules above set their own; 60 digits keep every test of analysis.py 20 digits clear
 STATED = {'heun-2': mp.mpf(1), 'alexander-2': 1 + mp.sqrt(2), 'trapezoid': mp.mpf(2), 'gauss-1': mp.mpf(2),
           'backward-euler': mp.inf}  # after the precision is set: 1 + sqrt(2) in 60 digits
+STATED.update({f'ssprk-{s}2': mp.mpf(s - 1) for s in range(3, 17)})  # Ketcheson (2008): C = s - 1, n^2 - n (#14 2.2)
+STATED.update({'ssprk-93': mp.mpf(6), 'ssprk-163': mp.mpf(12)})
+PUBLISHED_C = {'ssp-63': mp.mpf('3.51839230899685')}  # Ruuth (2006), Table 1: 15 digits, checked within 1e-9
 TOL_R8P = 64 * EPS_R8P  # the dump's coefficients: R8P digits
 
 
@@ -452,6 +456,10 @@ def main() -> int:
         ok = got == want if mp.isinf(want) else abs(got - want) <= mp.mpf(10) ** -30
         failures += [] if ok else [f'{name}: C = {fmt(got)}, stated {fmt(want)}']
         print(f'stated {name}: {fmt(want)}  {"ok" if ok else "FAIL"}')
+    for name, want in PUBLISHED_C.items():
+        ok = abs(radius[name] - want) <= mp.mpf(10) ** -9 * want
+        failures += [] if ok else [f'{name}: C = {fmt(radius[name])}, published {fmt(want)}']
+        print(f'published {name}: {fmt(want)}, computed {fmt(radius[name])} within 1e-9  {"ok" if ok else "FAIL"}')
     both = sorted(set(exp) & set(lib))
     worst = max(abs(analysis.ssp_radius(*lib[n][:2], tol=TOL_R8P) - radius[n]) / max(1, radius[n]) for n in both)
     ok = worst <= mp.mpf(10) ** -12

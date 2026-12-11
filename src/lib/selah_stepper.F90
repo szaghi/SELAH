@@ -245,6 +245,10 @@ type :: stepper
    type(butcher_tableau)       :: bt                      !< Butcher tableau (every RK form).
    type(shu_osher_2r_form)     :: r2                      !< Two-register form.
    type(williamson_2n_form)    :: w2n                     !< 2N form.
+   integer(I4P)                :: k2_n = 0_I4P            !< Ketcheson 2R: n of SSPRK(n^2,3), 0 for ssp-104.
+   integer(I4P)                :: k2_m = 0_I4P            !< Ketcheson 2R: the stage after which q2 = q.
+   integer(I4P)                :: k2_kc = 0_I4P           !< Ketcheson 2R: the combining stage.
+   real(R_P)                   :: k2_r = 0._R_P           !< Ketcheson 2R: the Euler steps' dt/r.
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
@@ -526,6 +530,14 @@ contains
       self%nstages = self%w2n%stages
    case(FORM_KETCHESON_2R)
       self%nstages = self%bt%stages
+      self%k2_n = 0_I4P ! ssp-104
+      if (trim(self%scheme) == SCHEME_SSPRK_93) self%k2_n = 3_I4P
+      if (trim(self%scheme) == SCHEME_SSPRK_163) self%k2_n = 4_I4P
+      if (self%k2_n > 0_I4P) then ! SSPRK(n^2,3): r = n^2 - n, q2 saved after stage m, combined at stage kc
+         self%k2_r = real(self%k2_n * self%k2_n - self%k2_n, R_P)
+         self%k2_m = (self%k2_n - 1_I4P) * (self%k2_n - 2_I4P) / 2_I4P
+         self%k2_kc = self%k2_n * (self%k2_n + 1_I4P) / 2_I4P
+      endif
    case(FORM_LINEAR_SSP_2R)
       self%nstages = lssp_stages(self%scheme)
       self%lssp_a = lssp_alpha(self%nstages, lssp_order_s(self%scheme))
@@ -1150,6 +1162,17 @@ contains
    case(FORM_WILLIAMSON_2N) ! dQ = A_k dQ + dt R; q = q + B_k dQ
       call selah_williamson_2n_stage(bx, dt, self%w2n%a(k), self%w2n%b(k), self%regs(:,:,:,:,:,2), r1, q, mask, mask_comp)
    case(FORM_KETCHESON_2R) ! Ketcheson (2008): Euler steps of dt/6, the mid-step combination, the last stage
+      if (self%k2_n > 0_I4P) then ! SSPRK(n^2,3) (Pseudocode 2): Euler steps of dt/r; q2 = q after stage m; at stage
+         if (k == self%k2_kc) then ! kc, q = (n q2 + (n - 1) (q + dt R/r))/(2n - 1)
+            call selah_shu_osher_2r_stage(bx, dt, real(self%k2_n, R_P) / real(2_I4P * self%k2_n - 1_I4P, R_P), &
+                                          real(self%k2_n - 1_I4P, R_P) / real(2_I4P * self%k2_n - 1_I4P, R_P), &
+                                          real(self%k2_n - 1_I4P, R_P) / (real(2_I4P * self%k2_n - 1_I4P, R_P) * &
+                                          self%k2_r), r1, self%regs(:,:,:,:,:,2), q, mask, mask_comp)
+         else
+            call selah_axpy(bx, dt / self%k2_r, self%regs(:,:,:,:,:,2), q, mask, mask_comp)
+            if (k == self%k2_m) call selah_copy(bx, q, r1, mask, mask_comp)
+         endif
+      else
       if (k < 10_I4P) call selah_axpy(bx, dt/6._R_P, self%regs(:,:,:,:,:,2), q, mask, mask_comp)
       if (k == 5_I4P) then ! q2 = (u^n + 9 q1)/25; q1 = 15 q2 - 5 q1
          call selah_lincomb(bx, 9._R_P/25._R_P, q, 1._R_P/25._R_P, r1, mask, mask_comp)
@@ -1158,6 +1181,7 @@ contains
       if (k == 10_I4P) & ! u^{n+1} = q2 + 3/5 q1 + dt/10 F(q1)
          call selah_shu_osher_2r_stage(bx, dt, 1._R_P, 3._R_P/5._R_P, 1._R_P/10._R_P, r1, self%regs(:,:,:,:,:,2), q, &
                                        mask, mask_comp)
+      endif
    case(FORM_LINEAR_SSP_2R) ! q = q + theta dt R: u(k+1); the combination takes it (not u(s): its weight takes the
       call selah_axpy(bx, self%lssp_theta * dt, self%regs(:,:,:,:,:,2), q, mask, mask_comp) ! last Euler step's result)
       if (k < self%nstages - 1_I4P) call selah_axpy(bx, self%lssp_a(k+1), q, r1, mask, mask_comp)

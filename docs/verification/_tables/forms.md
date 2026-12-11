@@ -8,5 +8,9 @@
 | `lsrk-33` | Williamson 2N | 9.18e-16 |
 | `lsrk-54` | Williamson 2N | 1.39e-15 |
 | `ssp-104` | Ketcheson | 8.01e-15 |
+| `ssprk-32` | two-register | 2.59e-15 |
+| `ssprk-162` | two-register | 2.65e-15 |
+| `ssprk-93` | Ketcheson | 1.80e-15 |
+| `ssprk-163` | Ketcheson | 3.73e-15 |
 
 Bound asserted: 1000 ε (the dashed line). A zero difference shows as 0.

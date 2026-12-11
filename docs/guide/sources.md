@@ -23,7 +23,12 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
 - L. Isherwood, Z. J. Grant, S. Gottlieb, *Strong stability preserving integrating factor Runge–Kutta methods*, SIAM J.
   Numer. Anal. 56 (2018) 3276–3307. The 15-digit coefficients of `ssp-54`.
 - D. I. Ketcheson, *Highly efficient strong stability-preserving Runge–Kutta methods with low-storage
-  implementations*, SIAM J. Sci. Comput. 30 (2008) 2113–2136. `ssp-104` and its two-register recipe.
+  implementations*, SIAM J. Sci. Comput. 30 (2008) 2113–2136. `ssp-104` and its two-register recipe; and (#14) the
+  families SSPRK(s,2), eqs. (3.8)–(3.9) and Pseudocode 1, `ssprk-32` … `ssprk-162` (`ssprk-32`, `ssprk-42`,
+  `ssprk-52`, `ssprk-62`, `ssprk-72`, `ssprk-82`, `ssprk-92`, `ssprk-102`, `ssprk-112`, `ssprk-122`, `ssprk-132`,
+  `ssprk-142`, `ssprk-152`, `ssprk-162`), and SSPRK(n²,3), Theorem 3, eqs. (3.10) and Pseudocode 2, `ssprk-93` and
+  `ssprk-163`, with their two-register implementations (the abscissa ranges of eq. (3.11) are misprinted; his 2009
+  thesis, eq. (6.19), has them right).
 - J. H. Williamson, *Low-storage Runge–Kutta schemes*, J. Comput. Phys. 35 (1980) 48–56. The 2N form, `lsrk-33`.
 - M. H. Carpenter, C. A. Kennedy, *Fourth-order 2N-storage Runge–Kutta schemes*, NASA TM-109112, 1994. `lsrk-54`.
 
@@ -79,7 +84,8 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   `shanks-8` (8-12).
 - J. C. Butcher, *On Runge–Kutta processes of high order*, J. Austral. Math. Soc. 4 (1964) 179–194. `butcher-6`.
 - S. J. Ruuth, *Global optimization of explicit strong-stability-preserving Runge–Kutta methods*, Math. Comp. 75 (2006)
-  183–207, Table 2. `ssp-53`, the globally optimal SSP(5,3).
+  183–207, Table 2. `ssp-53`, the globally optimal SSP(5,3); and Table 1, $s = 6$, p. 196: `ssp-63`, SSP(6,3)
+  (#14).
 - G.-S. Jiang, C.-W. Shu, *Efficient implementation of weighted ENO schemes*, J. Comput. Phys. 126 (1996) 202–228,
   eq. (1.4). `jiang-shu-4`.
 - G. J. Cooper, J. H. Verner, *Some explicit Runge–Kutta methods of high order*, SIAM J. Numer. Anal. 9 (1972)

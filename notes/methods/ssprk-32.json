@@ -1,0 +1,62 @@
+{
+ "name": "ssprk-32",
+ "title": "Ketcheson's optimal SSPRK(3,2), 3 stages order 2, SSP coefficient 2",
+ "source": "D. I. Ketcheson (2008), Highly efficient strong stability-preserving Runge-Kutta methods with low-storage implementations, SIAM J. Sci. Comput. 30(4), 2113-2136, eqs. (3.8)-(3.9), Pseudocode 1",
+ "provenance": "the published SIAM PDF on the author's page, https://www.davidketcheson.info/assets/papers/2008_explicit_ssp.pdf, pp. 2124-2126, cross-checked with his 2009 thesis, sec. 6.4; the Shu-Osher coefficients as formulas of s, exact; Butcher computed from them in rationals",
+ "exact": true,
+ "digits": null,
+ "stages": 3,
+ "order": 2,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "1/2",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/2"
+  ],
+  [
+   "1/2",
+   "1/2"
+  ]
+ ],
+ "b": [
+  "1/3",
+  "1/3",
+  "1/3"
+ ],
+ "shu_osher": {
+  "alpha": [
+   [
+    "1"
+   ],
+   [
+    "0",
+    "1"
+   ],
+   [
+    "1/3",
+    "0",
+    "2/3"
+   ]
+  ],
+  "beta": [
+   [
+    "1/2"
+   ],
+   [
+    "0",
+    "1/2"
+   ],
+   [
+    "0",
+    "0",
+    "1/3"
+   ]
+  ]
+ },
+ "note": "low storage: two registers, u^n kept (2N*): s - 1 Euler steps of dt/(s-1), then u^{n+1} = (u^n + (s-1) q + dt F(q))/s"
+}

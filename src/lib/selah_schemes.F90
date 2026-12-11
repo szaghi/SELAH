@@ -39,6 +39,9 @@ module selah_schemes
 !<| `merson-43`, `zonneveld-43` | 5 | 4(3) | 0 | Butcher | — | Merson (1957), Zonneveld (1964) |
 !<| `fehlberg-34` | 5 | 3(4) | 0 | Butcher | — | Fehlberg (1969), RK3(4); advances at order 3 as published |
 !<| `higham-hall-54`, `-54s` | 7 | 5(4) | 0 | Butcher | — | Higham & Hall (1990), RK5(4)7FEq1 and Eq3 |
+!<| `ssprk-<s>2`, 3 <= s <= 16 | s | 2 | s - 1 | Shu–Osher | Butcher, two-register | Ketcheson (2008), SSPRK(s,2) |
+!<| `ssprk-93`, `ssprk-163` | 9, 16 | 3 | 6, 12 | Shu–Osher | Butcher, Ketcheson two-register | Ketcheson (2008), SSPRK(n^2,3) |
+!<| `ssp-63`    | 6 | 3 | 3.518 | Shu–Osher | Butcher | Ruuth (2006) |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -89,7 +92,9 @@ public :: SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, SCHEME_VERNER_98R, SCHEME_SHAR
 ! the schemes of #14 (phase 2)
 public :: SCHEME_HEUN_3, SCHEME_RALSTON_2, SCHEME_WANG_SPITERI_21, SCHEME_WANG_SPITERI_32, SCHEME_WANG_SPITERI_33
 public :: SCHEME_WANG_SPITERI_53, SCHEME_MERSON_43, SCHEME_ZONNEVELD_43, SCHEME_FEHLBERG_34, SCHEME_HIGHAM_HALL_54
-public :: SCHEME_HIGHAM_HALL_54S
+public :: SCHEME_HIGHAM_HALL_54S, SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, SCHEME_SSPRK_62, SCHEME_SSPRK_72
+public :: SCHEME_SSPRK_82, SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132
+public :: SCHEME_SSPRK_142, SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, SCHEME_SSPRK_163, SCHEME_SSP_63
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: DIRK_SCHEMES
@@ -98,6 +103,7 @@ public :: butcher
 public :: shu_osher
 public :: shu_osher_2r
 public :: williamson_2n
+public :: ssprk2_stages, SSPRK2_SCHEMES
 
 character(*), parameter :: SCHEME_EULER   = 'euler'   !< Forward Euler.
 character(*), parameter :: SCHEME_SSP_22  = 'ssp-22'  !< SSP, 2 stages, order 2 (Heun).
@@ -174,8 +180,25 @@ character(*), parameter :: SCHEME_ZONNEVELD_43    = 'zonneveld-43'    !< #14: Zo
 character(*), parameter :: SCHEME_FEHLBERG_34     = 'fehlberg-34'     !< #14: Fehlberg (1969), RK3(4) Formula 1: 5 stages, order 3(4).
 character(*), parameter :: SCHEME_HIGHAM_HALL_54  = 'higham-hall-54'  !< #14: Higham & Hall (1990), RK5(4)7FEq1: 7 stages, order 5(4).
 character(*), parameter :: SCHEME_HIGHAM_HALL_54S = 'higham-hall-54s' !< #14: Higham & Hall (1990), RK5(4)7FEq3: 7 stages, order 5(4).
+character(*), parameter :: SCHEME_SSPRK_32        = 'ssprk-32'        !< #14: Ketcheson (2008), SSPRK(3,2): 3 stages, order 2, C = 2.
+character(*), parameter :: SCHEME_SSPRK_42        = 'ssprk-42'        !< #14: Ketcheson (2008), SSPRK(4,2): 4 stages, order 2, C = 3.
+character(*), parameter :: SCHEME_SSPRK_52        = 'ssprk-52'        !< #14: Ketcheson (2008), SSPRK(5,2): 5 stages, order 2, C = 4.
+character(*), parameter :: SCHEME_SSPRK_62        = 'ssprk-62'        !< #14: Ketcheson (2008), SSPRK(6,2): 6 stages, order 2, C = 5.
+character(*), parameter :: SCHEME_SSPRK_72        = 'ssprk-72'        !< #14: Ketcheson (2008), SSPRK(7,2): 7 stages, order 2, C = 6.
+character(*), parameter :: SCHEME_SSPRK_82        = 'ssprk-82'        !< #14: Ketcheson (2008), SSPRK(8,2): 8 stages, order 2, C = 7.
+character(*), parameter :: SCHEME_SSPRK_92        = 'ssprk-92'        !< #14: Ketcheson (2008), SSPRK(9,2): 9 stages, order 2, C = 8.
+character(*), parameter :: SCHEME_SSPRK_102       = 'ssprk-102'       !< #14: Ketcheson (2008), SSPRK(10,2): 10 stages, order 2, C = 9.
+character(*), parameter :: SCHEME_SSPRK_112       = 'ssprk-112'       !< #14: Ketcheson (2008), SSPRK(11,2): 11 stages, order 2, C = 10.
+character(*), parameter :: SCHEME_SSPRK_122       = 'ssprk-122'       !< #14: Ketcheson (2008), SSPRK(12,2): 12 stages, order 2, C = 11.
+character(*), parameter :: SCHEME_SSPRK_132       = 'ssprk-132'       !< #14: Ketcheson (2008), SSPRK(13,2): 13 stages, order 2, C = 12.
+character(*), parameter :: SCHEME_SSPRK_142       = 'ssprk-142'       !< #14: Ketcheson (2008), SSPRK(14,2): 14 stages, order 2, C = 13.
+character(*), parameter :: SCHEME_SSPRK_152       = 'ssprk-152'       !< #14: Ketcheson (2008), SSPRK(15,2): 15 stages, order 2, C = 14.
+character(*), parameter :: SCHEME_SSPRK_162       = 'ssprk-162'       !< #14: Ketcheson (2008), SSPRK(16,2): 16 stages, order 2, C = 15.
+character(*), parameter :: SCHEME_SSPRK_93        = 'ssprk-93'        !< #14: Ketcheson (2008), SSPRK(9,3): 9 stages, order 3, C = 6.
+character(*), parameter :: SCHEME_SSPRK_163       = 'ssprk-163'       !< #14: Ketcheson (2008), SSPRK(16,3): 16 stages, order 3, C = 12.
+character(*), parameter :: SCHEME_SSP_63          = 'ssp-63'          !< #14: Ruuth (2006), SSP(6,3): 6 stages, order 3, C = 3.518.
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(74) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(91) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -218,7 +241,20 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(74) = [character(SCHEME_NAME
                                                            SCHEME_WANG_SPITERI_32, SCHEME_WANG_SPITERI_33, &
                                                            SCHEME_WANG_SPITERI_53, SCHEME_MERSON_43, &
                                                            SCHEME_ZONNEVELD_43, SCHEME_FEHLBERG_34, &
-                                                           SCHEME_HIGHAM_HALL_54, SCHEME_HIGHAM_HALL_54S] !< Every RK scheme.
+                                                           SCHEME_HIGHAM_HALL_54, SCHEME_HIGHAM_HALL_54S, &
+                                                           SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, &
+                                                           SCHEME_SSPRK_62, SCHEME_SSPRK_72, SCHEME_SSPRK_82, &
+                                                           SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, &
+                                                           SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
+                                                           SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, &
+                                                           SCHEME_SSPRK_163, SCHEME_SSP_63] !< Every RK scheme.
+! Ketcheson's SSPRK(s,2), 3 <= s <= 16 (#14 2.2): every one runs in two registers (FORM_SHU_OSHER_2R)
+character(SCHEME_NAME_LEN), parameter :: SSPRK2_SCHEMES(14) = [character(SCHEME_NAME_LEN) :: &
+                                                                SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, &
+                                                                SCHEME_SSPRK_62, SCHEME_SSPRK_72, SCHEME_SSPRK_82, &
+                                                                SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, &
+                                                                SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
+                                                                SCHEME_SSPRK_152, SCHEME_SSPRK_162] !< SSPRK(s,2).
 ! the diagonally implicit Runge–Kutta schemes of issue #13 (selah_schemes_dirk, generated by notes/dirk-imex-check.py):
 ! implicit, so outside RK_SCHEMES, whose every element is explicit
 character(SCHEME_NAME_LEN), parameter :: DIRK_SCHEMES(21) = [character(SCHEME_NAME_LEN) :: &
@@ -312,7 +348,24 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_ZONNEVELD_43), &
                                                              len(SCHEME_FEHLBERG_34), &
                                                              len(SCHEME_HIGHAM_HALL_54), &
-                                                             len(SCHEME_HIGHAM_HALL_54S)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_HIGHAM_HALL_54S), &
+                                                             len(SCHEME_SSPRK_32), &
+                                                             len(SCHEME_SSPRK_42), &
+                                                             len(SCHEME_SSPRK_52), &
+                                                             len(SCHEME_SSPRK_62), &
+                                                             len(SCHEME_SSPRK_72), &
+                                                             len(SCHEME_SSPRK_82), &
+                                                             len(SCHEME_SSPRK_92), &
+                                                             len(SCHEME_SSPRK_102), &
+                                                             len(SCHEME_SSPRK_112), &
+                                                             len(SCHEME_SSPRK_122), &
+                                                             len(SCHEME_SSPRK_132), &
+                                                             len(SCHEME_SSPRK_142), &
+                                                             len(SCHEME_SSPRK_152), &
+                                                             len(SCHEME_SSPRK_162), &
+                                                             len(SCHEME_SSPRK_93), &
+                                                             len(SCHEME_SSPRK_163), &
+                                                             len(SCHEME_SSP_63)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -345,8 +398,12 @@ contains
       bt%ssp_coefficient = ssp_coefficient(shu_osher(scheme))
    case(SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_JIANG_SHU_4)
       bt = butcher_from_shu_osher(shu_osher(scheme), order=4_I4P)
-   case(SCHEME_SSP_53)
+   case(SCHEME_SSP_53, SCHEME_SSP_63, SCHEME_SSPRK_93, SCHEME_SSPRK_163)
       bt = butcher_from_shu_osher(shu_osher(scheme), order=3_I4P)
+   case(SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, SCHEME_SSPRK_62, SCHEME_SSPRK_72, SCHEME_SSPRK_82, &
+        SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
+        SCHEME_SSPRK_152, SCHEME_SSPRK_162)
+      bt = butcher_from_shu_osher(shu_osher(scheme), order=2_I4P)
    case(SCHEME_SSP_43)
       ! Kraaijevanger (1991, BIT 31, 482), SSP(4,3), C = 2, from its two-register form; the embedded second-order
       ! weights b_hat = 1/4 of Conde, Fekete & Shadid (2018, arXiv:1806.08693, section 2.2, b_hat_2)
@@ -816,6 +873,35 @@ contains
       so%beta(5,4) = 0.23845893284629_R_P
       so%alpha(6,3) = 0.237593836598569_R_P ; so%alpha(6,5) = 0.762406163401431_R_P
       so%beta(6,5) = 0.287632146308408_R_P
+   case(SCHEME_SSP_63)
+      ! Ruuth (2006, Math. Comp. 75, 183, Table 1, s = 6, p. 196), the globally optimal SSP(6,3), 15 decimals: SSP
+      ! coefficient 3.51839230899685, order conditions met to 1.6e-15 (notes/methods/ssp-63.json)
+      so = zero_shu_osher(6_I4P)
+      so%alpha(2,1) = 1._R_P ; so%beta(2,1) = 0.284220721334261_R_P
+      so%alpha(3,2) = 1._R_P ; so%beta(3,2) = 0.284220721334261_R_P
+      so%alpha(4,3) = 1._R_P ; so%beta(4,3) = 0.284220721334261_R_P
+      so%alpha(5,1) = 0.476769811285196_R_P ; so%alpha(5,2) = 0.098511733286064_R_P
+      so%alpha(5,4) = 0.424718455428740_R_P ; so%beta(5,4) = 0.120713785765930_R_P
+      so%alpha(6,5) = 1._R_P ; so%beta(6,5) = 0.284220721334261_R_P
+      so%alpha(7,3) = 0.155221702560091_R_P ; so%alpha(7,6) = 0.844778297439909_R_P
+      so%beta(7,6) = 0.240103497065900_R_P
+   case(SCHEME_SSPRK_93, SCHEME_SSPRK_163)
+      ! Ketcheson (2008, SIAM J. Sci. Comput. 30, 2113, Theorem 3, eq. 3.10), SSPRK(n^2,3), C = n^2 - n = r: Euler
+      ! steps of dt/r, but the stage n(n+1)/2, the combination (n-1)/(2n-1) of the Euler step and n/(2n-1) of the
+      ! stage (n-1)(n-2)/2 + 1 (Shu-Osher rows: stage i+1 of SELAH is the paper's y_i, y_0 = u^n)
+      block
+         integer(I4P) :: n, s, r, m, kc
+         n = merge(3_I4P, 4_I4P, trim(adjustl(scheme)) == SCHEME_SSPRK_93)
+         s = n * n ; r = s - n ; m = (n - 1_I4P) * (n - 2_I4P) / 2_I4P ; kc = n * (n + 1_I4P) / 2_I4P
+         so = zero_shu_osher(s)
+         do i=2, s+1
+            so%alpha(i,i-1) = 1._R_P
+            so%beta(i,i-1) = 1._R_P / real(r, R_P)
+         enddo
+         so%alpha(kc+1,kc) = real(n - 1_I4P, R_P) / real(2_I4P * n - 1_I4P, R_P)
+         so%beta(kc+1,kc) = real(n - 1_I4P, R_P) / real((2_I4P * n - 1_I4P) * r, R_P)
+         so%alpha(kc+1,m+1) = real(n, R_P) / real(2_I4P * n - 1_I4P, R_P)
+      endblock
    case(SCHEME_JIANG_SHU_4)
       ! Jiang & Shu (1996, J. Comput. Phys. 126, 202, eq. 1.4): the classical rk4 written in Shu-Osher form, alpha(5,1) =
       ! -1/3 < 0, hence not SSP (coefficient 0); it needs every stage (no form with fewer registers than Butcher's)
@@ -859,6 +945,10 @@ contains
       enddo
       so%alpha(11,1) = 1._R_P/25._R_P ; so%alpha(11,5) = 9._R_P/25._R_P ; so%alpha(11,10) = 3._R_P/5._R_P
       so%beta(11,5) = 3._R_P/50._R_P ; so%beta(11,10) = 1._R_P/10._R_P
+   case(SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, SCHEME_SSPRK_62, SCHEME_SSPRK_72, SCHEME_SSPRK_82, &
+        SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
+        SCHEME_SSPRK_152, SCHEME_SSPRK_162)
+      so = shu_osher_from_2r(shu_osher_2r(scheme))
    case default
       block
          integer(I4P) :: s, k
@@ -881,6 +971,7 @@ contains
    !< Two-register Shu–Osher form (euler, ssp-22, ssp-33: ADAM's `runge-kutta-1/2/3` ark, brk, crk; ssp-43).
    character(*), intent(in) :: scheme !< Scheme name.
    type(shu_osher_2r_form)  :: r      !< Two-register form (0 stages if the scheme has none).
+   integer(I4P)             :: i      !< Counter.
 
    select case(trim(adjustl(scheme)))
    case(SCHEME_EULER)
@@ -890,6 +981,18 @@ contains
    case(SCHEME_SSP_33)
       r = shu_osher_2r_form(stages=3_I4P, a=[1._R_P, 0.75_R_P, 1._R_P/3._R_P], b=[0._R_P, 0.25_R_P, 2._R_P/3._R_P], &
                             c=[1._R_P, 0.25_R_P, 2._R_P/3._R_P])
+   case(SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, SCHEME_SSPRK_62, SCHEME_SSPRK_72, SCHEME_SSPRK_82, &
+        SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132, SCHEME_SSPRK_142, &
+        SCHEME_SSPRK_152, SCHEME_SSPRK_162)
+      ! Ketcheson (2008, eq. 3.8 and Pseudocode 1), SSPRK(s,2), C = s - 1: s - 1 Euler steps of dt/(s-1), then
+      ! u^{n+1} = u^n/s + (s-1)/s (q + dt/(s-1) F(q))
+      block
+         integer(I4P) :: s
+         s = ssprk2_stages(scheme)
+         r = shu_osher_2r_form(stages=s, a=[1._R_P, [(0._R_P, i=2, s-1)], 1._R_P / real(s, R_P)], &
+                               b=[0._R_P, [(1._R_P, i=2, s-1)], real(s - 1_I4P, R_P) / real(s, R_P)], &
+                               c=[[(1._R_P / real(s - 1_I4P, R_P), i=1, s-1)], 1._R_P / real(s, R_P)])
+      endblock
    case(SCHEME_SSP_43)
       ! Kraaijevanger's SSP(4,3): Y2 = Y1 + dt/2 F(Y1), Y3 = Y2 + dt/2 F(Y2), Y4 = 2/3 Y1 + 1/3 Y3 + dt/6 F(Y3),
       ! Y5 = Y4 + dt/2 F(Y4) (Spiteri & Ruuth 2002, Table A.1)
@@ -897,6 +1000,18 @@ contains
                             b=[0._R_P, 1._R_P, 1._R_P/3._R_P, 1._R_P], c=[0.5_R_P, 0.5_R_P, 1._R_P/6._R_P, 0.5_R_P])
    endselect
    endfunction shu_osher_2r
+
+   pure function ssprk2_stages(scheme) result(s)
+   !< The stages of Ketcheson's SSPRK(s,2), `ssprk-<s>2` (3 <= s <= 16; s = 2 is ssp-22), 0 for any other name.
+   character(*), intent(in) :: scheme !< Scheme name.
+   integer(I4P)             :: s      !< Stages, 0 if not such a name.
+   integer(I4P)             :: k      !< A candidate.
+
+   s = 0_I4P
+   do k=1, size(SSPRK2_SCHEMES)
+      if (trim(adjustl(scheme)) == trim(SSPRK2_SCHEMES(k))) s = k + 2_I4P
+   enddo
+   endfunction ssprk2_stages
 
    pure function williamson_2n(scheme) result(w)
    !< Williamson 2N form (lsrk-33, lsrk-54, lsrk-64, lsrk-74, lsrk-124, lsrk-134, lsrk-144).

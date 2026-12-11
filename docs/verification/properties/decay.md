@@ -48,7 +48,7 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_decay   # decay-stability.dat, decay-o
 | $\lambda$ the smallest subnormal ($\lambda\Delta t/2$ rounds to 0) | bitwise the explicit step, no NaN (nvfortran: within 32 ε) | exact |
 | coupled equilibrium at $\lambda\Delta t = 50$ | kept, every scheme with $c_i \ge 0$ | 64 ε |
 | stability at $\lambda\Delta t = 50$ | bounded with `decay` (every scheme with $c_i \ge 0$); the explicit stages blow up, every scheme | — |
-| coupled order | 1.01 (euler), 1.98 (ssp-22, ssp-33, lsrk-33), 2.00 (ssp-54, ssp-104, rk4, lsrk-54); every one of the 74 explicit schemes checked | $\min(p, 2) \pm 0.15$ |
+| coupled order | 1.01 (euler), 1.98 (ssp-22, ssp-33, lsrk-33), 2.00 (ssp-54, ssp-104, rk4, lsrk-54); every one of the 91 explicit schemes checked | $\min(p, 2) \pm 0.15$ |
 
 A scheme with a stage before the step ($c_i < 0$: `wang-spiteri-33`, $c_2 = -4/9$) is outside this property: its
 stage factor $e^{c_i z} = e^{\lambda\lvert c_i\rvert\Delta t}$ grows ($e^{22}$ here), so the equilibrium and the

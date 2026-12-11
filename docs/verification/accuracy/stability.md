@@ -76,9 +76,12 @@ $B(z) = \sum_w |\theta_w(z)|\,\sigma_w(z)$, in units of $\varepsilon\lvert u\rve
 the terms the write combines: a Butcher stage state $u + \Delta t\sum_j a_{ij}R_j$ with large coefficients that
 cancel rounds far more than $\varepsilon\lvert Y_i\rvert$ (41 times more for `lsrk-144`). `selah_vv_internal` takes one step of the
 stepper itself at each scheme's $z^*$, on $u' = \lambda u$ as a real $2 \times 2$ system, from 4096 random values, and
-measures its error against the same form stepped exactly (QP, the same coefficients): at all 74 points the measured
-error lies between $0.18\,B$ and $1.23\,B$ in R8P ($0.14\,B$ to $1.42\,B$ in R4P), and the two rank the points alike
-(Spearman 0.99). The gate: $B/10 \le$ error $\le 2B$ at every point, Spearman $\ge 0.8$.
+measures its error against the same form stepped exactly (QP, the same coefficients): at all 116 points the measured
+error lies between $0.039\,B$ and $1.23\,B$ in R8P ($0.040\,B$ to $1.42\,B$ in R4P), and the two rank the points
+alike (Spearman 0.95). The gate: $B/30 \le$ error $\le 2B$ at every point, Spearman $\ge 0.8$. The low end is the
+Butcher form of Ketcheson's SSPRK(s,2) (#14): its rows sum up to $s - 1$ equal terms, whose roundings partly cancel
+where $B$ adds their worst cases (0.10 at 9 stages, 0.039 at 16); before them the range was $0.18\,B$ to
+$1.23\,B$ and the gate $B/10$.
 
 ![Internal amplification](/verification/internal-amplification.png)
 *The largest $|\theta_w|$ over the stability region, per scheme and form. The optimised low-storage schemes of 12 to

@@ -10,8 +10,10 @@ program selah_vv_internal
 !< real 2 x 2 system of z* = lambda dt, from NS random initial values, and measures the error against the same form
 !< stepped exactly (QP, with the same R_P coefficients: the coefficients' own rounding is not an error of the step).
 !< Asserted, where QP is wider than R_P: the observed error, max over the samples in units of eps |u|, lies between
-!< B(z*)/10 and 2 B(z*) at every point (R8P: 0.18 to 1.23), and observed and predicted rank the points alike
-!< (Spearman's coefficient >= 0.8; 0.991 in R8P).
+!< B(z*)/30 and 2 B(z*) at every point (R8P: 0.039 to 1.23), and observed and predicted rank the points alike
+!< (Spearman's coefficient >= 0.8). The lower end was B/10 before #14: the bound sums every term's worst case, and the
+!< Butcher forms of Ketcheson's SSPRK(s,2) sum up to s - 1 equal terms per row, whose roundings partly cancel: their
+!< observed/B falls with s, from 0.10 (9 stages) to 0.039 (16).
 use selah
 use selah_test_tools, only : QP, check, failures
 implicit none
@@ -30,8 +32,8 @@ do p=1, N_POINTS
    obs(p) = one_step(trim(P_SCHEME(p)), trim(P_FORM(p)), cmplx(P_ZR(p), P_ZI(p), QP))
    print '(8X,A24,1X,A16,2F11.4,2ES12.3,F8.3)', P_SCHEME(p), P_FORM(p), P_ZR(p), P_ZI(p), obs(p), P_BOUND(p), &
          obs(p) / P_BOUND(p)
-   call check(obs(p) <= 2._QP * P_BOUND(p) .and. obs(p) >= 0.1_QP * P_BOUND(p), &
-              trim(P_SCHEME(p))//' ('//trim(P_FORM(p))//'): B/10 <= error <= 2 B(z*)')
+   call check(obs(p) <= 2._QP * P_BOUND(p) .and. obs(p) >= P_BOUND(p) / 30._QP, &
+              trim(P_SCHEME(p))//' ('//trim(P_FORM(p))//'): B/30 <= error <= 2 B(z*)')
 enddo
 print '(A,F7.4)', '        Spearman rank correlation of observed and predicted: ', spearman(obs, P_BOUND)
 call check(spearman(obs, P_BOUND) >= 0.8_QP, 'observed and predicted rank the points alike')

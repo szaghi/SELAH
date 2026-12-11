@@ -89,6 +89,23 @@ read these coefficients.
 | `fehlberg-34` | 5 | 3(4) | 0 | $6.90\cdot10^{-3}$ | Butcher | — | Fehlberg (1969) |
 | `higham-hall-54` | 7 | 5(4) | 0 | $1.80\cdot10^{-3}$ | Butcher | — | Higham & Hall (1990) |
 | `higham-hall-54s` | 7 | 5(4) | 0 | $2.49\cdot10^{-3}$ | Butcher | — | Higham & Hall (1990) |
+| `ssprk-32` | 3 | 2 | 2 | $9.32\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-42` | 4 | 2 | 3 | $6.21\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-52` | 5 | 2 | 4 | $4.66\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-62` | 6 | 2 | 5 | $3.73\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-72` | 7 | 2 | 6 | $3.11\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-82` | 8 | 2 | 7 | $2.66\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-92` | 9 | 2 | 8 | $2.33\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-102` | 10 | 2 | 9 | $2.07\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-112` | 11 | 2 | 10 | $1.86\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-122` | 12 | 2 | 11 | $1.69\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-132` | 13 | 2 | 12 | $1.55\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-142` | 14 | 2 | 13 | $1.43\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-152` | 15 | 2 | 14 | $1.33\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-162` | 16 | 2 | 15 | $1.24\cdot10^{-2}$ | Shu–Osher | Butcher, two-register | Ketcheson (2008) |
+| `ssprk-93` | 9 | 3 | 6 | $8.97\cdot10^{-3}$ | Shu–Osher | Butcher, Ketcheson | Ketcheson (2008) |
+| `ssprk-163` | 16 | 3 | 12 | $4.31\cdot10^{-3}$ | Shu–Osher | Butcher, Ketcheson | Ketcheson (2008) |
+| `ssp-63` | 6 | 3 | 3.518392309 | $1.20\cdot10^{-2}$ | Shu–Osher | Butcher | Ruuth (2006) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -115,7 +132,11 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 `SCHEME_DOPRI_853` and `SCHEME_BS_54`; and those of issue #14 ([below](#the-tableaux-of-issue-14)): `SCHEME_HEUN_3`,
 `SCHEME_RALSTON_2`, `SCHEME_WANG_SPITERI_21`, `SCHEME_WANG_SPITERI_32`, `SCHEME_WANG_SPITERI_33`,
 `SCHEME_WANG_SPITERI_53`, and the pairs `SCHEME_MERSON_43`, `SCHEME_ZONNEVELD_43`, `SCHEME_FEHLBERG_34`,
-`SCHEME_HIGHAM_HALL_54` and `SCHEME_HIGHAM_HALL_54S`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_HIGHAM_HALL_54` and `SCHEME_HIGHAM_HALL_54S`, and the SSP families `SCHEME_SSPRK_32` … `SCHEME_SSPRK_162`
+(`SCHEME_SSPRK_42`, `SCHEME_SSPRK_52`, `SCHEME_SSPRK_62`, `SCHEME_SSPRK_72`, `SCHEME_SSPRK_82`, `SCHEME_SSPRK_92`,
+`SCHEME_SSPRK_102`, `SCHEME_SSPRK_112`, `SCHEME_SSPRK_122`, `SCHEME_SSPRK_132`, `SCHEME_SSPRK_142`,
+`SCHEME_SSPRK_152`), `SCHEME_SSPRK_93`, `SCHEME_SSPRK_163` and `SCHEME_SSP_63`
+([below](#ssp-families)); `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -151,7 +172,7 @@ Butcher tableau by a pure function; `order` is optional and sets the tableau's d
 |---|---|---|---|
 | Butcher | `butcher_tableau`: `a`, `b`, `c`, `stages`, `order`, `ssp_coefficient`; an embedded pair's `b_hat`, `embedded_order` (`b_hat2`, `embedded_order2` for a second estimate), a continuous extension's `b_dense`, `dense_order`; an IMEX pair's implicit tableau `a_im`, `b_im`, `c_im`, `b_hat_im` | `butcher(name)`: every Runge–Kutta scheme, the DIRKs and the IMEX pairs | — |
 | Shu–Osher | `shu_osher_form`: `alpha`, `beta` of shape $(s+1, s)$ | `shu_osher(name)`: the SSP schemes | `butcher_from_shu_osher(so [, order])` |
-| Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33`, `ssp-43` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
+| Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33`, `ssp-43`, `ssprk-<s>2` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
 | Williamson 2N | `williamson_2n_form`: `a` ($A_i$, $A_1 = 0$), `b` ($B_i$) | `williamson_2n(name)`: `lsrk-33` to `lsrk-144` | `butcher_from_williamson_2n(w [, order])` |
 
 The queries on a form, all pure:
@@ -176,9 +197,9 @@ buffer included:
 | Form | Buffers | Schemes |
 |------|---------|---------|
 | `FORM_BUTCHER`       | s + 1 (stage state + s residuals); s + 2 for a DIRK (+ $E_i$), 2s + 2 for an IMEX pair | every RK scheme |
-| `FORM_SHU_OSHER_2R`  | 2 (3 for `ssp-43`, its error accumulator) | `euler`, `ssp-22`, `ssp-33`, `ssp-43` |
+| `FORM_SHU_OSHER_2R`  | 2 (3 for `ssp-43`, its error accumulator) | `euler`, `ssp-22`, `ssp-33`, `ssp-43`, `ssprk-32` to `ssprk-162` |
 | `FORM_WILLIAMSON_2N` | 2 | `lsrk-33` to `lsrk-144` |
-| `FORM_KETCHESON_2R`  | 2 | `ssp-104` |
+| `FORM_KETCHESON_2R`  | 2 | `ssp-104`, `ssprk-93`, `ssprk-163` |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
@@ -187,6 +208,29 @@ buffer included:
 
 `ssp-104` is the reason the low-storage forms matter. In Butcher form it needs 11 buffers, but 2 in Ketcheson's. Its
 effective SSP coefficient per stage is 0.6, against 0.30 for `ssp-54`.
+
+### The SSP families of issue #14 {#ssp-families}
+
+Ketcheson (2008) gives two families of optimal SSP schemes, each in two registers whatever its stage count, and SELAH
+types both from their formulas (`notes/methods/ssprk-*.json` holds the exact tableaux the checks read):
+
+| Name | Stages | Order | $C$ | $C/s$ | Low-storage form |
+|---|---|---|---|---|---|
+| `ssprk-<s>2`, $3 \le s \le 16$ | $s$ | 2 | $s - 1$ | $1 - 1/s$ | `FORM_SHU_OSHER_2R`, 2 registers: $s - 1$ Euler steps of $\Delta t/(s-1)$ from $u^n$, then $u^{n+1} = (u^n + (s - 1)(q + \Delta t F(q)/(s-1)))/s$ ($u^n$ kept: 2N*) |
+| `ssprk-93`, `ssprk-163` ($n = 3, 4$) | $n^2$ | 3 | $n^2 - n$ | $1 - 1/n$ | `FORM_KETCHESON_2R`, 2 registers: Euler steps of $\Delta t/r$, $r = n^2 - n$; the state after step $(n-1)(n-2)/2$ saved in $q_2$; at stage $n(n+1)/2$, $q = (n q_2 + (n - 1)(q + \Delta t F(q)/r))/(2n - 1)$ (2N: $u^n$ not kept) |
+| `ssp-63` | 6 | 3 | 3.518392309 | 0.586 | none: Shu–Osher (Ruuth's Table 1, 15 digits), Butcher |
+
+`ssprk-22` would be `ssp-22`, and $n = 2$ of the second family is `ssp-43`: neither is repeated. The SSP coefficient of
+each is Kraaijevanger's radius of its Butcher arrays (`notes/analysis-check.txt`: $s - 1$ and $n^2 - n$ exactly,
+`ssp-63` within $10^{-9}$ of Ruuth's), and the minimum $\alpha/\beta$ of the stored form is the same: these forms are
+optimal. Verified: each form gives its Butcher solution to round-off (`ssprk-32`, `ssprk-162`, `ssprk-93`, `ssprk-163`
+in [C2](/verification/contracts/forms): 1.8 to 3.7e-15 over 40 steps); total variation non-increasing on the upwind
+advection up to $\nu = C$, and growing from $1.05\,C$ on the sweep's grid ([P1](/verification/properties/ssp-tvd)).
+`ssprk-163` keeps 2 registers where its Butcher form needs 17.
+
+<<< @/examples/snippets/cookbook_schemes-ssp-families.F90{fortran}
+
+<<< @/examples/output/schemes-ssp-families.txt{text}
 
 **Linear order.** On a linear constant-coefficient problem, $u' = Lu$, a tableau's accuracy is set by its stability
 polynomial alone: its linear order, the largest $p$ with $b^TA^{j-1}\mathbf 1 = 1/j!$ for $j \le p$, can exceed its order.

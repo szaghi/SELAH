@@ -11,9 +11,9 @@ module selah_storage
 !<| Form | Buffers | Schemes | What they hold |
 !<|------|---------|---------|----------------|
 !<| `FORM_BUTCHER`       | s + 1 | every RK scheme | the stage state and the s stage residuals (a DIRK: s + 2, with E_i; an IMEX pair: 2s + 2, K^E and K^I of each stage, E_i) |
-!<| `FORM_SHU_OSHER_2R`  | 2 (3) | euler, ssp-22, ssp-33 (ssp-43) | u^n and the residual (the current stage is the solution); ssp-43's error accumulator |
+!<| `FORM_SHU_OSHER_2R`  | 2 (3) | euler, ssp-22, ssp-33, `ssprk-<s>2` (ssp-43) | u^n and the residual (the current stage is the solution); ssp-43's error accumulator |
 !<| `FORM_WILLIAMSON_2N` | 2     | lsrk-33, lsrk-54, lsrk-64, lsrk-74, lsrk-124, lsrk-134, lsrk-144 | Delta Q and the residual |
-!<| `FORM_KETCHESON_2R`  | 2     | ssp-104 | the second register q2 and the residual |
+!<| `FORM_KETCHESON_2R`  | 2     | ssp-104, ssprk-93, ssprk-163 | the second register q2 and the residual |
 !<| `FORM_SPLITTING`     | 1     | every splitting scheme | the residual of the partition being advanced |
 !<| `FORM_LEAPFROG`      | 2     | leapfrog, leapfrog-raw | the history (filtered U^{n-1}, kept across steps) and the residual |
 !<| `FORM_LINEAR_SSP_2R` | 2     | `lssp-<s>`, `lssp-<s>-1` | the running combination sum alpha_k u(k) and the residual (the chain is the solution) |
@@ -37,7 +37,7 @@ public :: registers_needed
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
 character(*), parameter :: FORM_SHU_OSHER_2R  = 'shu-osher-2r'  !< Two-register Shu–Osher (u^n and the residual).
 character(*), parameter :: FORM_WILLIAMSON_2N = 'williamson-2n' !< Williamson 2N (Delta Q and the residual).
-character(*), parameter :: FORM_KETCHESON_2R  = 'ketcheson-2r'  !< Ketcheson's two-register SSPRK(10,4).
+character(*), parameter :: FORM_KETCHESON_2R  = 'ketcheson-2r'  !< Ketcheson's two-register SSPRK(10,4) and SSPRK(n^2,3).
 character(*), parameter :: FORM_SPLITTING     = 'splitting'     !< One partition residual.
 character(*), parameter :: FORM_LEAPFROG      = 'leapfrog'      !< The history and the residual.
 character(*), parameter :: FORM_LINEAR_SSP_2R = 'linear-ssp-2r' !< The linear-SSP chain: the combination and the residual.
@@ -66,11 +66,12 @@ contains
    case(FORM_SHU_OSHER_2R)
       if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33])) n = 2_I4P
       if (name == SCHEME_SSP_43) n = 3_I4P ! u^n, the residual, the error accumulator of its embedded pair
+      if (any(name == SSPRK2_SCHEMES)) n = 2_I4P ! Ketcheson's SSPRK(s,2): u^n kept (2N*)
    case(FORM_WILLIAMSON_2N)
       if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_LSRK_64, &
                          SCHEME_LSRK_74, SCHEME_LSRK_124, SCHEME_LSRK_134, SCHEME_LSRK_144])) n = 2_I4P
    case(FORM_KETCHESON_2R)
-      if (name == SCHEME_SSP_104) n = 2_I4P
+      if (any(name == [character(SCHEME_NAME_LEN) :: SCHEME_SSP_104, SCHEME_SSPRK_93, SCHEME_SSPRK_163])) n = 2_I4P
    case(FORM_SPLITTING)
       if (any(name == SPLITTING_SCHEMES)) n = 1_I4P
    case(FORM_LEAPFROG)

@@ -22,6 +22,12 @@ call check(registers_needed(SCHEME_EULER, FORM_SHU_OSHER_2R) == 2, 'euler two-re
 call check(registers_needed(SCHEME_LSRK_54, FORM_WILLIAMSON_2N) == 2, 'lsrk-54 2N: 2')
 call check(registers_needed(SCHEME_SSP_104, FORM_KETCHESON_2R) == 2, 'ssp-104 Ketcheson two-register: 2')
 call check(registers_needed(SCHEME_SSP_104, FORM_BUTCHER) == 11, 'ssp-104 Butcher: 11 (why its 2-register form matters)')
+call check(registers_needed(SCHEME_SSPRK_162, FORM_SHU_OSHER_2R) == 2 .and. registers_needed(SCHEME_SSPRK_32, &
+           FORM_SHU_OSHER_2R) == 2, 'ssprk-<s>2 two-register: 2 (Ketcheson 2008, 2N*: u^n kept)')
+call check(registers_needed(SCHEME_SSPRK_93, FORM_KETCHESON_2R) == 2 .and. registers_needed(SCHEME_SSPRK_163, &
+           FORM_KETCHESON_2R) == 2, 'ssprk-93, ssprk-163 Ketcheson two-register: 2 (Ketcheson 2008, 2N)')
+call check(registers_needed(SCHEME_SSPRK_163, FORM_BUTCHER) == 17 .and. registers_needed(SCHEME_SSP_63, &
+           FORM_SHU_OSHER_2R) == -1, 'ssprk-163 Butcher: 17; ssp-63: no two-register form')
 do s=1, size(SPLITTING_SCHEMES)
    call check(registers_needed(SPLITTING_SCHEMES(s), FORM_SPLITTING) == 1, trim(SPLITTING_SCHEMES(s))//': 1 buffer')
 enddo

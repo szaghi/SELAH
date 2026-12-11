@@ -76,6 +76,23 @@ zonneveld-43       explicit json       5  0.0                    -
 fehlberg-34        explicit json       5  0.0                    -
 higham-hall-54     explicit json       7  0.0                    -
 higham-hall-54s    explicit json       7  0.0                    -
+ssprk-32           explicit json       3  2.0                    2.0
+ssprk-42           explicit json       4  3.0                    3.0
+ssprk-52           explicit json       5  4.0                    4.0
+ssprk-62           explicit json       6  5.0                    5.0
+ssprk-72           explicit json       7  6.0                    6.0
+ssprk-82           explicit json       8  7.0                    7.0
+ssprk-92           explicit json       9  8.0                    8.0
+ssprk-102          explicit json      10  9.0                    9.0
+ssprk-112          explicit json      11  10.0                   10.0
+ssprk-122          explicit json      12  11.0                   11.0
+ssprk-132          explicit json      13  12.0                   12.0
+ssprk-142          explicit json      14  13.0                   13.0
+ssprk-152          explicit json      15  14.0                   14.0
+ssprk-162          explicit json      16  15.0                   15.0
+ssprk-93           explicit json       9  6.0                    6.0
+ssprk-163          explicit json      16  12.0                   12.0
+ssp-63             explicit json       6  3.51839230899688       3.51839230899684
 alexander-2        dirk     json       2  2.4142135623731        -
 alexander-3        dirk     json       3  0.0                    -
 backward-euler     dirk     json       1  unbounded (>= 1e30)    -
@@ -104,7 +121,24 @@ stated alexander-2: 2.4142135623731  ok
 stated trapezoid: 2.0  ok
 stated gauss-1: 2.0  ok
 stated backward-euler: unbounded (>= 1e30)  ok
-json and library dump agree on 56 tableaux: worst relative difference 2.84e-14  ok
+stated ssprk-32: 2.0  ok
+stated ssprk-42: 3.0  ok
+stated ssprk-52: 4.0  ok
+stated ssprk-62: 5.0  ok
+stated ssprk-72: 6.0  ok
+stated ssprk-82: 7.0  ok
+stated ssprk-92: 8.0  ok
+stated ssprk-102: 9.0  ok
+stated ssprk-112: 10.0  ok
+stated ssprk-122: 11.0  ok
+stated ssprk-132: 12.0  ok
+stated ssprk-142: 13.0  ok
+stated ssprk-152: 14.0  ok
+stated ssprk-162: 15.0  ok
+stated ssprk-93: 6.0  ok
+stated ssprk-163: 12.0  ok
+published ssp-63: 3.51839230899685, computed 3.51839230899688 within 1e-9  ok
+json and library dump agree on 73 tableaux: worst relative difference 2.84e-14  ok
 stored form of euler: 1.0, Butcher C equal  ok
 stored form of ssp-22: 1.0, Butcher C equal  ok
 stored form of ssp-33: 1.0, Butcher C equal  ok
@@ -112,6 +146,23 @@ stored form of ssp-54: 1.50818004918983, Butcher C equal  ok
 stored form of ssp-104: 6.0, Butcher C equal  ok
 stored form of ssp-53: 2.65062919143939, Butcher C equal  ok
 stored form of ssp-43: 2.0, Butcher C equal  ok
+stored form of ssprk-32: 2.0, Butcher C equal  ok
+stored form of ssprk-42: 3.0, Butcher C equal  ok
+stored form of ssprk-52: 4.0, Butcher C equal  ok
+stored form of ssprk-62: 5.0, Butcher C equal  ok
+stored form of ssprk-72: 6.0, Butcher C equal  ok
+stored form of ssprk-82: 7.0, Butcher C equal  ok
+stored form of ssprk-92: 8.0, Butcher C equal  ok
+stored form of ssprk-102: 9.0, Butcher C equal  ok
+stored form of ssprk-112: 10.0, Butcher C equal  ok
+stored form of ssprk-122: 11.0, Butcher C equal  ok
+stored form of ssprk-132: 12.0, Butcher C equal  ok
+stored form of ssprk-142: 13.0, Butcher C equal  ok
+stored form of ssprk-152: 14.0, Butcher C equal  ok
+stored form of ssprk-162: 15.0, Butcher C equal  ok
+stored form of ssprk-93: 6.0, Butcher C equal  ok
+stored form of ssprk-163: 12.0, Butcher C equal  ok
+stored form of ssp-63: 3.51839230899684, Butcher C equal  ok
 
 # Internal amplification (Ketcheson, Loczi & Parsani 2014): max over S of |theta_w(z)|, per stored form
 scheme             form           amplification                  z*  R4P floor/step  bound(z*)
@@ -200,6 +251,37 @@ zonneveld-43       butcher               1.6754   -0.2101  -2.9244i        9.99e
 fehlberg-34        butcher               5.0087   -0.2983  +2.8727i        2.99e-07  34.6181
 higham-hall-54     butcher              12.0237    0.3729  +3.7712i        7.17e-07  195.9123
 higham-hall-54s    butcher               5.6351    0.5152  +3.7001i        3.36e-07  416.7084
+ssprk-32           butcher               1.8982   -4.5198  -0.0000i        1.13e-07  22.1857
+ssprk-32           shu-osher             1.0583   -4.5198  -0.0000i        6.31e-08  10.6829
+ssprk-42           butcher               1.9261   -5.5745  -2.2199i        1.15e-07  34.7915
+ssprk-42           shu-osher             1.1001   -5.4103  +2.4103i        6.56e-08  13.3386
+ssprk-52           butcher               2.1269   -8.3379  +0.0000i        1.27e-07  59.4478
+ssprk-52           shu-osher             1.1065   -8.3379  +0.0000i        6.60e-08  17.2653
+ssprk-62           butcher               2.0768   -9.6506  +2.5134i        1.24e-07  79.6553
+ssprk-62           shu-osher             1.1030   -5.0000  +5.2884i        6.57e-08  16.4183
+ssprk-72           butcher               2.1495  -12.2517  -0.0000i        1.28e-07  112.8038
+ssprk-72           shu-osher             1.0968   -9.8979  -4.8878i        6.54e-08  21.9467
+ssprk-82           butcher               2.1070  -13.7128  +2.6654i        1.26e-07  140.8304
+ssprk-82           shu-osher             1.0902   -9.7643  +6.6735i        6.50e-08  23.5825
+ssprk-92           butcher               2.1413  -16.2008  +0.0000i        1.28e-07  182.1637
+ssprk-92           shu-osher             1.0839  -14.2822  -5.2714i        6.46e-08  28.4301
+ssprk-102          butcher               2.1093  -17.7580  -2.7583i        1.26e-07  218.0972
+ssprk-102          shu-osher             1.0781  -17.7330  +2.8375i        6.43e-08  32.3948
+ssprk-112          butcher               2.1283  -20.1671  +0.0000i        1.27e-07  267.5191
+ssprk-112          shu-osher             1.0730  -20.1671  +0.0000i        6.40e-08  35.6964
+ssprk-122          butcher               2.1042  -21.7914  -2.8208i        1.25e-07  311.3987
+ssprk-122          shu-osher             1.0684  -18.8872  +7.8872i        6.37e-08  36.7585
+ssprk-132          butcher               2.1159  -24.1431  +0.0000i        1.26e-07  368.8700
+ssprk-132          shu-osher             1.0642  -22.7522  -5.6432i        6.34e-08  40.9381
+ssprk-142          butcher               2.0973  -25.8169  -2.8659i        1.25e-07  420.7157
+ssprk-142          shu-osher             1.0605  -18.6984 -11.8329i        6.32e-08  40.1916
+ssprk-152          butcher               2.1051  -28.1252  +0.0000i        1.25e-07  486.2175
+ssprk-152          shu-osher             1.0572  -28.1252  +0.0000i        6.30e-08  47.7831
+ssprk-162          butcher               2.0903  -29.8370  -2.8997i        1.25e-07  546.0405
+ssprk-162          shu-osher             1.0542  -27.5699  -8.3991i        6.28e-08  49.3392
+ssprk-93           butcher               3.4623  -13.2898  -0.0000i        2.06e-07  222.5580
+ssprk-163          butcher               3.7041  -25.4190  -0.0000i        2.21e-07  754.6588
+ssp-63             butcher               2.3975   -7.0102  -3.0042i        1.43e-07  73.0935
 
 # Error constants: A^(q) = ||tau^(q)||_2 over the trees of order q, tau(t) = (b^T phi(t) - 1/gamma(t))/sigma(t); index = s (A^(p+1))^(1/p)
 scheme             kind       s   p      A^(p+1)    max|tau|     A^(p+2)      index
@@ -277,6 +359,23 @@ zonneveld-43       explicit   5   4    1.4505e-2   8.3333e-3   1.6035e-2     1.7
 fehlberg-34        explicit   5   3    6.8979e-3   5.9524e-3   1.2544e-2    0.95179
 higham-hall-54     explicit   7   5    1.7971e-3   8.3333e-4   2.4622e-3      1.977
 higham-hall-54s    explicit   7   5    2.4883e-3   1.6716e-3   4.1866e-3       2.11
+ssprk-32           explicit   3   2    9.3169e-2   8.3333e-2   6.5881e-2    0.91571
+ssprk-42           explicit   4   2    6.2113e-2   5.5556e-2   4.4406e-2     0.9969
+ssprk-52           explicit   5   2    4.6585e-2   4.1667e-2   3.3754e-2     1.0792
+ssprk-62           explicit   6   2    3.7268e-2   3.3333e-2   2.7285e-2     1.1583
+ssprk-72           explicit   7   2    3.1056e-2   2.7778e-2   2.2915e-2     1.2336
+ssprk-82           explicit   8   2     2.662e-2    2.381e-2    1.976e-2     1.3052
+ssprk-92           explicit   9   2    2.3292e-2   2.0833e-2   1.7372e-2     1.3736
+ssprk-102          explicit  10   2    2.0704e-2   1.8519e-2   1.5501e-2     1.4389
+ssprk-112          explicit  11   2    1.8634e-2   1.6667e-2   1.3994e-2     1.5016
+ssprk-122          explicit  12   2     1.694e-2   1.5152e-2   1.2755e-2     1.5618
+ssprk-132          explicit  13   2    1.5528e-2   1.3889e-2   1.1718e-2       1.62
+ssprk-142          explicit  14   2    1.4334e-2   1.2821e-2   1.0837e-2     1.6761
+ssprk-152          explicit  15   2     1.331e-2   1.1905e-2   1.0079e-2     1.7305
+ssprk-162          explicit  16   2    1.2423e-2   1.1111e-2   9.4208e-3     1.7833
+ssprk-93           explicit   9   3    8.9652e-3   6.9444e-3   9.0639e-3     1.8697
+ssprk-163          explicit  16   3    4.3112e-3   3.4722e-3   4.7634e-3     2.6041
+ssp-63             explicit   6   3    1.2048e-2    7.041e-3   1.1793e-2     1.3755
 alexander-2        dirk       2   2    4.1685e-2    4.044e-2   5.7896e-2    0.40834
 alexander-3        dirk       3   3    2.9704e-2   2.5897e-2   6.5347e-2     0.9291
 backward-euler     dirk       1   1       5.0e-1      5.0e-1   8.9753e-1        0.5
@@ -470,6 +569,23 @@ zonneveld-43       explicit     4            4
 fehlberg-34        explicit     3            3
 higham-hall-54     explicit     5            5
 higham-hall-54s    explicit     5            5
+ssprk-32           explicit     2            2
+ssprk-42           explicit     2            2
+ssprk-52           explicit     2            2
+ssprk-62           explicit     2            2
+ssprk-72           explicit     2            2
+ssprk-82           explicit     2            2
+ssprk-92           explicit     2            2
+ssprk-102          explicit     2            2
+ssprk-112          explicit     2            2
+ssprk-122          explicit     2            2
+ssprk-132          explicit     2            2
+ssprk-142          explicit     2            2
+ssprk-152          explicit     2            2
+ssprk-162          explicit     2            2
+ssprk-93           explicit     3            3
+ssprk-163          explicit     3            3
+ssp-63             explicit     3            3
 alexander-2        dirk         2            2
 alexander-3        dirk         3            3
 backward-euler     dirk         1            1
@@ -593,5 +709,5 @@ pr-ssp3-332        imex      True       -0.129103  no
 pr-ssp3-433        imex      True       -0.154973  no
 backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
 
-95 tableaux, 14 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ralston-2, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, trapezoid
+112 tableaux, 31 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ralston-2, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, trapezoid
 all checks ok
