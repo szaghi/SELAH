@@ -399,6 +399,15 @@ MUTANTS = [
      'self%rc_r0 = 5_I4P - self%rc_r0', 'self%rc_r0 = self%rc_r0'),
     ('rkc2-16-coefficient', L + 'selah_schemes_chebyshev.F90', 'case(216_I4P) ! rkc2-16', 'mu(2) = ',
      'mu(2) = 1.0001_R_P * '),
+    # #14 2.6: the IMEX multistep schemes, their implicit ring and their start-up
+    ('sbdf3-weight', L + 'selah_lmm.F90', 'case(SCHEME_SBDF_3)', 'a(1:3) = [18._R_P, -9._R_P, 2._R_P]',
+     'a(1:3) = [18.001_R_P, -9._R_P, 2._R_P]'),
+    ('cnab-implicit-history', L + 'selah_lmm.F90', 'case(SCHEME_CNAB)', 'g(0:1) = [0.5_R_P, 0.5_R_P]',
+     'g(0:1) = [0.5_R_P, 0.4_R_P]'),
+    ('imex-implicit-level', L + 'selah_stepper.F90', 'do j=0, min(self%hs_mr, c%k - 1_I4P)',
+     'REF_IMPLICIT, j, c%g(j+1)', 'REF_IMPLICIT, j + 1_I4P, c%g(j+1)'),
+    ('imex-startup-explicit-head', L + 'selah_stepper.F90', 'R^E(U^n) and R^I(U^n) into the rings\' heads',
+     'REF_STAGE * REF_BASE + 1_I4P, self%hs_phase)', 'REF_STAGE * REF_BASE + 1_I4P, self%hs_phase + 1_I4P)'),
 ]
 
 

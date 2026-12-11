@@ -283,8 +283,7 @@
    e => null()
    l = self%lbk ; h = self%ubk
    if (self%rank /= SELAH_FRONT_RANK) error stop 'selah stepper: the view does not have the rank of the field'
-   if (self%fp) e(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,self%fp_e)
-   if (self%dk) e(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,self%dk_e)
+   if (explicit_slot(self) > 0_I4P) e(SELAH_VIEW_BOUNDS) => self%regs(:,:,:,:,:,explicit_slot(self))
    endsubroutine SELAH_EXPLICIT_VIEW
 
    subroutine SELAH_RHS_VIEW(self, r)

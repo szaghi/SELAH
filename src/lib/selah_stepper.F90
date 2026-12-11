@@ -226,6 +226,7 @@ integer(I4P), parameter :: REF_STAGE = 1_I4P    !< A term reads R(Y_l) of this s
 integer(I4P), parameter :: REF_RESIDUAL = 2_I4P !< A term reads the residual level R^{n-j}, j >= 1.
 integer(I4P), parameter :: REF_SOLUTION = 3_I4P !< A term reads the solution level U^{n-j}, j >= 1.
 integer(I4P), parameter :: REF_FIXED = 4_I4P     !< A term reads a fixed register slot (the fixed-point stages').
+integer(I4P), parameter :: REF_IMPLICIT = 5_I4P  !< A term reads R^I_{n-j}, j >= 0, in the implicit ring (#14 2.6).
 integer(I4P), parameter :: REF_BASE = 1000_I4P  !< A reference is kind * REF_BASE + index.
 integer,      parameter :: RB = R8P             !< A DIRK's axis bounds' kind (as selah_tableaux's): R8P in every build.
 real(R_P),    parameter :: THETA_SLACK = 64._R_P * epsilon(1._R_P) !< dense_output's theta past [0, 1] taken as the end.
@@ -322,6 +323,12 @@ type :: stepper
    real(R_P)                   :: fp_b0 = 0._R_P          !< b_0: gamma = dt b_0.
    integer(I4P)                :: fp_e = 0_I4P            !< Slot of the explicit part E.
    integer(I4P)                :: fp_s(2) = 0_I4P         !< The two stage registers, by turns state and residual.
+   logical                     :: il = .false.            !< An IMEX multistep scheme (#14 2.6).
+   logical                     :: il_solve = .false.      !< IMEX multistep: the caller solves the implicit stage.
+   integer(I4P)                :: il_ri = 0_I4P           !< IMEX multistep: the implicit ring's first slot, 0 if none.
+   integer(I4P)                :: il_st = 0_I4P           !< IMEX multistep: the start-up pair's first register.
+   type(stepper), pointer      :: starter => null()       !< IMEX multistep: the start-up pair (a pointer: nvfortran
+                                                          !< 26.9 rejects a recursive allocatable component).
    ! a diagonally implicit Runge–Kutta scheme in the Butcher form (#13; see "Implicit Runge–Kutta stages" above)
    logical                     :: dk = .false.            !< An implicit (DIRK) tableau.
    integer(I4P)                :: dk_m = 0_I4P            !< Fixed-point iterations per implicit row, 0: the caller solves.
@@ -442,7 +449,7 @@ type :: stepper
 endtype stepper
 
 contains
-   subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
+   recursive subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
                          alpha, iterations, fsal)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
@@ -638,7 +645,24 @@ contains
       if (ierr /= 0) error stop 'selah stepper: the registers could not be allocated'
       self%owned = .true.
    endif
+   if (self%il .and. len_trim(self%st_scheme) > 0) call imex_lmm_starter_init(self)
    endsubroutine initialize
+
+   subroutine imex_lmm_starter_init(self)
+   !< The start-up pair of an IMEX multistep scheme (#14 2.6): an inner stepper of the field's rank-5 view, its
+   !< registers the section of these from il_st on (registers_needed counts them), in the outer one's solve mode.
+   class(stepper), intent(inout)  :: self                     !< Stepper.
+   real(R_P), pointer, contiguous :: sreg(:,:,:,:,:,:) => null() !< The pair's registers.
+
+   allocate(self%starter)
+   sreg(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):,1:) => self%regs(:,:,:,:,:,self%il_st:)
+   if (self%il_solve) then
+      call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg, &
+                                   iterations=0_I4P)
+   else
+      call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg)
+   endif
+   endsubroutine imex_lmm_starter_init
 
    subroutine initialize_companion(self, field, lb, ub, partitions, registers, components)
    !< A companion of the stepper `field`: a stepper of the same scheme, form and stages on q, for another state that
@@ -682,6 +706,10 @@ contains
    integer(I4P), allocatable     :: slots(:,:,:) !< Slots of the terms at each phase.
    type(butcher_tableau)         :: st   !< The start-up scheme.
 
+   if (any(trim(self%scheme) == IMEX_LMM_SCHEMES)) then
+      call imex_lmm_setup(self, iterations)
+      return
+   endif
    ms = msrk(self%scheme)
    if (ms%steps == 0_I4P) then ! a linear multistep scheme, as one stage
       c = lmm(self%scheme)
@@ -790,6 +818,104 @@ contains
    self%lf_imag = ms%imag_bound
    self%lf_real = ms%real_bound
    endsubroutine multistep_setup
+
+   subroutine imex_lmm_setup(self, iterations)
+   !< FORM_MULTISTEP, an IMEX multistep scheme (#14 2.6; Ascher, Ruuth & Wetton 1995): stage 1 on q = U^n takes R^E_n
+   !< (rhs_register, the explicit ring's head) and, when the scheme reads it, R^I_n (rhs_implicit_register, the
+   !< implicit ring's head); the implicit stage solves U = E + gamma R^I(U), gamma = dt g_0, E = sum_j a_j U^{n+1-j}
+   !< + dt sum_j b_j R^E_{n+1-j} + dt sum_{j>=1} g_j R^I_{n+1-j}: by the caller (iterations=0: stage 2's state holds E,
+   !< the caller writes U there; explicit_part() is E) or by m fixed-point iterations on R^I alone (iterations = m >= 1,
+   !< the default the scheme's order), as fixed_point_setup with b_0 = g_0, from E (stage 2's state; m + 1 stages).
+   !< Operations: 1 E, 2 stage 2's state E (the first iterate, or the caller's guess), 3 the update (E + gamma R^I of
+   !< the last stage's state, or the caller's U). The start-up steps are an IMEX pair's (imex_lmm_starter), driven through this stepper by an inner one on a
+   !< section of these registers; each start-up step's stage-1 residuals and U^n go into the rings.
+   class(stepper), intent(inout)        :: self       !< Stepper.
+   integer(I4P),   intent(in), optional :: iterations !< Fixed-point iterations; 0: the caller solves.
+   type(imex_lmm_coefficients)          :: c          !< Coefficients.
+   integer(I4P)                         :: j, m, lr, ph, o, nt, mi, it !< Counters, sizes.
+   integer(I4P), allocatable            :: slots(:,:,:) !< Slots of the terms at each phase.
+
+   c = imex_lmm(self%scheme)
+   it = multistep_iterations(self%scheme)
+   if (present(iterations)) it = iterations
+   if (it < 0_I4P) error stop 'selah stepper: an IMEX multistep scheme needs iterations >= 0'
+   self%il = .true. ; self%fp = .true.
+   self%il_solve = it == 0_I4P
+   self%fp_m = max(it, 1_I4P) ; self%fp_np = 0_I4P
+   self%fp_b0 = c%g(0)
+   self%nstages = merge(2_I4P, self%fp_m + 1_I4P, self%il_solve) ! stage 2 holds the caller's solve or E
+   call imex_lmm_history(c, self%hs_ms, self%hs_mr, mi)
+   self%hs_need = c%k - 1_I4P
+   allocate(self%hs_dts(max(self%hs_need, 1_I4P)))
+   self%hs_dts = 0._R_P
+   self%hs_filled = 0_I4P ; self%hs_phase = 0_I4P
+   self%st_scheme = imex_lmm_starter(self%scheme) ! an inner stepper, not the explicit start-up's operations
+   self%st_stages = 0_I4P
+   self%fp_s = [1_I4P, 2_I4P] ; self%fp_e = 3_I4P
+   self%hs_base_r = 4_I4P
+   self%hs_base_s = self%hs_base_r + self%hs_mr + 1_I4P
+   self%il_ri = 0_I4P
+   if (mi >= 0_I4P) self%il_ri = self%hs_base_s + self%hs_ms
+   self%il_st = self%hs_base_s + self%hs_ms
+   if (self%il_ri > 0_I4P) self%il_st = self%il_ri + self%hs_mr + 1_I4P
+   lr = self%hs_mr + 1_I4P
+   self%hs_period = lr
+   if (self%hs_ms > 0_I4P) self%hs_period = lcm(lr, self%hs_ms)
+   self%ms_main = 3_I4P ; self%ms_ops = 3_I4P
+   nt = self%hs_ms + 1_I4P + 2_I4P * (self%hs_mr + 1_I4P) + 2_I4P
+   allocate(self%ms_n(self%ms_ops), self%ms_na(self%ms_ops), self%ms_c0(self%ms_ops), self%ms_ref(nt,self%ms_ops), &
+            self%ms_coef(nt,self%ms_ops))
+   allocate(self%ms_c(self%nstages))
+   self%ms_c = 1._R_P ; self%ms_c(1) = 0._R_P ! the implicit stage at t^{n+1}, stage 1 at t^n
+   self%ms_ref = 0_I4P ; self%ms_coef = 0._R_P
+   ! 1: E = a_1 q + sum_j a_{j+1} U^{n-j} + dt (b_1 R^E_n + sum_j b_{j+1} R^E_{n-j} + sum_{j>=0} g_{j+1} R^I_{n-j})
+   o = 1_I4P ; m = 0_I4P
+   self%ms_c0(o) = c%a(1)
+   do j=1, self%hs_ms
+      call add_term(self, o, m, REF_SOLUTION, j, c%a(j+1))
+   enddo
+   self%ms_na(o) = m
+   call add_term(self, o, m, REF_STAGE, 1_I4P, c%b(1))
+   do j=1, min(self%hs_mr, c%k - 1_I4P)
+      call add_term(self, o, m, REF_RESIDUAL, j, c%b(j+1))
+   enddo
+   if (self%il_ri > 0_I4P) then
+      do j=0, min(self%hs_mr, c%k - 1_I4P)
+         call add_term(self, o, m, REF_IMPLICIT, j, c%g(j+1))
+      enddo
+   endif
+   self%ms_n(o) = m
+   ! 2: stage 2's state E: the fixed point's start, or the caller's guess
+   o = 2_I4P ; m = 0_I4P
+   self%ms_c0(o) = 0._R_P
+   call add_term(self, o, m, REF_FIXED, self%fp_e, 1._R_P)
+   self%ms_na(o) = m
+   self%ms_n(o) = m
+   ! 3: the update: E + gamma R^I(the last iterate), or the caller's U (stage 2's state)
+   o = 3_I4P ; m = 0_I4P
+   self%ms_c0(o) = 0._R_P
+   if (self%il_solve) then
+      call add_term(self, o, m, REF_FIXED, fp_state_slot(self, 2_I4P), 1._R_P)
+      self%ms_na(o) = m
+   else
+      call add_term(self, o, m, REF_FIXED, self%fp_e, 1._R_P)
+      self%ms_na(o) = m
+      call add_term(self, o, m, REF_FIXED, fp_rhs_slot(self, self%nstages), c%g(0))
+   endif
+   self%ms_n(o) = m
+   allocate(slots(nt, self%ms_ops, self%hs_period))
+   slots = 1_I4P
+   do ph=0, self%hs_period - 1_I4P
+      do o=1, self%ms_ops
+         do m=1, self%ms_n(o)
+            slots(m,o,ph+1) = ref_slot(self, self%ms_ref(m,o), ph)
+         enddo
+      enddo
+   enddo
+   call dev_assign_to_device(dst=self%ms_coef_d, src=self%ms_coef)
+   call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
+   self%lf_imag = 0._R_P ; self%lf_real = 0._R_P ! an IMEX step has no axis bound of its own (its explicit part's)
+   endsubroutine imex_lmm_setup
 
    subroutine fixed_point_setup(self, c, iterations)
    !< FORM_MULTISTEP, an implicit scheme run by fixed-point stages (see "Fixed-point stages" above): stage 1 on q = U^n,
@@ -986,6 +1112,8 @@ contains
       slot = self%hs_base_r + modulo(idx - phase, self%hs_mr + 1_I4P)
    case(REF_FIXED)
       slot = idx
+   case(REF_IMPLICIT) ! R^I_{n-j} in the implicit ring, turning with the explicit one
+      slot = self%il_ri + modulo(idx - phase, self%hs_mr + 1_I4P)
    case default
       slot = self%hs_base_s + modulo(idx - 1_I4P - phase, self%hs_ms)
    endselect
@@ -1023,7 +1151,7 @@ contains
    endif
    endsubroutine euler_steps
 
-   subroutine destroy(self)
+   recursive subroutine destroy(self)
    !< Free what the stepper owns.
    class(stepper), intent(inout) :: self !< Stepper.
 
@@ -1060,6 +1188,12 @@ contains
    self%ls_c_d => null() ; self%ls_w_d => null()
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
+   if (associated(self%starter)) then ! its registers are a section of these: not its own
+      call self%starter%destroy
+      deallocate(self%starter)
+   endif
+   self%starter => null()
+   self%il = .false. ; self%il_solve = .false. ; self%il_ri = 0_I4P ; self%il_st = 0_I4P
    if (allocated(self%lssp_a)) deallocate(self%lssp_a)
    if (allocated(self%be_lo)) deallocate(self%be_lo)
    if (allocated(self%kcl_a)) deallocate(self%kcl_a)
@@ -1078,7 +1212,7 @@ contains
    self%r2 = shu_osher_2r_form()
    endsubroutine destroy
 
-   subroutine begin_step_r5(self, bx, q, mask, mask_comp)
+   recursive subroutine begin_step_r5(self, bx, q, mask, mask_comp)
    !< Open a step: keep what the form needs of the solution at the start of the step.
    class(stepper), intent(inout)        :: self                 !< Stepper.
    type(box),      intent(in)           :: bx                   !< Box.
@@ -1087,6 +1221,13 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
 
    self%reuse1 = .false.
+   if (il_startup(self)) then ! an IMEX multistep start-up step: U^n into the solution ring, the pair takes the step
+      if (self%hs_ms > 0_I4P) call selah_copy(bx, q, self%regs(:,:,:,:,:,ref_slot(self, REF_SOLUTION * REF_BASE + &
+                                              self%hs_ms, self%hs_phase)), mask, mask_comp)
+      call self%starter%begin_step_r5(bx, q, mask, mask_comp)
+      self%step_open = .true. ; self%k_active = 0_I4P ; self%k_last = 0_I4P
+      return
+   endif
    if (self%form == FORM_BUTCHER) then
       if (self%step_open .and. self%k_last >= 1_I4P .and. first_row_explicit(self)) then ! begun again
          self%reuse1 = .true.                    ! (rejected): stage 1's residual is still R(q^n) (an explicit row)
@@ -1125,7 +1266,7 @@ contains
    self%k_last = 0_I4P
    endsubroutine begin_step_r5
 
-   subroutine begin_stage_r5(self, k, bx, dt, q, mask, mask_comp, decay)
+   recursive subroutine begin_stage_r5(self, k, bx, dt, q, mask, mask_comp, decay)
    !< Open stage k: build its state (Butcher form, unless the stage's state is q; every other form keeps it in q).
    class(stepper), intent(inout)        :: self                 !< Stepper.
    integer(I4P),   intent(in)           :: k                    !< Stage.
@@ -1136,6 +1277,12 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    real(R_P),      intent(in), optional :: decay(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Decay rate.
 
+   if (il_startup(self)) then
+      if (present(decay)) error stop 'selah stepper: decay= is the explicit Runge–Kutta schemes'''
+      call self%starter%begin_stage_r5(k, bx, dt, q, mask, mask_comp)
+      self%k_active = k
+      return
+   endif
    if (present(decay) .and. self%dk) error stop 'selah stepper: decay= is the explicit Runge–Kutta schemes'''
    if (present(decay)) then
       call check_decay(self, present(mask))
@@ -1172,7 +1319,7 @@ contains
    self%k_active = k
    endsubroutine begin_stage_r5
 
-   subroutine end_stage_r5(self, k, bx, dt, q, mask, mask_comp)
+   recursive subroutine end_stage_r5(self, k, bx, dt, q, mask, mask_comp)
    !< Close stage k, its residual written into rhs_register(): the forms that advance q in place do it here.
    class(stepper), intent(inout)        :: self                 !< Stepper.
    integer(I4P),   intent(in)           :: k                    !< Stage.
@@ -1183,6 +1330,18 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    integer(I4P)                         :: p                    !< Partition.
 
+   if (il_startup(self)) then ! the pair's stage; after stage 1, R^E(U^n) and R^I(U^n) into the rings' heads
+      call self%starter%end_stage_r5(k, bx, dt, q, mask, mask_comp)
+      if (k == 1_I4P) then
+         call selah_copy(bx, self%regs(:,:,:,:,:,kslot_e(self%starter, row_of(self%starter, 1_I4P)) + self%il_st - 1_I4P), &
+                         self%regs(:,:,:,:,:,ref_slot(self, REF_STAGE * REF_BASE + 1_I4P, self%hs_phase)), mask, mask_comp)
+         if (self%il_ri > 0_I4P) &
+            call selah_copy(bx, self%regs(:,:,:,:,:,kslot_i(self%starter, row_of(self%starter, 1_I4P)) + self%il_st-1_I4P), &
+                            self%regs(:,:,:,:,:,ref_slot(self, REF_IMPLICIT * REF_BASE, self%hs_phase)), mask, mask_comp)
+      endif
+      self%k_active = 0_I4P ; self%k_last = k
+      return
+   endif
    associate(r1=>self%regs(:,:,:,:,:,1))
    select case(self%form)
    case(FORM_BUTCHER) ! a DIRK's stage solved by the caller: K_i = (Y_i - E_i) / (dt a_ii), no residual (D2 of #13)
@@ -1268,7 +1427,7 @@ contains
    self%k_last = k
    endsubroutine end_stage_r5
 
-   subroutine finish_step_r5(self, bx, dt, q, dq, mask, mask_comp, decay)
+   recursive subroutine finish_step_r5(self, bx, dt, q, dq, mask, mask_comp, decay)
    !< Close the step: the Butcher form advances q now (with the step residual dq if asked); the others already have.
    class(stepper), intent(inout)           :: self               !< Stepper.
    type(box),      intent(in)              :: bx                 !< Box.
@@ -1292,7 +1451,11 @@ contains
    elseif (present(dq)) then
       error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
    endif
-   if (self%form == FORM_MULTISTEP) then ! U^{n+1}, U^n into the solution ring; the rings turn by one
+   if (il_startup(self)) then ! the pair's update; the rings turn, as after a start-up step of the explicit schemes
+      if (present(dq) .or. present(decay)) error stop 'selah stepper: dq= and decay= are the Butcher form''s'
+      call self%starter%finish_step_r5(bx, dt, q, mask=mask, mask_comp=mask_comp)
+      self%hs_phase = mod(self%hs_phase + 1_I4P, self%hs_period)
+   elseif (self%form == FORM_MULTISTEP) then ! U^{n+1}, U^n into the solution ring; the rings turn by one
       if (history_ready(self)) then
          if (self%fp .and. self%nstages == 1_I4P) & ! one stage: E not made yet
             call multistep_stage(self, 1_I4P, bx, dt, q, mask, mask_comp, sout=self%fp_e)
@@ -1559,6 +1722,17 @@ contains
    if (changed) call dev_memcpy_to_device(dst=self%ms_coef_d, src=self%ms_coef)
    call multistep_ssp(self, c)
    endsubroutine multistep_ssp_step
+
+   pure function il_startup(self) result(yes)
+   !< An IMEX multistep scheme's start-up step: the inner pair drives it (#14 2.6).
+   class(stepper), intent(in) :: self !< Stepper.
+   logical                    :: yes  !< A start-up step of an IMEX multistep scheme.
+
+   yes = .false.
+   if (.not. self%il) return
+   if (.not. associated(self%starter)) return
+   yes = .not. history_ready(self)
+   endfunction il_startup
 
    pure function history_ready(self) result(yes)
    !< The history holds every level the scheme's own step needs.
@@ -2110,22 +2284,40 @@ contains
    if (slot > 0_I4P) r(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,slot)
    endfunction rhs_implicit_register
 
-   pure function rhs_implicit_slot(self) result(slot)
+   recursive pure function rhs_implicit_slot(self) result(slot)
    !< The register slot of the active stage's implicit residual (a pair's K^I_i), 0 outside a stage window or a pair.
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P)               :: slot !< Register slot.
 
    slot = 0_I4P
+   if (il_startup(self)) then
+      slot = rhs_implicit_slot(self%starter)
+      if (slot > 0_I4P) slot = slot + self%il_st - 1_I4P
+      return
+   endif
+   if (self%il .and. self%k_active > 0_I4P) then ! R^I_n into the implicit ring's head; an iterate's R^I
+      if (self%k_active == 1_I4P) then
+         if (self%il_ri > 0_I4P) slot = ref_slot(self, REF_IMPLICIT * REF_BASE, self%hs_phase)
+      elseif (.not. self%il_solve) then
+         slot = fp_rhs_slot(self, self%k_active)
+      endif
+      return
+   endif
    if (self%k_active == 0_I4P .or. .not. self%im) return
    slot = kslot_i(self, self%dk_row(self%k_active))
    endfunction rhs_implicit_slot
 
-   pure function state_slot(self) result(slot)
+   recursive pure function state_slot(self) result(slot)
    !< The register slot of the stage state, 0 when it is null (no active stage, a stage on q, a form other than Butcher).
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P)               :: slot !< Register slot.
 
    slot = 0_I4P
+   if (il_startup(self)) then ! the start-up pair's, in its section of the registers
+      slot = state_slot(self%starter)
+      if (slot > 0_I4P) slot = slot + self%il_st - 1_I4P
+      return
+   endif
    if (self%k_active == 0_I4P) return
    if (self%on_q(self%k_active)) return
    if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP .or. self%ls .or. self%kcl_d > 0_I4P) slot = 1_I4P
@@ -2133,12 +2325,17 @@ contains
    if (self%fp .and. history_ready(self)) slot = fp_state_slot(self, self%k_active) ! a fixed-point stage's
    endfunction state_slot
 
-   pure function rhs_slot(self) result(slot)
+   recursive pure function rhs_slot(self) result(slot)
    !< The register slot of the active stage's residual, 0 outside a stage window.
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P)               :: slot !< Register slot.
 
    slot = 0_I4P
+   if (il_startup(self)) then
+      slot = rhs_slot(self%starter)
+      if (slot > 0_I4P) slot = slot + self%il_st - 1_I4P
+      return
+   endif
    if (self%k_active == 0_I4P) return
    select case(self%form)
    case(FORM_BUTCHER, FORM_IMEX_LOW_STORAGE) ! K^E_i of a pair
@@ -2150,6 +2347,7 @@ contains
    case(FORM_MULTISTEP) ! R(Y_1) = R^n at the head of the residual ring; the others in their stage registers
       slot = ref_slot(self, REF_STAGE * REF_BASE + self%k_active, self%hs_phase)
       if (self%fp .and. history_ready(self) .and. self%k_active > 1_I4P) slot = fp_rhs_slot(self, self%k_active)
+      if (self%il .and. self%k_active > 1_I4P) slot = 0_I4P ! an IMEX multistep iterate: R^I only (implicit register)
    case default
       slot = 2_I4P
    endselect
@@ -2551,21 +2749,25 @@ contains
    l = 1_I4P
    if (present(level)) l = level
    if (self%form /= FORM_LEAPFROG .and. self%form /= FORM_MULTISTEP) return
-   if (l < 1_I4P .or. l > self%hs_ms + self%hs_mr) return
+   if (l < 1_I4P .or. l > history_levels(self)) return
    if (l <= self%hs_ms) then
       slot = ref_slot(self, REF_SOLUTION * REF_BASE + l, self%hs_phase)
-   else
+   elseif (l <= self%hs_ms + self%hs_mr) then
       slot = ref_slot(self, REF_RESIDUAL * REF_BASE + l - self%hs_ms, self%hs_phase)
+   else ! an IMEX multistep scheme's implicit levels R^I_{n-j} (#14 2.6)
+      slot = ref_slot(self, REF_IMPLICIT * REF_BASE + l - self%hs_ms - self%hs_mr, self%hs_phase)
    endif
    endfunction history_slot
 
    pure function history_levels(self) result(n)
-   !< The levels of the history (see "The history" above): ms solution levels, then mr residual levels; 0 outside
-   !< the history forms.
+   !< The levels of the history (see "The history" above): ms solution levels, then mr residual levels (an IMEX
+   !< multistep scheme: its explicit residuals R^E, then mr implicit ones R^I when it reads them); 0 outside the
+   !< history forms.
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P)               :: n    !< Levels.
 
    n = self%hs_ms + self%hs_mr
+   if (self%il .and. self%il_ri > 0_I4P) n = n + self%hs_mr ! the implicit levels R^I_{n-j}, j = 1 .. mr
    endfunction history_levels
 
    pure function history_is_ready(self) result(yes)
@@ -2949,7 +3151,7 @@ contains
       endfunction unstable
    endfunction dirk_axis_bound
 
-   pure function stages(self) result(n)
+   recursive pure function stages(self) result(n)
    !< Stages of a step (flows of a splitting).
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P)               :: n    !< Stages.
@@ -2959,16 +3161,19 @@ contains
    if (self%form == FORM_RKC .and. self%fsal) n = self%nstages + 1_I4P ! stage s + 1: F(Y_s), for the estimate
    if (self%form == FORM_LEAPFROG .and. .not. history_ready(self)) n = self%r2%stages ! the start-up step
    if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) n = max(self%st_stages, 1_I4P) ! a start-up step
+   if (il_startup(self)) n = self%starter%stages() ! an IMEX multistep start-up step: the pair's
    endfunction stages
 
-   pure function stage_time(self, k) result(c)
+   recursive pure function stage_time(self, k) result(c)
    !< Fraction of the step at which the residual of stage k is evaluated: the abscissa c_k; for a splitting, the
    !< fractions of the other partition's flows before flow k (see "Stage time" above).
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P),   intent(in) :: k    !< Stage.
    real(R_P)                  :: c    !< Abscissa.
 
-   if (self%form == FORM_SPLITTING) then
+   if (il_startup(self)) then
+      c = self%starter%stage_time(k)
+   elseif (self%form == FORM_SPLITTING) then
       c = sum(self%sc%coefficient(1:k-1), mask=self%sc%partition(1:k-1) /= self%sc%partition(k))
    elseif (self%form == FORM_LEAPFROG) then ! t^n; the start-up's ssp-22 stages at 0 and 1
       c = 0._R_P
@@ -2987,14 +3192,16 @@ contains
    endif
    endfunction stage_time
 
-   pure function stage_time_implicit(self, k) result(c)
+   recursive pure function stage_time_implicit(self, k) result(c)
    !< Fraction of the step at which the implicit residual R^I of stage k of an IMEX pair is evaluated: c^I of its row
    !< (c^E = stage_time(k) for R^E; equal in the pairs that share their abscissae); stage_time(k) for any other scheme.
    class(stepper), intent(in) :: self !< Stepper.
    integer(I4P),   intent(in) :: k    !< Stage.
    real(R_P)                  :: c    !< Abscissa.
 
-   if (self%im) then
+   if (il_startup(self)) then
+      c = self%starter%stage_time_implicit(k)
+   elseif (self%im) then
       c = self%bt%c_im(self%dk_row(k))
    else
       c = self%stage_time(k)
@@ -3019,7 +3226,7 @@ contains
    endif
    endfunction stage_weight
 
-   pure function stage_weight_implicit(self, k) result(w)
+   recursive pure function stage_weight_implicit(self, k) result(w)
    !< The weight b^I of stage k's implicit residual R^I in an IMEX pair (D7 of #13; stage_weight(k) is b^E, R^E's), on
    !< the stage whose R^I is K^I_i (the last of a row's iterations, the solved stage, an explicit row), 0 on the
    !< others; stage_weight(k) for any other scheme.
@@ -3027,7 +3234,9 @@ contains
    integer(I4P),   intent(in) :: k    !< Stage.
    real(R_P)                  :: w    !< Weight.
 
-   if (self%im) then
+   if (il_startup(self)) then
+      w = self%starter%stage_weight_implicit(k)
+   elseif (self%im) then
       w = 0._R_P
       if (self%dk_it(k) <= 0_I4P .or. self%dk_it(k) == self%dk_m) w = self%bt%b_im(self%dk_row(k))
    else
@@ -3057,7 +3266,7 @@ contains
    if (self%form == FORM_MULTISTEP .and. .not. history_ready(self)) f = self%st_ef(k)
    endfunction stage_euler_fraction
 
-   pure function stage_gamma(self, k) result(g)
+   recursive pure function stage_gamma(self, k) result(g)
    !< The coefficient of the implicit term of stage k, as a fraction of the step: the state of a fixed-point stage
    !< approximates the solution of U = E + gamma R(U), gamma = dt stage_gamma(k), E = explicit_part() (see
    !< "Fixed-point stages" above); a DIRK or an IMEX pair: a_ii on every stage of an implicit row (stage 1 of an SDIRK
@@ -3068,6 +3277,10 @@ contains
    real(R_P)                  :: g    !< Implicit coefficient.
 
    g = 0._R_P
+   if (il_startup(self)) then ! an IMEX multistep start-up step: the pair's a_ii
+      g = self%starter%stage_gamma(k)
+      return
+   endif
    if (self%dk) then ! a DIRK: a_ii on every stage of an implicit row (#13)
       if (self%dk_it(k) /= 0_I4P) g = self%dk_a(self%dk_row(k), self%dk_row(k))
       return
@@ -3086,9 +3299,25 @@ contains
    real(R_P),      pointer    :: e(:,:,:,:,:) !< Explicit part.
 
    e => null()
-   if (self%fp) e(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%fp_e)
-   if (self%dk) e(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,self%dk_e)
+   if (explicit_slot(self) > 0_I4P) &
+      e(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,explicit_slot(self))
    endfunction explicit_part
+
+   recursive pure function explicit_slot(self) result(slot)
+   !< The register of the explicit part E (explicit_part()), 0 for the explicit schemes; an IMEX multistep start-up
+   !< step: the pair's E_i, in its section of the registers.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P)               :: slot !< Register slot.
+
+   slot = 0_I4P
+   if (il_startup(self)) then
+      slot = explicit_slot(self%starter)
+      if (slot > 0_I4P) slot = slot + self%il_st - 1_I4P
+      return
+   endif
+   if (self%fp) slot = self%fp_e
+   if (self%dk) slot = self%dk_e
+   endfunction explicit_slot
 
    pure function stepper_ssp_coefficient(self) result(c)
    !< The SSP coefficient C of the scheme (its Shu–Osher form): the scheme keeps every convex property of forward Euler
@@ -3141,7 +3370,7 @@ contains
          self%form /= FORM_KCL_2R .and. self%form /= FORM_KCL_3R .and. self%form /= FORM_RKC
    endfunction state_aliases_q
 
-   pure function stage_state_is_q(self, k) result(yes)
+   recursive pure function stage_state_is_q(self, k) result(yes)
    !< The state of stage k is q itself: the caller evaluates the residual of stage k on q. True for every stage of the
    !< forms that keep the state in q (state_aliases_q); in the Butcher form and the low-storage IMEX form, for the
    !< stages whose row of A is zero when the stepper was initialised with stages_on_q=.true.; in the multistep form,
@@ -3150,10 +3379,14 @@ contains
    integer(I4P),   intent(in) :: k    !< Stage.
    logical                    :: yes  !< The stage's state is q.
 
-   yes = self%on_q(k)
+   if (il_startup(self)) then
+      yes = self%starter%on_q(k)
+   else
+      yes = self%on_q(k)
+   endif
    endfunction stage_state_is_q
 
-   pure function stage_needs_residual(self, k) result(yes)
+   recursive pure function stage_needs_residual(self, k) result(yes)
    !< The caller must evaluate the residual of stage k: false when it is already in its register (stage 1 of the Butcher
    !< form in a step begun again after a rejection, or after an accepted step with fsal=.true.; writing it anyway gives
    !< the same result), and on an implicit stage the caller solves (iterations=0), whose derivative is recovered.
@@ -3165,9 +3398,18 @@ contains
    if (self%dk) then ! a stage the caller solves: its derivative is recovered at end_stage (#13, D2)
       if (self%dk_it(k) == -1_I4P) yes = .false.
    endif
+   if (self%il) then ! IMEX multistep (the implicit residual): R^I_n when the scheme reads it, an iterate's R^I
+      if (il_startup(self)) then
+         yes = self%starter%stage_needs_residual(k)
+      elseif (k == 1_I4P) then
+         yes = self%il_ri > 0_I4P
+      else
+         yes = .not. self%il_solve
+      endif
+   endif
    endfunction stage_needs_residual
 
-   pure function stage_needs_explicit_residual(self, k) result(yes)
+   recursive pure function stage_needs_explicit_residual(self, k) result(yes)
    !< An IMEX pair (see "IMEX stages" above): the caller must evaluate the explicit residual R^E of stage k into
    !< rhs_register(); stage_needs_residual(k) says the same of the implicit one R^I, into rhs_implicit_register(). True on
    !< the stage whose R^E is K^E_i (an explicit row, the stage the caller solves, after the solve, and the last of a
@@ -3177,7 +3419,13 @@ contains
    integer(I4P),   intent(in) :: k    !< Stage.
    logical                    :: yes  !< The explicit residual of stage k must be evaluated.
 
-   if (self%im) then
+   if (self%il) then ! IMEX multistep: R^E at stage 1 only (U^n), none on the implicit stage
+      if (il_startup(self)) then
+         yes = self%starter%stage_needs_explicit_residual(k)
+      else
+         yes = k == 1_I4P
+      endif
+   elseif (self%im) then
       yes = .not. (k == 1_I4P .and. self%reuse1)
       yes = yes .and. (self%dk_it(k) <= 0_I4P .or. self%dk_it(k) == self%dk_m)
    else

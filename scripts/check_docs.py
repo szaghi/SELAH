@@ -874,7 +874,7 @@ def mode_flags(cfg: configparser.ConfigParser, mode: str) -> str:
 def _required_args(stmts: list[str], name: str) -> list[str] | None:
     """The non-optional dummies (less self) of the rank-5 specific of a stepper generic."""
     for i, s in enumerate(stmts):
-        m = re.match(rf'(?i)subroutine\s+{name}_r5\s*\(([^)]*)\)', s)
+        m = re.match(rf'(?i)(?:(?:recursive|pure|impure|elemental|module)\s+)*subroutine\s+{name}_r5\s*\(([^)]*)\)', s)
         if not m:
             continue
         args = [a.strip() for a in m.group(1).split(',')][1:]
@@ -1654,7 +1654,7 @@ def check_facts(root: Path) -> list[str]:
     # the names the ownership map prints: stepper bindings or exports of SELAH; FUNDAL's, used by SELAH's sources
     stmts = fortran_statements(root / LIB / 'selah_stepper.F90')
     bound = {n.lower() for s in stmts for n in re.findall(r'(?i)^(?:procedure|generic)\b[^:]*::\s*(\w+)', s)}
-    dummies = {a.strip().lower() for s in stmts for m in [re.match(r'(?i)subroutine\s+initialize\s*\(([^)]*)\)', s)]
+    dummies = {a.strip().lower() for s in stmts for m in [re.match(r'(?i)(?:(?:recursive|pure|impure|elemental|module)\s+)*subroutine\s+initialize\s*\(([^)]*)\)', s)]
                if m for a in m.group(1).split(',')}
     public = {n.lower() for n in exported_names(root)} | bound
     for s in sorted(p for p in (root / LIB).glob('*.F90')):

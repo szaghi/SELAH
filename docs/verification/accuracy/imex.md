@@ -101,6 +101,23 @@ reference is the relaxation system's own exact solution: the limit equation's di
 $\varepsilon(1 - b^2)k^2t \approx 1.5\cdot10^{-5}$ at $\varepsilon = 10^{-6}$, more than the errors measured. The
 tutorial runs the same advection–diffusion with a direct solve of its own: [16. An IMEX pair](/tutorial/16-imex).
 
+## IMEX multistep schemes (#14)
+
+The seven IMEX multistep schemes ([Schemes](/reference/schemes#imex-multistep)) through the stepper, by
+`selah_test_imex_lmm`: on $u' = R^{\mathrm E} + R^{\mathrm I}$, $R^{\mathrm E} = \cos t\,(u - \varphi) + \varphi'$,
+$R^{\mathrm I} = \lambda(u - \varphi)$, $\varphi = 2 + \sin(t + j/8)$ in cell $j$:
+
+| Check | Result |
+|---|---|
+| Exact on $t^q$ (one step from an exact history, $\lambda = -40$, the caller's solve) | up to the order for every scheme, within 640 ε; not at the order + 1 |
+| Observed order, $\lambda = -1$, 16 to 128 steps from the built-in start-up | `sbdf-1` 0.99, `sbdf-2` 2.00, `sbdf-3` 2.97, `sbdf-4` 3.97, `cnab` 2.00, `mcnab` 2.00, `cnlf` 2.00, by the caller's solve and by the fixed-point stages alike (R4P: SBDF-3 and -4 start below its floor) |
+| The stiff limit (Ascher, Ruuth & Wetton, Section 3), $\lambda\Delta t = -10^6$, a history off the slow manifold by $(-1)^j$ | after 20 steps SBDF-1 to -4 within $1.4\cdot10^{-9}$ to $7.6\cdot10^{-13}$ of the solution; CNAB 1.00 off: the trapezoidal rule does not damp |
+| Checkpoint | the history levels written back after a re-initialisation: 16 steps bitwise |
+
+The plan named Kaps' problem for the stiff limit; the scalar relaxation shows the same property with the stage solved
+exactly, which isolates it from the solver. From the built-in start-up no stiff layer survives the first step: the
+start-up pair, `ars-111`, is L-stable, so CNAB's flaw shows only on a history that carries a layer.
+
 ## Findings
 
 - **The two terms' time dependence is tested apart.** $g'$ is split $3/4$ and $1/4$: with half each, forward–backward

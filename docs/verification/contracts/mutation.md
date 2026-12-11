@@ -113,6 +113,9 @@ blind to.
 | rkc-mu-nu-swap, rkc-role-swap-skipped | $\mu$ and $\nu$ swapped in the stage kernel; $Y_{j-1}$ and $Y_{j-2}$ always in the same register |
 | rkc-beta-shift, rkc2-16-coefficient | `rkc_stages` one stage above the smallest; a typed coefficient of `rkc2-16` |
 | rkc-estimate-weight, rkc-r0-toggle | the RKC2 estimate's weight; the $F(Y_0)$ register not toggled after an accepted step |
+| *#14's 2.6: the IMEX multistep schemes* | |
+| sbdf3-weight, cnab-implicit-history | an SBDF-3 solution weight; CNAB's implicit weight of $R^{\mathrm I}_n$ |
+| imex-implicit-level, imex-startup-explicit-head | $E$ reads $R^{\mathrm I}$ one level off; the start-up copies $R^{\mathrm E}(U^n)$ into the wrong ring slot |
 
 ## Program
 
@@ -122,7 +125,12 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
-**183 of 183 mutants killed** (2026-12-11, #14's G3: the 6 mutants of the Runge–Kutta–Chebyshev form by `--only` on
+**187 of 187 mutants killed** (2026-12-11, #14's 2.6: the 4 mutants of the IMEX multistep schemes by `--only`, an
+SBDF-3 weight, CNAB's implicit weight of $R^{\mathrm I}_n$, $E$ reading $R^{\mathrm I}$ one level off, the start-up
+copying $R^{\mathrm E}(U^n)$ into the wrong slot of the ring; killed by `selah_test_imex_lmm` and the golden test. A
+first candidate, every implicit-ring slot shifted by one, survived: it shifts the writes, the reads, the history and
+the start-up's copy alike, a rotation of the ring's storage no test can see (an equivalent mutant), and was replaced.
+Then **183 of 183 mutants killed** (2026-12-11, #14's G3: the 6 mutants of the Runge–Kutta–Chebyshev form by `--only` on
 the code of phase 3: μ and ν swapped in the stage kernel, the roles of $Y_{j-1}$ and $Y_{j-2}$ not swapped, the β table
 shifted by one s in `rkc_stages`, the estimate's weight, the $F(Y_0)$ register not toggled, a typed coefficient of
 `rkc2-16`; killed by `selah_test_rkc`, `selah_vv_rkc` and the golden test. Then **177 of 177 mutants killed**

@@ -65,3 +65,23 @@ flux register keeps two weights per stage, `stage_weight(k)` for the explicit fl
 for the implicit ones. In a pair that shares its weights (`ars-232`, `ars-343`, the Kennedy–Carpenter pairs) they are
 equal.
 
+## IMEX multistep schemes {#imex-multistep}
+
+The same relaxation by the IMEX linear multistep schemes of Ascher, Ruuth and Wetton (1995): one implicit stage per
+step, $U = E + \gamma R^{\mathrm I}(U)$ with $E$ built from the history ([Schemes](/reference/schemes#imex-multistep)).
+The loop is the pairs' with one guard: stage 1's state is $q$ itself (`stage_state_is_q`), and only a stage with
+$\gamma > 0$ is solved. Their start-up steps are an IMEX pair's (`imex_lmm_starter`), driven through the same loop:
+
+<<< @/examples/snippets/cookbook_imex-multistep.F90{fortran}
+
+<<< @/examples/output/imex-multistep.txt{text}
+
+- **One solve per step**, against a pair's two or three: SBDF-$k$ is the BDF of order $k$ on $R^{\mathrm I}$ and the
+  extrapolation of order $k$ on $R^{\mathrm E}$, L-stable on the stiff part, so it lands on the relaxed solution.
+- **The history.** `imex_lmm_history` gives the levels kept between steps (`history_levels()`, for a checkpoint): the
+  solution levels, the explicit residuals, and the implicit ones for CNAB, MCNAB and CNLF, which read $R^{\mathrm I}$
+  of past steps. The registers count the start-up pair's: SBDF-4 takes 20, 8 of them `ars-343`'s.
+- **CNAB keeps a stiff layer.** Its implicit part is the trapezoidal rule, $|R(-\infty)| = 1$: a perturbation off the
+  slow manifold is not damped. Here none arises, since the L-stable start-up lands each step on it; from a history
+  that carries one, SBDF damps it to $10^{-9}$ in 20 steps and CNAB keeps it ([A12](/verification/accuracy/imex#imex-multistep-schemes-14)).
+

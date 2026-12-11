@@ -109,6 +109,8 @@ public :: fixed_point_real_axis_bound, fixed_point_imag_axis_bound
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_KCL_2R, FORM_KCL_3R, KCL2R_SCHEMES, KCL3R_SCHEMES
 public :: FORM_KETCHESON_3S, KETCHESON3S_SCHEMES, KETCHESON3S_PAIRS, ketcheson_3s, ketcheson_3s_form
+public :: imex_lmm_coefficients, imex_lmm, IMEX_LMM_SCHEMES, SCHEME_SBDF_1, SCHEME_SBDF_2, SCHEME_SBDF_3
+public :: SCHEME_SBDF_4, SCHEME_CNAB, SCHEME_MCNAB, SCHEME_CNLF, imex_lmm_history, imex_lmm_starter
 public :: FORM_RKC, RKC_MAX_STAGES, rkc_name, rkc_kind_of, rkc_stages_of, rkc, rkc_form, rkc_stages
 public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE, LSSP_MAX_STAGES, lssp_name
 public :: registers_needed

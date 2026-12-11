@@ -856,6 +856,36 @@ digits by `notes/foodie-port-check.py`; `msrk_history(m, ms, mr)` the levels a s
 - **The start-up**: `ssp-22` for the third-order schemes; `feagin-108` for `msrk-ssp-458`, whose 17 stage registers
   dominate its count (no SSP Runge–Kutta scheme exceeds order 4).
 
+### IMEX multistep schemes {#imex-multistep}
+
+The IMEX linear multistep schemes of Ascher, Ruuth & Wetton (1995, SIAM J. Numer. Anal. 32, 797) advance
+$u' = R^{\mathrm E} + R^{\mathrm I}$ with one implicit stage per step:
+$U^{n+1} = \sum_{j=1}^{k} a_j U^{n+1-j} + \Delta t \sum_{j=1}^{k} b_j R^{\mathrm E}_{n+1-j}
++ \Delta t \sum_{j=0}^{k} g_j R^{\mathrm I}_{n+1-j}$ (`imex_lmm(name)`, `imex_lmm_coefficients`; their (2.4)–(2.9)
+divided by the weight of $U^{n+1}$, typed as rationals; the names `SCHEME_SBDF_1`, `SCHEME_SBDF_2`, `SCHEME_SBDF_3`, `SCHEME_SBDF_4`, `SCHEME_CNAB`,
+`SCHEME_MCNAB`, `SCHEME_CNLF`, in `IMEX_LMM_SCHEMES`; `imex_lmm_history` gives the levels a scheme keeps, and
+`imex_lmm_starter` its start-up pair):
+
+| Name | Steps | Order | $R^{\mathrm I}$ | $R^{\mathrm E}$ | Start-up | Registers |
+|---|---|---|---|---|---|---|
+| `sbdf-1` | 1 | 1 | backward Euler | forward Euler | — | 4 |
+| `sbdf-2`, `sbdf-3`, `sbdf-4` | 2, 3, 4 | 2, 3, 4 | BDF-$k$ | extrapolation of order $k$ | `ars-111`, `ars-222`, `ars-343` | 12, 16, 20 |
+| `cnab` | 2 | 2 | trapezoidal | Adams–Bashforth 2 | `ars-111` | 13 |
+| `mcnab` | 2 | 2 | $\frac{9}{16}, \frac38, \frac1{16}$ | Adams–Bashforth 2 | `ars-111` | 13 |
+| `cnlf` | 2 | 2 | trapezoidal over $2\Delta t$ | leapfrog | `ars-111` | 14 |
+
+In `FORM_MULTISTEP` stage 1 on $U^n$ takes $R^{\mathrm E}_n$ (`rhs_register`) and, for the schemes that read it,
+$R^{\mathrm I}_n$ (`rhs_implicit_register`); the implicit stage $U = E + \gamma R^{\mathrm I}(U)$, $\gamma = \Delta t\, g_0$
+(`stage_gamma`), is solved by the caller (`iterations=0`: stage 2's state holds $E$, `explicit_part()`, and takes $U$)
+or by $m$ fixed-point iterations on $R^{\mathrm I}$ from $E$ (the default, $m$ the order; a non-stiff default). The
+start-up steps (D8 of #10: a pair one order below the scheme) are an IMEX pair's, `imex_lmm_starter(name)`, driven
+through the same stepper on a section of its registers (`registers_needed` counts them); the caller may write the
+history instead (`history_levels()`: the solution levels, the explicit residuals, then the implicit ones of CNAB,
+MCNAB and CNLF; `resume_history`). Verified (`selah_test_imex_lmm`): each scheme exact on $t^q$ up to its order from an
+exact history, and not beyond; the observed orders from the built-in start-up in both modes (SBDF 0.99, 2.00, 2.97,
+3.97; CNAB, MCNAB, CNLF 2.00); at $\lambda\Delta t = -10^6$ SBDF damps a stiff layer and CNAB keeps it
+([A12](/verification/accuracy/imex#imex-multistep-schemes-14)); a checkpointed history resumes bitwise.
+
 ### The implicit multistep schemes
 
 The Adams–Moulton schemes and the backward differentiation formulas (BDF) are implicit ($b_0 \ne 0$), and the

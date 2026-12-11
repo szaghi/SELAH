@@ -2,22 +2,22 @@
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
  "release": "v0.6.0",
  "previousRelease": "v0.5.1",
- "programs": {"total": 66, "regular": 59, "xfail": 7},
+ "programs": {"total": 67, "regular": 60, "xfail": 7},
  "modes": {
-  "tests-gnu": 66,
-  "tests-gnu-debug": 66,
-  "tests-gnu-coverage": 66,
-  "tests-gnu-omp": 66,
-  "tests-nvf": 66,
-  "tests-nvf-debug": 66,
-  "tests-nvf-oac": 56,
-  "tests-intel": 66,
-  "tests-intel-debug": 66,
-  "tests-gnu-r4": 62,
-  "tests-gnu-debug-r4": 62,
-  "tests-nvf-r4": 62,
-  "tests-nvf-oac-r4": 54,
-  "tests-intel-r4": 62
+  "tests-gnu": 67,
+  "tests-gnu-debug": 67,
+  "tests-gnu-coverage": 67,
+  "tests-gnu-omp": 67,
+  "tests-nvf": 67,
+  "tests-nvf-debug": 67,
+  "tests-nvf-oac": 57,
+  "tests-intel": 67,
+  "tests-intel-debug": 67,
+  "tests-gnu-r4": 63,
+  "tests-gnu-debug-r4": 63,
+  "tests-nvf-r4": 63,
+  "tests-nvf-oac-r4": 55,
+  "tests-intel-r4": 63
  },
  "stepCalls": [
   {"name": "begin_step", "args": ["bx", "q"]},
@@ -1881,12 +1881,12 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 183, "killed": 183, "date": "2026-12-11", "onPreviousRelease": 138},
+ "mutants": {"count": 187, "killed": 187, "date": "2026-12-11", "onPreviousRelease": 138},
  "golden": {
-  "file": "selah_golden_v15.txt",
-  "version": 15,
-  "cases": 693,
-  "values": 22176,
+  "file": "selah_golden_v16.txt",
+  "version": 16,
+  "cases": 707,
+  "values": 22624,
   "kinds": {
    "rk": 207,
    "split": 4,
@@ -1902,7 +1902,7 @@
    "stormer": 32,
    "magnus": 9,
    "dirk": 106,
-   "imex": 92
+   "imex": 106
   }
  },
  "goldenMissing": [],
@@ -1947,13 +1947,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu",
-       "passed": 66,
-       "of": 66,
+       "passed": 67,
+       "of": 67,
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`66/66 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`67/67 passed`"}
        ]
       }
      ],
@@ -1961,13 +1961,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu-r4",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`62/62 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`63/63 passed`"}
        ]
       }
      ],
@@ -1975,12 +1975,12 @@
       {
        "state": "ok",
        "mode": "tests-gnu-omp",
-       "passed": 66,
-       "of": 66,
+       "passed": 67,
+       "of": 67,
        "where": "development machine",
        "date": "2026-12-11",
        "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine: 66/66 with 4 threads"}]
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine: 67/67 with 4 threads"}]
       }
      ],
      "gpu": []
@@ -1995,13 +1995,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf",
-       "passed": 66,
-       "of": 66,
+       "passed": 67,
+       "of": 67,
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`66/66 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`67/67 passed`"}
        ]
       }
      ],
@@ -2009,13 +2009,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf-r4",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`62/62 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`63/63 passed`"}
        ]
       }
      ],
@@ -2024,56 +2024,56 @@
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 56,
-       "of": 56,
+       "passed": 57,
+       "of": 57,
        "gpu": "A30",
-       "where": "medooza job 1372734",
+       "where": "medooza job 1372750",
        "date": "2026-12-11",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1372734 (2026-12-11) | the RKC verification (#14 3.4, its night"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 56/56"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1372750 (2026-12-11) | the IMEX multistep schemes (#14 2.6, its"},
+        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 57/57"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 54,
-       "of": 54,
+       "passed": 55,
+       "of": 55,
        "gpu": "A30",
-       "where": "medooza job 1372735",
+       "where": "medooza job 1372751",
        "date": "2026-12-11",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1372735 (2026-12-11) | the same, single precision (`tests-nvf-o"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 56/56 and, in single precision, 54/54"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1372751 (2026-12-11) | the same, single precision (`tests-nvf-o"},
+        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 57/57 and, in single precision, 55/55"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 56,
-       "of": 56,
+       "passed": 57,
+       "of": 57,
        "gpu": "RTX 4070",
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.4:\n   R8P 56/56"
+         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 2.6:\n   R8P 57/57"
         }
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 54,
-       "of": 54,
+       "passed": 55,
+       "of": 55,
        "gpu": "RTX 4070",
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.4:\n   R8P 56/56 and R4P 54/54"
+         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 2.6:\n   R8P 57/57 and R4P 55/55"
         }
        ]
       }
@@ -2089,13 +2089,13 @@
       {
        "state": "ok",
        "mode": "tests-intel",
-       "passed": 66,
-       "of": 66,
+       "passed": 67,
+       "of": 67,
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`66/66 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`67/67 passed`"}
        ]
       }
      ],
@@ -2103,13 +2103,13 @@
       {
        "state": "ok",
        "mode": "tests-intel-r4",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "where": "development machine",
        "date": "2026-12-11",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`62/62 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`63/63 passed`"}
        ]
       }
      ],

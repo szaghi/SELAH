@@ -73,7 +73,10 @@ program selah_test_golden
 !<
 !< v15 (2026-12-11, #14 phase 3): v14's 633 lines unchanged and first, then the Runge-Kutta-Chebyshev schemes
 !< (rkc1-<s>, rkc2-<s>, 2 <= s <= 16) as v2's rk case, in FORM_RKC and in the Butcher form.
-!< The golden file is src/tests/golden/selah_golden_v15.txt (R8P) or selah_golden_r4_v15.txt (R4P), looked up from the
+!<
+!< v16 (2026-12-11, #14 2.6): v15's 693 lines unchanged and first, then the IMEX multistep schemes (IMEX_LMM_SCHEMES)
+!< as v12's two cases over 6 steps, the start-up's included ('imex <name> multistep solve', '... fixed-point').
+!< The golden file is src/tests/golden/selah_golden_v16.txt (R8P) or selah_golden_r4_v16.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -84,8 +87,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v15.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v15.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v16.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v16.txt'
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
@@ -304,7 +307,55 @@ contains
          call record('rk '//trim(nm)//' '//FORM_BUTCHER, rk_run(trim(nm), FORM_BUTCHER))
       enddo
    enddo
+   ! v16: the IMEX multistep schemes of #14 2.6, by the caller's solve and by the fixed-point stages
+   do s=1, size(IMEX_LMM_SCHEMES)
+      call record('imex '//trim(IMEX_LMM_SCHEMES(s))//' multistep solve', imex_lmm_run(trim(IMEX_LMM_SCHEMES(s)), .true.))
+      call record('imex '//trim(IMEX_LMM_SCHEMES(s))//' multistep fixed-point', &
+                  imex_lmm_run(trim(IMEX_LMM_SCHEMES(s)), .false.))
+   enddo
    endsubroutine compute_all
+
+   function imex_lmm_run(name, solve) result(v)
+   !< 6 steps of imex_run's y' = L y - 4 y, dt = 1/16, by an IMEX multistep scheme (FORM_MULTISTEP), its start-up
+   !< steps the built-in IMEX pair's: with solve, each implicit stage solved exactly by the caller, U = E / (1 + 4 dt
+   !< gamma), wherever a stage has gamma > 0 and wants no implicit residual; else the default fixed-point stages.
+   character(*), intent(in)       :: name
+   logical,      intent(in)       :: solve
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:), ri(:,:,:,:,:), e(:,:,:,:,:)
+   type(stepper)                  :: st
+   type(box)                      :: bx
+   integer(I4P)                   :: step, k
+
+   allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
+   y(1,1:N,1,1,1) = [(dyadic(int(k), 3), k=1, N)]
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
+   if (solve) then
+      call st%initialize(name, FORM_MULTISTEP, lb=lbound(y), ub=ubound(y), iterations=0_I4P)
+   else
+      call st%initialize(name, FORM_MULTISTEP, lb=lbound(y), ub=ubound(y))
+   endif
+   do step=1, 6
+      call st%begin_step(bx, y)
+      do k=1, st%stages()
+         call st%begin_stage(k, bx, 0.0625_R_P, y)
+         if (st%stage_state_is_q(k)) then ; u => y ; else ; u => st%stage_state() ; endif
+         r => st%rhs_register() ; ri => st%rhs_implicit_register()
+         if (st%stage_needs_residual(k)) then
+            if (associated(ri)) ri(1,1:N,1,1,1) = -4._R_P * u(1,1:N,1,1,1)
+         elseif (solve .and. st%stage_gamma(k) > 0._R_P) then
+            e => st%explicit_part()
+            u(1,1:N,1,1,1) = e(1,1:N,1,1,1) / (1._R_P + 4._R_P * 0.0625_R_P * st%stage_gamma(k))
+         endif
+         if (st%stage_needs_explicit_residual(k)) call linear_residual(u, r)
+         call st%end_stage(k, bx, 0.0625_R_P, y)
+      enddo
+      call st%finish_step(bx, 0.0625_R_P, y)
+   enddo
+   v = y(1,1:N,1,1,1)
+   call st%destroy
+   endfunction imex_lmm_run
 
    function imex_run(name, solve, form) result(v)
    !< 3 steps of y' = L y - 4 y, dt = 1/16, L the linear system's operator (explicit, rhs_register) and -4 y implicit

@@ -1,0 +1,9 @@
+$ cookbook_imex multistep
+scheme  order start-up registers  steps: 10          20          40       order
+sbdf-1     1                   4   4.017E-08   2.057E-08   1.040E-08    0.98
+sbdf-2     2   ars-111        12   4.206E-09   9.778E-10   2.349E-10    2.06
+sbdf-3     3   ars-222        16   5.579E-10   7.457E-11   9.599E-12    2.96
+sbdf-4     4   ars-343        20   5.615E-11   3.123E-12   1.821E-13    4.10
+cnab       2   ars-111        13   4.958E-09   1.213E-09   2.993E-10    2.02
+mcnab      2   ars-111        13   2.462E-09   5.890E-10   1.440E-10    2.03
+cnlf       2   ars-111        14   2.579E-09   1.916E-10   4.773E-11    2.00

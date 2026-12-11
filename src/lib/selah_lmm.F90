@@ -84,6 +84,8 @@ public :: multistep_predictor
 public :: multistep_iterations
 public :: fixed_point_real_axis_bound
 public :: fixed_point_imag_axis_bound
+public :: imex_lmm_coefficients, imex_lmm, IMEX_LMM_SCHEMES, SCHEME_SBDF_1, SCHEME_SBDF_2, SCHEME_SBDF_3, SCHEME_SBDF_4
+public :: SCHEME_CNAB, SCHEME_MCNAB, SCHEME_CNLF, imex_lmm_history, imex_lmm_starter
 
 integer, parameter :: RB = R8P !< The kind of the order and stability analysis (R8P in every build).
 
@@ -112,9 +114,30 @@ character(*), parameter :: SCHEME_MSRK_SSP_323 = 'msrk-ssp-323' !< 3 steps, 2 st
 character(*), parameter :: SCHEME_MSRK_SSP_458 = 'msrk-ssp-458' !< 4 steps, 5 stages, order 8.
 character(SCHEME_NAME_LEN), parameter :: MSRK_SSP_SCHEMES(3) = [character(SCHEME_NAME_LEN) :: SCHEME_MSRK_SSP_223, &
                                                                  SCHEME_MSRK_SSP_323, SCHEME_MSRK_SSP_458] !< All.
+character(*), parameter :: SCHEME_SBDF_1 = 'sbdf-1' !< IMEX Euler (Ascher, Ruuth & Wetton 1995), order 1.
+character(*), parameter :: SCHEME_SBDF_2 = 'sbdf-2' !< Semi-implicit BDF2: BDF2 with R^E extrapolated, order 2.
+character(*), parameter :: SCHEME_SBDF_3 = 'sbdf-3' !< Semi-implicit BDF3, order 3.
+character(*), parameter :: SCHEME_SBDF_4 = 'sbdf-4' !< Semi-implicit BDF4, order 4.
+character(*), parameter :: SCHEME_CNAB = 'cnab'     !< Crank-Nicolson / Adams-Bashforth 2, order 2.
+character(*), parameter :: SCHEME_MCNAB = 'mcnab'   !< Modified CNAB (implicit weights 9/16, 3/8, 1/16), order 2.
+character(*), parameter :: SCHEME_CNLF = 'cnlf'     !< Crank-Nicolson / leapfrog, order 2.
+character(SCHEME_NAME_LEN), parameter :: IMEX_LMM_SCHEMES(7) = [character(SCHEME_NAME_LEN) :: SCHEME_SBDF_1, &
+                                                                 SCHEME_SBDF_2, SCHEME_SBDF_3, SCHEME_SBDF_4, &
+                                                                 SCHEME_CNAB, SCHEME_MCNAB, SCHEME_CNLF] !< All.
 integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_LMM_SSP_32), len(SCHEME_LMM_SSP_VSS_22), &
                                                len(SCHEME_MSRK_SSP_223)]) < SCHEME_NAME_LEN) !< Stops the build if a
                                                                                               !< name does not fit.
+
+type :: imex_lmm_coefficients
+   !< An IMEX linear multistep scheme of k steps (Ascher, Ruuth & Wetton 1995), its explicit residual R^E and implicit
+   !< one R^I: U^{n+1} = sum_{j=1..k} a(j) U^{n+1-j} + dt sum_{j=1..k} b(j) R^E_{n+1-j} + dt sum_{j=0..k} g(j)
+   !< R^I_{n+1-j}, R^{.}_m the residual of U^m; g(0) the implicit weight of U^{n+1}.
+   integer(I4P)           :: k = 0_I4P     !< Steps, 0 for an unknown scheme.
+   integer(I4P)           :: order = 0_I4P !< Order.
+   real(R_P), allocatable :: a(:)          !< Solution weights [1:k].
+   real(R_P), allocatable :: b(:)          !< Explicit residual weights [1:k].
+   real(R_P), allocatable :: g(:)          !< Implicit residual weights [0:k].
+endtype imex_lmm_coefficients
 
 type :: msrk_coefficients
    !< A multistep-multistage Runge–Kutta scheme (Bresten et al. 2017), its levels j = 0 (U^n) .. steps - 1:
@@ -913,8 +936,23 @@ contains
    integer(I4P)             :: nfix   !< The stage registers.
    logical                  :: implicit !< An implicit scheme (fixed-point stages).
 
+   type(imex_lmm_coefficients) :: ci  !< An IMEX multistep scheme.
+   integer(I4P)             :: mi     !< Its implicit ring (-1: none).
+
    n = -1_I4P
    if (multistep_order(scheme) == 0_I4P) return
+   ci = imex_lmm(scheme)
+   if (ci%k > 0_I4P) then ! E and two stage registers, the rings, the start-up pair's own registers (2 s + 2)
+      call imex_lmm_history(ci, ms, mr, mi)
+      n = 3_I4P + mr + 1_I4P + ms
+      if (mi >= 0_I4P) n = n + mr + 1_I4P
+      st = imex_lmm_starter(scheme)
+      if (len(st) > 0) then
+         bt = butcher(st)
+         n = n + 2_I4P * bt%stages + 2_I4P
+      endif
+      return
+   endif
    m = msrk(scheme)
    implicit = .false.
    if (m%steps > 0_I4P) then
@@ -981,6 +1019,7 @@ contains
    if (abm_steps(scheme) > 0_I4P) m = 1_I4P ! the predictor has the order: one correction (PEC) keeps it
    if (bdf_steps(scheme) > 0_I4P) m = bdf_steps(scheme)
    if (milne_simpson_steps(scheme) > 0_I4P) m = multistep_order(scheme) ! from U^n: one order per iteration
+   if (any(trim(adjustl(scheme)) == IMEX_LMM_SCHEMES)) m = multistep_order(scheme) ! the implicit part's fixed point
    endfunction multistep_iterations
 
    pure function multistep_order(scheme) result(p)
@@ -991,7 +1030,11 @@ contains
    logical                  :: vss    !< Variable step.
 
    type(msrk_coefficients)  :: m      !< A multistep-multistage scheme.
+   type(imex_lmm_coefficients) :: ci  !< An IMEX multistep scheme.
 
+   ci = imex_lmm(scheme)
+   p = ci%order
+   if (p > 0_I4P) return
    p = ab_steps(scheme)
    if (p > 0_I4P) return
    p = am_steps(scheme) + 1_I4P
@@ -1056,6 +1099,87 @@ contains
       name = ''
    endselect
    endfunction starter_for_order
+
+   pure function imex_lmm(scheme) result(c)
+   !< The coefficients of an IMEX linear multistep scheme (Ascher, Ruuth & Wetton 1995, SIAM J. Numer. Anal. 32, 797,
+   !< their (2.4)-(2.9) divided by the weight of U^{n+1}); k = 0 for any other name. SBDF-k: BDF-k for R^I, R^E
+   !< extrapolated from U^n .. U^{n+1-k} (g(j >= 1) = 0); CNAB: trapezoidal R^I, AB2 R^E; MCNAB: R^I weights 9/16,
+   !< 3/8, 1/16; CNLF: the leapfrog on R^E, the trapezoidal rule over 2 dt on R^I.
+   character(*), intent(in)    :: scheme !< Scheme name.
+   type(imex_lmm_coefficients) :: c      !< Coefficients.
+   real(R_P)                   :: a(4), b(4), g(0:4) !< Typed weights.
+   integer(I4P)                :: k, p   !< Steps, order.
+
+   a = 0._R_P ; b = 0._R_P ; g = 0._R_P ; k = 0_I4P ; p = 0_I4P
+   select case(trim(adjustl(scheme)))
+   case(SCHEME_SBDF_1) ! U^{n+1} - U^n = dt (R^E_n + R^I_{n+1})
+      k = 1 ; p = 1 ; a(1) = 1._R_P ; b(1) = 1._R_P ; g(0) = 1._R_P
+   case(SCHEME_SBDF_2) ! (3 U^{n+1} - 4 U^n + U^{n-1}) / 2 = dt (2 R^E_n - R^E_{n-1} + R^I_{n+1})
+      k = 2 ; p = 2
+      a(1:2) = [4._R_P, -1._R_P] / 3._R_P ; b(1:2) = [4._R_P, -2._R_P] / 3._R_P ; g(0) = 2._R_P / 3._R_P
+   case(SCHEME_SBDF_3) ! (11 U^{n+1} - 18 U^n + 9 U^{n-1} - 2 U^{n-2}) / 6 = dt (3 R^E_n - 3 R^E_{n-1} + R^E_{n-2} + R^I)
+      k = 3 ; p = 3
+      a(1:3) = [18._R_P, -9._R_P, 2._R_P] / 11._R_P ; b(1:3) = [18._R_P, -18._R_P, 6._R_P] / 11._R_P
+      g(0) = 6._R_P / 11._R_P
+   case(SCHEME_SBDF_4) ! (25 U^{n+1} - 48 U^n + 36 U^{n-1} - 16 U^{n-2} + 3 U^{n-3}) / 12 = dt (4 R^E_n - 6 R^E_{n-1}
+      k = 4 ; p = 4    !  + 4 R^E_{n-2} - R^E_{n-3} + R^I_{n+1})
+      a = [48._R_P, -36._R_P, 16._R_P, -3._R_P] / 25._R_P ; b = [48._R_P, -72._R_P, 48._R_P, -12._R_P] / 25._R_P
+      g(0) = 12._R_P / 25._R_P
+   case(SCHEME_CNAB) ! U^{n+1} - U^n = dt (3/2 R^E_n - 1/2 R^E_{n-1} + 1/2 R^I_{n+1} + 1/2 R^I_n)
+      k = 2 ; p = 2 ; a(1) = 1._R_P ; b(1:2) = [1.5_R_P, -0.5_R_P] ; g(0:1) = [0.5_R_P, 0.5_R_P]
+   case(SCHEME_MCNAB) ! U^{n+1} - U^n = dt (3/2 R^E_n - 1/2 R^E_{n-1} + 9/16 R^I_{n+1} + 3/8 R^I_n + 1/16 R^I_{n-1})
+      k = 2 ; p = 2 ; a(1) = 1._R_P ; b(1:2) = [1.5_R_P, -0.5_R_P]
+      g(0:2) = [9._R_P / 16._R_P, 3._R_P / 8._R_P, 1._R_P / 16._R_P]
+   case(SCHEME_CNLF) ! U^{n+1} - U^{n-1} = 2 dt R^E_n + dt (R^I_{n+1} + R^I_{n-1})
+      k = 2 ; p = 2 ; a(2) = 1._R_P ; b(1) = 2._R_P ; g(0) = 1._R_P ; g(2) = 1._R_P
+   endselect
+   c%k = k ; c%order = p
+   if (k == 0_I4P) return
+   c%a = a(1:k) ; c%b = b(1:k)
+   allocate(c%g(0:k)) ; c%g(0:k) = g(0:k) ! an assignment of the section would make its lower bound 1
+   endfunction imex_lmm
+
+   pure subroutine imex_lmm_history(c, ms, mr, mi)
+   !< The history an IMEX multistep scheme reads besides U^n and its residuals: ms solution levels U^{n-j}, mr explicit
+   !< residual levels R^E_{n-j} and the implicit ring: mi = -1 when no R^I_{n-j}, j >= 0, is read (SBDF, no ring), else
+   !< mr, its levels beyond R^I_n (the ring has mr + 1 slots and turns with the explicit one).
+   type(imex_lmm_coefficients), intent(in)  :: c          !< Coefficients.
+   integer(I4P),                intent(out) :: ms, mr, mi !< Levels.
+   integer(I4P)                             :: j          !< Level.
+
+   ms = 0_I4P ; mr = 0_I4P ; mi = -1_I4P
+   do j=2, c%k
+      if (c%a(j) /= 0._R_P) ms = j - 1_I4P
+      if (c%b(j) /= 0._R_P) mr = max(mr, j - 1_I4P)
+   enddo
+   do j=1, c%k
+      if (c%g(j) /= 0._R_P) mi = j - 1_I4P
+   enddo
+   if (mi >= 0_I4P) then
+      mr = max(mr, mi) ; mi = mr
+   endif
+   endsubroutine imex_lmm_history
+
+   pure function imex_lmm_starter(scheme) result(name)
+   !< The built-in start-up of an IMEX multistep scheme (#14 2.6, as D8 of #10: one order below the scheme's): the IMEX
+   !< pair `ars-111` (order 1) for the second-order schemes, `ars-222` for sbdf-3, `ars-343` for sbdf-4; '' for sbdf-1,
+   !< which needs no history.
+   character(*), intent(in)    :: scheme !< Scheme name.
+   character(:), allocatable   :: name   !< The start-up pair, '' if none.
+   type(imex_lmm_coefficients) :: c      !< Coefficients.
+
+   name = ''
+   c = imex_lmm(scheme)
+   if (c%k < 2_I4P) return
+   select case(c%order)
+   case(:2)
+      name = 'ars-111'
+   case(3)
+      name = 'ars-222'
+   case default
+      name = 'ars-343'
+   endselect
+   endfunction imex_lmm_starter
 
    pure function msrk(scheme) result(m)
    !< The coefficients of a multistep-multistage SSP Runge–Kutta scheme; steps = 0 for any other name. From FOODIE

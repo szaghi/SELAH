@@ -151,6 +151,10 @@ derivative from it. Robertson's kinetics again, by `alexander-3` (L-stable, thir
 - **Without a solver**, the default `iterations` makes $p$ fixed-point stages per implicit row: a non-stiff default,
   as the implicit multistep schemes' (they converge where $\lvert\Delta t\,a_{ii}\lambda\rvert < 1$).
 
+A stiff term next to a non-stiff one, each with its own treatment, is an IMEX problem: the IMEX pairs and the IMEX
+multistep schemes ([IMEX pairs](/cookbook/imex), [SBDF and CNAB](/cookbook/imex#imex-multistep)) solve only the stiff
+part, with the solvers below.
+
 ### Which DIRK for a stiff problem
 
 | You need | Schemes | Why |
