@@ -429,11 +429,21 @@ not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 | `wso-1255` | 12 | 5 | 1, weak 5 | yes | L-stable | 0 | 0 | no | Biswas et al. (2023), DIRK-(12,5,5) |
 | `kc-esdirk-437` | 7 | 4(3) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of Kennedy & Carpenter's ARK4(3)7L[2]SA1 (2019, Table 8), alone; $\gamma = 0.1235$, internally L-stable from stage 3 |
 | `kc-esdirk-548` | 8 | 5(4) | 2 | yes | L-stable | 0 | 0 | no | the ESDIRK of ARK5(4)8L[2]SA2 (2019, Table 8), $\gamma = 2/9$ |
+| `tr-bdf2` | 3 | 2(3) | 2 | yes | L-stable | 0 | $1+\sqrt2$ | no | Bank et al. (1985): the trapezoidal rule to $t + \gamma\Delta t$, then BDF2, $\gamma = 2 - \sqrt2$, an ESDIRK; with the third-order estimate of Hosea & Shampine (1996), **advancing with the second-order weights** (`embedded_order` 3 above `order`) |
+| `norsett-sdirk-34` | 3 | 4 | 1 | no | A-stable | $-0.6304$ | 0 | yes | Nørsett (1974), Crouzeix (1975), $\gamma = 1/2 + \cos(\pi/18)/\sqrt3$ (the root of $24\gamma^3 - 36\gamma^2 + 12\gamma - 1$ near 1.069); read in Kennedy & Carpenter (2016), eq. (50); $c_3 = 1 - \gamma < 0$ |
+| `sspirk-<m>2`, $2 \le m \le 16$ | $m$ | 2 | 1 | no | A-stable | $(-1)^m$ | $2m$ | yes | Ketcheson, Macdonald & Gottlieb (2009), eq. (17): $a_{ii} = 1/(2m)$, $a_{ij} = b_j = 1/m$; $R(z) = ((1 + z/2m)/(1 - z/2m))^m$; $m = 1$ is `gauss-1` |
+| `sspirk-<m>3`, $2 \le m \le 16$ | $m$ | 3 | 1 | no | **not A-stable** | $> 1$ | $m - 1 + \sqrt{m^2 - 1}$ | no | Ketcheson, Macdonald & Gottlieb (2009), eq. (18): $a_{ii} = (1 - \sqrt{(m-1)/(m+1)})/2$, $a_{ij} = 1/\sqrt{m^2 - 1}$, $b_j = 1/m$ |
 
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
 from it. Their stability regions are the outside of bounded sets: `real_axis_bound()` and `imag_axis_bound()` give 100,
-the scan's end, with your solver, and the bounds of the explicit step the iterations make with fixed-point stages.
+the scan's end, with your solver, and the bounds of the explicit step the iterations make with fixed-point stages. The
+exception is the implicit SSP family of order 3, `sspirk-<m>3`: its $|R(-\infty)|$ exceeds 1 (2.73 for $m = 2$), and
+$|R(iy)| - 1$ grows as $y^4$ from the origin, so no segment of the imaginary axis is stable and the real axis is lost
+at 12.9, 37.1, 61.0 for $m = 2, 3, 4$ (beyond 100 from $m = 5$): an implicit scheme for the SSP step, not for a stiff
+limit. The second-order family is A-stable, with $R(z) = ((1 + z/2m)/(1 - z/2m))^m$. The SSP coefficients are
+Kraaijevanger's radii of the Butcher arrays (`notes/analysis-check.txt`), equal to the published $2m$ and
+$m - 1 + \sqrt{m^2 - 1}$; `tr-bdf2` is SSP too, with $C = 1 + \sqrt2$.
 With a stage order of 1 or 2, a DIRK's observed order falls on a stiff problem toward its stage order; the `wso-*`
 schemes are built on weak stage order, $b^T A^j\tau^{(k)} = 0$, and keep the order $\min(p, q_{\mathrm w})$ there
 ([P7 Order reduction](/verification/properties/order-reduction)). `wso-432` and `wso-433` were published to 10 digits:

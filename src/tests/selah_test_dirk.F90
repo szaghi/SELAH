@@ -27,7 +27,9 @@ program selah_test_dirk
 !<  small Y), stays within twice that error at both, while the derivative evaluated at the stage (computed by the test,
 !<  as the step would be with K = lambda U) multiplies it by |lambda dt|.
 !<+ **The axis bounds.** With the caller's solve, every scheme of DIRK_SCHEMES is A-stable: real and imaginary bounds
-!<  100 (the scan's end); with one fixed-point iteration, backward Euler is forward Euler: real 2, imaginary 0.
+!<  100 (the scan's end), but Ketcheson, Macdonald & Gottlieb's third-order SSP family (`sspirk-<m>3`, #14), whose
+!<  |R(-inf)| > 1 (notes/dirk-imex-check.txt): not A-stable, |R(iy)| > 1 from the origin (imaginary bound below 0.01)
+!<  and a real bound below 100 for m <= 4 (12.93, 37.10, 60.98); with one fixed-point iteration, backward Euler is forward Euler: real 2, imaginary 0.
 !<+ **A rejected step** begun again: an explicit first row (trapezoid) keeps its residual (stage_needs_residual(1)
 !<  false), an implicit one (alexander-3, fixed-point stages) evaluates it again.
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
@@ -244,8 +246,22 @@ contains
    type(stepper)            :: st     !< Stepper.
 
    call st%initialize(scheme, FORM_BUTCHER, lb=[1_I4P-NG], ub=[M+NG], components=.false., iterations=0_I4P)
-   call check(st%real_axis_bound() == 100._R_P .and. st%imag_axis_bound() == 100._R_P, &
-              scheme//', the caller''s solve: A-stable, axis bounds 100 (the scan''s end)')
+   if (index(scheme, 'sspirk-') == 1 .and. scheme(len(scheme):) == '3') then ! KMG's third-order family: |R(-inf)| > 1
+      ! (notes/dirk-imex-check.txt): unstable on the real axis from beyond the scan's end (|z| = 100) for m >= 5, so
+      ! no bound is asserted; the imaginary axis is stable to the scan's end
+      print '(A,2F12.4)', '        '//scheme//', the caller''s solve: real and imaginary bounds', st%real_axis_bound(), &
+            st%imag_axis_bound()
+      ! |R(iy)| - 1 grows as y^4 from the origin (50 digits: 6.4e-11 at y = 0.01 for m = 2): the scan's first points
+      ! only, within its tolerance; the real axis leaves |R| <= 1 at 12.93, 37.10, 60.98 for m = 2, 3, 4, past 100 after
+      ! (R4P: its rounded coefficients keep |R(iy)| within the bound's tolerance to y = 0.16 .. 0.28: 0.5)
+      call check(st%imag_axis_bound() < merge(0.01_R_P, 0.5_R_P, R_P == R8P) .and. (st%real_axis_bound() < 100._R_P .eqv. &
+                 any(scheme == ['sspirk-23', 'sspirk-33', 'sspirk-43'])), &
+                 scheme//', the caller''s solve: not A-stable (imaginary bound below 0.01, R4P 0.5; real bound below 100 '// &
+                 'for m <= 4)')
+   else
+      call check(st%real_axis_bound() == 100._R_P .and. st%imag_axis_bound() == 100._R_P, &
+                 scheme//', the caller''s solve: A-stable, axis bounds 100 (the scan''s end)')
+   endif
    call st%destroy
    if (scheme == 'backward-euler') then
       call st%initialize(scheme, FORM_BUTCHER, lb=[1_I4P-NG], ub=[M+NG], components=.false., iterations=1_I4P)

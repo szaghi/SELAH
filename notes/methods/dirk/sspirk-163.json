@@ -1,0 +1,231 @@
+{
+ "name": "sspirk-163",
+ "title": "The optimal 16-stage third-order SSP SDIRK, C = 15 + sqrt(255)",
+ "source": "D. I. Ketcheson, C. B. Macdonald, S. Gottlieb (2009), Optimal implicit strong stability preserving Runge-Kutta methods, Appl. Numer. Math. 59, 373-392, eq. (18)",
+ "provenance": "the authors postprint dated 21 Feb 2008, https://www.davidketcheson.info/assets/papers/implicit_ssp_postprint.pdf, pp. 15-17 (page images); the modified Shu-Osher form of eq. (18) in Butcher form: a_ii = (1 - sqrt((s-1)/(s+1)))/2, a_ij = 1/sqrt(s^2 - 1) (j < i), b = 1/s; C = s - 1 + sqrt(s^2 - 1) (their Conjecture 2)",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "(1-sqrt(15/17))/2",
+  "h": "1/sqrt(255)"
+ },
+ "stages": 16,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "0*h+g",
+  "1*h+g",
+  "2*h+g",
+  "3*h+g",
+  "4*h+g",
+  "5*h+g",
+  "6*h+g",
+  "7*h+g",
+  "8*h+g",
+  "9*h+g",
+  "10*h+g",
+  "11*h+g",
+  "12*h+g",
+  "13*h+g",
+  "14*h+g",
+  "15*h+g"
+ ],
+ "a": [
+  [
+   "g"
+  ],
+  [
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ],
+  [
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "h",
+   "g"
+  ]
+ ],
+ "b": [
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16",
+  "1/16"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": false,
+  "A_stable": null,
+  "L_stable": false,
+  "R_inf": null
+ },
+ "note": "the two-stage member is the third-order SDIRK with gamma = (3 - sqrt(3))/6, the root crouzeix-3 does not take (crouzeix-3: (3 + sqrt(3))/6, A-stable); none of the family is A-stable (R(-inf) > 1): its stiff use is the SSP step, not the stiff limit",
+ "cite": "Ketcheson, Macdonald & Gottlieb (2009)"
+}

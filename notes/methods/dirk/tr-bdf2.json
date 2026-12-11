@@ -1,0 +1,55 @@
+{
+ "name": "tr-bdf2",
+ "title": "TR-BDF2: the trapezoidal rule to t + gamma dt, then BDF2; an ESDIRK of 3 stages, order 2, L-stable, with the third-order estimate of Hosea & Shampine",
+ "source": "R. E. Bank, W. M. Coughran, W. Fichtner, E. H. Grosse, D. J. Rose, R. K. Smith (1985), IEEE Trans. Computer-Aided Design 4(4), 436-451 (the method, eqs. 31-33); M. E. Hosea, L. F. Shampine (1996), Analysis and implementation of TR-BDF2, Appl. Numer. Math. 20, 21-37, sec. 2 (the Butcher array and b_hat)",
+ "provenance": "Hosea & Shampine, sec. 2, p. 23, read from page images of the publisher scan at https://pages.mtu.edu/~struther/Courses/OLD/Other/LessOld/5628_11/TRBDF2_Hosea_AppNumMath_20_pp21-37_1996.pdf; their one-parameter family of estimates (p. 24) at theta = 2 - sqrt(2) gives the same b_hat; MATLAB ode23tb (R14SP2) error weights equal b_hat - b",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "2-sqrt(2)",
+  "d": "(2-sqrt(2))/2",
+  "w": "sqrt(2)/4"
+ },
+ "stages": 3,
+ "order": 2,
+ "embedded_order": 3,
+ "c": [
+  "0",
+  "g",
+  "1"
+ ],
+ "a": [
+  [
+   "0"
+  ],
+  [
+   "d",
+   "d"
+  ],
+  [
+   "w",
+   "w",
+   "d"
+  ]
+ ],
+ "b": [
+  "w",
+  "w",
+  "d"
+ ],
+ "b_hat": [
+  "(1-w)/3",
+  "(3*w+1)/3",
+  "d/3"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "weak_stage_order": null,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0"
+ },
+ "note": "advances with the second-order weights (the method), the third-order b_hat estimating, as Hosea & Shampine use it: embedded_order 3 above order (as the Fehlberg pairs). The first stage is explicit (a_11 = 0): an ESDIRK, the trapezoidal rule then BDF2 with gamma = 2 - sqrt(2) (Bank et al. eq. 33)",
+ "cite": "Bank et al. (1985); Hosea & Shampine (1996)"
+}

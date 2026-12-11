@@ -66,9 +66,10 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
   two pairs with two error estimates. Each is in the coefficient form its source publishes, the other forms derived
   from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
-- **Twenty-one diagonally implicit Runge–Kutta schemes**: backward Euler, the implicit midpoint and the trapezoidal
-  rules; the SDIRKs of Alexander, Crouzeix, Hairer and Wanner, and Kennedy and Carpenter; Kennedy and Carpenter's
-  ESDIRKs of 2003 and 2019; the schemes of high weak stage order of Ketcheson, Seibold, Shirokoff, Zhou and Biswas.
+- **Fifty-three diagonally implicit Runge–Kutta schemes**: backward Euler, the implicit midpoint and the trapezoidal
+  rules; the SDIRKs of Alexander, Crouzeix, Hairer and Wanner, Kennedy and Carpenter, and Nørsett's fourth-order one;
+  Kennedy and Carpenter's ESDIRKs of 2003 and 2019; TR-BDF2; the schemes of high weak stage order of Ketcheson,
+  Seibold, Shirokoff, Zhou and Biswas; the implicit SSP families of Ketcheson, Macdonald and Gottlieb.
   You solve each implicit stage from the explicit part and `stage_gamma` the stepper gives, or let fixed-point
   stages, `newton_solver` or `newton_krylov` solve it
   ([Schemes: diagonally implicit](/reference/schemes#diagonally-implicit-runge–kutta-schemes)).

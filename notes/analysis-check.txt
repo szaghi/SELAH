@@ -107,6 +107,38 @@ kc-esdirk-548      dirk     json       8  0.0                    -
 kc-sdirk-3         dirk     json       4  0.0                    -
 kc-sdirk-43        dirk     json       5  0.0                    -
 kc-sdirk-5         dirk     json       5  0.0                    -
+norsett-sdirk-34   dirk     json       3  0.0                    -
+sspirk-102         dirk     json      10  20.0                   -
+sspirk-103         dirk     json      10  18.9498743710662       -
+sspirk-112         dirk     json      11  22.0                   -
+sspirk-113         dirk     json      11  20.9544511501033       -
+sspirk-122         dirk     json      12  24.0                   -
+sspirk-123         dirk     json      12  22.9582607431014       -
+sspirk-132         dirk     json      13  26.0                   -
+sspirk-133         dirk     json      13  24.9614813968157       -
+sspirk-142         dirk     json      14  28.0                   -
+sspirk-143         dirk     json      14  26.9642400437689       -
+sspirk-152         dirk     json      15  30.0                   -
+sspirk-153         dirk     json      15  28.9666295470958       -
+sspirk-162         dirk     json      16  32.0                   -
+sspirk-163         dirk     json      16  30.9687194226713       -
+sspirk-22          dirk     json       2  4.0                    -
+sspirk-23          dirk     json       2  2.73205080756888       -
+sspirk-32          dirk     json       3  6.0                    -
+sspirk-33          dirk     json       3  4.82842712474619       -
+sspirk-42          dirk     json       4  8.0                    -
+sspirk-43          dirk     json       4  6.87298334620742       -
+sspirk-52          dirk     json       5  10.0                   -
+sspirk-53          dirk     json       5  8.89897948556636       -
+sspirk-62          dirk     json       6  12.0                   -
+sspirk-63          dirk     json       6  10.9160797830996       -
+sspirk-72          dirk     json       7  14.0                   -
+sspirk-73          dirk     json       7  12.9282032302755       -
+sspirk-82          dirk     json       8  16.0                   -
+sspirk-83          dirk     json       8  14.9372539331938       -
+sspirk-92          dirk     json       9  18.0                   -
+sspirk-93          dirk     json       9  16.9442719099992       -
+tr-bdf2            dirk     json       3  2.4142135623731        -
 trapezoid          dirk     json       2  2.0                    -
 wso-1254           dirk     json      12  0.0                    -
 wso-1255           dirk     json      12  0.0                    -
@@ -137,6 +169,36 @@ stated ssprk-152: 14.0  ok
 stated ssprk-162: 15.0  ok
 stated ssprk-93: 6.0  ok
 stated ssprk-163: 12.0  ok
+stated sspirk-22: 4.0  ok
+stated sspirk-32: 6.0  ok
+stated sspirk-42: 8.0  ok
+stated sspirk-52: 10.0  ok
+stated sspirk-62: 12.0  ok
+stated sspirk-72: 14.0  ok
+stated sspirk-82: 16.0  ok
+stated sspirk-92: 18.0  ok
+stated sspirk-102: 20.0  ok
+stated sspirk-112: 22.0  ok
+stated sspirk-122: 24.0  ok
+stated sspirk-132: 26.0  ok
+stated sspirk-142: 28.0  ok
+stated sspirk-152: 30.0  ok
+stated sspirk-162: 32.0  ok
+stated sspirk-23: 2.73205080756888  ok
+stated sspirk-33: 4.82842712474619  ok
+stated sspirk-43: 6.87298334620742  ok
+stated sspirk-53: 8.89897948556636  ok
+stated sspirk-63: 10.9160797830996  ok
+stated sspirk-73: 12.9282032302755  ok
+stated sspirk-83: 14.9372539331938  ok
+stated sspirk-93: 16.9442719099992  ok
+stated sspirk-103: 18.9498743710662  ok
+stated sspirk-113: 20.9544511501033  ok
+stated sspirk-123: 22.9582607431014  ok
+stated sspirk-133: 24.9614813968157  ok
+stated sspirk-143: 26.9642400437689  ok
+stated sspirk-153: 28.9666295470958  ok
+stated sspirk-163: 30.9687194226713  ok
 published ssp-63: 3.51839230899685, computed 3.51839230899688 within 1e-9  ok
 json and library dump agree on 73 tableaux: worst relative difference 2.84e-14  ok
 stored form of euler: 1.0, Butcher C equal  ok
@@ -390,6 +452,38 @@ kc-esdirk-548      dirk       8   5    7.4347e-4    2.986e-4   1.4111e-3     1.8
 kc-sdirk-3         dirk       4   3    3.3279e-3   3.1211e-3   8.5815e-3     0.5972
 kc-sdirk-43        dirk       5   4    2.0131e-3   1.0417e-3   3.5974e-3     1.0591
 kc-sdirk-5         dirk       5   5    2.5494e-3   1.3195e-3   4.4003e-3     1.5145
+norsett-sdirk-34   dirk       3   4    2.5704e-1   1.6439e-1   9.5879e-1     2.1361
+sspirk-102         dirk      10   2    9.3169e-4   8.3333e-4   8.8388e-4    0.30524
+sspirk-103         dirk      10   3    2.9686e-4   2.0991e-4    2.882e-4    0.66709
+sspirk-112         dirk      11   2       7.7e-4   6.8871e-4   7.3048e-4    0.30524
+sspirk-113         dirk      11   3    2.4501e-4   1.7325e-4   2.3791e-4    0.68832
+sspirk-122         dirk      12   2    6.4701e-4    5.787e-4   6.1381e-4    0.30524
+sspirk-123         dirk      12   3    2.0567e-4   1.4543e-4   1.9974e-4    0.70834
+sspirk-132         dirk      13   2     5.513e-4    4.931e-4   5.2301e-4    0.30524
+sspirk-133         dirk      13   3    1.7511e-4   1.2382e-4   1.7008e-4     0.7273
+sspirk-142         dirk      14   2    4.7535e-4   4.2517e-4   4.5096e-4    0.30524
+sspirk-143         dirk      14   3     1.509e-4    1.067e-4   1.4657e-4    0.74534
+sspirk-152         dirk      15   2    4.1409e-4   3.7037e-4   3.9284e-4    0.30524
+sspirk-153         dirk      15   3    1.3138e-4   9.2902e-5   1.2762e-4    0.76256
+sspirk-162         dirk      16   2    3.6394e-4   3.2552e-4   3.4527e-4    0.30524
+sspirk-163         dirk      16   3    1.1543e-4   8.1619e-5   1.1213e-4    0.77903
+sspirk-22          dirk       2   2    2.3292e-2   2.0833e-2   2.2097e-2    0.30524
+sspirk-23          dirk       2   3    9.1158e-3   6.4459e-3   8.6267e-3    0.41779
+sspirk-32          dirk       3   2    1.0352e-2   9.2593e-3   9.8209e-3    0.30524
+sspirk-33          dirk       3   3    3.5744e-3   2.5275e-3   3.4339e-3    0.45869
+sspirk-42          dirk       4   2    5.8231e-3   5.2083e-3   5.5243e-3    0.30524
+sspirk-43          dirk       4   3    1.9325e-3   1.3665e-3    1.866e-3    0.49823
+sspirk-52          dirk       5   2    3.7268e-3   3.3333e-3   3.5355e-3    0.30524
+sspirk-53          dirk       5   3    1.2151e-3    8.592e-4    1.176e-3    0.53355
+sspirk-62          dirk       6   2     2.588e-3   2.3148e-3   2.4552e-3    0.30524
+sspirk-63          dirk       6   3    8.3587e-4   5.9105e-4   8.1003e-4    0.56519
+sspirk-72          dirk       7   2    1.9014e-3   1.7007e-3   1.8038e-3    0.30524
+sspirk-73          dirk       7   3    6.1064e-4   4.3179e-4   5.9221e-4    0.59387
+sspirk-82          dirk       8   2    1.4558e-3   1.3021e-3   1.3811e-3    0.30524
+sspirk-83          dirk       8   3    4.6582e-4   3.2939e-4   4.5198e-4    0.62015
+sspirk-92          dirk       9   2    1.1502e-3   1.0288e-3   1.0912e-3    0.30524
+sspirk-93          dirk       9   3    3.6714e-4   2.5961e-4   3.5635e-4    0.64445
+tr-bdf2            dirk       3   2    5.7191e-2    4.044e-2   7.9437e-2    0.71744
 trapezoid          dirk       2   2    1.1785e-1   8.3333e-2   1.7678e-1    0.68659
 wso-1254           dirk      12   5    8.7213e-3   4.7667e-3   5.4676e-2     4.6483
 wso-1255           dirk      12   5    2.7473e-2    2.151e-2   6.9638e-2     5.8474
@@ -447,6 +541,7 @@ kc-esdirk-437        4     3    1.7153e-4    8.2632    1.3854    9.5255
 kc-esdirk-5          5     4    4.8873e-5    36.804    2.8868     34.37
 kc-esdirk-548        5     4    5.2018e-4   0.73297     1.513    1.4293
 kc-sdirk-43          4     3    1.5092e-3    2.2873    1.2743    1.3339
+tr-bdf2              2     3    1.9962e-2    1.1238    3.4604    4.1142
 
 rk4 A^(5) = sqrt(1745)/2880 within 1e-40  ok; tall and bushy trees against their closed forms: ok
 
@@ -600,6 +695,38 @@ kc-esdirk-548      dirk         5            5
 kc-sdirk-3         dirk         3            3
 kc-sdirk-43        dirk         4            4
 kc-sdirk-5         dirk         5            5
+norsett-sdirk-34   dirk         4            4
+sspirk-102         dirk         2            2
+sspirk-103         dirk         3            3
+sspirk-112         dirk         2            2
+sspirk-113         dirk         3            3
+sspirk-122         dirk         2            2
+sspirk-123         dirk         3            3
+sspirk-132         dirk         2            2
+sspirk-133         dirk         3            3
+sspirk-142         dirk         2            2
+sspirk-143         dirk         3            3
+sspirk-152         dirk         2            2
+sspirk-153         dirk         3            3
+sspirk-162         dirk         2            2
+sspirk-163         dirk         3            3
+sspirk-22          dirk         2            2
+sspirk-23          dirk         3            3
+sspirk-32          dirk         2            2
+sspirk-33          dirk         3            3
+sspirk-42          dirk         2            2
+sspirk-43          dirk         3            3
+sspirk-52          dirk         2            2
+sspirk-53          dirk         3            3
+sspirk-62          dirk         2            2
+sspirk-63          dirk         3            3
+sspirk-72          dirk         2            2
+sspirk-73          dirk         3            3
+sspirk-82          dirk         2            2
+sspirk-83          dirk         3            3
+sspirk-92          dirk         2            2
+sspirk-93          dirk         3            3
+tr-bdf2            dirk         2            2
 trapezoid          dirk         2            2
 wso-1254           dirk         5            5
 wso-1255           dirk         5            5
@@ -673,6 +800,38 @@ kc-esdirk-548      dirk     False        -0.30323  no
 kc-sdirk-3         dirk     False       -0.112848  no
 kc-sdirk-43        dirk     False        -13.0326  no
 kc-sdirk-5         dirk     False       -0.356803  no
+norsett-sdirk-34   dirk      True    -1.16682e-61  yes
+sspirk-102         dirk      True             0.0  yes
+sspirk-103         dirk      True     -5.03782e-4  no
+sspirk-112         dirk      True             0.0  yes
+sspirk-113         dirk      True     -3.78002e-4  no
+sspirk-122         dirk      True             0.0  yes
+sspirk-123         dirk      True     -2.90868e-4  no
+sspirk-132         dirk      True             0.0  yes
+sspirk-133         dirk      True     -2.28598e-4  no
+sspirk-142         dirk      True             0.0  yes
+sspirk-143         dirk      True     -1.82916e-4  no
+sspirk-152         dirk      True             0.0  yes
+sspirk-153         dirk      True     -1.48644e-4  no
+sspirk-162         dirk      True             0.0  yes
+sspirk-163         dirk      True     -1.22429e-4  no
+sspirk-22          dirk      True             0.0  yes
+sspirk-23          dirk      True      -0.0773503  no
+sspirk-32          dirk      True             0.0  yes
+sspirk-33          dirk      True      -0.0202201  no
+sspirk-42          dirk      True             0.0  yes
+sspirk-43          dirk      True     -0.00819889  no
+sspirk-52          dirk      True             0.0  yes
+sspirk-53          dirk      True     -0.00412415  no
+sspirk-62          dirk      True             0.0  yes
+sspirk-63          dirk      True     -0.00236418  no
+sspirk-72          dirk      True             0.0  yes
+sspirk-73          dirk      True     -0.00148042  no
+sspirk-82          dirk      True             0.0  yes
+sspirk-83          dirk      True     -9.88158e-4  no
+sspirk-92          dirk      True             0.0  yes
+sspirk-93          dirk      True     -6.92288e-4  no
+tr-bdf2            dirk      True       -0.127198  no
 trapezoid          dirk      True           -0.25  no
 wso-1254           dirk     False        -2.50632  no
 wso-1255           dirk     False        -3.15242  no
@@ -709,5 +868,5 @@ pr-ssp3-332        imex      True       -0.129103  no
 pr-ssp3-433        imex      True       -0.154973  no
 backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
 
-112 tableaux, 31 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ralston-2, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, trapezoid
+144 tableaux, 62 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ralston-2, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, sspirk-102, sspirk-103, sspirk-112, sspirk-113, sspirk-122, sspirk-123, sspirk-132, sspirk-133, sspirk-142, sspirk-143, sspirk-152, sspirk-153, sspirk-162, sspirk-163, sspirk-22, sspirk-23, sspirk-32, sspirk-33, sspirk-42, sspirk-43, sspirk-52, sspirk-53, sspirk-62, sspirk-63, sspirk-72, sspirk-73, sspirk-82, sspirk-83, sspirk-92, sspirk-93, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, tr-bdf2, trapezoid
 all checks ok

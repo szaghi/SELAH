@@ -195,7 +195,7 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `FORM_MULTISTEP` | `'multistep'` |
 | `FORM_IMEX_LOW_STORAGE` | `'imex-low-storage'` |
 | `RK_SCHEMES` | the 91 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
-| `DIRK_SCHEMES` | the 21 diagonally implicit Runge–Kutta names, blank-padded |
+| `DIRK_SCHEMES` | the 53 diagonally implicit Runge–Kutta names, blank-padded |
 | `IMEX_SCHEMES` | the 27 IMEX pairs' names, blank-padded |
 | `SPLITTING_SCHEMES` | the 4 splitting names, blank-padded |
 | `LEAPFROG_SCHEMES` | the 2 leapfrog names, blank-padded; `leapfrog(name)` gives the filter's `nu`, `alpha` (`leapfrog_filter`) |

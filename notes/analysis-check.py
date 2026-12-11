@@ -65,6 +65,8 @@ STATED = {'heun-2': mp.mpf(1), 'alexander-2': 1 + mp.sqrt(2), 'trapezoid': mp.mp
           'backward-euler': mp.inf}  # after the precision is set: 1 + sqrt(2) in 60 digits
 STATED.update({f'ssprk-{s}2': mp.mpf(s - 1) for s in range(3, 17)})  # Ketcheson (2008): C = s - 1, n^2 - n (#14 2.2)
 STATED.update({'ssprk-93': mp.mpf(6), 'ssprk-163': mp.mpf(12)})
+STATED.update({f'sspirk-{m}2': mp.mpf(2 * m) for m in range(2, 17)})  # Ketcheson, Macdonald & Gottlieb (2009)
+STATED.update({f'sspirk-{m}3': m - 1 + mp.sqrt(m * m - 1) for m in range(2, 17)})  # eqs. (17), (18): 2m, m-1+sqrt(m^2-1)
 PUBLISHED_C = {'ssp-63': mp.mpf('3.51839230899685')}  # Ruuth (2006), Table 1: 15 digits, checked within 1e-9
 TOL_R8P = 64 * EPS_R8P  # the dump's coefficients: R8P digits
 

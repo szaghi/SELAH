@@ -258,6 +258,20 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
 - C. A. Kennedy, M. H. Carpenter, *Additive Runge–Kutta schemes for convection–diffusion–reaction equations*,
   NASA/TM-2001-211038 (2001), App. D; Appl. Numer. Math. 44 (2003) 139–181. The ESDIRKs of its three pairs,
   `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`.
+- R. E. Bank, W. M. Coughran, W. Fichtner, E. H. Grosse, D. J. Rose, R. K. Smith, *Transient simulation of silicon
+  devices and circuits*, IEEE Trans. Computer-Aided Design 4 (1985) 436–451, eqs. (31)–(33); M. E. Hosea,
+  L. F. Shampine, *Analysis and implementation of TR-BDF2*, Appl. Numer. Math. 20 (1996) 21–37, section 2 (its
+  Butcher array and third-order estimate). `tr-bdf2` (#14).
+- S. P. Nørsett, *Semi explicit Runge–Kutta methods*, report 6/74, University of Trondheim (1974); M. Crouzeix,
+  *Sur l'approximation des équations différentielles opérationnelles linéaires par des méthodes de Runge–Kutta*,
+  thesis, Université Paris VI (1975). Neither is online: read in Kennedy & Carpenter (2016), eq. (50).
+  `norsett-sdirk-34` (#14).
+- D. I. Ketcheson, C. B. Macdonald, S. Gottlieb, *Optimal implicit strong stability preserving Runge–Kutta methods*,
+  Appl. Numer. Math. 59 (2009) 373–392, eqs. (17) and (18) (the authors' postprint). The implicit SSP families
+  (#14), `sspirk-22`, `sspirk-32`, `sspirk-42`, `sspirk-52`, `sspirk-62`, `sspirk-72`, `sspirk-82`, `sspirk-92`,
+  `sspirk-102`, `sspirk-112`, `sspirk-122`, `sspirk-132`, `sspirk-142`, `sspirk-152`, `sspirk-162` and `sspirk-23`,
+  `sspirk-33`, `sspirk-43`, `sspirk-53`, `sspirk-63`, `sspirk-73`, `sspirk-83`, `sspirk-93`, `sspirk-103`,
+  `sspirk-113`, `sspirk-123`, `sspirk-133`, `sspirk-143`, `sspirk-153`, `sspirk-163`.
 
 ### IMEX (additive) Runge–Kutta pairs (issue #13)
 

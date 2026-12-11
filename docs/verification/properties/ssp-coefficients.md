@@ -23,11 +23,16 @@ values against the published optimal ones. It also checks the function on hand-m
 | `euler`, `ssp-22`, `ssp-33` | 1 | Shu & Osher (1988); Gottlieb & Shu (1998) | 1, 0.5, 0.333 |
 | `ssp-54` | 1.508 | Spiteri & Ruuth (2002) | 0.302 |
 | `ssp-104` | 6 | Ketcheson (2008) | 0.6 |
+| `ssprk-<s>2`, $3 \le s \le 16$ (#14) | $s - 1$ | Ketcheson (2008) | $1 - 1/s$ |
+| `ssprk-93`, `ssprk-163` (#14) | 6, 12 | Ketcheson (2008) | 0.667, 0.75 |
+| `ssp-63` (#14) | 3.51839230899685 | Ruuth (2006) | 0.586 |
 | `rk4`, `lsrk-33`, `lsrk-54` | not SSP (0) | | |
 
 Bounds: $|C - 1| \le 64\,\varepsilon$ for euler, ssp-22, ssp-33; $|C - 6| \le 64\,\varepsilon \cdot 6$ for ssp-104;
 $|C - 1.508| < 5\cdot10^{-4}$ for ssp-54 (Spiteri & Ruuth publish $C$ to four digits; SELAH computes 1.5082 from their
-15-digit coefficients); exactly 0 for rk4 and the 2N schemes.
+15-digit coefficients); $|C - C_{\mathrm{published}}| \le 10^{-12} s$ for Ketcheson's families (`selah_test_schemes`; in
+60 digits from the Butcher arrays they are exact, `notes/analysis-check.txt`), and within $10^{-12}$ of Ruuth's 15
+digits for `ssp-63` (within $10^{-9}$ in 60 digits); exactly 0 for rk4 and the 2N schemes.
 
 ## The DIRK schemes
 
@@ -39,6 +44,9 @@ scheme of the same stages reaches, and is unbounded for backward Euler):
 | `backward-euler` | ∞ (absolutely monotonic at $r = 10^{30}$) | every $r$ |
 | `alexander-2` | $1 + \sqrt2 = 2.41421\ldots$ | within $10^{-30}$ |
 | `trapezoid`, `gauss-1` | 2 | within $10^{-30}$ |
+| `tr-bdf2` (#14) | $1 + \sqrt2$ | computed |
+| `sspirk-<m>2`, $2 \le m \le 16$ (#14) | $2m$, as Ketcheson, Macdonald & Gottlieb (2009) publish | within $10^{-30}$ |
+| `sspirk-<m>3`, $2 \le m \le 16$ (#14) | $m - 1 + \sqrt{m^2 - 1}$, as published | within $10^{-30}$ |
 | every other DIRK of the catalogue | 0 | |
 
 ## Program

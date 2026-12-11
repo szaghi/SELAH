@@ -1,0 +1,48 @@
+{
+ "name": "norsett-sdirk-34",
+ "title": "The three-stage fourth-order A-stable SDIRK of Norsett and Crouzeix, gamma = 1/2 + cos(pi/18)/sqrt(3)",
+ "source": "S. P. Norsett (1974), Semi explicit Runge-Kutta methods, report 6/74, Dept. of Mathematics, University of Trondheim; M. Crouzeix (1975), Sur l approximation des equations differentielles operationnelles lineaires par des methodes de Runge-Kutta, These, Universite Paris VI; as reprinted by C. A. Kennedy and M. H. Carpenter (2016), NASA/TM-2016-219173, eq. (50)",
+ "provenance": "the originals are not online; Kennedy & Carpenter (2016), https://ntrs.nasa.gov/api/citations/20160005923/downloads/20160005923.pdf, eq. (50), printed p. 27 (PDF p. 31), read from the page image: gamma = (3 + 2 sqrt(3) cos(pi/18))/6, the minimal-polynomial root of 24x^3 - 36x^2 + 12x - 1 near 1.0686. KC print R(-inf) = -0.732 there, the two-stage method s value (1 - sqrt(3)); this one s is -0.6304, as their sec. 5.2.2 (p. 78) gives",
+ "exact": true,
+ "digits": null,
+ "symbols": {
+  "g": "root(24,-36,12,-1; 1.0686)"
+ },
+ "stages": 3,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "g",
+  "1/2",
+  "1-g"
+ ],
+ "a": [
+  [
+   "g"
+  ],
+  [
+   "1/2-g",
+   "g"
+  ],
+  [
+   "2*g",
+   "1-4*g",
+   "g"
+  ]
+ ],
+ "b": [
+  "1/(6*(1-2*g)**2)",
+  "2*(1-6*g+6*g**2)/(3*(2*g-1)**2)",
+  "1/(6*(1-2*g)**2)"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "weak_stage_order": null,
+  "stiffly_accurate": false,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": null
+ },
+ "note": "c_3 = 1 - gamma = -0.0686 < 0: the third stage lies before t^n",
+ "cite": "Norsett (1974); Crouzeix (1975); Kennedy & Carpenter (2016)"
+}
