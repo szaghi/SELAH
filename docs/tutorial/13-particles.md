@@ -93,8 +93,8 @@ $2.8\cdot10^{-2}$ by step 7.
   same stage window; its box is the part that evolves.
 - Within the window of stage $k$, after the particles' residual: `lookahead(k)` gives the next stage's particles, the
   deposit gives $H$, `stage_current(k)` gives $J_k$, and $-J_k$ is the field's residual.
-- With a charge-conserving deposit, Gauss's law then holds at every stage and step, in every scheme with `stage_current_admissible()` true (66 of
-  the 96 explicit ones).
+- With a charge-conserving deposit, Gauss's law then holds at every stage and step, in every scheme with `stage_current_admissible()` true (73 of
+  the 103 explicit ones).
 - `selah_push` is the other way: one staggered push per step, with the deposit of $x^n \to x^{n+1}$.
 
 Reference: [Particles](/reference/particles), [Stepper: companion states](/reference/stepper#companion-states); the

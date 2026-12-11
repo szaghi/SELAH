@@ -42,7 +42,8 @@ decision and the next step from your norm of the error. A rejected step costs no
   $q^{n+1}$, and a rejected step calls `reject_step(bx, q)` to put $q^n$ back before it starts again (in the Butcher
   form `reject_step` does nothing, so one loop serves both). Kennedy, Carpenter & Lewis's pairs (#14) run the same
   loop in `FORM_KCL_2R` (4 registers) and `FORM_KCL_3R` (5): their stages past the first are in a register of their
-  own (`stage_state_is_q`), and they keep $u^n$ for `reject_step` ([C2](/verification/contracts/forms#kcl-forms)):
+  own (`stage_state_is_q`), and they keep $u^n$ for `reject_step` ([C2](/verification/contracts/forms#kcl-forms)); so do
+  the 3S* pairs in `FORM_KETCHESON_3S` (4 registers, every stage on `q`):
 
 <<< @/examples/snippets/cookbook_adaptive_low_storage-loop.F90{fortran}
 

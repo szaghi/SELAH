@@ -222,3 +222,17 @@
 | `kcl-43-3r` | Butcher, stages on q | 4 | 4.001 | 4.000 | 4.001 | 1.88e-09 |
 | `kcl-54-3r` | Butcher | 5 | 5.005 | 5.002 | 5.001 | 2.40e-12 |
 | `kcl-54-3r` | Butcher, stages on q | 5 | 5.005 | 5.002 | 5.001 | 2.40e-12 |
+| `ketcheson-43-3s` | Butcher | 4 | 4.001 | 4.000 | 4.001 | 1.88e-09 |
+| `ketcheson-43-3s` | Butcher, stages on q | 4 | 4.001 | 4.000 | 4.001 | 1.88e-09 |
+| `pkd-53-3s` | Butcher | 3 | 3.001 | 3.001 | 3.000 | 2.86e-08 |
+| `pkd-53-3s` | Butcher, stages on q | 3 | 3.001 | 3.001 | 3.000 | 2.86e-08 |
+| `pkd-94-3s` | Butcher | 4 | 3.999 | 4.001 | 4.000 | 2.86e-10 |
+| `pkd-94-3s` | Butcher, stages on q | 4 | 3.999 | 4.001 | 4.000 | 2.86e-10 |
+| `pkd-105-3s` | Butcher | 5 | 5.023 | 5.006 | 4.997 | 7.67e-14 |
+| `pkd-105-3s` | Butcher, stages on q | 5 | 5.023 | 5.006 | 4.997 | 7.67e-14 |
+| `rdpk-32-3s` | Butcher | 3 | 3.001 | 3.001 | 3.000 | 2.86e-08 |
+| `rdpk-32-3s` | Butcher, stages on q | 3 | 3.001 | 3.001 | 3.000 | 2.86e-08 |
+| `rdpk-43-3s` | Butcher | 4 | 3.999 | 4.001 | 4.000 | 2.86e-10 |
+| `rdpk-43-3s` | Butcher, stages on q | 4 | 3.999 | 4.001 | 4.000 | 2.86e-10 |
+| `rdpk-54-3s` | Butcher | 5 | 5.023 | 5.006 | 4.997 | 7.67e-14 |
+| `rdpk-54-3s` | Butcher, stages on q | 5 | 5.023 | 5.006 | 4.997 | 7.67e-14 |

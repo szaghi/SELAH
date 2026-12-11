@@ -142,7 +142,9 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 `SCHEME_SSPRK_102`, `SCHEME_SSPRK_112`, `SCHEME_SSPRK_122`, `SCHEME_SSPRK_132`, `SCHEME_SSPRK_142`,
 `SCHEME_SSPRK_152`), `SCHEME_SSPRK_93`, `SCHEME_SSPRK_163` and `SCHEME_SSP_63`
 ([below](#ssp-families)), and Kennedy, Carpenter & Lewis's low-storage pairs `SCHEME_KCL_32_2R`, `SCHEME_KCL_43_2R`,
-`SCHEME_KCL_54_2R`, `SCHEME_KCL_43_3R`, `SCHEME_KCL_54_3R` ([below](#kcl-pairs)); `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_KCL_54_2R`, `SCHEME_KCL_43_3R`, `SCHEME_KCL_54_3R` ([below](#kcl-pairs)), and the 3S* schemes
+`SCHEME_KETCHESON_43_3S`, `SCHEME_PKD_53_3S`, `SCHEME_PKD_94_3S`, `SCHEME_PKD_105_3S`, `SCHEME_RDPK_32_3S`,
+`SCHEME_RDPK_43_3S`, `SCHEME_RDPK_54_3S` ([below](#ketcheson-3s)); `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -179,6 +181,7 @@ Butcher tableau by a pure function; `order` is optional and sets the tableau's d
 | Butcher | `butcher_tableau`: `a`, `b`, `c`, `stages`, `order`, `ssp_coefficient`; an embedded pair's `b_hat`, `embedded_order` (`b_hat2`, `embedded_order2` for a second estimate), a continuous extension's `b_dense`, `dense_order`; an IMEX pair's implicit tableau `a_im`, `b_im`, `c_im`, `b_hat_im` | `butcher(name)`: every Runge–Kutta scheme, the DIRKs and the IMEX pairs | — |
 | Shu–Osher | `shu_osher_form`: `alpha`, `beta` of shape $(s+1, s)$ | `shu_osher(name)`: the SSP schemes | `butcher_from_shu_osher(so [, order])` |
 | Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33`, `ssp-43`, `ssprk-<s>2` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
+| 3S* | `ketcheson_3s_form`: `g1`, `g2`, `g3`, `beta`, `delta` per stage | `ketcheson_3s(name)`: the seven `*-3s` schemes | the Butcher arrays are computed in 50 digits by the notes' generator, typed from their JSON |
 | Williamson 2N | `williamson_2n_form`: `a` ($A_i$, $A_1 = 0$), `b` ($B_i$) | `williamson_2n(name)`: `lsrk-33` to `lsrk-144` | `butcher_from_williamson_2n(w [, order])` |
 
 The queries on a form, all pure:
@@ -208,6 +211,7 @@ buffer included:
 | `FORM_KETCHESON_2R`  | 2 | `ssp-104`, `ssprk-93`, `ssprk-163` |
 | `FORM_KCL_2R`        | 4 (the next stage's state, the residual, the estimate, $u^n$) | `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` (`KCL2R_SCHEMES`) |
 | `FORM_KCL_3R`        | 5 (and the part of a residual the stage after the next reads) | `kcl-43-3r`, `kcl-54-3r` (`KCL3R_SCHEMES`) |
+| `FORM_KETCHESON_3S`  | 3 ($S_2$, the residual, $S_3 = u^n$); 4 for a pair (its error accumulator) | `ketcheson-43-3s`, `pkd-53-3s`, `pkd-94-3s`, `pkd-105-3s`, `rdpk-32-3s`, `rdpk-43-3s`, `rdpk-54-3s` (`KETCHESON3S_SCHEMES`; the pairs `KETCHESON3S_PAIRS`) |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
@@ -240,6 +244,26 @@ $10^{-26}$ (they round the designed values): `notes/methods/kcl-*.json` record t
 arrays follow from the forms' structure. Verified: each form gives its Butcher form's solution within 1.5e-15 over 40
 steps and its estimate within its rounding, and a rejected step comes back bitwise
 ([C2](/verification/contracts/forms#kcl-forms)).
+
+### The 3S* schemes {#ketcheson-3s}
+
+Ketcheson's 3S* form (2010; Parsani, Ketcheson & Deconinck 2013, Algorithm 1) keeps three registers whatever the
+stages: per stage, $S_2 \mathrel{+}= \delta_k S_1$ and
+$S_1 = \gamma_{1,k} S_1 + \gamma_{2,k} S_2 + \gamma_{3,k} S_3 + \beta_k\Delta t\,F(S_1)$, from $S_1 = S_3 = u^n$,
+$S_2 = 0$. In SELAH $S_1$ is `q` itself (every stage state is `q`), $S_3 = u^n$ serves `reject_step` and the estimate's
+tolerance, and a pair accumulates $\Delta t(b_k - \hat b_k)R$ in a fourth register: `FORM_KETCHESON_3S`, one fused pass
+per stage (`selah_ketcheson_3s_stage`).
+
+| Name | Stages | Order | Registers | Source |
+|---|---|---|---|---|
+| `ketcheson-43-3s` | 5 | 4(3) | 4 | Ketcheson (2010), RK4(3)5[3S*], Table 6: the estimate of his $\delta_{m+1}$, $\delta_{m+2}$ |
+| `pkd-53-3s`, `pkd-94-3s`, `pkd-105-3s` | 5, 9, 10 | 3, 4, 5 | 3 | Parsani, Ketcheson & Deconinck (2013), ERK(5,3), ERK(9,4), ERK(10,5) |
+| `rdpk-32-3s`, `rdpk-43-3s`, `rdpk-54-3s` | 5, 9, 10 | 3(2), 4(3), 5(4) | 4 | Ranocha, Dalcin, Parsani & Ketcheson (2022), the non-FSAL RK3(2)5, RK4(3)9, RK5(4)10[3S*+]; $\beta$ from the authors' repository (the paper's $\beta$ column is $b$) |
+
+The JSONs keep the printed coefficients (15 or 16 decimals); `notes/`'s generator computes each Butcher array from
+them in 50 digits, and the order conditions hold to the printed digits. Each 3S* form gives its Butcher form's
+solution within 0.4 to 3.3e-14 over 40 steps (the stored coefficients round the method differently), and a pair's
+estimate within its rounding ([C2](/verification/contracts/forms#kcl-forms)).
 
 ### The SSP families of issue #14 {#ssp-families}
 

@@ -54,7 +54,9 @@ MAX_EXACT = 2 ** 24  # p._R_P/q._R_P only when p and q are exact in R4P too; 40 
 FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6', 'shanks-7', 'shanks-7b', 'shanks-8',
          'cooper-verner-8', 'tmy-7s', 'stepanov-10', 'zhang-10',
          # #14, phase 2 (step 2.1)
-         'heun-3', 'ralston-2', 'wang-spiteri-21', 'wang-spiteri-32', 'wang-spiteri-33', 'wang-spiteri-53']
+         'heun-3', 'ralston-2', 'wang-spiteri-21', 'wang-spiteri-32', 'wang-spiteri-33', 'wang-spiteri-53',
+         # #14, phase 2 (step 2.4): the 3S* schemes without an estimate
+         'pkd-53-3s', 'pkd-94-3s', 'pkd-105-3s']
 PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54b', 'dopri-65', 'tsit-pap-64',
          'verner-65a', 'verner-65r', 'tsit-pap-75', 'verner-76e', 'verner-76r', 'sharp-smart-76', 'fehlberg-78',
          'verner-78a', 'tsit-pap-86', 'dopri-87', 'verner-87e', 'verner-87r', 'enright-ver-87',
@@ -62,7 +64,9 @@ PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54
          # #14, phase 2 (step 2.1)
          'merson-43', 'zonneveld-43', 'fehlberg-34', 'higham-hall-54', 'higham-hall-54s',
          # #14, phase 2 (step 2.3): the Kennedy-Carpenter-Lewis low-storage pairs
-         'kcl-32-2r', 'kcl-43-2r', 'kcl-54-2r', 'kcl-43-3r', 'kcl-54-3r']
+         'kcl-32-2r', 'kcl-43-2r', 'kcl-54-2r', 'kcl-43-3r', 'kcl-54-3r',
+         # #14, phase 2 (step 2.4): the 3S* pairs
+         'ketcheson-43-3s', 'rdpk-32-3s', 'rdpk-43-3s', 'rdpk-54-3s']
 
 
 # ------------------------------------------------------------------------------------------------ numbers

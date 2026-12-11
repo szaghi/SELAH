@@ -55,6 +55,7 @@ public :: shu_osher_2r_stage_box
 public :: shu_osher_2r_stage_err_box
 public :: williamson_2n_stage_box
 public :: kcl_stage_box
+public :: ketcheson_3s_stage_box
 public :: stage_current_box
 public :: leapfrog_box
 public :: history_box
@@ -495,6 +496,59 @@ contains
    endif
    endsubroutine shu_osher_2r_stage_err_box
 
+   subroutine ketcheson_3s_stage_box(bx, dt, g1, g2, g3, beta, delta, w, first, r, s2, s3, q, e, mask, mask_comp)
+   !< A stage of Ketcheson's 3S* form over the box (#14 2.4): s2 = s2 + delta q; q = g1 q + g2 s2 + g3 s3 + dt beta r;
+   !< e = e + dt w r with e present (a pair's error accumulator). The first stage reads neither s2 nor e.
+   type(box),    intent(in)              :: bx                 !< Box.
+   real(R_P),    intent(in)              :: dt                 !< Time step.
+   real(R_P),    intent(in)              :: g1, g2, g3, beta   !< gamma1_k, gamma2_k, gamma3_k, beta_k.
+   real(R_P),    intent(in)              :: delta, w           !< delta_k, b_k - b_hat_k.
+   logical,      intent(in)              :: first              !< The first stage: s2 and e overwritten, not read.
+   real(R_P),    intent(in)              :: r(SELAH_BOUNDS)    !< Residual of the stage.
+   real(R_P),    intent(inout)           :: s2(SELAH_BOUNDS)   !< S2.
+   real(R_P),    intent(in)              :: s3(SELAH_BOUNDS)   !< S3 = u^n.
+   real(R_P),    intent(inout)           :: q(SELAH_BOUNDS)    !< S1, advanced.
+   real(R_P),    intent(inout), optional :: e(SELAH_BOUNDS)    !< Error accumulator.
+   real(R_P),    intent(in),    optional :: mask(SELAH_BOUNDS) !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in),    optional :: mask_comp          !< Mask component (default: the last).
+   character(:), allocatable             :: v                  !< The variant.
+
+   v = ''
+   if (present(e)) v = '_err'
+   if (first) v = v//'_first'
+   if (present(mask)) then
+      v = v//merge('_masked_first', '_masked_last ', bx%layout == LAYOUT_V_FIRST)
+   else
+      v = v//'_plain'
+   endif
+   select case(trim(v))
+   case('_masked_first')
+      call ketcheson_3s_stage_box_masked_first(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, mask, mask_comp)
+   case('_masked_last')
+      call ketcheson_3s_stage_box_masked_last(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, mask, mask_comp)
+   case('_plain')
+      call ketcheson_3s_stage_box_plain(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q)
+   case('_first_masked_first')
+      call ketcheson_3s_stage_box_first_masked_first(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, mask, mask_comp)
+   case('_first_masked_last')
+      call ketcheson_3s_stage_box_first_masked_last(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, mask, mask_comp)
+   case('_first_plain')
+      call ketcheson_3s_stage_box_first_plain(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q)
+   case('_err_masked_first')
+      call ketcheson_3s_stage_box_err_masked_first(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, w, e, mask, mask_comp)
+   case('_err_masked_last')
+      call ketcheson_3s_stage_box_err_masked_last(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, w, e, mask, mask_comp)
+   case('_err_plain')
+      call ketcheson_3s_stage_box_err_plain(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, w, e)
+   case('_err_first_masked_first')
+      call ketcheson_3s_stage_box_err_first_masked_first(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, w, e, mask, mask_comp)
+   case('_err_first_masked_last')
+      call ketcheson_3s_stage_box_err_first_masked_last(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, w, e, mask, mask_comp)
+   case('_err_first_plain')
+      call ketcheson_3s_stage_box_err_first_plain(bx, dt, g1, g2, g3, beta, delta, r, s2, s3, q, w, e)
+   endselect
+   endsubroutine ketcheson_3s_stage_box
+
    subroutine kcl_stage_box(bx, dt, a, c, b, w, first, r, x, q, t, e, mask, mask_comp)
    !< A stage of the Kennedy–Carpenter–Lewis low-storage forms over the box (#14 2.3): x = q + dt a r (+ t, 3R), the
    !< next stage's state; t = dt c r (3R, with t present); q = q + dt b r; e = e + dt w r (with e present, the error
@@ -804,6 +858,141 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC step_error_acc_box_plain
 #include "selah_kernel_step_error_acc_proc.INC"
+
+   ! ketcheson_3s_stage (#14 2.4): with and without the error accumulator, the first stage, masked per layout, unmasked
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_masked_first
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_masked_last
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_E_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC ketcheson_3s_stage_box_plain
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_E_ARG
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_first_masked_first
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_E_ARG
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_first_masked_last
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_E_ARG
+#define SELAH_FIRST
+#define SELAH_MASK_ARG
+#define SELAH_PROC ketcheson_3s_stage_box_first_plain
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_3S_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_err_masked_first
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_3S_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_err_masked_last
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_3S_ERR
+#define SELAH_E_ARG , e
+#define SELAH_MASK_ARG
+#define SELAH_PROC ketcheson_3s_stage_box_err_plain
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_3S_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_err_first_masked_first
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_3S_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC ketcheson_3s_stage_box_err_first_masked_last
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
+#define SELAH_3S_ERR
+#define SELAH_E_ARG , e
+#define SELAH_FIRST
+#define SELAH_MASK_ARG
+#define SELAH_PROC ketcheson_3s_stage_box_err_first_plain
+#include "selah_kernel_ketcheson_3s_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_3S_ERR
+#undef SELAH_FIRST
+#undef SELAH_E_ARG
 
    ! kcl_stage (#14 2.3): 2R and 3R, with and without the error accumulator, the first stage, masked per layout,
    ! unmasked

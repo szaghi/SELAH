@@ -19,7 +19,8 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
     whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region. The pairs of
     Kennedy, Carpenter and Lewis, `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` and `kcl-43-3r`, `kcl-54-3r`, adapt their
-    step in four or five registers.
+    step in four or five registers. Ketcheson's minimum-storage (3S*) schemes, `ketcheson-43-3s`, `pkd-53-3s`, `pkd-94-3s`, `pkd-105-3s`
+    and the pairs `rdpk-32-3s`, `rdpk-43-3s`, `rdpk-54-3s`, take three registers, four with an estimate.
   - *Classical, fixed step*: `rk4`, `runge-2`, `ralston-2`, `heun-2`, `heun-3`, `kutta-3`, `ralston-4`, `shanks-4`,
     `butcher-6`, `jiang-shu-4`, and Wang & Spiteri's `wang-spiteri-21`, `-32`, `-33`, `-53` (built for WENO's
     linear stability).

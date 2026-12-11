@@ -96,3 +96,10 @@ kcl-43-2r                     -              -              -
 kcl-54-2r                     -              -              -
 kcl-43-3r                     -              -              -
 kcl-54-3r                     -              -              -
+ketcheson-43-3s               -              -              -
+pkd-53-3s                     -              -              -
+pkd-94-3s                     -              -              -
+pkd-105-3s                    -              -              -
+rdpk-32-3s                    -              -              -
+rdpk-43-3s                    -              -              -
+rdpk-54-3s                    -              -              -

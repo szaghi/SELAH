@@ -96,3 +96,10 @@ kcl-43-2r                T            3.3239
 kcl-54-2r                T            3.5489
 kcl-43-3r                T            3.3407
 kcl-54-3r                T            2.6127
+ketcheson-43-3s          T            3.3416
+pkd-53-3s                T            2.7393
+pkd-94-3s                T            5.0303
+pkd-105-3s               T            0.0000
+rdpk-32-3s               T            2.7393
+rdpk-43-3s               T            5.0303
+rdpk-54-3s               T            0.0000

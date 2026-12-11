@@ -33,6 +33,14 @@ call check(all([registers_needed(SCHEME_KCL_32_2R, FORM_KCL_2R), registers_neede
 call check(registers_needed(SCHEME_KCL_54_2R, FORM_BUTCHER) == 10 .and. registers_needed(SCHEME_KCL_43_3R, FORM_KCL_2R) &
            == -1 .and. registers_needed(SCHEME_KCL_43_2R, FORM_KCL_3R) == -1, &
            'kcl-54-2r Butcher: 10; a 3R pair has no 2R form and the reverse')
+call check(all([registers_needed(SCHEME_PKD_53_3S, FORM_KETCHESON_3S), registers_needed(SCHEME_PKD_94_3S, &
+                FORM_KETCHESON_3S), registers_needed(SCHEME_PKD_105_3S, FORM_KETCHESON_3S)] == 3) .and. &
+           all([registers_needed(SCHEME_KETCHESON_43_3S, FORM_KETCHESON_3S), registers_needed(SCHEME_RDPK_32_3S, &
+                FORM_KETCHESON_3S), registers_needed(SCHEME_RDPK_43_3S, FORM_KETCHESON_3S), &
+                registers_needed(SCHEME_RDPK_54_3S, FORM_KETCHESON_3S)] == 4), &
+           '3S*: 3 registers (S2, the residual, S3 = u^n), 4 for a pair (its error accumulator)')
+call check(registers_needed(SCHEME_PKD_105_3S, FORM_BUTCHER) == 11 .and. registers_needed(SCHEME_RK4, &
+           FORM_KETCHESON_3S) == -1, 'pkd-105-3s Butcher: 11; rk4 has no 3S* form')
 call check(registers_needed(SCHEME_SSPRK_163, FORM_BUTCHER) == 17 .and. registers_needed(SCHEME_SSP_63, &
            FORM_SHU_OSHER_2R) == -1, 'ssprk-163 Butcher: 17; ssp-63: no two-register form')
 do s=1, size(SPLITTING_SCHEMES)

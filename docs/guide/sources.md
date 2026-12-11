@@ -35,6 +35,17 @@ The schemes, the forms and the properties SELAH implements and verifies, with th
   Tables 1 and 2 and the algorithms of App. A. The 2R+ and 3R+ forms (#14) and their pairs, `kcl-32-2r`
   (RK3(2)4[2R+]C), `kcl-43-2r` (RK4(3)5[2R+]C), `kcl-54-2r` (RK5(4)9[2R+]S), `kcl-43-3r` (RK4(3)5[3R+]C) and
   `kcl-54-3r` (RK5(4)8[3R+]C).
+- D. I. Ketcheson, *Runge–Kutta methods with minimum storage implementations*, J. Comput. Phys. 229 (2010) 1763–1773,
+  Table 6 and Algorithm 6 (the author's postprint; its Algorithm 6 misses the S2 := 0 of Algorithms 3 and 5). The 3S*
+  form (#14) and `ketcheson-43-3s`, RK4(3)5[3S*], its estimate from the δ coefficients.
+- M. Parsani, D. I. Ketcheson, W. Deconinck, *Optimized explicit Runge–Kutta schemes for the spectral difference
+  method applied to wave propagation problems*, SIAM J. Sci. Comput. 35 (2013) A957–A986, Appendix A (arXiv:1207.5830).
+  `pkd-53-3s`, `pkd-94-3s`, `pkd-105-3s`, their ERK(5,3), ERK(9,4), ERK(10,5) in 3S*.
+- H. Ranocha, L. Dalcin, M. Parsani, D. I. Ketcheson, *Optimized Runge–Kutta methods with automatic step size control
+  for compressible computational fluid dynamics*, Commun. Appl. Math. Comput. 4 (2022) 1191–1228 (arXiv:2104.06836) and
+  the authors' repository (Zenodo 10.5281/zenodo.4671927): the column the paper heads $\beta_i$ holds the Butcher
+  weights $b_i$, a misprint; $\beta$ from the repository. `rdpk-32-3s`, `rdpk-43-3s`, `rdpk-54-3s`, their non-FSAL
+  RK3(2)5, RK4(3)9, RK5(4)10[3S*+] pairs.
 - M. H. Carpenter, C. A. Kennedy, *Fourth-order 2N-storage Runge–Kutta schemes*, NASA TM-109112, 1994. `lsrk-54`.
 
 ### The schemes ported from FOODIE (issue #10)

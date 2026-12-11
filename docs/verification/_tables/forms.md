@@ -17,5 +17,12 @@
 | `kcl-54-2r` | kcl-2r | 1.47e-15 |
 | `kcl-43-3r` | kcl-3r | 9.02e-16 |
 | `kcl-54-3r` | kcl-3r | 1.11e-15 |
+| `ketcheson-43-3s` | ketcheson-3s | 1.08e-14 |
+| `pkd-53-3s` | ketcheson-3s | 7.66e-15 |
+| `pkd-94-3s` | ketcheson-3s | 2.29e-14 |
+| `pkd-105-3s` | ketcheson-3s | 3.25e-14 |
+| `rdpk-32-3s` | ketcheson-3s | 4.32e-15 |
+| `rdpk-43-3s` | ketcheson-3s | 5.87e-15 |
+| `rdpk-54-3s` | ketcheson-3s | 6.61e-15 |
 
 Bound asserted: 1000 ε (the dashed line). A zero difference shows as 0.

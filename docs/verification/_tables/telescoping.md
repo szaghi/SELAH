@@ -126,5 +126,12 @@
 | `kcl-54-2r` | Butcher | 2.91e-16 | 4.49e-04 |
 | `kcl-43-3r` | Butcher | 1.77e-16 | 3.59e-04 |
 | `kcl-54-3r` | Butcher | 2.22e-16 | 0.001472 |
+| `ketcheson-43-3s` | Butcher | 2.05e-16 | 0.002154 |
+| `pkd-53-3s` | Butcher | 3.02e-16 | 0.001804 |
+| `pkd-94-3s` | Butcher | 2.39e-16 | 5.50e-04 |
+| `pkd-105-3s` | Butcher | 2.81e-16 | 3.56e-04 |
+| `rdpk-32-3s` | Butcher | 2.46e-16 | 0.001804 |
+| `rdpk-43-3s` | Butcher | 7.29e-16 | 5.50e-04 |
+| `rdpk-54-3s` | Butcher | 3.33e-16 | 3.56e-04 |
 
 Largest over 4 steps of inflow/outflow advection. The weights of euler, ssp-22 and ssp-104 (Ketcheson's $b_k = 1/10$) are uniform: for them the two columns agree, as they must.

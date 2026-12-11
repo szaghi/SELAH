@@ -199,7 +199,7 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `FORM_LINEAR_SSP_2R` | `'linear-ssp-2r'` |
 | `FORM_MULTISTEP` | `'multistep'` |
 | `FORM_IMEX_LOW_STORAGE` | `'imex-low-storage'` |
-| `RK_SCHEMES` | the 96 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
+| `RK_SCHEMES` | the 103 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
 | `DIRK_SCHEMES` | the 53 diagonally implicit Runge–Kutta names, blank-padded |
 | `IMEX_SCHEMES` | the 27 IMEX pairs' names, blank-padded |
 | `SPLITTING_SCHEMES` | the 4 splitting names, blank-padded |

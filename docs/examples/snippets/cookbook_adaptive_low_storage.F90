@@ -9,7 +9,9 @@ real(R_P),    parameter :: TOL=1.e-6_R_P                     ! the tolerance on 
 integer(I4P)            :: s
 
 if (any(KCL2R_SCHEMES /= [character(SCHEME_NAME_LEN) :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R]) .or. &
-    any(KCL3R_SCHEMES /= [character(SCHEME_NAME_LEN) :: SCHEME_KCL_43_3R, SCHEME_KCL_54_3R])) &
+    any(KCL3R_SCHEMES /= [character(SCHEME_NAME_LEN) :: SCHEME_KCL_43_3R, SCHEME_KCL_54_3R]) .or. &
+    any(KETCHESON3S_PAIRS /= [character(SCHEME_NAME_LEN) :: SCHEME_KETCHESON_43_3S, SCHEME_RDPK_32_3S, &
+                              SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S])) &
    error stop 'adaptive low storage: the KCL lists differ'
 print '(A)', 'pair        form            registers (Butcher)  accepted  rejected  largest error at t = 1'
 call run(SCHEME_SSP_43, FORM_SHU_OSHER_2R)
@@ -18,6 +20,9 @@ do s=1, size(KCL2R_SCHEMES)
 enddo
 do s=1, size(KCL3R_SCHEMES)
    call run(trim(KCL3R_SCHEMES(s)), FORM_KCL_3R)
+enddo
+do s=1, size(KETCHESON3S_PAIRS)                              ! the 3S* pairs: every stage on u, S3 = u^n kept
+   call run(trim(KETCHESON3S_PAIRS(s)), FORM_KETCHESON_3S)
 enddo
 
 contains

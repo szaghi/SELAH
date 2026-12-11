@@ -21,6 +21,7 @@ module selah_storage
 !<| `FORM_IMEX_LOW_STORAGE` | 2r | the IMEX pairs of depth r = 2, 3 (19 of the 27: `cb-*`, `cn-rkw3`, the shorter `ars-*` and `pr-*`) | the stage state, E_i, K^E and K^I of the r - 1 stages before |
 !<| `FORM_KCL_2R` | 4 | `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` | the next stage's state, the residual, the error accumulator, u^n |
 !<| `FORM_KCL_3R` | 5 | `kcl-43-3r`, `kcl-54-3r` | the same, and the part of a residual the stage after the next reads |
+!<| `FORM_KETCHESON_3S` | 3 (4) | `ketcheson-43-3s`, `pkd-*-3s`, `rdpk-*-3s` | S2, the residual, S3 = u^n (a pair's error accumulator) |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
@@ -33,7 +34,7 @@ use selah_lmm, only : multistep_registers
 implicit none
 private
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
-public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE, FORM_KCL_2R, FORM_KCL_3R
+public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE, FORM_KCL_2R, FORM_KCL_3R, FORM_KETCHESON_3S
 public :: registers_needed
 
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
@@ -47,6 +48,7 @@ character(*), parameter :: FORM_MULTISTEP     = 'multistep'     !< The rings of 
 character(*), parameter :: FORM_IMEX_LOW_STORAGE = 'imex-low-storage' !< An IMEX pair of depth 2 or 3 (#13, D5).
 character(*), parameter :: FORM_KCL_2R = 'kcl-2r' !< Kennedy–Carpenter–Lewis 2R+ (#14): X, R, E, u^n.
 character(*), parameter :: FORM_KCL_3R = 'kcl-3r' !< Kennedy–Carpenter–Lewis 3R+ (#14): X, R, E, u^n, T.
+character(*), parameter :: FORM_KETCHESON_3S = 'ketcheson-3s' !< Ketcheson's 3S* (#14): S2, R, S3 = u^n (E, a pair).
 
 contains
    pure function registers_needed(scheme, form) result(n)
@@ -84,6 +86,9 @@ contains
       if (lssp_stages(name) > 0_I4P) n = 2_I4P
    case(FORM_MULTISTEP)
       n = multistep_registers(name)
+   case(FORM_KETCHESON_3S) ! S2, the residual, S3 = u^n; a pair's error accumulator besides
+      if (any(name == KETCHESON3S_SCHEMES)) n = 3_I4P
+      if (any(name == KETCHESON3S_PAIRS)) n = 4_I4P
    case(FORM_KCL_2R) ! the next stage's state, the residual, the error accumulator, u^n (for a rejected step)
       if (any(name == KCL2R_SCHEMES)) n = 4_I4P
    case(FORM_KCL_3R) ! the same and T, the part of a residual the stage after the next reads

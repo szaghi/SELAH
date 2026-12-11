@@ -22,6 +22,7 @@ implicit none
 private
 public :: butcher_tableau
 public :: shu_osher_form
+public :: ketcheson_3s_form
 public :: shu_osher_2r_form
 public :: williamson_2n_form
 public :: butcher_from_shu_osher
@@ -75,6 +76,17 @@ type :: shu_osher_2r_form
    real(R_P), allocatable :: b(:)           !< Coefficient of the current stage [s].
    real(R_P), allocatable :: c(:)           !< Coefficient of dt F(current stage) [s].
 endtype shu_osher_2r_form
+
+type :: ketcheson_3s_form
+   !< Ketcheson's 3S* low-storage form (#14 2.4), per stage i = 1..s: S2 += delta_i S1; S1 = gamma1_i S1 + gamma2_i S2
+   !< + gamma3_i S3 + beta_i dt F(S1), S1 = S3 = u^n and S2 = 0 at the start (Parsani, Ketcheson & Deconinck 2013).
+   integer(I4P)           :: stages = 0_I4P !< Stages number s.
+   real(R_P), allocatable :: g1(:)          !< gamma1_i [s].
+   real(R_P), allocatable :: g2(:)          !< gamma2_i [s].
+   real(R_P), allocatable :: g3(:)          !< gamma3_i [s].
+   real(R_P), allocatable :: beta(:)        !< beta_i [s].
+   real(R_P), allocatable :: delta(:)       !< delta_i [s].
+endtype ketcheson_3s_form
 
 type :: williamson_2n_form
    !< Williamson 2N low-storage form.

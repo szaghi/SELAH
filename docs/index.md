@@ -39,7 +39,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Nine families. Ninety-six explicit Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, diagonally implicit Runge–Kutta schemes and IMEX pairs, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
+    details: Nine families. 103 explicit Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, diagonally implicit Runge–Kutta schemes and IMEX pairs, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
     link: /guide/schemes
     linkText: The families
   - icon:
@@ -66,7 +66,7 @@ features:
       width: 44
       height: 44
     title: Low storage, same answer
-    details: Two-register, Williamson 2N, Ketcheson and Kennedy–Carpenter–Lewis forms in 2 registers instead of s + 1 (3 with an error estimate; 4 or 5 for the Kennedy–Carpenter–Lewis pairs), equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit.
+    details: Two-register, Williamson 2N, Ketcheson, Kennedy–Carpenter–Lewis and minimum-storage forms in 2 registers instead of s + 1 (3 with an error estimate; 4 or 5 for the Kennedy–Carpenter–Lewis pairs and the minimum-storage pairs), equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit.
     link: /guide/concepts#storage-forms
     linkText: Storage forms
   - icon:

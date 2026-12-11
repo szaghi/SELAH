@@ -98,6 +98,8 @@ public :: SCHEME_HIGHAM_HALL_54S, SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK
 public :: SCHEME_SSPRK_82, SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132
 public :: SCHEME_SSPRK_142, SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, SCHEME_SSPRK_163, SCHEME_SSP_63
 public :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, SCHEME_KCL_54_3R
+public :: SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, SCHEME_RDPK_32_3S
+public :: SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: DIRK_SCHEMES
@@ -107,6 +109,7 @@ public :: shu_osher
 public :: shu_osher_2r
 public :: williamson_2n
 public :: ssprk2_stages, SSPRK2_SCHEMES, KCL2R_SCHEMES, KCL3R_SCHEMES
+public :: KETCHESON3S_SCHEMES, KETCHESON3S_PAIRS, ketcheson_3s
 
 character(*), parameter :: SCHEME_EULER   = 'euler'   !< Forward Euler.
 character(*), parameter :: SCHEME_SSP_22  = 'ssp-22'  !< SSP, 2 stages, order 2 (Heun).
@@ -205,8 +208,15 @@ character(*), parameter :: SCHEME_KCL_43_2R       = 'kcl-43-2r'       !< #14: Ke
 character(*), parameter :: SCHEME_KCL_54_2R       = 'kcl-54-2r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK5(4)9[2R+]S: 9 stages, order 5(4).
 character(*), parameter :: SCHEME_KCL_43_3R       = 'kcl-43-3r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK4(3)5[3R+]C: 5 stages, order 4(3).
 character(*), parameter :: SCHEME_KCL_54_3R       = 'kcl-54-3r'       !< #14: Kennedy, Carpenter & Lewis (2000), RK5(4)8[3R+]C: 8 stages, order 5(4).
+character(*), parameter :: SCHEME_KETCHESON_43_3S = 'ketcheson-43-3s' !< #14: Ketcheson (2010), RK4(3)5[3S*]: 5 stages, order 4(3).
+character(*), parameter :: SCHEME_PKD_53_3S       = 'pkd-53-3s'       !< #14: Parsani, Ketcheson & Deconinck (2013), ERK(5,3): 5 stages, order 3.
+character(*), parameter :: SCHEME_PKD_94_3S       = 'pkd-94-3s'       !< #14: Parsani, Ketcheson & Deconinck (2013), ERK(9,4): 9 stages, order 4.
+character(*), parameter :: SCHEME_PKD_105_3S      = 'pkd-105-3s'      !< #14: Parsani, Ketcheson & Deconinck (2013), ERK(10,5): 10 stages, order 5.
+character(*), parameter :: SCHEME_RDPK_32_3S      = 'rdpk-32-3s'      !< #14: Ranocha, Dalcin, Parsani & Ketcheson (2022), RK3(2)5[3S*+]: 5 stages, order 3(2).
+character(*), parameter :: SCHEME_RDPK_43_3S      = 'rdpk-43-3s'      !< #14: Ranocha, Dalcin, Parsani & Ketcheson (2022), RK4(3)9[3S*+]: 9 stages, order 4(3).
+character(*), parameter :: SCHEME_RDPK_54_3S      = 'rdpk-54-3s'      !< #14: Ranocha, Dalcin, Parsani & Ketcheson (2022), RK5(4)10[3S*+]: 10 stages, order 5(4).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(96) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(103) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -257,7 +267,9 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(96) = [character(SCHEME_NAME
                                                            SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, &
                                                            SCHEME_SSPRK_163, SCHEME_SSP_63, SCHEME_KCL_32_2R, &
                                                            SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, &
-                                                           SCHEME_KCL_54_3R] !< Every RK scheme.
+                                                           SCHEME_KCL_54_3R, SCHEME_KETCHESON_43_3S, &
+                                                           SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, &
+                                                           SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S] !< Every RK scheme.
 ! Ketcheson's SSPRK(s,2), 3 <= s <= 16 (#14 2.2): every one runs in two registers (FORM_SHU_OSHER_2R)
 character(SCHEME_NAME_LEN), parameter :: SSPRK2_SCHEMES(14) = [character(SCHEME_NAME_LEN) :: &
                                                                 SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, &
@@ -270,6 +282,15 @@ character(SCHEME_NAME_LEN), parameter :: KCL2R_SCHEMES(3) = [character(SCHEME_NA
                                                                SCHEME_KCL_43_2R, SCHEME_KCL_54_2R] !< The 2R+ pairs.
 character(SCHEME_NAME_LEN), parameter :: KCL3R_SCHEMES(2) = [character(SCHEME_NAME_LEN) :: SCHEME_KCL_43_3R, &
                                                                SCHEME_KCL_54_3R] !< The 3R+ pairs.
+! the 3S* schemes (#14 2.4): FORM_KETCHESON_3S
+character(SCHEME_NAME_LEN), parameter :: KETCHESON3S_SCHEMES(7) = [character(SCHEME_NAME_LEN) :: &
+                                                                     SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, &
+                                                                     SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, &
+                                                                     SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, &
+                                                                     SCHEME_RDPK_54_3S] !< The 3S* schemes.
+character(SCHEME_NAME_LEN), parameter :: KETCHESON3S_PAIRS(4) = [character(SCHEME_NAME_LEN) :: SCHEME_KETCHESON_43_3S, &
+                                                                   SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, &
+                                                                   SCHEME_RDPK_54_3S] !< The 3S* pairs (an estimate).
 ! the diagonally implicit Runge–Kutta schemes of issue #13 (selah_schemes_dirk, generated by notes/dirk-imex-check.py):
 ! implicit, so outside RK_SCHEMES, whose every element is explicit
 character(SCHEME_NAME_LEN), parameter :: DIRK_SCHEMES(53) = [character(SCHEME_NAME_LEN) :: &
@@ -394,7 +415,14 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_KCL_43_2R), &
                                                              len(SCHEME_KCL_54_2R), &
                                                              len(SCHEME_KCL_43_3R), &
-                                                             len(SCHEME_KCL_54_3R)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_KCL_54_3R), &
+                                                             len(SCHEME_KETCHESON_43_3S), &
+                                                             len(SCHEME_PKD_53_3S), &
+                                                             len(SCHEME_PKD_94_3S), &
+                                                             len(SCHEME_PKD_105_3S), &
+                                                             len(SCHEME_RDPK_32_3S), &
+                                                             len(SCHEME_RDPK_43_3S), &
+                                                             len(SCHEME_RDPK_54_3S)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains
@@ -1031,6 +1059,305 @@ contains
                             b=[0._R_P, 1._R_P, 1._R_P/3._R_P, 1._R_P], c=[0.5_R_P, 0.5_R_P, 1._R_P/6._R_P, 0.5_R_P])
    endselect
    endfunction shu_osher_2r
+
+   pure function ketcheson_3s(scheme) result(f)
+   !< The 3S* form of a scheme (#14 2.4), the coefficients as their sources print them (`notes/methods/<name>.json`, whose
+   !< Butcher arrays notes' generator computes from these in 50 digits); 0 stages if the scheme has none.
+   character(*), intent(in) :: scheme !< Scheme name.
+   type(ketcheson_3s_form)  :: f      !< 3S* form.
+
+   select case(trim(adjustl(scheme)))
+   case('ketcheson-43-3s')
+      call allocate_3s(f, 5_I4P)
+      f%g1(1) = 0.000000000000000_R_P
+      f%g1(2) = -0.497531095840104_R_P
+      f%g1(3) = 1.010070514199942_R_P
+      f%g1(4) = -3.196559004608766_R_P
+      f%g1(5) = 1.717835630267259_R_P
+      f%g2(1) = 1.000000000000000_R_P
+      f%g2(2) = 1.384996869124138_R_P
+      f%g2(3) = 3.878155713328178_R_P
+      f%g2(4) = -2.324512951813145_R_P
+      f%g2(5) = -0.514633322274467_R_P
+      f%g3(1) = 0.000000000000000_R_P
+      f%g3(2) = 0.000000000000000_R_P
+      f%g3(3) = 0.000000000000000_R_P
+      f%g3(4) = 1.642598936063715_R_P
+      f%g3(5) = 0.188295940828347_R_P
+      f%beta(1) = 0.075152045700771_R_P
+      f%beta(2) = 0.211361016946069_R_P
+      f%beta(3) = 1.100713347634329_R_P
+      f%beta(4) = 0.728537814675568_R_P
+      f%beta(5) = 0.393172889823198_R_P
+      f%delta(1) = 1.000000000000000_R_P
+      f%delta(2) = 0.081252332929194_R_P
+      f%delta(3) = -1.083849060586449_R_P
+      f%delta(4) = -1.096110881845602_R_P
+      f%delta(5) = 2.859440022030827_R_P
+   case('pkd-53-3s')
+      call allocate_3s(f, 5_I4P)
+      f%g1(1) = 0.0000000000000000e+00_R_P
+      f%g1(2) = 2.5876919610938998e-01_R_P
+      f%g1(3) = -1.3243708384977859e-01_R_P
+      f%g1(4) = 5.0556648948362981e-02_R_P
+      f%g1(5) = 5.6705507883024708e-01_R_P
+      f%g2(1) = 1.0000000000000000e+00_R_P
+      f%g2(2) = 5.5284013909611196e-01_R_P
+      f%g2(3) = 6.7318513326032769e-01_R_P
+      f%g2(4) = 2.8031054965521607e-01_R_P
+      f%g2(5) = 5.5215115815918758e-01_R_P
+      f%g3(1) = 0.0000000000000000e+00_R_P
+      f%g3(2) = 0.0000000000000000e+00_R_P
+      f%g3(3) = 0.0000000000000000e+00_R_P
+      f%g3(4) = 2.7525797946334213e-01_R_P
+      f%g3(5) = -8.9505445022148511e-01_R_P
+      f%beta(1) = 2.3002859824852059e-01_R_P
+      f%beta(2) = 3.0214498165167158e-01_R_P
+      f%beta(3) = 8.0256010238856679e-01_R_P
+      f%beta(4) = 4.3621618871511753e-01_R_P
+      f%beta(5) = 1.1292705979513513e-01_R_P
+      f%delta(1) = 1.0000000000000000e+00_R_P
+      f%delta(2) = 3.4076878915216791e-01_R_P
+      f%delta(3) = 3.4143871647890728e-01_R_P
+      f%delta(4) = 7.2292984084963252e-01_R_P
+      f%delta(5) = 0.0000000000000000e+00_R_P
+   case('pkd-94-3s')
+      call allocate_3s(f, 9_I4P)
+      f%g1(1) = 0.0000000000000000e+00_R_P
+      f%g1(2) = -4.6556413837561301e+00_R_P
+      f%g1(3) = -7.7202649689034453e-01_R_P
+      f%g1(4) = -4.0244202720632174e+00_R_P
+      f%g1(5) = -2.1296873883702272e-02_R_P
+      f%g1(6) = -2.4350219407769953e+00_R_P
+      f%g1(7) = 1.9856336960249132e-02_R_P
+      f%g1(8) = -2.8107894116913812e-01_R_P
+      f%g1(9) = 1.6894354373677900e-01_R_P
+      f%g2(1) = 1.0000000000000000e+00_R_P
+      f%g2(2) = 2.4992627683300688e+00_R_P
+      f%g2(3) = 5.8668202764174726e-01_R_P
+      f%g2(4) = 1.2051419816240785e+00_R_P
+      f%g2(5) = 3.4747937498564541e-01_R_P
+      f%g2(6) = 1.3213458736302766e+00_R_P
+      f%g2(7) = 3.1196363453264964e-01_R_P
+      f%g2(8) = 4.3514189245414447e-01_R_P
+      f%g2(9) = 2.3596980658341213e-01_R_P
+      f%g3(1) = 0.0000000000000000e+00_R_P
+      f%g3(2) = 0.0000000000000000e+00_R_P
+      f%g3(3) = 0.0000000000000000e+00_R_P
+      f%g3(4) = 7.6209857891449362e-01_R_P
+      f%g3(5) = -1.9811817832965520e-01_R_P
+      f%g3(6) = -6.2289587091629484e-01_R_P
+      f%g3(7) = -3.7522475499063573e-01_R_P
+      f%g3(8) = -3.3554373281046146e-01_R_P
+      f%g3(9) = -4.5609629702116454e-02_R_P
+      f%beta(1) = 2.8363432481011769e-01_R_P
+      f%beta(2) = 9.7364980747486463e-01_R_P
+      f%beta(3) = 3.3823592364196498e-01_R_P
+      f%beta(4) = -3.5849518935750763e-01_R_P
+      f%beta(5) = -4.1139587569859462e-03_R_P
+      f%beta(6) = 1.4279689871485013e+00_R_P
+      f%beta(7) = 1.8084680519536503e-02_R_P
+      f%beta(8) = 1.6057708856060501e-01_R_P
+      f%beta(9) = 2.9522267863254809e-01_R_P
+      f%delta(1) = 1.0000000000000000e+00_R_P
+      f%delta(2) = 1.2629238731608268e+00_R_P
+      f%delta(3) = 7.5749675232391733e-01_R_P
+      f%delta(4) = 5.1635907196195419e-01_R_P
+      f%delta(5) = -2.7463346616574083e-02_R_P
+      f%delta(6) = -4.3826743572318672e-01_R_P
+      f%delta(7) = 1.2735870231839268e+00_R_P
+      f%delta(8) = -6.2947382217730230e-01_R_P
+      f%delta(9) = 0.0000000000000000e+00_R_P
+   case('pkd-105-3s')
+      call allocate_3s(f, 10_I4P)
+      f%g1(1) = 0.0000000000000000e+00_R_P
+      f%g1(2) = 4.0436600785287713e-01_R_P
+      f%g1(3) = -8.5034274641295027e-01_R_P
+      f%g1(4) = -6.9508941671218478e+00_R_P
+      f%g1(5) = 9.2387652252320684e-01_R_P
+      f%g1(6) = -2.5631780399589106e+00_R_P
+      f%g1(7) = 2.5457448699988827e-01_R_P
+      f%g1(8) = 3.1258317336761454e-01_R_P
+      f%g1(9) = -7.0071148003175443e-01_R_P
+      f%g1(10) = 4.8396209710057070e-01_R_P
+      f%g2(1) = 1.0000000000000000e+00_R_P
+      f%g2(2) = 6.8714670697294733e-01_R_P
+      f%g2(3) = 1.0930247604585732e+00_R_P
+      f%g2(4) = 3.2259753823377983e+00_R_P
+      f%g2(5) = 1.0411537008416110e+00_R_P
+      f%g2(6) = 1.2928214888638039e+00_R_P
+      f%g2(7) = 7.3914627692888835e-01_R_P
+      f%g2(8) = 1.2391292570651462e-01_R_P
+      f%g2(9) = 1.8427534793568445e-01_R_P
+      f%g2(10) = 5.7127889427161162e-02_R_P
+      f%g3(1) = 0.0000000000000000e+00_R_P
+      f%g3(2) = 0.0000000000000000e+00_R_P
+      f%g3(3) = 0.0000000000000000e+00_R_P
+      f%g3(4) = -2.3934051593398129e+00_R_P
+      f%g3(5) = -1.9028544220991284e+00_R_P
+      f%g3(6) = -2.8200422105835639e+00_R_P
+      f%g3(7) = -1.8326984641282289e+00_R_P
+      f%g3(8) = -2.1990945108072310e-01_R_P
+      f%g3(9) = -4.0824306603783045e-01_R_P
+      f%g3(10) = -1.3776697911236280e-01_R_P
+      f%beta(1) = 2.5978835757039448e-01_R_P
+      f%beta(2) = 1.7770088002098183e-02_R_P
+      f%beta(3) = 2.4816366373161344e-01_R_P
+      f%beta(4) = 7.9417368275785671e-01_R_P
+      f%beta(5) = 3.8853912968701337e-01_R_P
+      f%beta(6) = 1.4550516642704694e-01_R_P
+      f%beta(7) = 1.5875173794655811e-01_R_P
+      f%beta(8) = 1.6506056315937651e-01_R_P
+      f%beta(9) = 2.1180932999328042e-01_R_P
+      f%beta(10) = 1.5593923403495016e-01_R_P
+      f%delta(1) = 1.0000000000000000e+00_R_P
+      f%delta(2) = -1.3317784091400336e-01_R_P
+      f%delta(3) = 8.2604227852898304e-01_R_P
+      f%delta(4) = 1.5137004305165804e+00_R_P
+      f%delta(5) = -1.3058100631721905e+00_R_P
+      f%delta(6) = 3.0366787893355149e+00_R_P
+      f%delta(7) = -1.4494582670831953e+00_R_P
+      f%delta(8) = 3.8343138733685103e+00_R_P
+      f%delta(9) = 4.1222939718018692e+00_R_P
+      f%delta(10) = 0.0000000000000000e+00_R_P
+   case('rdpk-32-3s')
+      call allocate_3s(f, 5_I4P)
+      f%g1(1) = 0.0000000000000000e+00_R_P
+      f%g1(2) = 2.5876690703520788e-01_R_P
+      f%g1(3) = -1.3243668739945030e-01_R_P
+      f%g1(4) = 5.0556012314603993e-02_R_P
+      f%g1(5) = 5.6705528079028777e-01_R_P
+      f%g2(1) = 1.0000000000000000e+00_R_P
+      f%g2(2) = 5.5284187451021605e-01_R_P
+      f%g2(3) = 6.7318444003896738e-01_R_P
+      f%g2(4) = 2.8031038045076351e-01_R_P
+      f%g2(5) = 5.5215088735073936e-01_R_P
+      f%g3(1) = 0.0000000000000000e+00_R_P
+      f%g3(2) = 0.0000000000000000e+00_R_P
+      f%g3(3) = 0.0000000000000000e+00_R_P
+      f%g3(4) = 2.7525858134466369e-01_R_P
+      f%g3(5) = -8.9505487092797853e-01_R_P
+      f%beta(1) = 2.300285062878154351930669430512780706e-01_R_P
+      f%beta(2) = 3.021457892454169700189445968126242994e-01_R_P
+      f%beta(3) = 8.025601039472704213300183888573974531e-01_R_P
+      f%beta(4) = 4.362158997637629844305216319994356355e-01_R_P
+      f%beta(5) = 1.129268494470295369172265188216779157e-01_R_P
+      f%delta(1) = 1.0000000000000000e+00_R_P
+      f%delta(2) = 3.4076872093214550e-01_R_P
+      f%delta(3) = 3.4143992805846252e-01_R_P
+      f%delta(4) = 7.2293027328755899e-01_R_P
+      f%delta(5) = 0.0000000000000000e+00_R_P
+   case('rdpk-43-3s')
+      call allocate_3s(f, 9_I4P)
+      f%g1(1) = 0.0000000000000000e+00_R_P
+      f%g1(2) = -4.6556413012591804e+00_R_P
+      f%g1(3) = -7.7202649248360644e-01_R_P
+      f%g1(4) = -4.0244232134197242e+00_R_P
+      f%g1(5) = -2.1296852467390187e-02_R_P
+      f%g1(6) = -2.4350225192344701e+00_R_P
+      f%g1(7) = 1.9856274809861678e-02_R_P
+      f%g1(8) = -2.8107901128852841e-01_R_P
+      f%g1(9) = 1.6894348958355357e-01_R_P
+      f%g2(1) = 1.0000000000000000e+00_R_P
+      f%g2(2) = 2.4992627526078262e+00_R_P
+      f%g2(3) = 5.8668203654361373e-01_R_P
+      f%g2(4) = 1.2051413654126708e+00_R_P
+      f%g2(5) = 3.4747937967008691e-01_R_P
+      f%g2(6) = 1.3213461401287232e+00_R_P
+      f%g2(7) = 3.1196363243793707e-01_R_P
+      f%g2(8) = 4.3514190558940874e-01_R_P
+      f%g2(9) = 2.3596982994407883e-01_R_P
+      f%g3(1) = 0.0000000000000000e+00_R_P
+      f%g3(2) = 0.0000000000000000e+00_R_P
+      f%g3(3) = 0.0000000000000000e+00_R_P
+      f%g3(4) = 7.6210371111381703e-01_R_P
+      f%g3(5) = -1.9811821590872183e-01_R_P
+      f%g3(6) = -6.2289607063175667e-01_R_P
+      f%g3(7) = -3.7522469934326264e-01_R_P
+      f%g3(8) = -3.3554365390009466e-01_R_P
+      f%g3(9) = -4.5609631107174843e-02_R_P
+      f%beta(1) = 2.836343531977826022543660465926414772e-01_R_P
+      f%beta(2) = 9.736497978646965372894268287659773644e-01_R_P
+      f%beta(3) = 3.382358566377620380505126936670933370e-01_R_P
+      f%beta(4) = -3.584937820217850715182820651063453804e-01_R_P
+      f%beta(5) = -4.113955814725134294322006403954822487e-03_R_P
+      f%beta(6) = 1.427968962196019024010757034274849198e+00_R_P
+      f%beta(7) = 1.808467712038743032991177525728915926e-02_R_P
+      f%beta(8) = 1.605771316794521018947553625079465692e-01_R_P
+      f%beta(9) = 2.952226811394310028003810072027839487e-01_R_P
+      f%delta(1) = 1.0000000000000000e+00_R_P
+      f%delta(2) = 1.2629238543878065e+00_R_P
+      f%delta(3) = 7.5749671775608729e-01_R_P
+      f%delta(4) = 5.1635911581112226e-01_R_P
+      f%delta(5) = -2.7463337920428273e-02_R_P
+      f%delta(6) = -4.3826746539417710e-01_R_P
+      f%delta(7) = 1.2735871036683928e+00_R_P
+      f%delta(8) = -6.2947400454427949e-01_R_P
+      f%delta(9) = 0.0000000000000000e+00_R_P
+   case('rdpk-54-3s')
+      call allocate_3s(f, 10_I4P)
+      f%g1(1) = 0.0000000000000000e+00_R_P
+      f%g1(2) = 4.0436600785046961e-01_R_P
+      f%g1(3) = -8.5034274642631846e-01_R_P
+      f%g1(4) = -6.9508941670724198e+00_R_P
+      f%g1(5) = 9.2387652253282782e-01_R_P
+      f%g1(6) = -2.5631780399574042e+00_R_P
+      f%g1(7) = 2.5457448699663476e-01_R_P
+      f%g1(8) = 3.1258317338631691e-01_R_P
+      f%g1(9) = -7.0071148005675854e-01_R_P
+      f%g1(10) = 4.8396209709807264e-01_R_P
+      f%g2(1) = 1.0000000000000000e+00_R_P
+      f%g2(2) = 6.8714670697523461e-01_R_P
+      f%g2(3) = 1.0930247604688987e+00_R_P
+      f%g2(4) = 3.2259753823301613e+00_R_P
+      f%g2(5) = 1.0411537008413965e+00_R_P
+      f%g2(6) = 1.2928214888647027e+00_R_P
+      f%g2(7) = 7.3914627692970059e-01_R_P
+      f%g2(8) = 1.2391292570393000e-01_R_P
+      f%g2(9) = 1.8427534793667669e-01_R_P
+      f%g2(10) = 5.7127889426970779e-02_R_P
+      f%g3(1) = 0.0000000000000000e+00_R_P
+      f%g3(2) = 0.0000000000000000e+00_R_P
+      f%g3(3) = 0.0000000000000000e+00_R_P
+      f%g3(4) = -2.3934051593421395e+00_R_P
+      f%g3(5) = -1.9028544220959867e+00_R_P
+      f%g3(6) = -2.8200422105832073e+00_R_P
+      f%g3(7) = -1.8326984641305650e+00_R_P
+      f%g3(8) = -2.1990945107506979e-01_R_P
+      f%g3(9) = -4.0824306603848765e-01_R_P
+      f%g3(10) = -1.3776697911212080e-01_R_P
+      f%beta(1) = 2.597883575710995826783320802193635406e-01_R_P
+      f%beta(2) = 1.777008800169541694837687556103565007e-02_R_P
+      f%beta(3) = 2.481636637328140606807905234325691851e-01_R_P
+      f%beta(4) = 7.941736827560429420202759490815682546e-01_R_P
+      f%beta(5) = 3.885391296871822541486945325814526190e-01_R_P
+      f%beta(6) = 1.455051664264339366757555740296587660e-01_R_P
+      f%beta(7) = 1.587517379462528932413419955691782412e-01_R_P
+      f%beta(8) = 1.650605631567659573994022720500446501e-01_R_P
+      f%beta(9) = 2.118093299943235065178000892467421832e-01_R_P
+      f%beta(10) = 1.559392340339606299335442956580114440e-01_R_P
+      f%delta(1) = 1.0000000000000000e+00_R_P
+      f%delta(2) = -1.3317784091338497e-01_R_P
+      f%delta(3) = 8.2604227852460299e-01_R_P
+      f%delta(4) = 1.5137004305133324e+00_R_P
+      f%delta(5) = -1.3058100631770482e+00_R_P
+      f%delta(6) = 3.0366787893425076e+00_R_P
+      f%delta(7) = -1.4494582670745926e+00_R_P
+      f%delta(8) = 3.8343138733209576e+00_R_P
+      f%delta(9) = 4.1222939719233249e+00_R_P
+      f%delta(10) = 0.0000000000000000e+00_R_P
+   endselect
+   endfunction ketcheson_3s
+
+   pure subroutine allocate_3s(f, s)
+   !< A 3S* form of s stages, its coefficients zero.
+   type(ketcheson_3s_form), intent(inout) :: f !< Form.
+   integer(I4P),            intent(in)    :: s !< Stages.
+
+   f%stages = s
+   allocate(f%g1(s), f%g2(s), f%g3(s), f%beta(s), f%delta(s))
+   f%g1 = 0._R_P ; f%g2 = 0._R_P ; f%g3 = 0._R_P ; f%beta = 0._R_P ; f%delta = 0._R_P
+   endsubroutine allocate_3s
 
    pure function ssprk2_stages(scheme) result(s)
    !< The stages of Ketcheson's SSPRK(s,2), `ssprk-<s>2` (3 <= s <= 16; s = 2 is ssp-22), 0 for any other name.

@@ -17,7 +17,8 @@ program selah_test_embedded
 !<+ **A rejected step leaves q.** After the stages and step_error, without finish_step, q is bitwise q^n; the step done
 !<  again with dt/2 and finished equals a fresh step of dt/2, bitwise.
 !<+ **The low-storage estimate.** ssp-43 (Kraaijevanger's SSP(4,3), Conde, Fekete & Shadid's 3(2) pair) in the
-!<  two-register form, and Kennedy, Carpenter & Lewis's pairs in their 2R+ and 3R+ forms (#14, 4 and 5 registers), accumulate dt sum_k (b_k - b_hat_k) R_k in a third register during the stages: its emax and esum
+!<  two-register form, Kennedy, Carpenter & Lewis's pairs in their 2R+ and 3R+ forms (#14, 4 and 5 registers) and the
+!<  3S* pairs (#14, 4 registers), accumulate dt sum_k (b_k - b_hat_k) R_k in a third register during the stages: its emax and esum
 !<  equal the Butcher form's within 64 eps times the scaled sum of the terms' magnitudes (e cancels, summed in another
 !<  order: 270 eps relative on esum with gfortran); reject_step puts q^n back bitwise; the step finished in each form agrees.
 !<+ **Fehlberg's 7(8) on a quadrature.** b - b_hat lives on stages 1, 11, 12, 13, whose abscissas are 0, 1, 0, 1:
@@ -70,6 +71,9 @@ do s=1, size(KCL2R_SCHEMES) ! #14 2.3: Kennedy, Carpenter & Lewis's 2R+ and 3R+ 
 enddo
 do s=1, size(KCL3R_SCHEMES)
    call low_storage(trim(KCL3R_SCHEMES(s)), FORM_KCL_3R, 5_I4P)
+enddo
+do s=1, size(KETCHESON3S_PAIRS) ! #14 2.4: the 3S* pairs (Ketcheson 2010; Ranocha, Dalcin, Parsani & Ketcheson 2022)
+   call low_storage(trim(KETCHESON3S_PAIRS(s)), FORM_KETCHESON_3S, 4_I4P)
 enddo
 call quadrature(SCHEME_FEHLBERG_78)
 call step_size_rule

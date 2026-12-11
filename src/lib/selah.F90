@@ -83,6 +83,8 @@ public :: SCHEME_HIGHAM_HALL_54S, SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK
 public :: SCHEME_SSPRK_82, SCHEME_SSPRK_92, SCHEME_SSPRK_102, SCHEME_SSPRK_112, SCHEME_SSPRK_122, SCHEME_SSPRK_132
 public :: SCHEME_SSPRK_142, SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93, SCHEME_SSPRK_163, SCHEME_SSP_63
 public :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, SCHEME_KCL_54_3R
+public :: SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, SCHEME_RDPK_32_3S
+public :: SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S
 public :: butcher, shu_osher, shu_osher_2r, williamson_2n
 ! splittings
 public :: splitting_composition, palindrome, splitting
@@ -106,6 +108,7 @@ public :: fixed_point_real_axis_bound, fixed_point_imag_axis_bound
 ! storage
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_KCL_2R, FORM_KCL_3R, KCL2R_SCHEMES, KCL3R_SCHEMES
+public :: FORM_KETCHESON_3S, KETCHESON3S_SCHEMES, KETCHESON3S_PAIRS, ketcheson_3s, ketcheson_3s_form
 public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE, LSSP_MAX_STAGES, lssp_name
 public :: registers_needed
 public :: selah_scheme_name
@@ -113,7 +116,7 @@ public :: selah_scheme_name
 public :: box, LAYOUT_V_FIRST, LAYOUT_V_LAST, box_interior, box_range, box_components, box_dim, component_dim
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update, selah_step_error
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
-public :: selah_kcl_stage
+public :: selah_kcl_stage, selah_ketcheson_3s_stage
 public :: selah_step_error_acc, selah_shu_osher_2r_stage_err
 public :: selah_history, selah_history_stage
 ! L2: stepper

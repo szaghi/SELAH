@@ -252,6 +252,7 @@ type :: stepper
    integer(I4P)                :: kcl_d = 0_I4P           !< KCL forms (#14): 2 (2R) or 3 (3R), 0 for another form.
    real(R_P), allocatable      :: kcl_a(:)                !< KCL: a_{k+1,k} (0 at the last stage).
    real(R_P), allocatable      :: kcl_c(:)                !< KCL 3R: a_{k+2,k} - b_k (0 at the last two stages).
+   type(ketcheson_3s_form)     :: k3s                     !< Ketcheson's 3S* form (#14).
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
@@ -533,6 +534,10 @@ contains
       self%nstages = self%w2n%stages
    case(FORM_KCL_2R, FORM_KCL_3R) ! Kennedy, Carpenter & Lewis (2000): the registers X, R, E, u^n (and T, 3R)
       call kcl_setup(self)
+   case(FORM_KETCHESON_3S) ! Ketcheson's 3S*: S2 (1), the residual (2), S3 = u^n (3), a pair's E (4)
+      self%k3s = ketcheson_3s(self%scheme)
+      self%nstages = self%k3s%stages
+      if (allocated(self%bt%b_hat)) self%be_lo = self%bt%b - self%bt%b_hat
    case(FORM_KETCHESON_2R)
       self%nstages = self%bt%stages
       self%k2_n = 0_I4P ! ssp-104
@@ -1044,6 +1049,7 @@ contains
    if (allocated(self%be_lo)) deallocate(self%be_lo)
    if (allocated(self%kcl_a)) deallocate(self%kcl_a)
    if (allocated(self%kcl_c)) deallocate(self%kcl_c)
+   self%k3s = ketcheson_3s_form()
    self%kcl_d = 0_I4P
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
@@ -1081,6 +1087,8 @@ contains
       call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    case(FORM_KCL_2R, FORM_KCL_3R) ! u^n kept for a rejected step and the estimate's relative tolerance
       call selah_copy(bx, q, self%regs(:,:,:,:,:,4), mask, mask_comp)
+   case(FORM_KETCHESON_3S) ! S3 = u^n (S1 = q; S2 = 0, written by the first stage, which does not read it)
+      call selah_copy(bx, q, self%regs(:,:,:,:,:,3), mask, mask_comp)
    case(FORM_LEAPFROG) ! the start-up's u^n, which is the history U^0 after it
       if (.not. history_ready(self)) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n (copied first: the register is scratch)
@@ -1168,6 +1176,16 @@ contains
       else
          call selah_shu_osher_2r_stage(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), r1, self%regs(:,:,:,:,:,2), &
                                        q, mask, mask_comp)
+      endif
+   case(FORM_KETCHESON_3S) ! S2 = S2 + delta_k q; q = g1 q + g2 S2 + g3 S3 + dt beta_k R (E = E + dt (b_k - b_hat_k) R)
+      if (allocated(self%be_lo)) then
+         call selah_ketcheson_3s_stage(bx, dt, self%k3s%g1(k), self%k3s%g2(k), self%k3s%g3(k), self%k3s%beta(k), &
+                                       self%k3s%delta(k), self%be_lo(k), k == 1_I4P, self%regs(:,:,:,:,:,2), r1, &
+                                       self%regs(:,:,:,:,:,3), q, e=self%regs(:,:,:,:,:,4), mask=mask, mask_comp=mask_comp)
+      else
+         call selah_ketcheson_3s_stage(bx, dt, self%k3s%g1(k), self%k3s%g2(k), self%k3s%g3(k), self%k3s%beta(k), &
+                                       self%k3s%delta(k), 0._R_P, k == 1_I4P, self%regs(:,:,:,:,:,2), r1, &
+                                       self%regs(:,:,:,:,:,3), q, mask=mask, mask_comp=mask_comp)
       endif
    case(FORM_KCL_2R) ! X = q + dt a_{k+1,k} R; q = q + dt b_k R; E = E + dt (b_k - b_hat_k) R
       call selah_kcl_stage(bx, dt, self%kcl_a(k), 0._R_P, self%bt%b(k), self%be_lo(k), k == 1_I4P, &
@@ -1547,6 +1565,9 @@ contains
    elseif (self%kcl_d > 0_I4P) then ! the KCL forms: the estimate in register 3, u^n in register 4
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,4), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
+   elseif (self%form == FORM_KETCHESON_3S) then ! 3S*: the estimate in register 4, u^n in register 3
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,3), q, atol, rtol, emax, esum, ncells, &
+                                mask, mask_comp)
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
@@ -1617,6 +1638,9 @@ contains
    elseif (self%kcl_d > 0_I4P) then
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,4), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
+   elseif (self%form == FORM_KETCHESON_3S) then
+      call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,3), q, self%atol_d, self%rtol_d, emax, &
+                                esum, ncells, mask, mask_comp)
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
@@ -1686,10 +1710,10 @@ contains
    select case(self%form)
    case(FORM_BUTCHER)
       if (.not. associated(self%be_d)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
-   case(FORM_SHU_OSHER_2R, FORM_KCL_2R, FORM_KCL_3R)
+   case(FORM_SHU_OSHER_2R, FORM_KCL_2R, FORM_KCL_3R, FORM_KETCHESON_3S)
       if (.not. allocated(self%be_lo)) error stop 'selah stepper: step_error needs an embedded pair (a scheme with b_hat)'
    case default
-      error stop 'selah stepper: step_error is the Butcher, the two-register Shu-Osher and the KCL forms'''
+      error stop 'selah stepper: step_error is the Butcher, the two-register Shu-Osher, the KCL and the 3S* forms'''
    endselect
    if (self%k_last /= self%stages()) error stop 'selah stepper: step_error comes after the last end_stage of the step'
    if (is_second(second) .and. .not. associated(self%be2_d)) &
@@ -1746,6 +1770,7 @@ contains
    call check_step_error(self)
    if (self%form == FORM_SHU_OSHER_2R) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)
    if (self%kcl_d > 0_I4P) call selah_copy(bx, self%regs(:,:,:,:,:,4), q, mask, mask_comp) ! u^n from register 4
+   if (self%form == FORM_KETCHESON_3S) call selah_copy(bx, self%regs(:,:,:,:,:,3), q, mask, mask_comp) ! S3 = u^n
    endsubroutine reject_step_r5
 
    subroutine reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)

@@ -96,3 +96,10 @@ kcl-43-2r            4    no           6      butcher
 kcl-54-2r            5    no          10      butcher
 kcl-43-3r            4    no           6      butcher
 kcl-54-3r            5    no           9      butcher
+ketcheson-43-3s      4    no           6      butcher
+pkd-53-3s            3    no           6      butcher
+pkd-94-3s            4    no          10      butcher
+pkd-105-3s           5    no          11      butcher
+rdpk-32-3s           3    no           6      butcher
+rdpk-43-3s           4    no          10      butcher
+rdpk-54-3s           5    no          11      butcher

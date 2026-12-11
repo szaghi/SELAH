@@ -4,7 +4,7 @@ program selah_vv_forms
 !<
 !< The two-register (euler, ssp-22, ssp-33; #14: ssprk-32 and ssprk-162, the ends of Ketcheson's SSPRK(s,2)), Williamson
 !< 2N (lsrk-33, lsrk-54), Ketcheson (ssp-104; #14: ssprk-93, ssprk-163, SSPRK(n^2,3)) and Kennedy-Carpenter-Lewis
-!< 2R+/3R+ (#14: the five kcl-* pairs) forms store other
+!< 2R+/3R+ (#14: the five kcl-* pairs) and Ketcheson 3S* (#14: the seven *-3s schemes) forms store other
 !< coefficients and other registers, and add the stage terms in another order: they must give the same step. Every
 !< scheme with a second form runs 40 steps of the periodic advection (64 cells, central residual, CFL 0.5, a profile
 !< with a jump) in both forms through the stepper. Asserted: the largest difference of the two solutions over the run
@@ -16,16 +16,20 @@ use gideon, only : gideon_fd_d1_c2
 use selah_vv_cases
 implicit none
 integer(I4P), parameter :: N=64, NSTEPS=40
-character(SCHEME_NAME_LEN) :: schemes(15) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
+character(SCHEME_NAME_LEN) :: schemes(22) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, SCHEME_SSP_33, &
                                              SCHEME_LSRK_33, SCHEME_LSRK_54, SCHEME_SSP_104, &
                                              SCHEME_SSPRK_32, SCHEME_SSPRK_162, SCHEME_SSPRK_93, SCHEME_SSPRK_163, &
                                              SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, &
-                                             SCHEME_KCL_54_3R]
-character(FORM_NAME_LEN) :: forms(15) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
+                                             SCHEME_KCL_54_3R, SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, &
+                                             SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, &
+                                             SCHEME_RDPK_54_3S]
+character(FORM_NAME_LEN) :: forms(22) = [character(FORM_NAME_LEN) :: FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
                                          FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_WILLIAMSON_2N, &
                                          FORM_KETCHESON_2R, FORM_SHU_OSHER_2R, FORM_SHU_OSHER_2R, &
                                          FORM_KETCHESON_2R, FORM_KETCHESON_2R, FORM_KCL_2R, FORM_KCL_2R, FORM_KCL_2R, &
-                                         FORM_KCL_3R, FORM_KCL_3R]
+                                         FORM_KCL_3R, FORM_KCL_3R, FORM_KETCHESON_3S, &
+                                         FORM_KETCHESON_3S, FORM_KETCHESON_3S, FORM_KETCHESON_3S, FORM_KETCHESON_3S, &
+                                         FORM_KETCHESON_3S, FORM_KETCHESON_3S]
 real(R_P), allocatable  :: hb(:,:), hf(:,:)
 real(R_P)               :: worst
 integer                 :: s, step, u
