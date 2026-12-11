@@ -551,6 +551,8 @@ and `multistep_starter(name)` its built-in start-up.
 |------|-------|-------|-----------------|----------------------|--------|
 | `ab-1` … `ab-16` | $k$ | $k$ | below | below | Adams–Bashforth; exact rationals |
 | `leapfrog` (as a multistep scheme) | 2 | 2 | 0 | 1 | $a = (0, 1)$, $b = (0, 2, 0)$ |
+| `nystrom-3` … `nystrom-16` | $k$ | $k$ | 0 (weakly stable) | `lmm_imag_axis_bound` | Nyström, explicit; exact rationals ([below](#nystrom-and-milne-simpson)) |
+| `milne-simpson-2`, `milne-simpson-4` … `-15` | $k$ | $k + 1$ (4 for $k = 2$) | 0 (weakly stable) | the converged scheme's | Milne–Simpson, implicit; exact rationals |
 
 The Adams–Bashforth weights are solved in rational arithmetic from the exactness conditions and typed with 40 digits;
 `ab_name(k)` writes a name and `ab_steps(name)` parses one (0 for any other name; `AB_MAX_STEPS` = 16, FOODIE's
@@ -582,6 +584,31 @@ F4), exact on $t^q$ for $q \le k$ from an exact history and of order $k$ on the 
   round-off for a high order. It is computed apart, from the Taylor series of $\rho(e^z) - z\sigma(e^z)$ with its
   order-condition terms dropped, so that AB6's $\lvert\zeta_1\rvert - 1 \sim y^8$ reads as the instability it is. In
   R8P in every build, as the Runge–Kutta bounds.
+### Nyström and Milne–Simpson {#nystrom-and-milne-simpson}
+
+Two-step schemes in the sense of their solution level: both advance from $u^{n-1}$,
+
+$$u^{n+1} = u^{n-1} + \Delta t \sum_j b_j\,R^{n+1-j},$$
+
+the explicit Nyström schemes over $R^n \dots R^{n+1-k}$ (`nystrom-<k>`, order $k$) and the implicit Milne–Simpson
+schemes over $R^{n+1} \dots R^{n+1-k}$ (`milne-simpson-<k>`, order $k + 1$; $k = 2$ is Simpson's rule, of order 4)
+(Hairer, Nørsett & Wanner I, III.1, eqs. 1.13–1.14). The weights are solved in rational arithmetic from the
+exactness conditions and typed with 40 digits (`notes/multistep-check.py` prints and checks them).
+`nystrom_name(k)`/`nystrom_steps(name)` cover $3 \le k \le 16$ (`NYSTROM_MAX_STEPS`: $k \le 2$ is the leapfrog,
+$b = (2, 0)$), `milne_simpson_name(k)`/`milne_simpson_steps(name)` $k = 2$ and $4 \le k \le 15$
+(`MILNE_SIMPSON_MAX_STEPS`: $k = 3$ repeats Simpson's rule with $b_3 = 0$, $k = 1$ is the leapfrog). Milne–Simpson
+runs by fixed-point stages from $U^n$ with as many iterations as its order (`multistep_iterations`).
+
+Both are **weakly stable**: $\rho(\zeta) = \zeta^{k-2}(\zeta^2 - 1)$ puts the root $-1$ on the unit circle, so on
+$u' = \mu u$ with real $\mu < 0$ a parasitic root leaves it at once and its mode grows; the real-axis bound is 0. At
+$z = -1/10$ the largest parasitic root is 1.17 (`nystrom-3`) to 4.03 (`nystrom-16`; the extraneous roots born at 0
+outgrow the one near $-1$ from $k = 9$ on) and 1.034 (`milne-simpson-2`) to 1.90 (`milne-simpson-15`). They are for
+oscillatory problems (the imaginary axis), as the leapfrog without its filter. Verified (`selah_test_lmm`,
+`selah_test_nonautonomous`): exact on $t^q$ up to the order from an exact history and not beyond; the roots 1 and
+$-1$ at $z = 0$; a perturbation of the history grows per step at the parasitic root's rate (within 5 %, the roots
+against `notes/multistep-check.py`'s 60-digit ones within 1e-8); observed orders on $u' = \cos(t)\,u$ for
+`nystrom-3` to `-6` and `milne-simpson-2`, `-4`, `-5`.
+
 ### The SSP linear multistep schemes
 
 A $k$-step SSP scheme combines $U^n$ and $U^{n-k+1}$ and their residuals, each term an Euler step, so it keeps every

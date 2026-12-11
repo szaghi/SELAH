@@ -183,6 +183,17 @@ contains
    c = lmm(SCHEME_LEAPFROG)                                ! the leapfrog, unfiltered: a = (0, 1), b = (0, 2, 0)
    call lmm_roots(c, (0._R8P, 1._R8P), roots)              ! z = i: its two roots meet on the unit circle
    print '(A,2F10.6)', 'leapfrog: |roots| at z = i', abs(roots)
+   do k=3, 4                                               ! Nystrom (explicit) and Milne–Simpson (implicit): weakly
+      c = lmm(nystrom_name(k))                             ! stable, the root -1 on the unit circle (real bound 0)
+      if (nystrom_steps(nystrom_name(k)) /= k .or. lmm_order(c) /= k) error stop 'multistep: nystrom-k'
+      print '(A16,I3,F12.6,F12.6)', nystrom_name(k), lmm_order(c), lmm_real_axis_bound(c), lmm_imag_axis_bound(c)
+   enddo
+   do k=2, 4, 2                                            ! milne-simpson-2 (Simpson's rule, order 4) and -4 (order 5)
+      c = lmm(milne_simpson_name(k))
+      if (milne_simpson_steps(milne_simpson_name(k)) /= k) error stop 'multistep: milne-simpson-k'
+      print '(A16,I3,F12.6,F12.6)', milne_simpson_name(k), lmm_order(c), lmm_real_axis_bound(c), lmm_imag_axis_bound(c)
+   enddo
+   print '(A,2I4)', 'largest k: nystrom, milne-simpson', NYSTROM_MAX_STEPS, MILNE_SIMPSON_MAX_STEPS
    !endregion multistep
    endsubroutine multistep
 

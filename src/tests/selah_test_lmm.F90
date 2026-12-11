@@ -24,6 +24,14 @@ program selah_test_lmm
 !<  round-trip (bdf-0, bdf-7: none). Converged bounds (the mpmath values of notes/foodie-port-check.py, 80 digits):
 !<  real 100 for all (A(alpha)-stable: the scan's end); imaginary 100 for bdf-1 and bdf-2 (A-stable), 0 for bdf-3
 !<  and bdf-4 (|zeta_1| - 1 = y^4/4 and y^6/3 near the origin), 0.7108 and 0.8431 for bdf-5 and bdf-6, within 1e-4.
+!<+ **Nystrom and Milne–Simpson (#14, step 2.7).** Every nystrom-<k> (k = 3..16, explicit) and milne-simpson-<k>
+!<  (k = 2, 4..15, implicit) is exact on polynomials of its order (k; k + 1, Simpson's rule k = 2 of order 4) and not
+!<  of the next; the names round-trip (nystrom-2, nystrom-17, milne-simpson-3, milne-simpson-16: none); its roots at
+!<  z = 0 are 1 and -1 on the unit circle (weakly stable) and 0. **Parasitic growth.** On u' = -u at dt = 1/10 a
+!<  perturbation of the history alternating in sign, run through the scheme's recurrence (the implicit ones solved
+!<  exactly), grows per step as the largest root of rho(zeta) - z sigma(zeta) other than the principal one: within 5 %
+!<  of it (from lmm_roots), and lmm_roots agrees with the 60-digit roots of notes/multistep-check.py (nystrom-3, -8,
+!<  -16; milne-simpson-2, -8, -15) within 1e-8 (R4P: 1e-4, the weights rounded).
 use penf, only : I4P, R8P
 use selah
 use selah_test_tools, only : check, failures
@@ -139,6 +147,37 @@ call check(abs(lmm_real_axis_bound(lmm('am-4')) - 1.836734694_R_P) <= 1.e-4_R_P 
            abs(lmm_real_axis_bound(lmm('am-6')) - 0.768605124_R_P) <= 1.e-4_R_P, &
            'am-4, am-5, am-6: real-axis bounds 1.8367, 1.1842, 0.7686 (Lambert; mpmath)')
 
+do k=3, NYSTROM_MAX_STEPS
+   write(tag, '(I0)') k
+   c = lmm(nystrom_name(k))
+   call check(nystrom_steps(nystrom_name(k)) == k .and. c%k == k .and. c%b(0) == 0._R_P .and. lmm_order(c) == k .and. &
+              multistep_order(nystrom_name(k)) == k, 'nystrom-'//trim(tag)//': explicit, exact on degree k, not k + 1')
+   call two_step_roots(c, 'nystrom-'//trim(tag))
+   call parasitic_growth(c, 'nystrom-'//trim(tag))
+enddo
+do k=2, MILNE_SIMPSON_MAX_STEPS
+   if (k == 3) cycle
+   write(tag, '(I0)') k
+   c = lmm(milne_simpson_name(k))
+   call check(milne_simpson_steps(milne_simpson_name(k)) == k .and. c%k == k .and. c%b(0) > 0._R_P .and. &
+              lmm_order(c) == multistep_order(milne_simpson_name(k)) .and. &
+              multistep_order(milne_simpson_name(k)) == merge(4, k + 1, k == 2) .and. &
+              multistep_iterations(milne_simpson_name(k)) == multistep_order(milne_simpson_name(k)), &
+              'milne-simpson-'//trim(tag)//': implicit, exact on its order, not the next; that many iterations')
+   call two_step_roots(c, 'milne-simpson-'//trim(tag))
+   call parasitic_growth(c, 'milne-simpson-'//trim(tag))
+enddo
+call check(all([nystrom_steps('nystrom-2'), nystrom_steps('nystrom-17'), nystrom_steps('nystrom-03'), &
+                milne_simpson_steps('milne-simpson-3'), milne_simpson_steps('milne-simpson-16'), &
+                milne_simpson_steps('milne-simpson-1')] == 0), &
+           'nystrom-2, nystrom-17, nystrom-03, milne-simpson-1, -3, -16 are no scheme')
+call reference_root('nystrom-3', 1.16965114123_R8P)
+call reference_root('nystrom-8', 2.05223922674_R8P)
+call reference_root('nystrom-16', 4.03094628068_R8P)
+call reference_root('milne-simpson-2', 1.03386962589_R8P)
+call reference_root('milne-simpson-8', 1.18610550353_R8P)
+call reference_root('milne-simpson-15', 1.89974335171_R8P)
+
 if (failures > 0) error stop 'selah_test_lmm: failed'
 print '(A)', 'selah_test_lmm: ok'
 
@@ -154,4 +193,61 @@ contains
    call check(abs(lmm_real_axis_bound(cc) - real_bound) <= 1.e-4_R_P, name//': real-axis bound (textbook)')
    call check(abs(lmm_imag_axis_bound(cc) - imag_bound) <= 1.e-4_R_P, name//': imaginary-axis bound (textbook)')
    endsubroutine textbook
+
+   subroutine two_step_roots(cc, name)
+   !< At z = 0 the roots of a Nystrom or Milne–Simpson scheme: 1 and -1, the others 0 (rho = zeta^{k-2} (zeta^2 - 1)).
+   type(lmm_coefficients), intent(in) :: cc   !< Coefficients.
+   character(*),           intent(in) :: name !< Scheme.
+   complex(R8P)                       :: rr(cc%k)
+
+   call lmm_roots(cc, (0._R8P, 0._R8P), rr)
+   call check(minval(abs(rr - 1._R8P)) < 1.e-10_R8P .and. minval(abs(rr + 1._R8P)) < 1.e-10_R8P .and. &
+              count(abs(rr) < 1.e-3_R8P) == cc%k - 2, name//': roots 1 and -1 on the unit circle at z = 0, the others 0')
+   endsubroutine two_step_roots
+
+   function parasite(cc) result(m)
+   !< The largest |zeta| of the roots of rho - z sigma at z = -1/10 other than the principal one (nearest e^z).
+   type(lmm_coefficients), intent(in) :: cc !< Coefficients.
+   real(R8P)                          :: m  !< Modulus.
+   complex(R8P)                       :: rr(cc%k)
+   integer                            :: ip, ii
+
+   call lmm_roots(cc, (-0.1_R8P, 0._R8P), rr)
+   ip = minloc(abs(rr - exp(-0.1_R8P)), 1)
+   m = maxval(abs(rr), mask=[(ip /= ii, ii=1, cc%k)])
+   endfunction parasite
+
+   subroutine parasitic_growth(cc, name)
+   !< The growth per step of a perturbation of the history (alternating signs) through the recurrence on u' = -u,
+   !< dt = 1/10: (1 - z b_0) d^{n+1} = sum_j (a_j + z b_j) d^{n+1-j}, z = -1/10; from max |d| over steps 181..200 to
+   !< 381..400 (a complex pair beats), against the parasitic root.
+   type(lmm_coefficients), intent(in) :: cc   !< Coefficients.
+   character(*),           intent(in) :: name !< Scheme.
+   real(R8P), parameter               :: Z = -0.1_R8P
+   real(R8P)                          :: d(-cc%k+1:400), g1, g2, rate, root
+   integer                            :: n, j
+
+   d(-cc%k+1:0) = [((-1._R8P)**j, j=-cc%k+1, 0)]
+   do n=1, 400
+      d(n) = 0._R8P
+      do j=1, cc%k
+         d(n) = d(n) + (real(cc%a(j), R8P) + Z * real(cc%b(j), R8P)) * d(n-j)
+      enddo
+      d(n) = d(n) / (1._R8P - Z * real(cc%b(0), R8P))
+   enddo
+   g1 = maxval(abs(d(181:200))) ; g2 = maxval(abs(d(381:400)))
+   rate = (g2 / g1)**(1._R8P / 200._R8P)
+   root = parasite(cc)
+   print '(A,2F12.7)', '        '//name//': growth per step on u'' = -u, dt = 1/10, observed and parasitic root', rate, root
+   call check(abs(rate / root - 1._R8P) <= 0.05_R8P, name//': parasitic growth at the rate of its root, within 5 %')
+   endsubroutine parasitic_growth
+
+   subroutine reference_root(name, ref)
+   !< The parasitic root at z = -1/10 against notes/multistep-check.py's (60 digits), within 1e-8.
+   character(*), intent(in) :: name !< Scheme.
+   real(R8P),    intent(in) :: ref  !< Its value.
+
+   call check(abs(parasite(lmm(name)) - ref) <= merge(1.e-8_R8P, 1.e-4_R8P, R_P == R8P), &
+              name//': parasitic root = notes/multistep-check.py''s (R4P: its rounded weights, 1e-4)')
+   endsubroutine reference_root
 endprogram selah_test_lmm

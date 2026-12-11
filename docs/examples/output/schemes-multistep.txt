@@ -9,3 +9,8 @@ scheme  steps  order  real-axis bound  imaginary-axis bound  levels (U, R)  regi
  ab-16     16     16         0.000117              0.000127       0    15         16  (the caller's)
 the SSP start-up of order 4: ssp-54
 leapfrog: |roots| at z = i  1.000000  1.000000
+       nystrom-3  3    0.000000    0.000000
+       nystrom-4  4    0.000000    0.000000
+ milne-simpson-2  4    0.000000    1.732049
+ milne-simpson-4  5    0.000000    0.000001
+largest k: nystrom, milne-simpson  16  15

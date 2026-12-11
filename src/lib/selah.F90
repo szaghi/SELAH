@@ -93,6 +93,7 @@ public :: SCHEME_LMM_SSP_VSS_53, LMM_SSP_SCHEMES, lmm_ssp_family, lmm_ssp_vss, l
 public :: msrk_coefficients, SCHEME_MSRK_SSP_223, SCHEME_MSRK_SSP_323, SCHEME_MSRK_SSP_458, MSRK_SSP_SCHEMES, msrk
 public :: msrk_history
 public :: AM_MAX_STEPS, am_name, am_steps, ABM_MAX_STEPS, abm_name, abm_steps, multistep_predictor, multistep_iterations
+public :: NYSTROM_MAX_STEPS, nystrom_name, nystrom_steps, MILNE_SIMPSON_MAX_STEPS, milne_simpson_name, milne_simpson_steps
 public :: BDF_MAX_STEPS, bdf_name, bdf_steps
 public :: fixed_point_real_axis_bound, fixed_point_imag_axis_bound
 ! storage

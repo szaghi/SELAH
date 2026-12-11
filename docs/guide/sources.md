@@ -136,6 +136,11 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
 - E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed., Springer (1993), III.1:
   the Adams and BDF families as SELAH writes them. SELAH's weights are solved in rational arithmetic from the
   exactness conditions, not copied ([Schemes](/reference/schemes#linear-multistep-schemes)).
+- E. J. Nyström, *Über die numerische Integration von Differentialgleichungen*, Acta Soc. Sci. Fennicae 50 (1925)
+  1–55; W. E. Milne, *Numerical integration of ordinary differential equations*, Amer. Math. Monthly 33 (1926)
+  455–460. The explicit Nyström and the implicit Milne–Simpson schemes (#14), `nystrom-<k>` and `milne-simpson-<k>`,
+  as Hairer, Nørsett & Wanner I, III.1, eqs. (1.13)–(1.14) write them; the weights solved from the exactness
+  conditions (`notes/multistep-check.py`) ([Schemes](/reference/schemes#nystrom-and-milne-simpson)).
 
 ### Dense output and events (issue #11)
 

@@ -43,6 +43,13 @@ program selah_test_nonautonomous
 !<  .. bdf-6 on u' = cos(t) u with the built-in start-up and the default iterations, within 0.15 of k at 64 -> 128
 !<  steps (R8P; bdf-6 5.89, error 2.6e-12; at 256 steps its error stops at 2.8e-13, rounding amplified by its weights,
 !<  sum |a_j| = 10.3).
+!<+ **Nystrom and Milne–Simpson (#14, step 2.7).** Quadrature: nystrom-<k>, k = 3..16 (explicit), and
+!<  milne-simpson-<k>, k = 2 and 4..15 (fixed-point stages, the default iterations: the order), from an exact history
+!<  at t = 1, three steps of 1/16: u_q = t^q exact for q <= the order, and not for the next by more than 5 times the
+!<  tolerance (1000 eps sum |b_j|; the implicit families' margin, 10 before #14: at the top of each range the weights
+!<  sum to some 1e4, and the next degree's error is 8.7 (nystrom-16) and 7.3 (milne-simpson-15) times it). Observed
+!<  order: nystrom-3 .. nystrom-6, milne-simpson-2, -4, -5 on u' = cos(t) u with the built-in start-up, within 0.15 at
+!<  64 -> 128 steps (R8P).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -86,6 +93,14 @@ print '(A)', 'quadrature, BDF (exact history; u_q = t^q exact for q <= k, not fo
 do s=1, BDF_MAX_STEPS
    call quadrature_fp(bdf_name(s), s)
 enddo
+print '(A)', 'quadrature, Nystrom (#14; exact history; u_q = t^q exact for q <= k, not for k + 1):'
+do s=3, NYSTROM_MAX_STEPS
+   call quadrature_fp(nystrom_name(s), s)
+enddo
+print '(A)', 'quadrature, Milne–Simpson (#14; exact history; u_q = t^q exact for q <= its order, not for the next):'
+do s=2, MILNE_SIMPSON_MAX_STEPS
+   if (s /= 3_I4P) call quadrature_fp(milne_simpson_name(s), multistep_order(milne_simpson_name(s)))
+enddo
 print '(A)', 'Adams–Bashforth–Moulton converged (60 iterations) = Adams–Moulton (k - 1) converged, exact history:'
 do s=1, ABM_MAX_STEPS
    call abm_converged(s)
@@ -120,6 +135,14 @@ enddo
 print '(A)', 'observed order, BDF (u'' = cos(t) u, the built-in start-up, the default iterations):'
 do s=1, BDF_MAX_STEPS
    call order_bdf(s)
+enddo
+print '(A)', 'observed order, Nystrom and Milne–Simpson (#14; u'' = cos(t) u, the built-in start-up):'
+do s=3, 6
+   call order_lmm(nystrom_name(s), s)
+enddo
+call order_lmm(milne_simpson_name(2_I4P), 4_I4P)
+do s=4, 5
+   call order_lmm(milne_simpson_name(s), s + 1_I4P)
 enddo
 print '(A)', 'observed order, splittings (the forced oscillator, either partition time-dependent):'
 do s=1, size(SPLITTING_SCHEMES)
@@ -284,10 +307,10 @@ contains
 #if defined _R_P_IS_R4P
    call check(e_in <= tol, name//': t^q exact for q <= its order from an exact history (R4P: the next not resolved)')
 #else
-   call check(e_in <= tol .and. e_out > 10._R_P * tol, &
+   call check(e_in <= tol .and. e_out > 5._R_P * tol, &  ! 5 (the 1e4 weights of #14)
               name//': t^q exact for q <= its order from an exact history, not for the next')
 #endif
-   call check(evals == 3 * (multistep_iterations(name) + merge(1_I4P, 0_I4P, cp%k > 0_I4P)), &
+   call check(evals == 3 * (max(multistep_iterations(name), 1_I4P) + merge(1_I4P, 0_I4P, cp%k > 0_I4P)), &
               name//': one residual per fixed-point iteration (and the predictor''s), none of the history again')
    endsubroutine quadrature_fp
 
@@ -352,6 +375,22 @@ contains
    print '(A,3F7.3,A,ES9.2)', '        '//bdf_name(kk)//' observed orders:', orders, '  finest error', errors(4)
    call check(abs(orders(3) - real(kk, R8P)) <= 0.15_R8P, bdf_name(kk)//': the order k on u'' = cos(t) u, within 0.15')
    endsubroutine order_bdf
+
+   subroutine order_lmm(name, p)
+   !< A Nystrom or Milne–Simpson scheme (#14) on u' = cos(t) u, the built-in start-up, the default iterations, four
+   !< halvings of dt from 16 steps.
+   character(*), intent(in) :: name !< Scheme.
+   integer(I4P), intent(in) :: p    !< Its order.
+   real(R8P)                :: errors(4), orders(3)
+   integer(I4P)             :: i
+
+   do i=1, 4
+      errors(i) = riccati_error(name, FORM_MULTISTEP, 16_I4P * 2_I4P**(i-1), linear=.true.)
+   enddo
+   orders = observed_orders(errors)
+   print '(A,3F7.3,A,ES9.2)', '        '//name//' observed orders:', orders, '  finest error', errors(4)
+   call check(abs(orders(3) - real(p, R8P)) <= 0.15_R8P, name//': its order on u'' = cos(t) u, within 0.15')
+   endsubroutine order_lmm
 
    subroutine order_ab(kk)
    !< ab-<k> on the Riccati equation, the built-in start-up, four halvings of dt.
