@@ -143,23 +143,62 @@ def beta_closed(kind: int, c: dict, s: int) -> mp.mpf:
     return (c['w0'] - xb) / c['w1']
 
 
+def fortran_module() -> str:
+    """The module selah_schemes_chebyshev: every coefficient set, typed as 40-digit constants."""
+    out = ['!< SELAH, L0: the Runge-Kutta-Chebyshev coefficients of issue #14 (generated: do not edit).',
+           'module selah_schemes_chebyshev',
+           '!< SELAH, L0: the Runge-Kutta-Chebyshev coefficients of issue #14 (generated: do not edit).',
+           '!<',
+           '!< Written by `python3 -I notes/rkc-check.py --fortran > src/lib/selah_schemes_chebyshev.F90`, which computes them in',
+           '!< 50 digits from the Chebyshev polynomials at w0 = 1 + eps/s^2 and checks their order and real-axis limit',
+           '!< (notes/rkc.md): RKC1 (van der Houwen & Sommeijer 1980, eps = 0.05), RKC2 (Sommeijer, Shampine & Verwer 1997,',
+           '!< eps = 2/13), 2 <= s <= 16. No recurrence at run time (decision D2 of #14). The stage j >= 2 is',
+           '!< Y_j = (1 - mu_j - nu_j) Y_0 + mu_j Y_{j-1} + nu_j Y_{j-2} + mut_j dt F(Y_{j-1}) + gamt_j dt F(Y_0), and',
+           '!< Y_1 = Y_0 + mut_1 dt F(Y_0); beta is the real-axis limit of the stability polynomial.',
+           '!< (Not selah_schemes_rkc: nvfortran mangles that module and selah_schemes\'s function rkc to one symbol.)',
+           'use penf, only : I4P',
+           'use selah_kind_parameters, only : R_P',
+           'use selah_tableaux, only : rkc_form',
+           'implicit none',
+           'private',
+           'public :: rkc_coefficients',
+           '',
+           'contains',
+           '   pure function rkc_coefficients(kind, s) result(f)',
+           '   !< The coefficients of `RKC<kind>` (1 or 2) with s stages (0 stages if out of range).',
+           '   integer(I4P), intent(in) :: kind     !< 1 (RKC1) or 2 (RKC2).',
+           '   integer(I4P), intent(in) :: s        !< Stages, 2..16.',
+           '   type(rkc_form)           :: f        !< Coefficients.',
+           '   real(R_P)                :: mu(16), nu(16), mut(16), gamt(16) !< The stage coefficients (index j).',
+           '   real(R_P)                :: beta     !< Real-axis limit.',
+           '',
+           '   mu = 0._R_P ; nu = 0._R_P ; mut = 0._R_P ; gamt = 0._R_P ; beta = 0._R_P',
+           '   select case(100_I4P * kind + s)']
+    for kind in (1, 2):
+        for s in S_RANGE:
+            c = coefficients(kind, s)
+            out.append(f'   case({100 * kind + s}_I4P) ! rkc{kind}-{s}')
+            for key in ('mu', 'nu', 'mut', 'gamt'):
+                for j in range(1, s + 1):
+                    v = c[key][j]
+                    if v != 0:
+                        out.append(f'      {key}({j}) = {mp.nstr(v, 40, min_fixed=-mp.inf, max_fixed=mp.inf)}_R_P')
+            out.append(f'      beta = {mp.nstr(beta_closed(kind, c, s), 40, min_fixed=-mp.inf, max_fixed=mp.inf)}_R_P')
+    out += ['   case default',
+            '      return',
+            '   endselect',
+            '   f = rkc_form(stages=s, kind=kind, mu=mu(1:s), nu=nu(1:s), mut=mut(1:s), gamt=gamt(1:s), beta=beta)',
+            '   endfunction rkc_coefficients',
+            'endmodule selah_schemes_chebyshev']
+    return '\n'.join(out)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--fortran', action='store_true')
     args = ap.parse_args()
     if args.fortran:
-        out = []
-        for kind in (1, 2):
-            for s in S_RANGE:
-                c = coefficients(kind, s)
-                out.append(f"   case('rkc{kind}-{s}')")
-                out.append(f'      call allocate_rkc(f, {s}_I4P)')
-                for key in ('mu', 'nu', 'mut', 'gamt'):
-                    for j in range(1, s + 1):
-                        v = c[key][j]
-                        if v != 0:
-                            out.append(f'      f%{key}({j}) = {mp.nstr(v, 40, min_fixed=-mp.inf, max_fixed=mp.inf)}_R_P')
-        print('\n'.join(out))
+        print(fortran_module())
         return 0
     methods = _module('methods_check', 'methods-check.py')
     analysis = _module('analysis', 'analysis.py')

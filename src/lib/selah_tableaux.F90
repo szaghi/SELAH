@@ -23,6 +23,7 @@ private
 public :: butcher_tableau
 public :: shu_osher_form
 public :: ketcheson_3s_form
+public :: rkc_form
 public :: shu_osher_2r_form
 public :: williamson_2n_form
 public :: butcher_from_shu_osher
@@ -87,6 +88,18 @@ type :: ketcheson_3s_form
    real(R_P), allocatable :: beta(:)        !< beta_i [s].
    real(R_P), allocatable :: delta(:)       !< delta_i [s].
 endtype ketcheson_3s_form
+
+type :: rkc_form
+   !< Runge-Kutta-Chebyshev coefficients (#14, phase 3): Y_1 = Y_0 + mut_1 dt F(Y_0); for j >= 2
+   !< Y_j = (1 - mu_j - nu_j) Y_0 + mu_j Y_{j-1} + nu_j Y_{j-2} + mut_j dt F(Y_{j-1}) + gamt_j dt F(Y_0); u^{n+1} = Y_s.
+   integer(I4P)           :: stages = 0_I4P !< Stages number s.
+   integer(I4P)           :: kind = 0_I4P   !< 1 (RKC1, first order) or 2 (RKC2, second order).
+   real(R_P), allocatable :: mu(:)          !< mu_j [s] (mu_1 = 0).
+   real(R_P), allocatable :: nu(:)          !< nu_j [s] (nu_1 = 0).
+   real(R_P), allocatable :: mut(:)         !< mut_j [s].
+   real(R_P), allocatable :: gamt(:)        !< gamt_j [s] (0 for RKC1, and gamt_1 = 0).
+   real(R_P)              :: beta = 0._R_P  !< Real-axis limit of the stability polynomial.
+endtype rkc_form
 
 type :: williamson_2n_form
    !< Williamson 2N low-storage form.

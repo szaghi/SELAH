@@ -64,6 +64,7 @@ the rank-5 view: pass a lower-rank field to the stepper, which takes it at its o
 | `selah_shu_osher_2r_stage`  | q = a q⁰ + b q + Δt c r: a stage of a two-register Shu–Osher form |
 | `selah_shu_osher_2r_stage_err` | q = a q⁰ + b q + Δt c r and e = e + Δt w r (w = b_k − b̂_k; at the first stage e = Δt w r, e not read): the stage of a two-register form that carries its pair's error estimate, the residual read once (box only) |
 | `selah_kcl_stage` | x = q + Δt a r (+ t, 3R), t = Δt c r (3R), q = q + Δt b r, e = e + Δt w r: a stage of Kennedy, Carpenter & Lewis's 2R+ and 3R+ forms (#14), the residual read once; at the first stage t and e are not read; masked, the inactive cells' x take q (box only) |
+| `selah_rkc_stage` | y = c₀ y₀ + μ yₘ₁ + ν yₘ₂ + Δt (μ̃ r + γ̃ r₀): a stage of the Runge–Kutta–Chebyshev form (#14), out of place or over yₘ₂; masked, the inactive cells take y₀ (box only) |
 | `selah_ketcheson_3s_stage` | s₂ = s₂ + δ q, q = γ₁ q + γ₂ s₂ + γ₃ s₃ + Δt β r, e = e + Δt w r (a pair): a stage of the 3S* form (#14), the residual read once; at the first stage s₂ and e are not read (box only) |
 | `selah_williamson_2n_stage` | ΔQ = A ΔQ + Δt r; q = q + B ΔQ: a stage of a Williamson 2N form |
 | `selah_stage_current`       | y = (h − Σₖ<ₙ coef(k) regs(k)) / coef(n): the stage current of a charge-conserving scheme (box only, no mask) |

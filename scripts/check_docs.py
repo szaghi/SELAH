@@ -1733,6 +1733,8 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                        "stage's coefficients and registers; the low-storage loop runs the forms",
     'selah_ketcheson_3s_stage': "the box kernel behind end_stage in the 3S* form (#14), which passes it the stage's "
                                 "coefficients and registers; the low-storage loop runs the form",
+    'selah_rkc_stage': "the box kernel behind end_stage in the Runge-Kutta-Chebyshev form (#14), which passes it the "
+                       "stage's coefficients and registers; the catalogue lists the form",
     'selah_history': "the box kernel behind the multistep form's steps, which passes it the weights and the ring "
                      'slots of each level; the checkpoint recipe runs the form',
     'selah_history_stage': "the box kernel behind the multistep form's stage states (the start-up's), which passes it "

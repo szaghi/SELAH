@@ -182,6 +182,7 @@ Butcher tableau by a pure function; `order` is optional and sets the tableau's d
 | Shu–Osher | `shu_osher_form`: `alpha`, `beta` of shape $(s+1, s)$ | `shu_osher(name)`: the SSP schemes | `butcher_from_shu_osher(so [, order])` |
 | Two-register Shu–Osher | `shu_osher_2r_form`: `a`, `b`, `c` | `shu_osher_2r(name)`: `euler`, `ssp-22`, `ssp-33`, `ssp-43`, `ssprk-<s>2` | `butcher_from_shu_osher_2r(r [, order])`; `shu_osher_from_2r(r)` gives the Shu–Osher form |
 | 3S* | `ketcheson_3s_form`: `g1`, `g2`, `g3`, `beta`, `delta` per stage | `ketcheson_3s(name)`: the seven `*-3s` schemes | the Butcher arrays are computed in 50 digits by the notes' generator, typed from their JSON |
+| Runge–Kutta–Chebyshev | `rkc_form`: `mu`, `nu`, `mut`, `gamt` per stage, `kind`, `beta` | `rkc(name)`: `rkc1-<s>`, `rkc2-<s>` | `butcher(name)` builds the Butcher arrays from the recurrence |
 | Williamson 2N | `williamson_2n_form`: `a` ($A_i$, $A_1 = 0$), `b` ($B_i$) | `williamson_2n(name)`: `lsrk-33` to `lsrk-144` | `butcher_from_williamson_2n(w [, order])` |
 
 The queries on a form, all pure:
@@ -212,6 +213,7 @@ buffer included:
 | `FORM_KCL_2R`        | 4 (the next stage's state, the residual, the estimate, $u^n$) | `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` (`KCL2R_SCHEMES`) |
 | `FORM_KCL_3R`        | 5 (and the part of a residual the stage after the next reads) | `kcl-43-3r`, `kcl-54-3r` (`KCL3R_SCHEMES`) |
 | `FORM_KETCHESON_3S`  | 3 ($S_2$, the residual, $S_3 = u^n$); 4 for a pair (its error accumulator) | `ketcheson-43-3s`, `pkd-53-3s`, `pkd-94-3s`, `pkd-105-3s`, `rdpk-32-3s`, `rdpk-43-3s`, `rdpk-54-3s` (`KETCHESON3S_SCHEMES`; the pairs `KETCHESON3S_PAIRS`) |
+| `FORM_RKC`           | 5 ($Y_0 = u^n$, the residual, $F(Y_0)$, $Y_{j-1}$, $Y_{j-2}$) for every s | `rkc1-<s>`, `rkc2-<s>`, $2 \le s \le$ `RKC_MAX_STAGES` = 16 ([below](#rkc)) |
 | `FORM_SPLITTING`     | 1 | every splitting scheme |
 | `FORM_LEAPFROG`      | 2 (the history, kept across steps, and the residual) | `leapfrog`, `leapfrog-raw` |
 | `FORM_LINEAR_SSP_2R` | 2 (the running combination and the residual) | `lssp-<s>`, `lssp-<s>-1` |
@@ -264,6 +266,32 @@ The JSONs keep the printed coefficients (15 or 16 decimals); `notes/`'s generato
 them in 50 digits, and the order conditions hold to the printed digits. Each 3S* form gives its Butcher form's
 solution within 0.4 to 3.3e-14 over 40 steps (the stored coefficients round the method differently), and a pair's
 estimate within its rounding ([C2](/verification/contracts/forms#kcl-forms)).
+
+### Runge–Kutta–Chebyshev {#rkc}
+
+The stabilized explicit schemes of #14 (phase 3): an s-stage step whose real-axis stability limit $\beta(s)$ grows as
+$s^2$, for diffusion-dominated problems a caller would otherwise step at $\Delta t \le 2/\rho$. With $T_j$ the
+Chebyshev polynomials and $w_0 = 1 + \varepsilon/s^2$,
+
+$$Y_1 = Y_0 + \tilde\mu_1\Delta t\,F(Y_0),\quad
+Y_j = (1-\mu_j-\nu_j)Y_0 + \mu_jY_{j-1} + \nu_jY_{j-2} + \tilde\mu_j\Delta t\,F(Y_{j-1}) + \tilde\gamma_j\Delta t\,F(Y_0),$$
+
+$Y_0 = u^n$, $u^{n+1} = Y_s$:
+
+| Name | Order | Damping $\varepsilon$ | $\beta(s)$ | Source |
+|---|---|---|---|---|
+| `rkc1-<s>`, $2 \le s \le 16$ | 1 | 0.05 | $2w_0/w_1$: 7.81 ($s = 2$) to 495.7 ($s = 16$), $\to 1.936\,s^2$ | van der Houwen & Sommeijer (1980) |
+| `rkc2-<s>`, $2 \le s \le 16$ | 2 | 2/13 | 2.0 ($s = 2$) to 166.7 ($s = 16$), about $0.65\,s^2$ | Verwer, Hundsdorfer & Sommeijer (1990); Sommeijer, Shampine & Verwer (1997) |
+
+The names are parsed (`rkc_kind_of(name)`, `rkc_stages_of(name)`; `rkc_name(kind, s)` writes one), and
+`rkc(name)` returns the coefficients (`rkc_form`; its `beta` is the closed form of the limit). They are typed constants,
+computed once in 50 digits by `notes/rkc-check.py`, which checks the order (the recurrence's Butcher arrays against
+every rooted-tree condition) and $\beta(s)$ (a bisection of $|P_s| = 1$ through the stage recurrence against the closed
+forms, to $10^{-41}$): no recurrence runs on the device. `FORM_RKC` keeps five registers for every s, $Y_{j-1}$ and
+$Y_{j-2}$ swapping roles by index, never by copy, one fused pass per stage (`selah_rkc_stage`); its stage states past
+the first are registers whose masked cells hold $u^n$ (the Butcher form's `masked_q=.true.`). Verified: each scheme in
+`FORM_RKC` equals its Butcher form within $2.9\times10^{-14}$ over 100 steps of the 1-D heat equation at
+$0.9\,\beta(s)/\rho$, and grows past $1.1\,\beta(s)/\rho$ (`selah_test_rkc`).
 
 ### The SSP families of issue #14 {#ssp-families}
 

@@ -56,7 +56,10 @@ paper's "+" registers). In `selah_vv_forms` each stays on its Butcher form withi
 puts $q^n$ back bitwise, and the step done again equals the Butcher form's within 64 ε. 4 registers (2R+) and 5 (3R+)
 against 5 to 10 in the Butcher form. The seven 3S* schemes (`FORM_KETCHESON_3S`, 3 registers, 4 for a pair) stay
 within 0.4 to 3.3e-14 of their Butcher form, which the generator computes from their printed coefficients; their
-pairs' estimates and `reject_step` behave as above.
+pairs' estimates and `reject_step` behave as above. The 30 Runge–Kutta–Chebyshev schemes (`FORM_RKC`, 5 registers for
+every s, against s + 1 = 3 to 17) are diffusion schemes, unstable on this central advection: `selah_test_rkc` compares
+them with their Butcher form on the forced 1-D heat equation, 100 steps at $0.9\,\beta(s)/\rho$, within 500 ε
+($2.9\times10^{-14}$ measured), masked too.
 
 ## Findings
 

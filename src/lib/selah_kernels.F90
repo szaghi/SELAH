@@ -14,6 +14,7 @@ module selah_kernels
 !<| `selah_shu_osher_2r_stage`  | q = a q0 + b q + dt c r                 | masked | unmasked |
 !<| `selah_shu_osher_2r_stage_err` | q = a q0 + b q + dt c r; e = e + dt w r (e = dt w r first) | masked | — |
 !<| `selah_williamson_2n_stage` | dqr = a dqr + dt r; q = q + b dqr       | masked | unmasked |
+!<| `selah_rkc_stage` | y = c0 y0 + mu ym1 + nu ym2 + dt (mut r + gamt r0), out of place or over ym2 | masked | — |
 !<| `selah_ketcheson_3s_stage` | s2 = s2 + delta q; q = g1 q + g2 s2 + g3 s3 + dt beta r; e = e + dt w r (a pair) | masked | — |
 !<| `selah_kcl_stage` | x = q + dt a r (+ t); t = dt c r (3R); q = q + dt b r; e = e + dt w r (a pair) | masked | — |
 !<| `selah_stage_current`       | y = (h - sum_k coef(k) regs(k)) / coef(n) | unmasked | — |
@@ -29,7 +30,7 @@ private
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
 public :: selah_step_error, selah_step_error_acc
 public :: selah_shu_osher_2r_stage_err
-public :: selah_kcl_stage, selah_ketcheson_3s_stage
+public :: selah_kcl_stage, selah_ketcheson_3s_stage, selah_rkc_stage
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 public :: selah_history, selah_history_stage
 
@@ -72,6 +73,9 @@ endinterface selah_shu_osher_2r_stage_err
 interface selah_ketcheson_3s_stage !< Ketcheson 3S* stage (#14; box only).
    module procedure ketcheson_3s_stage_box
 endinterface selah_ketcheson_3s_stage
+interface selah_rkc_stage !< Runge-Kutta-Chebyshev stage (#14; box only).
+   module procedure rkc_stage_box
+endinterface selah_rkc_stage
 
 interface selah_kcl_stage !< Kennedy–Carpenter–Lewis low-storage stage (#14; box only).
    module procedure kcl_stage_box

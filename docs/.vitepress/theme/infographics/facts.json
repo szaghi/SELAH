@@ -2,22 +2,22 @@
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
  "release": "v0.6.0",
  "previousRelease": "v0.5.1",
- "programs": {"total": 64, "regular": 57, "xfail": 7},
+ "programs": {"total": 65, "regular": 58, "xfail": 7},
  "modes": {
-  "tests-gnu": 64,
-  "tests-gnu-debug": 64,
-  "tests-gnu-coverage": 64,
-  "tests-gnu-omp": 64,
-  "tests-nvf": 64,
-  "tests-nvf-debug": 64,
-  "tests-nvf-oac": 54,
-  "tests-intel": 64,
-  "tests-intel-debug": 64,
-  "tests-gnu-r4": 60,
-  "tests-gnu-debug-r4": 60,
-  "tests-nvf-r4": 60,
-  "tests-nvf-oac-r4": 52,
-  "tests-intel-r4": 60
+  "tests-gnu": 65,
+  "tests-gnu-debug": 65,
+  "tests-gnu-coverage": 65,
+  "tests-gnu-omp": 65,
+  "tests-nvf": 65,
+  "tests-nvf-debug": 65,
+  "tests-nvf-oac": 55,
+  "tests-intel": 65,
+  "tests-intel-debug": 65,
+  "tests-gnu-r4": 61,
+  "tests-gnu-debug-r4": 61,
+  "tests-nvf-r4": 61,
+  "tests-nvf-oac-r4": 53,
+  "tests-intel-r4": 61
  },
  "stepCalls": [
   {"name": "begin_step", "args": ["bx", "q"]},
@@ -37,7 +37,8 @@
   {"constant": "FORM_IMEX_LOW_STORAGE", "value": "imex-low-storage", "label": "Low-storage IMEX", "short": "IMEX LS", "stateIsQ": false},
   {"constant": "FORM_KCL_2R", "value": "kcl-2r", "label": "Kennedy–Carpenter–Lewis 2R+", "short": "KCL 2R+", "stateIsQ": false},
   {"constant": "FORM_KCL_3R", "value": "kcl-3r", "label": "Kennedy–Carpenter–Lewis 3R+", "short": "KCL 3R+", "stateIsQ": false},
-  {"constant": "FORM_KETCHESON_3S", "value": "ketcheson-3s", "label": "Ketcheson 3S*", "short": "3S*", "stateIsQ": true}
+  {"constant": "FORM_KETCHESON_3S", "value": "ketcheson-3s", "label": "Ketcheson 3S*", "short": "3S*", "stateIsQ": true},
+  {"constant": "FORM_RKC", "value": "rkc", "label": "Runge–Kutta–Chebyshev", "short": "RKC", "stateIsQ": false}
  ],
  "familyLabels": {
   "rk": "Runge–Kutta",
@@ -1945,13 +1946,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu",
-       "passed": 64,
-       "of": 64,
+       "passed": 65,
+       "of": 65,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`64/64 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
        ]
       }
      ],
@@ -1959,13 +1960,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu-r4",
-       "passed": 60,
-       "of": 60,
+       "passed": 61,
+       "of": 61,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`60/60 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`61/61 passed`"}
        ]
       }
      ],
@@ -1973,12 +1974,12 @@
       {
        "state": "ok",
        "mode": "tests-gnu-omp",
-       "passed": 64,
-       "of": 64,
+       "passed": 65,
+       "of": 65,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine: 64/64 with 4 threads"}]
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine: 65/65 with 4 threads"}]
       }
      ],
      "gpu": []
@@ -1993,13 +1994,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf",
-       "passed": 64,
-       "of": 64,
+       "passed": 65,
+       "of": 65,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`64/64 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
        ]
       }
      ],
@@ -2007,13 +2008,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf-r4",
-       "passed": 60,
-       "of": 60,
+       "passed": 61,
+       "of": 61,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`60/60 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`61/61 passed`"}
        ]
       }
      ],
@@ -2022,59 +2023,56 @@
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 54,
-       "of": 54,
+       "passed": 55,
+       "of": 55,
        "gpu": "A30",
-       "where": "medooza job 1371938",
-       "date": "2026-12-06",
+       "where": "medooza job 1372717",
+       "date": "2026-12-11",
        "cite": [
-        {
-         "page": "docs/verification/contracts/device.md",
-         "text": "| 1371938 (2026-12-06) | e74c2572f125, the low-storage IMEX form and Kennedy and Carpenter's 2019 schemes (before v0.6.0) | 54/54"
-        },
-        {"page": "docs/verification/contracts/device.md", "text": "the tree e74c2572f125 on gnode01 (NVIDIA A30, driver 575.51.03) on 2026-12-06"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1372717 (2026-12-11) | the Runge–Kutta–Chebyshev form (#14 3.2, its night's step 02)"},
+        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 55/55"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 52,
-       "of": 52,
+       "passed": 53,
+       "of": 53,
        "gpu": "A30",
-       "where": "medooza job 1371939",
-       "date": "2026-12-06",
+       "where": "medooza job 1372718",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1371939 (2026-12-06) | e74c2572f125, single precision (`tests-nvf-oac-r4`) | 52/52"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30, driver 575.51.03) on 2026-12-06: 54/54 and,\nin single precision, 52/52"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1372718 (2026-12-11) | the same, single precision (`tests-nvf-oac-r4`)"},
+        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30,\ndriver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 54,
-       "of": 54,
+       "passed": 55,
+       "of": 55,
        "gpu": "RTX 4070",
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-11",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's\n   code, its comments edited): R8P 54/54"
+         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.2:\n   R8P 55/55"
         }
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 52,
-       "of": 52,
+       "passed": 53,
+       "of": 53,
        "gpu": "RTX 4070",
        "where": "development machine",
-       "date": "2026-12-06",
+       "date": "2026-12-11",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-06, the development machine (`--varset wsl`, driver 610.88), the tree 169248e94cae (e74c257's\n   code, its comments edited): R8P 54/54 and R4P 52/52"
+         "text": "**RTX 4070:** 2026-12-11, the development machine (`--varset wsl`, driver 610.88), the gate of #14's step 3.2:\n   R8P 55/55 and R4P 53/53"
         }
        ]
       }
@@ -2090,13 +2088,13 @@
       {
        "state": "ok",
        "mode": "tests-intel",
-       "passed": 64,
-       "of": 64,
+       "passed": 65,
+       "of": 65,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`64/64 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
        ]
       }
      ],
@@ -2104,13 +2102,13 @@
       {
        "state": "ok",
        "mode": "tests-intel-r4",
-       "passed": 60,
-       "of": 60,
+       "passed": 61,
+       "of": 61,
        "where": "development machine",
-       "date": "2026-12-10",
+       "date": "2026-12-11",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-10, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`60/60 passed`"}
+        {"page": "docs/guide/installation.md", "text": "2026-12-11, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "`61/61 passed`"}
        ]
       }
      ],

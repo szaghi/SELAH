@@ -54,7 +54,8 @@ module selah_stepper
 !<
 !< **Mask policy.** With `mask` present, the kernels update the active cells only. With `masked_q=.true.` at
 !< initialisation, the masked cells of every stage state hold q^n: the Butcher form writes q^n into them as it builds
-!< the stage state (in the same pass); the other forms keep the stage state in q, whose masked cells no update touches.
+!< the stage state (in the same pass); the RKC form always writes u^n into the masked cells of its stage states (they
+!< are registers); the other forms keep the stage state in q, whose masked cells no update touches.
 !< A caller whose residual reads masked cells (an immersed boundary extrapolating from the solid side) then sees q^n
 !< there at every stage. Default `.false.`: the Butcher register's masked cells are left untouched (v0.1.0 behaviour).
 !<
@@ -253,6 +254,7 @@ type :: stepper
    real(R_P), allocatable      :: kcl_a(:)                !< KCL: a_{k+1,k} (0 at the last stage).
    real(R_P), allocatable      :: kcl_c(:)                !< KCL 3R: a_{k+2,k} - b_k (0 at the last two stages).
    type(ketcheson_3s_form)     :: k3s                     !< Ketcheson's 3S* form (#14).
+   type(rkc_form)              :: rc                      !< Runge-Kutta-Chebyshev coefficients (#14, phase 3).
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
@@ -534,6 +536,9 @@ contains
       self%nstages = self%w2n%stages
    case(FORM_KCL_2R, FORM_KCL_3R) ! Kennedy, Carpenter & Lewis (2000): the registers X, R, E, u^n (and T, 3R)
       call kcl_setup(self)
+   case(FORM_RKC) ! Y_0 = u^n (1), the residual (2), F(Y_0) (3), Y_j by parity (4: odd j, 5: even j)
+      self%rc = rkc(self%scheme)
+      self%nstages = self%rc%stages
    case(FORM_KETCHESON_3S) ! Ketcheson's 3S*: S2 (1), the residual (2), S3 = u^n (3), a pair's E (4)
       self%k3s = ketcheson_3s(self%scheme)
       self%nstages = self%k3s%stages
@@ -583,7 +588,8 @@ contains
    allocate(self%on_q(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)), &
             self%ef(max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)))
    call euler_steps(self)
-   if (self%form == FORM_MULTISTEP .or. self%kcl_d > 0_I4P) then ! stage 1 on U^n, the others in their register
+   if (self%form == FORM_MULTISTEP .or. self%kcl_d > 0_I4P .or. self%form == FORM_RKC) then ! stage 1 on U^n, the
+                                                                    ! others in their register
       self%on_q = .false.
       self%on_q(1) = .true.
    elseif (self%form == FORM_BUTCHER .or. self%ls) then
@@ -1050,6 +1056,7 @@ contains
    if (allocated(self%kcl_a)) deallocate(self%kcl_a)
    if (allocated(self%kcl_c)) deallocate(self%kcl_c)
    self%k3s = ketcheson_3s_form()
+   self%rc = rkc_form()
    self%kcl_d = 0_I4P
    self%cssp = 0._R_P
    self%owned = .false. ; self%nstages = 0_I4P ; self%k_active = 0_I4P
@@ -1089,6 +1096,8 @@ contains
       call selah_copy(bx, q, self%regs(:,:,:,:,:,4), mask, mask_comp)
    case(FORM_KETCHESON_3S) ! S3 = u^n (S1 = q; S2 = 0, written by the first stage, which does not read it)
       call selah_copy(bx, q, self%regs(:,:,:,:,:,3), mask, mask_comp)
+   case(FORM_RKC) ! Y_0 = u^n in every cell, unmasked: the inactive cells of every stage state take Y_0 (the solution)
+      call selah_copy(bx, q, self%regs(:,:,:,:,:,1))
    case(FORM_LEAPFROG) ! the start-up's u^n, which is the history U^0 after it
       if (.not. history_ready(self)) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n (copied first: the register is scratch)
@@ -1194,6 +1203,8 @@ contains
       call selah_kcl_stage(bx, dt, self%kcl_a(k), self%kcl_c(k), self%bt%b(k), self%be_lo(k), k == 1_I4P, &
                            self%regs(:,:,:,:,:,2), r1, q, t=self%regs(:,:,:,:,:,5), e=self%regs(:,:,:,:,:,3), &
                            mask=mask, mask_comp=mask_comp)
+   case(FORM_RKC) ! Y_k from Y_0, Y_{k-1}, Y_{k-2}, F(Y_{k-1}) and F(Y_0); Y_s into q
+      call rkc_end_stage(self, k, bx, dt, q, mask, mask_comp)
    case(FORM_WILLIAMSON_2N) ! dQ = A_k dQ + dt R; q = q + B_k dQ
       call selah_williamson_2n_stage(bx, dt, self%w2n%a(k), self%w2n%b(k), self%regs(:,:,:,:,:,2), r1, q, mask, mask_comp)
    case(FORM_KETCHESON_2R) ! Ketcheson (2008): Euler steps of dt/6, the mid-step combination, the last stage
@@ -1720,6 +1731,51 @@ contains
       error stop 'selah stepper: step_error(second=.true.) needs a pair with two estimates (b_hat2: dopri-853, bs-54)'
    endsubroutine check_step_error
 
+   pure function rkc_slot(j) result(slot)
+   !< The register of the RKC stage value Y_j (#14 3.2): Y_0 = u^n in 1, Y_j in 4 (odd j) or 5 (even j), so that Y_j
+   !< takes the register of Y_{j-2}: the two swap roles by index, never by copy.
+   integer(I4P), intent(in) :: j    !< Stage value index.
+   integer(I4P)             :: slot !< Register slot.
+
+   slot = 1_I4P
+   if (j > 0_I4P) slot = merge(4_I4P, 5_I4P, modulo(j, 2_I4P) == 1_I4P)
+   endfunction rkc_slot
+
+   subroutine rkc_end_stage(self, k, bx, dt, q, mask, mask_comp)
+   !< Close stage k of the RKC form (#14 3.2): Y_k = (1 - mu_k - nu_k) Y_0 + mu_k Y_{k-1} + nu_k Y_{k-2}
+   !< + dt (mut_k F(Y_{k-1}) + gamt_k F(Y_0)), one fused kernel. Y_1 and Y_2 are written out of place (Y_{-1} and Y_0
+   !< are not registers to write over), Y_3..Y_{s-1} over Y_{k-2}, and Y_s into q.
+   class(stepper), intent(inout)        :: self      !< Stepper.
+   integer(I4P),   intent(in)           :: k         !< Stage.
+   type(box),      intent(in)           :: bx        !< Box.
+   real(R_P),      intent(in)           :: dt        !< Time step.
+   real(R_P),      intent(inout)        :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P)                            :: c0        !< 1 - mu_k - nu_k.
+
+   associate(f=>self%rc, y0=>self%regs(:,:,:,:,:,1), r=>self%regs(:,:,:,:,:,2), r0=>self%regs(:,:,:,:,:,3))
+   if (k == 1_I4P) then ! Y_1 = Y_0 + mut_1 dt F(Y_0)
+      call selah_rkc_stage(bx, dt, 1._R_P, 0._R_P, 0._R_P, f%mut(1), 0._R_P, r0, r0, y0, y0, self%regs(:,:,:,:,:,4), &
+                           ym2=y0, mask=mask, mask_comp=mask_comp)
+      return
+   endif
+   c0 = 1._R_P - f%mu(k) - f%nu(k)
+   if (k == f%stages) then
+      call selah_rkc_stage(bx, dt, c0, f%mu(k), f%nu(k), f%mut(k), f%gamt(k), r, r0, y0, &
+                           self%regs(:,:,:,:,:,rkc_slot(k - 1_I4P)), q, ym2=self%regs(:,:,:,:,:,rkc_slot(k - 2_I4P)), &
+                           mask=mask, mask_comp=mask_comp)
+   elseif (k == 2_I4P) then
+      call selah_rkc_stage(bx, dt, c0, f%mu(k), f%nu(k), f%mut(k), f%gamt(k), r, r0, y0, self%regs(:,:,:,:,:,4), &
+                           self%regs(:,:,:,:,:,5), ym2=y0, mask=mask, mask_comp=mask_comp)
+   else
+      call selah_rkc_stage(bx, dt, c0, f%mu(k), f%nu(k), f%mut(k), f%gamt(k), r, r0, y0, &
+                           self%regs(:,:,:,:,:,rkc_slot(k - 1_I4P)), self%regs(:,:,:,:,:,rkc_slot(k)), mask=mask, &
+                           mask_comp=mask_comp)
+   endif
+   endassociate
+   endsubroutine rkc_end_stage
+
    subroutine kcl_setup(self)
    !< The Kennedy–Carpenter–Lewis forms (#14 2.3): the coefficients of each stage from the Butcher tableau, which must
    !< have the form's structure (a_ij = b_j for j < i - d + 1, d = 2 or 3: KCL's 2R and 3R), and the error weights.
@@ -2004,6 +2060,7 @@ contains
    if (self%k_active == 0_I4P) return
    if (self%on_q(self%k_active)) return
    if (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP .or. self%ls .or. self%kcl_d > 0_I4P) slot = 1_I4P
+   if (self%form == FORM_RKC) slot = rkc_slot(self%k_active - 1_I4P) ! Y_{k-1}
    if (self%fp .and. history_ready(self)) slot = fp_state_slot(self, self%k_active) ! a fixed-point stage's
    endfunction state_slot
 
@@ -2019,6 +2076,8 @@ contains
       slot = kslot_e(self, row_of(self, self%k_active))
    case(FORM_SPLITTING)
       slot = 1_I4P
+   case(FORM_RKC) ! F(Y_0) in its own register, read by every stage; the others in register 2
+      slot = merge(3_I4P, 2_I4P, self%k_active == 1_I4P)
    case(FORM_MULTISTEP) ! R(Y_1) = R^n at the head of the residual ring; the others in their stage registers
       slot = ref_slot(self, REF_STAGE * REF_BASE + self%k_active, self%hs_phase)
       if (self%fp .and. history_ready(self) .and. self%k_active > 1_I4P) slot = fp_rhs_slot(self, self%k_active)
@@ -3007,7 +3066,7 @@ contains
    logical                    :: yes  !< Aliasing.
 
    yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP .and. self%form /= FORM_IMEX_LOW_STORAGE .and. &
-         self%form /= FORM_KCL_2R .and. self%form /= FORM_KCL_3R
+         self%form /= FORM_KCL_2R .and. self%form /= FORM_KCL_3R .and. self%form /= FORM_RKC
    endfunction state_aliases_q
 
    pure function stage_state_is_q(self, k) result(yes)

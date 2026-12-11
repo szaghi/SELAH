@@ -56,6 +56,7 @@ public :: shu_osher_2r_stage_err_box
 public :: williamson_2n_stage_box
 public :: kcl_stage_box
 public :: ketcheson_3s_stage_box
+public :: rkc_stage_box
 public :: stage_current_box
 public :: leapfrog_box
 public :: history_box
@@ -495,6 +496,45 @@ contains
       endif
    endif
    endsubroutine shu_osher_2r_stage_err_box
+
+   subroutine rkc_stage_box(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, y, ym2, mask, mask_comp)
+   !< A stage of the Runge-Kutta-Chebyshev form over the box (#14 3.2): y = c0 y0 + mu ym1 + nu ym2 + dt (mut r + gamt r0),
+   !< out of place with ym2 present, else in place over Y_{j-2} (y on entry). Masked: the inactive cells' y take y0.
+   type(box),    intent(in)              :: bx                 !< Box.
+   real(R_P),    intent(in)              :: dt                 !< Time step.
+   real(R_P),    intent(in)              :: c0, mu, nu         !< 1 - mu_j - nu_j, mu_j, nu_j.
+   real(R_P),    intent(in)              :: mut, gamt          !< mut_j, gamt_j.
+   real(R_P),    intent(in)              :: r(SELAH_BOUNDS)    !< F(Y_{j-1}).
+   real(R_P),    intent(in)              :: r0(SELAH_BOUNDS)   !< F(Y_0).
+   real(R_P),    intent(in)              :: y0(SELAH_BOUNDS)   !< Y_0 = u^n.
+   real(R_P),    intent(in)              :: ym1(SELAH_BOUNDS)  !< Y_{j-1}.
+   real(R_P),    intent(inout)           :: y(SELAH_BOUNDS)    !< Y_j (in place: Y_{j-2} on entry).
+   real(R_P),    intent(in),    optional :: ym2(SELAH_BOUNDS)  !< Y_{j-2}, out of place.
+   real(R_P),    intent(in),    optional :: mask(SELAH_BOUNDS) !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in),    optional :: mask_comp          !< Mask component (default: the last).
+
+   if (present(ym2)) then
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call rkc_stage_box_masked_first(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, ym2, y, mask, mask_comp)
+         else
+            call rkc_stage_box_masked_last(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, ym2, y, mask, mask_comp)
+         endif
+      else
+         call rkc_stage_box_plain(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, ym2, y)
+      endif
+   else
+      if (present(mask)) then
+         if (bx%layout == LAYOUT_V_FIRST) then
+            call rkc_stage_box_inplace_masked_first(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, y, mask, mask_comp)
+         else
+            call rkc_stage_box_inplace_masked_last(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, y, mask, mask_comp)
+         endif
+      else
+         call rkc_stage_box_inplace_plain(bx, dt, c0, mu, nu, mut, gamt, r, r0, y0, ym1, y)
+      endif
+   endif
+   endsubroutine rkc_stage_box
 
    subroutine ketcheson_3s_stage_box(bx, dt, g1, g2, g3, beta, delta, w, first, r, s2, s3, q, e, mask, mask_comp)
    !< A stage of Ketcheson's 3S* form over the box (#14 2.4): s2 = s2 + delta q; q = g1 q + g2 s2 + g3 s3 + dt beta r;
@@ -988,6 +1028,67 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC ketcheson_3s_stage_box_err_first_plain
 #include "selah_kernel_ketcheson_3s_stage_proc.INC"
+   ! rkc_stage (#14 3.2): out of place and in place, masked per layout, unmasked
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+#define SELAH_YM2_ARG , ym2
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC rkc_stage_box_masked_first
+#include "selah_kernel_rkc_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+#define SELAH_YM2_ARG , ym2
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC rkc_stage_box_masked_last
+#include "selah_kernel_rkc_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+#define SELAH_YM2_ARG , ym2
+#define SELAH_MASK_ARG
+#define SELAH_PROC rkc_stage_box_plain
+#include "selah_kernel_rkc_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+#define SELAH_RKC_INPLACE
+#define SELAH_YM2_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC rkc_stage_box_inplace_masked_first
+#include "selah_kernel_rkc_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+#define SELAH_RKC_INPLACE
+#define SELAH_YM2_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC rkc_stage_box_inplace_masked_last
+#include "selah_kernel_rkc_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+#define SELAH_RKC_INPLACE
+#define SELAH_YM2_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC rkc_stage_box_inplace_plain
+#include "selah_kernel_rkc_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#undef SELAH_RKC_INPLACE
+#undef SELAH_YM2_ARG
+
 #undef SELAH_ACTIVE
 #undef SELAH_MASK_ARG
 #undef SELAH_3S_ERR
