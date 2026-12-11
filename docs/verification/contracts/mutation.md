@@ -103,6 +103,16 @@ blind to.
 | analysis-internal-first-stage, analysis-internal-summation, analysis-internal-islands | the internal amplification: the exact first-stage copy counted as a write, the summation bound replaced by $\lvert Y_i\rvert$, the islands of $\lvert R\rvert \le 1$ kept |
 | analysis-tree-symmetry, analysis-algebraic-m, analysis-a-alpha-sector, analysis-linear-target, analysis-controller-gain | the tree symmetry without its factorials, $M$ without $bb^T$, the A($\alpha$) sector measured from the positive axis, the linear order's target $1/(j+1)!$, the controller's gain over $k + 1$ |
 | vv-internal-unit, vv-internal-reference, vv-controller-settled | the measuring programs: the unit roundoff ten times smaller, the exact 2N reference with $A$ for $B$, the settling threshold 5 instead of 0.05 |
+| *#14's phase 2: the schemes and forms it added* | |
+| nystrom3-weight, milne-simpson2-weight, simpson-order | a Nyström and a Milne–Simpson weight; Simpson's rule declared of order 3 |
+| heun3-weight, higham-hall-54s-bhat, ssp63-alpha, pkd53-beta, sspirk32-diagonal | a coefficient of a classical, an SSP, a 3S* and an implicit SSP scheme |
+| ssprk2-last-c, ssprk-n2-save-stage, ssprk-n2-combination | SSPRK(s,2)'s two-register form; SSPRK(n²,3)'s saved stage and recombination |
+| kcl-3r-carried, kcl-error-weight, kcl-setup-c | the KCL kernel's carried term and error weight, the KCL setup's coefficient |
+| ketcheson-3s-delta, ketcheson-3s-reject | the 3S* kernel's $\delta$; the 3S* form's `reject_step` from the wrong register |
+| *#14's G3: the Runge–Kutta–Chebyshev form* | |
+| rkc-mu-nu-swap, rkc-role-swap-skipped | $\mu$ and $\nu$ swapped in the stage kernel; $Y_{j-1}$ and $Y_{j-2}$ always in the same register |
+| rkc-beta-shift, rkc2-16-coefficient | `rkc_stages` one stage above the smallest; a typed coefficient of `rkc2-16` |
+| rkc-estimate-weight, rkc-r0-toggle | the RKC2 estimate's weight; the $F(Y_0)$ register not toggled after an accepted step |
 
 ## Program
 
@@ -112,7 +122,11 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
-**177 of 177 mutants killed** (2026-12-11: a full run of every mutant on the code of #14's phase 2, the 16 of that phase
+**183 of 183 mutants killed** (2026-12-11, #14's G3: the 6 mutants of the Runge–Kutta–Chebyshev form by `--only` on
+the code of phase 3: μ and ν swapped in the stage kernel, the roles of $Y_{j-1}$ and $Y_{j-2}$ not swapped, the β table
+shifted by one s in `rkc_stages`, the estimate's weight, the $F(Y_0)$ register not toggled, a typed coefficient of
+`rkc2-16`; killed by `selah_test_rkc`, `selah_vv_rkc` and the golden test. Then **177 of 177 mutants killed**
+(2026-12-11: a full run of every mutant on the code of #14's phase 2, the 16 of that phase
 among them: the weights of `nystrom-3` and `milne-simpson-2` and Simpson's order (killed by `selah_test_lmm` and
 `selah_test_nonautonomous`), a coefficient of `heun-3`, of `higham-hall-54s`'s estimate, of `ssp-63`, of `pkd-53-3s`
 and of `sspirk-32`, SSPRK(s,2)'s two-register form, SSPRK(n²,3)'s saved stage and recombination (`selah_vv_forms`, the

@@ -387,6 +387,18 @@ MUTANTS = [
      'f%beta(2) = 3.0214e-01_R_P'),
     ('ketcheson-3s-reject', L + 'selah_stepper.F90', 'if (self%form == FORM_KETCHESON_3S) call selah_copy(bx',
      'regs(:,:,:,:,:,3)', 'regs(:,:,:,:,:,1)'),
+    # G3 of #14: the Runge-Kutta-Chebyshev form, its stage count and its estimate
+    ('rkc-mu-nu-swap', L + 'selah_kernel_rkc_stage.INC', 'y(i1,i2,i3,i4,i5) = c0 * y0(i1,i2,i3,i4,i5) + mu * ym1',
+     'mu * ym1(i1,i2,i3,i4,i5) + nu * y(', 'nu * ym1(i1,i2,i3,i4,i5) + mu * y('),
+    ('rkc-role-swap-skipped', L + 'selah_stepper.F90', 'if (j > 0_I4P) slot = merge(4_I4P, 5_I4P',
+     'merge(4_I4P, 5_I4P', 'merge(4_I4P, 4_I4P'),
+    ('rkc-beta-shift', L + 'selah_schemes.F90', 'if (f%beta >= need) then', 's = n', 's = n + 1_I4P'),
+    ('rkc-estimate-weight', L + 'selah_stepper.F90', 'call selah_rkc_stage(bx, dt, 0.8_R_P, -0.8_R_P, 0._R_P',
+     '0.4_R_P, 0.4_R_P', '0.4_R_P, 0.5_R_P'),
+    ('rkc-r0-toggle', L + 'selah_stepper.F90', 'elseif (self%fsal_ready) then ! the accepted step\'s F(Y_s)',
+     'self%rc_r0 = 5_I4P - self%rc_r0', 'self%rc_r0 = self%rc_r0'),
+    ('rkc2-16-coefficient', L + 'selah_schemes_chebyshev.F90', 'case(216_I4P) ! rkc2-16', 'mu(2) = ',
+     'mu(2) = 1.0001_R_P * '),
 ]
 
 

@@ -56,6 +56,10 @@ residuals, and 4 times the host time, for an accuracy the problem did not ask fo
 
 On the A30 (medooza job 1372734, nvfortran 26.9) every scheme's checksum in `selah_test_rkc` equals the host's
 (gfortran 16.2) within $2.8\times10^{-14}$ relative: the device and the CPU step the same scheme to rounding.
+The A30 benchmark (`selah_bench_stepper`, job 1372740 on gnode01, against the base run 1372739 on the same node, every
+earlier operation within 0.28 %): a `rkc2-16` step through the stepper, 16 passes of `selah_rkc_stage` (6 field
+accesses each), runs at 803 GB/s, 0.99 of `lsrk-54`'s Williamson 2N step (808 GB/s): 0.320 ms a stage against 0.259,
+1.24 times, the ratio of their accesses (6 against 5) to 3 %.
 
 ## Findings
 

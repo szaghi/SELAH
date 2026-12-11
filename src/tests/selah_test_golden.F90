@@ -70,7 +70,10 @@ program selah_test_golden
 !< v14 (2026-12-10, #14 phase 2): v13's 474 lines unchanged and first, then the explicit schemes added after v13 in
 !< every form each has (the KCL 2R+/3R+ and 3S* forms included), the DIRKs added after it (tr-bdf2, norsett-sdirk-34,
 !< the sspirk families) as v11's two cases, and the Nystrom and Milne-Simpson schemes as v5's multistep cases.
-!< The golden file is src/tests/golden/selah_golden_v14.txt (R8P) or selah_golden_r4_v14.txt (R4P), looked up from the
+!<
+!< v15 (2026-12-11, #14 phase 3): v14's 633 lines unchanged and first, then the Runge-Kutta-Chebyshev schemes
+!< (rkc1-<s>, rkc2-<s>, 2 <= s <= 16) as v2's rk case, in FORM_RKC and in the Butcher form.
+!< The golden file is src/tests/golden/selah_golden_v15.txt (R8P) or selah_golden_r4_v15.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -81,8 +84,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v14.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v14.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v15.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v15.txt'
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
@@ -145,6 +148,7 @@ contains
                                                          SCHEME_HEUN_EULER_21, SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, &
                                                          SCHEME_CALVO_65, SCHEME_FEAGIN_108, 'lssp-5', 'lssp-13-1']
    integer :: s, f
+   character(SCHEME_NAME_LEN) :: nm !< A scheme name built at run time.
    do s=1, size(GOLDEN_RK)
       do f=1, size(FORMS)
          if (registers_needed(trim(GOLDEN_RK(s)), trim(FORMS(f))) < 0) cycle
@@ -291,6 +295,14 @@ contains
    do s=2, MILNE_SIMPSON_MAX_STEPS
       if (s == 3) cycle
       call record('multistep '//milne_simpson_name(int(s, I4P)), multistep_run(milne_simpson_name(int(s, I4P)), .false.))
+   enddo
+   ! v15: the Runge-Kutta-Chebyshev schemes of #14's phase 3, in their form and in the Butcher form
+   do f=1, 2
+      do s=2, RKC_MAX_STAGES ! the name in a variable first: nvfortran 26.9 garbles rkc_name's result in an expression
+         nm = rkc_name(int(f, I4P), int(s, I4P))
+         call record('rk '//trim(nm)//' '//FORM_RKC, rk_run(trim(nm), FORM_RKC))
+         call record('rk '//trim(nm)//' '//FORM_BUTCHER, rk_run(trim(nm), FORM_BUTCHER))
+      enddo
    enddo
    endsubroutine compute_all
 
