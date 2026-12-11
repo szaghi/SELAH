@@ -54,6 +54,9 @@ program selah_bench_stepper
 !<| kernels alexander-3: the same kernels and updates called by hand, without the stepper | 89 |
 !<| SELAH stepper kc-ark-3 (#13 4.2), the IMEX pair, each implicit stage solved by 2 updates: stage 1 (q copied: 2); stage i = 2..4 (q and 2(i - 1) derivatives read, Y written: 2i; E_i saved 2; 2 updates 18; K^I_i recovered 5); the update (8 derivatives and q read, q written: 10) | 105 |
 !<| kernels kc-ark-3: the same kernels and updates called by hand | 105 |
+!<| SELAH stepper, lsrk-54 in Williamson 2N (#14 2.3's reference): per stage dQ, r, q read, dQ, q written (5) | 25 |
+!<| SELAH stepper, kcl-54-2r in KCL 2R+ with its estimate (#14 2.3): u^n kept (2), stage 1 (r, q read; x, q, e written: 5), stages 2-9 (e read too: 6), step_error (3) | 58 |
+!<| SELAH stepper, rdpk-54-3s in 3S* with its estimate (#14 2.4): u^n kept (2), stage 1 (r, q, s3 read; s2, q, e written: 6), stages 2-10 (s2, e read too: 8), step_error (3) | 83 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
@@ -70,7 +73,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=41
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=44
 real(R8P),    parameter :: DT=1.e-3_R8P
 real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
 ! op 37's accesses per step, from its Krylov iterations (K per exponential, one sub-step each, measured at the start:
@@ -121,10 +124,13 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper alexander-3, 2 Newton 5x5 / stage',  &
                            'kernels alexander-3, the same by hand',           &
                            'SELAH stepper kc-ark-3, 2 Newton 5x5 / stage',     &
-                           'kernels kc-ark-3, the same by hand']
+                           'kernels kc-ark-3, the same by hand',              &
+                           'SELAH stepper lsrk-54 Williamson 2N',             &
+                           'SELAH stepper kcl-54-2r KCL 2R+ + estimate',      &
+                           'SELAH stepper rdpk-54-3s 3S* + estimate']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
                                                28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
-                                               43, 12, 15, 12, KRYLOV_FIELDS, 89, 89, 105, 105]
+                                               43, 12, 15, 12, KRYLOV_FIELDS, 89, 89, 105, 105, 25, 58, 83]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -161,6 +167,8 @@ real(R8P), pointer      :: pu(:,:,:,:,:), pr(:,:,:,:,:)
 type(butcher_tableau)   :: bt54, bt104
 type(box)               :: bx
 type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd, stdp, st43l, st43b, st853
+type(stepper)           :: st2n, stkcl, st3s !< #14's low-storage forms and their 2N reference.
+real(R8P), pointer      :: reg2n_d(:,:,:,:,:,:)=>null(), regkcl_d(:,:,:,:,:,:)=>null(), reg3s_d(:,:,:,:,:,:)=>null()
 real(R8P)               :: e_max, e_sum
 integer(I8P)            :: e_cells
 real(R8P)               :: cells, t(NOPS), ratio
@@ -202,6 +210,18 @@ call registers(reg43l_d, registers_needed(SCHEME_SSP_43, FORM_SHU_OSHER_2R))
 call st43l%initialize(SCHEME_SSP_43, FORM_SHU_OSHER_2R, lb=lbound(q_d), ub=ubound(q_d), registers=reg43l_d)
 call registers(reg43b_d, registers_needed(SCHEME_SSP_43, FORM_BUTCHER))
 call st43b%initialize(SCHEME_SSP_43, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=reg43b_d)
+! #14 G2: the 2N reference and the KCL and 3S* forms borrow op 3's registers (6 fields hold their 2 and 4): 10 more
+! fields would not fit the A30 beside the others (job 1372700: newton_krylov's registers then failed, as 1371902's);
+! each form writes every register before it reads it within a step
+reg2n_d(lbound(reg54_d,1):,lbound(reg54_d,2):,lbound(reg54_d,3):,lbound(reg54_d,4):,lbound(reg54_d,5):,1:) => &
+   reg54_d(:,:,:,:,:,1:registers_needed(SCHEME_LSRK_54, FORM_WILLIAMSON_2N))
+call st2n%initialize(SCHEME_LSRK_54, FORM_WILLIAMSON_2N, lb=lbound(q_d), ub=ubound(q_d), registers=reg2n_d)
+regkcl_d(lbound(reg54_d,1):,lbound(reg54_d,2):,lbound(reg54_d,3):,lbound(reg54_d,4):,lbound(reg54_d,5):,1:) => &
+   reg54_d(:,:,:,:,:,1:registers_needed(SCHEME_KCL_54_2R, FORM_KCL_2R))
+call stkcl%initialize(SCHEME_KCL_54_2R, FORM_KCL_2R, lb=lbound(q_d), ub=ubound(q_d), registers=regkcl_d)
+reg3s_d(lbound(reg54_d,1):,lbound(reg54_d,2):,lbound(reg54_d,3):,lbound(reg54_d,4):,lbound(reg54_d,5):,1:) => &
+   reg54_d(:,:,:,:,:,1:registers_needed(SCHEME_RDPK_54_3S, FORM_KETCHESON_3S))
+call st3s%initialize(SCHEME_RDPK_54_3S, FORM_KETCHESON_3S, lb=lbound(q_d), ub=ubound(q_d), registers=reg3s_d)
 call registers(reg853_d, registers_needed(SCHEME_DOPRI_853, FORM_BUTCHER))
 call st853%initialize(SCHEME_DOPRI_853, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=reg853_d)
 call st853%begin_step(bx, q_d) ! its stages, the residuals left in the registers: its two step_error read them
@@ -643,6 +663,9 @@ contains
          call selah_stage_state(bx, s-1, DT, at_d(:,s), q_d, reg54_d(:,:,:,:,:,2:), u_d)
       enddo
       call selah_step_update(bx, 5_I4P, DT, beta_d, reg54_d(:,:,:,:,:,2:), q_d, dq=dq_d)
+   case(42) ; call drive(st2n, .false.)
+   case(43) ; call drive_err(stkcl)
+   case(44) ; call drive_err(st3s)
    endselect
    endsubroutine launch
 
