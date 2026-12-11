@@ -994,14 +994,15 @@ contains
         SCHEME_SSPRK_152, SCHEME_SSPRK_162)
       ! Ketcheson (2008, eq. 3.8 and Pseudocode 1), SSPRK(s,2), C = s - 1: s - 1 Euler steps of dt/(s-1), then
       ! u^{n+1} = u^n/s + (s-1)/s (q + dt/(s-1) F(q))
-      block ! filled element by element: nvfortran 26.9 stops (an internal error, "nonconstant array lower bound") on
-         integer(I4P) :: s ! a constructor nesting implied-do loops of a run-time length
+      block ! local arrays filled element by element: nvfortran 26.9 stops (an internal error, "nonconstant array lower
+         integer(I4P)           :: s          ! bound") on a constructor nesting implied-do loops of a run-time length,
+         real(R_P), allocatable :: va(:), vb(:), vc(:) ! and ifx refuses an allocate of the result's components here
          s = ssprk2_stages(scheme)
-         r%stages = s
-         allocate(r%a(s), r%b(s), r%c(s))
-         r%a = 0._R_P ; r%b = 1._R_P ; r%c = 1._R_P / real(s - 1_I4P, R_P)
-         r%a(1) = 1._R_P ; r%b(1) = 0._R_P
-         r%a(s) = 1._R_P / real(s, R_P) ; r%b(s) = real(s - 1_I4P, R_P) / real(s, R_P) ; r%c(s) = 1._R_P / real(s, R_P)
+         allocate(va(s), vb(s), vc(s))
+         va = 0._R_P ; vb = 1._R_P ; vc = 1._R_P / real(s - 1_I4P, R_P)
+         va(1) = 1._R_P ; vb(1) = 0._R_P
+         va(s) = 1._R_P / real(s, R_P) ; vb(s) = real(s - 1_I4P, R_P) / real(s, R_P) ; vc(s) = 1._R_P / real(s, R_P)
+         r = shu_osher_2r_form(stages=s, a=va, b=vb, c=vc)
       endblock
    case(SCHEME_SSP_43)
       ! Kraaijevanger's SSP(4,3): Y2 = Y1 + dt/2 F(Y1), Y3 = Y2 + dt/2 F(Y2), Y4 = 2/3 Y1 + 1/3 Y3 + dt/6 F(Y3),
