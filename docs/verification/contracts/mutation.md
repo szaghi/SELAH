@@ -125,7 +125,9 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
-**187 of 187 mutants killed** (2026-12-11, #14's 2.6: the 4 mutants of the IMEX multistep schemes by `--only`, an
+**187 of 187 mutants killed** (2026-12-11: a full run of every mutant on the code of #14's phase 3 and 2.6, two halves
+side by side, `notes/mutation-run-2026-12-11-phase3.txt`; `stage-state-dt` made `selah_test_events` loop again, the
+harness's suite timeout counted it a kill). Before it, 2026-12-11, #14's 2.6: the 4 mutants of the IMEX multistep schemes by `--only`, an
 SBDF-3 weight, CNAB's implicit weight of $R^{\mathrm I}_n$, $E$ reading $R^{\mathrm I}$ one level off, the start-up
 copying $R^{\mathrm E}(U^n)$ into the wrong slot of the ring; killed by `selah_test_imex_lmm` and the golden test. A
 first candidate, every implicit-ring slot shifted by one, survived: it shifts the writes, the reads, the history and
