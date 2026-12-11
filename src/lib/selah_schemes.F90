@@ -971,7 +971,6 @@ contains
    !< Two-register Shu–Osher form (euler, ssp-22, ssp-33: ADAM's `runge-kutta-1/2/3` ark, brk, crk; ssp-43).
    character(*), intent(in) :: scheme !< Scheme name.
    type(shu_osher_2r_form)  :: r      !< Two-register form (0 stages if the scheme has none).
-   integer(I4P)             :: i      !< Counter.
 
    select case(trim(adjustl(scheme)))
    case(SCHEME_EULER)
@@ -986,12 +985,14 @@ contains
         SCHEME_SSPRK_152, SCHEME_SSPRK_162)
       ! Ketcheson (2008, eq. 3.8 and Pseudocode 1), SSPRK(s,2), C = s - 1: s - 1 Euler steps of dt/(s-1), then
       ! u^{n+1} = u^n/s + (s-1)/s (q + dt/(s-1) F(q))
-      block
-         integer(I4P) :: s
+      block ! filled element by element: nvfortran 26.9 stops (an internal error, "nonconstant array lower bound") on
+         integer(I4P) :: s ! a constructor nesting implied-do loops of a run-time length
          s = ssprk2_stages(scheme)
-         r = shu_osher_2r_form(stages=s, a=[1._R_P, [(0._R_P, i=2, s-1)], 1._R_P / real(s, R_P)], &
-                               b=[0._R_P, [(1._R_P, i=2, s-1)], real(s - 1_I4P, R_P) / real(s, R_P)], &
-                               c=[[(1._R_P / real(s - 1_I4P, R_P), i=1, s-1)], 1._R_P / real(s, R_P)])
+         r%stages = s
+         allocate(r%a(s), r%b(s), r%c(s))
+         r%a = 0._R_P ; r%b = 1._R_P ; r%c = 1._R_P / real(s - 1_I4P, R_P)
+         r%a(1) = 1._R_P ; r%b(1) = 0._R_P
+         r%a(s) = 1._R_P / real(s, R_P) ; r%b(s) = real(s - 1_I4P, R_P) / real(s, R_P) ; r%c(s) = 1._R_P / real(s, R_P)
       endblock
    case(SCHEME_SSP_43)
       ! Kraaijevanger's SSP(4,3): Y2 = Y1 + dt/2 F(Y1), Y3 = Y2 + dt/2 F(Y2), Y4 = 2/3 Y1 + 1/3 Y3 + dt/6 F(Y3),
