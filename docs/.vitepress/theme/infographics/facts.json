@@ -1881,12 +1881,12 @@
  ],
  "mutants": {"count": 161, "killed": 161, "date": "2026-12-10", "onPreviousRelease": 138},
  "golden": {
-  "file": "selah_golden_v13.txt",
-  "version": 13,
-  "cases": 474,
-  "values": 15168,
+  "file": "selah_golden_v14.txt",
+  "version": 14,
+  "cases": 633,
+  "values": 20256,
   "kinds": {
-   "rk": 79,
+   "rk": 147,
    "split": 4,
    "box": 28,
    "flat": 9,
@@ -1894,12 +1894,12 @@
    "decay": 20,
    "current": 36,
    "push": 24,
-   "multistep": 70,
+   "multistep": 97,
    "nordsieck": 17,
    "nystrom": 6,
    "stormer": 32,
    "magnus": 9,
-   "dirk": 42,
+   "dirk": 106,
    "imex": 92
   }
  },

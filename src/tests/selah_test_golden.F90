@@ -67,7 +67,10 @@ program selah_test_golden
 !< every pair of depth 2 or 3 (imex_low_storage_depth) once more in FORM_IMEX_LOW_STORAGE, the same two cases ('imex
 !< <name> low-storage fixed-point', 'imex <name> low-storage solve').
 !<
-!< The golden file is src/tests/golden/selah_golden_v13.txt (R8P) or selah_golden_r4_v13.txt (R4P), looked up from the
+!< v14 (2026-12-10, #14 phase 2): v13's 474 lines unchanged and first, then the explicit schemes added after v13 in
+!< every form each has (the KCL 2R+/3R+ and 3S* forms included), the DIRKs added after it (tr-bdf2, norsett-sdirk-34,
+!< the sspirk families) as v11's two cases, and the Nystrom and Milne-Simpson schemes as v5's multistep cases.
+!< The golden file is src/tests/golden/selah_golden_v14.txt (R8P) or selah_golden_r4_v14.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -78,9 +81,9 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v13.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v13.txt'
-integer,      parameter   :: MAXREC=640
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v14.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v14.txt'
+integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
@@ -127,6 +130,9 @@ contains
    !< Every scheme in every form, every splitting, every kernel (v2's cases, in v2's order); then v3's; then v4's.
    character(FORM_NAME_LEN), parameter :: FORMS(4) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
                                                       FORM_WILLIAMSON_2N, FORM_KETCHESON_2R]
+   character(FORM_NAME_LEN), parameter :: FORMS_V14(7) = [character(FORM_NAME_LEN) :: FORM_BUTCHER, FORM_SHU_OSHER_2R, &
+                                                          FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_KCL_2R, &
+                                                          FORM_KCL_3R, FORM_KETCHESON_3S]
    ! v2's and v3's Runge-Kutta schemes, in their order: their cases keep their place in the file
    character(SCHEME_NAME_LEN), parameter :: GOLDEN_RK(8) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER, SCHEME_SSP_22, &
                                                             SCHEME_SSP_33, SCHEME_SSP_54, SCHEME_SSP_104, SCHEME_RK4, &
@@ -265,6 +271,26 @@ contains
                   imex_run(trim(IMEX_SCHEMES(s)), .false., FORM_IMEX_LOW_STORAGE))
       call record('imex '//trim(IMEX_SCHEMES(s))//' low-storage solve', &
                   imex_run(trim(IMEX_SCHEMES(s)), .true., FORM_IMEX_LOW_STORAGE))
+   enddo
+   ! v14: the schemes of #14's phase 2 after v13's (a file is never edited): the explicit ones after RK_SCHEMES' first
+   ! 63 in every form each has (the KCL and 3S* forms included), the DIRKs after DIRK_SCHEMES' first 21, then the
+   ! Nystrom and the Milne-Simpson schemes as v5's and v6's multistep cases
+   do s=RK_V13+1, size(RK_SCHEMES)
+      do f=1, size(FORMS_V14)
+         if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))) < 0) cycle
+         call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS_V14(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))))
+      enddo
+   enddo
+   do s=22, size(DIRK_SCHEMES)
+      call record('dirk '//trim(DIRK_SCHEMES(s))//' fixed-point', rk_run(trim(DIRK_SCHEMES(s)), FORM_BUTCHER))
+      call record('dirk '//trim(DIRK_SCHEMES(s))//' solve', dirk_solve_run(trim(DIRK_SCHEMES(s))))
+   enddo
+   do s=3, NYSTROM_MAX_STEPS
+      call record('multistep '//nystrom_name(int(s, I4P)), multistep_run(nystrom_name(int(s, I4P)), .false.))
+   enddo
+   do s=2, MILNE_SIMPSON_MAX_STEPS
+      if (s == 3) cycle
+      call record('multistep '//milne_simpson_name(int(s, I4P)), multistep_run(milne_simpson_name(int(s, I4P)), .false.))
    enddo
    endsubroutine compute_all
 

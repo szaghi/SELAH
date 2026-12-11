@@ -17,17 +17,18 @@ splitting and every kernel computes on fixed inputs, since v3 the additions of v
 exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each pusher and the kernels v0.3.0 added;
 since v4 the Runge–Kutta schemes ported from FOODIE (#10), then the multistep schemes (v5, v6), the tableaux of #11
 (v7), the Nordsieck form (v8), the second-order systems (v9), the Magnus schemes (v10), the diagonally implicit
-schemes (v11), the IMEX pairs (v12) and the low-storage IMEX form with the schemes added after v12 (v13).
+schemes (v11), the IMEX pairs (v12), the low-storage IMEX form with the schemes added after v12 (v13), and the schemes
+of #14's phase 2 with the KCL and 3S* forms (v14).
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 474: v2's 41, v3's 76, v4's 43, then those of v5 to v13 (the Findings say what each adds); by kind `rk` 79, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 70, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 42, `imex` 92. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Cases | 633: v2's 41, v3's 76, v4's 43, then those of v5 to v14 (the Findings say what each adds); by kind `rk` 147, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 92. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v13.txt` (R8P) and `selah_golden_r4_v13.txt` (R4P), 15168 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v12's 410 lines are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v12.txt`, `selah_golden_r4_v12.txt`, 13120 values; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v14.txt` (R8P) and `selah_golden_r4_v14.txt` (R4P), 20256 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v13's 474 lines are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v13.txt`, `selah_golden_r4_v13.txt`, 15168 values; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
-| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v14) and a new default path in the test |
+| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v15) and a new default path in the test |
 
 The cases v3 adds, each a line of 32 values:
 
@@ -52,8 +53,8 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v13.txt   # only for a deliberate change, new file
-./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v13.txt   # its R4P twin, from a tests-*-r4 build
+./exe/selah_test_golden write src/tests/golden/selah_golden_v14.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v14.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
@@ -273,5 +274,10 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
   - a 13th-digit change of a 2N coefficient;
   - the unread Shu–Osher coefficient;
   - the leapfrog's `dt` check, what `initialize_companion` copies, the additive splitting's clocks.
+- **v14 (2026-12-10, #14 phase 2).** New cases, not new results: the explicit schemes added after v13 (the classical
+  tableaux and pairs, the SSP families, the Kennedy–Carpenter–Lewis and 3S* schemes) in every form each has, the KCL
+  2R+/3R+ and 3S* forms included (68 `rk` cases), the 32 DIRKs added (tr-bdf2, norsett-sdirk-34, the sspirk families)
+  as v11's two cases, and the Nyström and Milne–Simpson schemes as v5's multistep cases (27): 159 cases, 633 lines.
+  v13's 474 lines are v14's first 474 byte for byte, in both precisions; gfortran reproduces v14 bitwise in both.
 
   It is the cheapest net, and the least explanatory one: the case pages say *what* broke.
