@@ -16,5 +16,77 @@
 | `lsrk-33` | Williamson 2N | 3.19e-16 | 0.009265 |
 | `lsrk-54` | Butcher | 5.86e-16 | 0.001091 |
 | `lsrk-54` | Williamson 2N | 6.63e-16 | 0.001091 |
+| `lsrk-64` | Butcher | 4.16e-16 | 9.19e-04 |
+| `lsrk-64` | Williamson 2N | 4.44e-16 | 9.19e-04 |
+| `lsrk-74` | Butcher | 3.19e-16 | 7.63e-04 |
+| `lsrk-74` | Williamson 2N | 3.09e-16 | 7.63e-04 |
+| `lsrk-124` | Butcher | 1.93e-16 | 0.001271 |
+| `lsrk-124` | Williamson 2N | 6.56e-16 | 0.001271 |
+| `lsrk-134` | Butcher | 3.85e-16 | 8.96e-04 |
+| `lsrk-134` | Williamson 2N | 3.23e-16 | 8.96e-04 |
+| `lsrk-144` | Butcher | 5.55e-16 | 1.44e-04 |
+| `lsrk-144` | Williamson 2N | 1.94e-16 | 1.44e-04 |
+| `heun-euler-21` | Butcher | 3.33e-16 | 3.33e-16 |
+| `cash-karp-54` | Butcher | 3.54e-16 | 8.27e-04 |
+| `dopri-54` | Butcher | 3.16e-16 | 0.01673 |
+| `calvo-65` | Butcher | 1.63e-16 | 0.002352 |
+| `feagin-108` | Butcher | 2.27e-13 | 34.26 |
+| `runge-2` | Butcher | 2.15e-16 | 0.07214 |
+| `heun-2` | Butcher | 3.33e-16 | 3.33e-16 |
+| `kutta-3` | Butcher | 2.74e-16 | 0.07002 |
+| `ralston-4` | Butcher | 5.20e-16 | 0.00346 |
+| `shanks-4` | Butcher | 4.65e-16 | 0.009043 |
+| `butcher-6` | Butcher | 2.57e-16 | 0.05871 |
+| `ssp-53` | Butcher | 7.15e-16 | 0.001394 |
+| `jiang-shu-4` | Butcher | 5.03e-16 | 0.008229 |
+| `ssp-43` | Butcher | 3.37e-16 | 0.004646 |
+| `ssp-43` | two-register | 4.82e-16 | 0.004646 |
+| `shanks-7` | Butcher | 4.23e-16 | 0.001959 |
+| `shanks-7b` | Butcher | 4.30e-16 | 2.70e-04 |
+| `shanks-8` | Butcher | 5.59e-16 | 8.80e-04 |
+| `cooper-verner-8` | Butcher | 2.78e-16 | 0.08662 |
+| `tmy-7s` | Butcher | 3.99e-16 | 0.001742 |
+| `stepanov-10` | Butcher | 2.91e-16 | 3.42e-04 |
+| `zhang-10` | Butcher | 4.35e-16 | 5.48e-04 |
+| `bs-32` | Butcher | 3.12e-16 | 0.1219 |
+| `fehlberg-45` | Butcher | 3.43e-16 | 0.01069 |
+| `tsitouras-54` | Butcher | 6.94e-17 | 0.00965 |
+| `stepanov-54` | Butcher | 3.33e-16 | 0.009674 |
+| `pp-54a` | Butcher | 3.75e-16 | 0.00859 |
+| `pp-54b` | Butcher | 7.91e-16 | 4.37e-04 |
+| `dopri-65` | Butcher | 5.07e-16 | 9.32e-04 |
+| `tsit-pap-64` | Butcher | 5.34e-16 | 5.45e-04 |
+| `verner-65a` | Butcher | 2.36e-16 | 0.002854 |
+| `verner-65r` | Butcher | 2.48e-16 | 1.87e-04 |
+| `tsit-pap-75` | Butcher | 5.24e-16 | 7.15e-04 |
+| `verner-76e` | Butcher | 4.16e-16 | 2.53e-04 |
+| `verner-76r` | Butcher | 2.88e-16 | 0.003714 |
+| `sharp-smart-76` | Butcher | 4.41e-16 | 4.18e-04 |
+| `fehlberg-78` | Butcher | 2.48e-16 | 9.89e-04 |
+| `verner-78a` | Butcher | 3.89e-16 | 6.80e-04 |
+| `tsit-pap-86` | Butcher | 5.13e-16 | 5.05e-04 |
+| `dopri-87` | Butcher | 1.04e-16 | 6.96e-04 |
+| `verner-87e` | Butcher | 3.40e-16 | 8.67e-04 |
+| `verner-87r` | Butcher | 1.60e-16 | 4.30e-04 |
+| `enright-ver-87` | Butcher | 3.19e-16 | 6.14e-04 |
+| `fehlberg-89` | Butcher | 2.22e-15 | 5.391 |
+| `verner-89` | Butcher | 2.64e-16 | 0.02282 |
+| `tsitouras-98` | Butcher | 5.15e-16 | 0.001034 |
+| `verner-98e` | Butcher | 7.36e-16 | 5.08e-04 |
+| `verner-98r` | Butcher | 7.95e-16 | 4.81e-04 |
+| `sharp-98` | Butcher | 4.68e-16 | 6.43e-04 |
+| `dopri-853` | Butcher | 6.87e-16 | 0.00128 |
+| `bs-54` | Butcher | 1.70e-16 | 6.06e-04 |
+| `heun-3` | Butcher | 1.53e-16 | 0.01177 |
+| `ralston-2` | Butcher | 2.50e-16 | 0.04809 |
+| `wang-spiteri-21` | Butcher | 1.11e-15 | 0.3065 |
+| `wang-spiteri-32` | Butcher | 7.91e-16 | 0.01123 |
+| `wang-spiteri-33` | Butcher | 5.97e-16 | 0.05396 |
+| `wang-spiteri-53` | Butcher | 2.39e-16 | 0.002408 |
+| `merson-43` | Butcher | 2.12e-16 | 9.66e-04 |
+| `zonneveld-43` | Butcher | 5.03e-16 | 0.01756 |
+| `fehlberg-34` | Butcher | 3.11e-16 | 0.0381 |
+| `higham-hall-54` | Butcher | 2.10e-16 | 4.83e-04 |
+| `higham-hall-54s` | Butcher | 9.23e-16 | 0.00247 |
 
 Largest over 4 steps of inflow/outflow advection. The weights of euler, ssp-22 and ssp-104 (Ketcheson's $b_k = 1/10$) are uniform: for them the two columns agree, as they must.

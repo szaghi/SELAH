@@ -65,6 +65,17 @@ verner-98r         explicit json      16  0.0                    -
 sharp-98           explicit json      16  0.0                    -
 dopri-853          explicit json      12  0.0                    -
 bs-54              explicit json       8  0.0                    -
+heun-3             explicit json       3  0.0                    -
+ralston-2          explicit json       2  5.0e-1                 -
+wang-spiteri-21    explicit json       2  0.0                    -
+wang-spiteri-32    explicit json       3  0.0                    -
+wang-spiteri-33    explicit json       3  0.0                    -
+wang-spiteri-53    explicit json       5  0.0                    -
+merson-43          explicit json       5  0.0                    -
+zonneveld-43       explicit json       5  0.0                    -
+fehlberg-34        explicit json       5  0.0                    -
+higham-hall-54     explicit json       7  0.0                    -
+higham-hall-54s    explicit json       7  0.0                    -
 alexander-2        dirk     json       2  2.4142135623731        -
 alexander-3        dirk     json       3  0.0                    -
 backward-euler     dirk     json       1  unbounded (>= 1e30)    -
@@ -93,7 +104,7 @@ stated alexander-2: 2.4142135623731  ok
 stated trapezoid: 2.0  ok
 stated gauss-1: 2.0  ok
 stated backward-euler: unbounded (>= 1e30)  ok
-json and library dump agree on 45 tableaux: worst relative difference 1.42e-14  ok
+json and library dump agree on 56 tableaux: worst relative difference 2.84e-14  ok
 stored form of euler: 1.0, Butcher C equal  ok
 stored form of ssp-22: 1.0, Butcher C equal  ok
 stored form of ssp-33: 1.0, Butcher C equal  ok
@@ -178,6 +189,17 @@ verner-98r         butcher             181.1614   -4.4976  +0.5011i        1.08e
 sharp-98           butcher             116.7649   -5.1579  +0.5891i        6.96e-06  981.1320
 dopri-853          butcher             806.1304   -6.3937  +0.0000i        4.80e-05  5457.6125
 bs-54              butcher               7.0720   -3.9879  -0.0000i        4.22e-07  43.1243
+heun-3             butcher               3.2208   -1.0763  +2.2985i        1.92e-07  14.1629
+ralston-2          butcher               1.6480   -1.7071  +1.3836i        9.82e-08  7.1486
+wang-spiteri-21    butcher               1.7223   -1.0749  -1.3457i        1.03e-07  6.7171
+wang-spiteri-32    butcher               3.2208   -1.0763  +2.2985i        1.92e-07  14.7190
+wang-spiteri-33    butcher               2.4156   -1.0763  +2.2985i        1.44e-07  20.1170
+wang-spiteri-53    butcher              12.9416   -1.3211  +4.0565i        7.71e-07  66.0872
+merson-43          butcher               5.5844   -3.5483  -0.0000i        3.33e-07  28.0393
+zonneveld-43       butcher               1.6754   -0.2101  -2.9244i        9.99e-08  19.8244
+fehlberg-34        butcher               5.0087   -0.2983  +2.8727i        2.99e-07  34.6181
+higham-hall-54     butcher              12.0237    0.3729  +3.7712i        7.17e-07  195.9123
+higham-hall-54s    butcher               5.6351    0.5152  +3.7001i        3.36e-07  416.7084
 
 # Error constants: A^(q) = ||tau^(q)||_2 over the trees of order q, tau(t) = (b^T phi(t) - 1/gamma(t))/sigma(t); index = s (A^(p+1))^(1/p)
 scheme             kind       s   p      A^(p+1)    max|tau|     A^(p+2)      index
@@ -244,6 +266,17 @@ verner-98r         explicit  16   9    3.5118e-7   6.1366e-8   1.6423e-6     3.0
 sharp-98           explicit  16   9    7.4616e-7   2.7759e-7   1.5778e-6     3.3367
 dopri-853          explicit  12   8    6.2634e-6    1.672e-6   1.3503e-5      2.684
 bs-54              explicit   8   5    2.2169e-5   1.2696e-5   2.1261e-4    0.93808
+heun-3             explicit   3   3    4.6296e-2   4.1667e-2    4.834e-2     1.0772
+ralston-2          explicit   2   2    1.6667e-1   1.6667e-1   1.3827e-1     0.8165
+wang-spiteri-21    explicit   2   1       2.5e-1      2.5e-1   2.0226e-1        0.5
+wang-spiteri-32    explicit   3   2    8.3333e-2   8.3333e-2   7.3493e-2    0.86603
+wang-spiteri-33    explicit   3   3    9.0248e-2   7.8704e-2   7.3923e-2     1.3457
+wang-spiteri-53    explicit   5   3     2.271e-2   1.3889e-2   2.9577e-2     1.4159
+merson-43          explicit   5   4    5.7054e-3   4.1667e-3   7.4918e-3     1.3742
+zonneveld-43       explicit   5   4    1.4505e-2   8.3333e-3   1.6035e-2     1.7352
+fehlberg-34        explicit   5   3    6.8979e-3   5.9524e-3   1.2544e-2    0.95179
+higham-hall-54     explicit   7   5    1.7971e-3   8.3333e-4   2.4622e-3      1.977
+higham-hall-54s    explicit   7   5    2.4883e-3   1.6716e-3   4.1866e-3       2.11
 alexander-2        dirk       2   2    4.1685e-2    4.044e-2   5.7896e-2    0.40834
 alexander-3        dirk       3   3    2.9704e-2   2.5897e-2   6.5347e-2     0.9291
 backward-euler     dirk       1   1       5.0e-1      5.0e-1   8.9753e-1        0.5
@@ -303,6 +336,11 @@ verner-98r           9     8    4.1511e-6    3.4245    3.4159    0.0846
 sharp-98             9     8    1.2216e-5    1.7353     1.747  0.061082
 dopri-853            8     5    1.4804e-4    1.9585    1.9585 4.8593e-26
 bs-54                5     4    1.0595e-4    1.2676    1.1929   0.20923
+merson-43            4     3    3.2407e-2    1.1423    1.1853   0.17605
+zonneveld-43         4     3    1.4434e-1    1.7302    1.7683   0.10049
+fehlberg-34          3     4    7.1415e-3    1.0424    1.1476    1.8208
+higham-hall-54       5     4    2.0431e-3    1.6581    1.6414    0.8796
+higham-hall-54s      5     4    1.1354e-3    1.0486    1.8906    2.1915
 hw-sdirk-43          4     3    1.2469e-2    1.3135    1.4258   0.20081
 kc-esdirk-3          3     2    8.7829e-3    3.0583    1.6412    4.1708
 kc-esdirk-4          4     3    8.2432e-4    5.4791    1.3806    4.1264
@@ -348,7 +386,13 @@ tsitouras-98         -4.5013   13.509   12.600   9      1.0493     0.6498     1.
 verner-98e           -4.4762   13.443   12.546   9      1.0486     0.6518     1.1113     0.8665
 verner-98r           -4.5214   13.461   12.528   9      1.0505     0.6521     1.1120     0.8674
 sharp-98             -5.1917   10.962   10.124   9      1.0455     0.7320     1.0924     0.8947
+merson-43            -3.5483    6.406    5.000   4      1.1625     0.7161     1.1533     0.9306
+zonneveld-43         -2.7853    4.199    5.560   4      0.8123     0.7302     1.0082     0.8067
+fehlberg-34          -2.5827    3.949    4.633   5      0.9291     0.8085     1.0253     0.8856
+higham-hall-54       -4.3950    3.638    4.356   5      0.9253     0.8224     1.0197     0.8912
+higham-hall-54s      -4.2995    3.967    6.297   5      0.7309     0.7794     0.9623     0.8144
 not modelled: dopri-853 (its estimate combines two (DOP853)); bs-54 (two estimates, both must pass)
+elementary controller against Higham & Hall (1990) mu_pi: higham-hall-54 0.9253 (0.925), higham-hall-54s 0.7309 (0.731) within 5e-4  ok
 
 # Linear order: the largest p with b^T A^(j-1) 1 = 1/j!, j <= p (u' = lambda u)
 scheme             kind     order linear order
@@ -415,6 +459,17 @@ verner-98r         explicit     9            9
 sharp-98           explicit     9            9
 dopri-853          explicit     8            8
 bs-54              explicit     5            5
+heun-3             explicit     3            3
+ralston-2          explicit     2            2
+wang-spiteri-21    explicit     1            1
+wang-spiteri-32    explicit     2            3  (above the order)
+wang-spiteri-33    explicit     3            3
+wang-spiteri-53    explicit     3            3
+merson-43          explicit     4            4
+zonneveld-43       explicit     4            4
+fehlberg-34        explicit     3            3
+higham-hall-54     explicit     5            5
+higham-hall-54s    explicit     5            5
 alexander-2        dirk         2            2
 alexander-3        dirk         3            3
 backward-euler     dirk         1            1
@@ -538,5 +593,5 @@ pr-ssp3-332        imex      True       -0.129103  no
 pr-ssp3-433        imex      True       -0.154973  no
 backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
 
-84 tableaux, 13 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, trapezoid
+95 tableaux, 14 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, ralston-2, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, trapezoid
 all checks ok

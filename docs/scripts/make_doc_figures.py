@@ -762,7 +762,7 @@ class Figures:
                          fontsize=9.5)
         axs[0].set_ylim(1e-12, 1e180)
         axs[0].set_yticks([10.0 ** e for e in range(0, 181, 30)])
-        axs[0].text(20, 0.02, 'decay=: every scheme, max $\\leq 1$', ha='right', va='top', fontsize=7.5, color='0.3')
+        axs[0].text(20, 0.02, 'decay=: every scheme with $c_i \\geq 0$, max $\\leq 1$', ha='right', va='top', fontsize=7.5, color='0.3')
         axs[0].legend(fontsize=7, ncol=2, loc='upper left')
         for r in self.rows('decay-orders.dat'):
             steps, errs = pairs(r, 1, 4)

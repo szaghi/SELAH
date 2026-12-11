@@ -117,6 +117,17 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_SHARP_98` | `'sharp-98'` | 16 | 9(8) | — | Butcher (17) | Sharp (2000) |
 | `SCHEME_DOPRI_853` | `'dopri-853'` | 12 | 8(5,3) | — | Butcher (13) | Hairer, Nørsett & Wanner (1993) |
 | `SCHEME_BS_54` | `'bs-54'` | 8 | 5(4,4) | — | Butcher (9) | Bogacki & Shampine (1996) |
+| `SCHEME_HEUN_3` | `'heun-3'` | 3 | 3 | — | Butcher (4) | Heun (1900) |
+| `SCHEME_RALSTON_2` | `'ralston-2'` | 2 | 2 | — | Butcher (3) | Ralston (1962) |
+| `SCHEME_WANG_SPITERI_21` | `'wang-spiteri-21'` | 2 | 1 | — | Butcher (3) | Wang & Spiteri (2007) |
+| `SCHEME_WANG_SPITERI_32` | `'wang-spiteri-32'` | 3 | 2 | — | Butcher (4) | Wang & Spiteri (2007) |
+| `SCHEME_WANG_SPITERI_33` | `'wang-spiteri-33'` | 3 | 3 | — | Butcher (4) | Wang & Spiteri (2007) |
+| `SCHEME_WANG_SPITERI_53` | `'wang-spiteri-53'` | 5 | 3 | — | Butcher (6) | Wang & Spiteri (2007) |
+| `SCHEME_MERSON_43` | `'merson-43'` | 5 | 4(3) | — | Butcher (6) | Merson (1957) |
+| `SCHEME_ZONNEVELD_43` | `'zonneveld-43'` | 5 | 4(3) | — | Butcher (6) | Zonneveld (1964) |
+| `SCHEME_FEHLBERG_34` | `'fehlberg-34'` | 5 | 3(4) | — | Butcher (6) | Fehlberg (1969) |
+| `SCHEME_HIGHAM_HALL_54` | `'higham-hall-54'` | 7 | 5(4) | — | Butcher (8) | Higham & Hall (1990) |
+| `SCHEME_HIGHAM_HALL_54S` | `'higham-hall-54s'` | 7 | 5(4) | — | Butcher (8) | Higham & Hall (1990) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|
@@ -166,7 +177,7 @@ A scheme or a form is named by a character constant; an unknown name returns a f
 | `FORM_LINEAR_SSP_2R` | `'linear-ssp-2r'` |
 | `FORM_MULTISTEP` | `'multistep'` |
 | `FORM_IMEX_LOW_STORAGE` | `'imex-low-storage'` |
-| `RK_SCHEMES` | the 63 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
+| `RK_SCHEMES` | the 74 explicit Runge–Kutta names, `character(SCHEME_NAME_LEN)`, blank-padded: `trim` them |
 | `DIRK_SCHEMES` | the 21 diagonally implicit Runge–Kutta names, blank-padded |
 | `IMEX_SCHEMES` | the 27 IMEX pairs' names, blank-padded |
 | `SPLITTING_SCHEMES` | the 4 splitting names, blank-padded |

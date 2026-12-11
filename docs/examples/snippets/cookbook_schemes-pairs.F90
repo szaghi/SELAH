@@ -1,4 +1,4 @@
-character(SCHEME_NAME_LEN), parameter :: PAIRS_(33) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+character(SCHEME_NAME_LEN), parameter :: PAIRS_(38) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
                                                        SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
                                                        SCHEME_FEAGIN_108, SCHEME_SSP_43, SCHEME_BS_32, &
                                                        SCHEME_FEHLBERG_45, SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, &
@@ -9,7 +9,9 @@ character(SCHEME_NAME_LEN), parameter :: PAIRS_(33) = [character(SCHEME_NAME_LEN
                                                        SCHEME_TSIT_PAP_86, SCHEME_DOPRI_87, SCHEME_VERNER_87E, &
                                                        SCHEME_VERNER_87R, SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, &
                                                        SCHEME_VERNER_89, SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, &
-                                                       SCHEME_VERNER_98R, SCHEME_SHARP_98]
+                                                       SCHEME_VERNER_98R, SCHEME_SHARP_98, SCHEME_MERSON_43, &
+                                                       SCHEME_ZONNEVELD_43, SCHEME_FEHLBERG_34, &
+                                                       SCHEME_HIGHAM_HALL_54, SCHEME_HIGHAM_HALL_54S]
 type(butcher_tableau) :: bt
 type(stepper)         :: st
 integer(I4P)          :: s

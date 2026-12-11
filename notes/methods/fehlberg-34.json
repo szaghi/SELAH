@@ -1,0 +1,53 @@
+{
+ "name": "fehlberg-34",
+ "title": "Fehlberg RK3(4), Formula 1: third order advanced (FSAL), fourth-order estimate",
+ "source": "E. Fehlberg (1969), NASA TR R-315, 49 pp.",
+ "provenance": "ORIGINAL: https://ntrs.nasa.gov/api/citations/19690021375/downloads/19690021375.pdf, p. 22 (PDF p. 27), Table VII 'Coefficients for RK3(4), Formula 1'; c_k = 3rd-order weights, c^_k = 4th-order weights; alpha_2 = 4/9; the report advances with the third-order weights c_k (its Formula 1 is first-same-as-last on them): b here, the fourth-order c-hat_k as b_hat (#11 D4, as fehlberg-45)",
+ "exact": true,
+ "digits": null,
+ "stages": 5,
+ "order": 3,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "1/4",
+  "4/9",
+  "6/7",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/4"
+  ],
+  [
+   "4/81",
+   "32/81"
+  ],
+  [
+   "57/98",
+   "-432/343",
+   "1053/686"
+  ],
+  [
+   "1/6",
+   "0",
+   "27/52",
+   "49/156"
+  ]
+ ],
+ "b": [
+  "1/6",
+  "0",
+  "27/52",
+  "49/156",
+  "0"
+ ],
+ "b_hat": [
+  "43/288",
+  "0",
+  "243/416",
+  "343/1872",
+  "1/12"
+ ]
+}

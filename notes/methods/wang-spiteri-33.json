@@ -1,0 +1,31 @@
+{
+ "name": "wang-spiteri-33",
+ "title": "NSSP(3,3)",
+ "source": "R. Wang, R. J. Spiteri (2007), SIAM J. Numer. Anal., 45(5), 1871-1901",
+ "provenance": "ORIGINAL (author-hosted final-form preprint, 31 pp.): https://www.cs.usask.ca/~spiteri/63786-gg.pdf, Sec. 4.1, item (7), preprint p. 20 (journal page not shown in that copy)",
+ "exact": true,
+ "digits": null,
+ "stages": 3,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "-4/9",
+  "2/3"
+ ],
+ "a": [
+  [],
+  [
+   "-4/9"
+  ],
+  [
+   "7/6",
+   "-1/2"
+  ]
+ ],
+ "b": [
+  "1/4",
+  "0",
+  "3/4"
+ ]
+}

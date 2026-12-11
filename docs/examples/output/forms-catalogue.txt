@@ -63,3 +63,14 @@ verner-98r                    -              -              -
 sharp-98                      -              -              -
 dopri-853                     -              -              -
 bs-54                         -              -              -
+heun-3                        -              -              -
+ralston-2                     -              -              -
+wang-spiteri-21               -              -              -
+wang-spiteri-32               -              -              -
+wang-spiteri-33               -              -              -
+wang-spiteri-53               -              -              -
+merson-43                     -              -              -
+zonneveld-43                  -              -              -
+fehlberg-34                   -              -              -
+higham-hall-54                -              -              -
+higham-hall-54s               -              -              -

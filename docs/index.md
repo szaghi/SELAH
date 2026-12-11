@@ -39,7 +39,7 @@ features:
       width: 44
       height: 44
     title: A verified catalogue
-    details: Nine families. Sixty-three explicit Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, diagonally implicit Runge–Kutta schemes and IMEX pairs, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
+    details: Nine families. Seventy-four explicit Runge–Kutta schemes (SSP, low storage, classical, high order, embedded pairs), four splittings and Lie, the leapfrog with and without the RAW filter, explicit and implicit multistep schemes with the Nordsieck form, diagonally implicit Runge–Kutta schemes and IMEX pairs, Runge–Kutta–Nyström, Störmer and Cowell for second-order systems, and commutator-free Magnus integrators. Order conditions in extended precision, SSP coefficients computed, never typed in.
     link: /guide/schemes
     linkText: The families
   - icon:

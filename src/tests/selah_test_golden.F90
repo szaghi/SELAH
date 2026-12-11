@@ -80,7 +80,8 @@ integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
 character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v13.txt'
 character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v13.txt'
-integer,      parameter   :: MAXREC=480
+integer,      parameter   :: MAXREC=640
+integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -207,7 +208,7 @@ contains
       call record('multistep '//bdf_name(int(s, I4P)), multistep_run(bdf_name(int(s, I4P)), .false.))
    enddo
    ! v7: the explicit Runge-Kutta tableaux of #11 (phase 2), the RK_SCHEMES after the 18 of v4, in every form each has
-   do s=19, size(RK_SCHEMES)
+   do s=19, RK_V13 ! RK_SCHEMES' first 63, those of v7 .. v13 (#14 appends its schemes in v14's block, at the end)
       do f=1, size(FORMS)
          if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS(f))) < 0) cycle
          call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS(f))))

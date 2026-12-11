@@ -92,7 +92,7 @@ contains
    subroutine pairs
    !< The embedded pairs: the order they advance at, the order of their embedded weights, and what a step costs.
    !region pairs
-   character(SCHEME_NAME_LEN), parameter :: PAIRS_(33) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+   character(SCHEME_NAME_LEN), parameter :: PAIRS_(38) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
                                                           SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
                                                           SCHEME_FEAGIN_108, SCHEME_SSP_43, SCHEME_BS_32, &
                                                           SCHEME_FEHLBERG_45, SCHEME_TSITOURAS_54, SCHEME_STEPANOV_54, &
@@ -103,7 +103,9 @@ contains
                                                           SCHEME_TSIT_PAP_86, SCHEME_DOPRI_87, SCHEME_VERNER_87E, &
                                                           SCHEME_VERNER_87R, SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, &
                                                           SCHEME_VERNER_89, SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, &
-                                                          SCHEME_VERNER_98R, SCHEME_SHARP_98]
+                                                          SCHEME_VERNER_98R, SCHEME_SHARP_98, SCHEME_MERSON_43, &
+                                                          SCHEME_ZONNEVELD_43, SCHEME_FEHLBERG_34, &
+                                                          SCHEME_HIGHAM_HALL_54, SCHEME_HIGHAM_HALL_54S]
    type(butcher_tableau) :: bt
    type(stepper)         :: st
    integer(I4P)          :: s
@@ -120,14 +122,16 @@ contains
    endsubroutine pairs
 
    subroutine classical
-   !< The fixed-step schemes of issue #11: stages, order, and the stable step per stage on each axis.
+   !< The fixed-step schemes of issues #11 and #14: stages, order, and the stable step per stage on each axis.
    !region classical
-   character(SCHEME_NAME_LEN), parameter :: FIXED(15) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
+   character(SCHEME_NAME_LEN), parameter :: FIXED(21) = [character(SCHEME_NAME_LEN) :: SCHEME_RUNGE_2, SCHEME_HEUN_2, &
                                                          SCHEME_KUTTA_3, SCHEME_RALSTON_4, SCHEME_SHANKS_4, &
                                                          SCHEME_BUTCHER_6, SCHEME_SSP_53, SCHEME_JIANG_SHU_4, &
                                                          SCHEME_SHANKS_7, SCHEME_SHANKS_7B, SCHEME_SHANKS_8, &
                                                          SCHEME_COOPER_VERNER_8, SCHEME_TMY_7S, SCHEME_STEPANOV_10, &
-                                                         SCHEME_ZHANG_10]
+                                                         SCHEME_ZHANG_10, SCHEME_HEUN_3, SCHEME_RALSTON_2, &
+                                                         SCHEME_WANG_SPITERI_21, SCHEME_WANG_SPITERI_32, &
+                                                         SCHEME_WANG_SPITERI_33, SCHEME_WANG_SPITERI_53]
    type(butcher_tableau) :: bt
    integer(I4P)          :: s
 

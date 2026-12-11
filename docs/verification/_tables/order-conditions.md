@@ -65,5 +65,16 @@
 | `sharp-98` | 9 | 5.06e-16 | 1.55e-06 |
 | `dopri-853` | 8 | 7.12e-16 | 2.67e-05 |
 | `bs-54` | 5 | 3.78e-17 | 2.54e-05 |
+| `heun-3` | 3 | 3.70e-17 | 0.04167 |
+| `ralston-2` | 2 | 2.78e-17 | 0.1667 |
+| `wang-spiteri-21` | 1 | 0 | 0.25 |
+| `wang-spiteri-32` | 2 | 0 | 0.1667 |
+| `wang-spiteri-33` | 3 | 7.40e-17 | 0.1574 |
+| `wang-spiteri-53` | 3 | 3.70e-17 | 0.02778 |
+| `merson-43` | 4 | 5.55e-17 | 0.008333 |
+| `zonneveld-43` | 4 | 5.55e-17 | 0.0125 |
+| `fehlberg-34` | 3 | 3.28e-17 | 0.006614 |
+| `higham-hall-54` | 5 | 1.18e-16 | 0.001389 |
+| `higham-hall-54s` | 5 | 1.45e-16 | 0.001954 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

@@ -657,6 +657,60 @@ contains
       bt%c(14) = 0.4155848451833122780973707005648537224311_R_P
       bt%c(15) = 0.4155848451833122780973707005648537224311_R_P
       bt%c(16) = 1.0_R_P
+   case('heun-3')
+      ! K. Heun (1900), Z. Math. Phys., 45, 23-38
+      bt = zero_tableau(3_I4P, 3_I4P)
+      bt%a(2,1) = 1._R_P/3._R_P
+      bt%a(3,2) = 2._R_P/3._R_P
+      bt%b(1) = 1._R_P/4._R_P
+      bt%b(3) = 3._R_P/4._R_P
+      bt%c(2) = 1._R_P/3._R_P
+      bt%c(3) = 2._R_P/3._R_P
+   case('ralston-2')
+      ! A. Ralston (1962), Math. Comp., 16, 431-437
+      bt = zero_tableau(2_I4P, 2_I4P)
+      bt%a(2,1) = 2._R_P/3._R_P
+      bt%b(1) = 1._R_P/4._R_P
+      bt%b(2) = 3._R_P/4._R_P
+      bt%c(2) = 2._R_P/3._R_P
+   case('wang-spiteri-21')
+      ! R. Wang, R. J. Spiteri (2007), SIAM J. Numer. Anal., 45(5), 1871-1901
+      bt = zero_tableau(2_I4P, 1_I4P)
+      bt%a(2,1) = 3._R_P/4._R_P
+      bt%b(2) = 1._R_P
+      bt%c(2) = 3._R_P/4._R_P
+   case('wang-spiteri-32')
+      ! R. Wang, R. J. Spiteri (2007), SIAM J. Numer. Anal., 45(5), 1871-1901
+      bt = zero_tableau(3_I4P, 2_I4P)
+      bt%a(2,1) = 1._R_P/3._R_P
+      bt%a(3,2) = 1._R_P
+      bt%b(1) = 1._R_P/2._R_P
+      bt%b(3) = 1._R_P/2._R_P
+      bt%c(2) = 1._R_P/3._R_P
+      bt%c(3) = 1._R_P
+   case('wang-spiteri-33')
+      ! R. Wang, R. J. Spiteri (2007), SIAM J. Numer. Anal., 45(5), 1871-1901
+      bt = zero_tableau(3_I4P, 3_I4P)
+      bt%a(2,1) = -4._R_P/9._R_P
+      bt%a(3,1) = 7._R_P/6._R_P
+      bt%a(3,2) = -1._R_P/2._R_P
+      bt%b(1) = 1._R_P/4._R_P
+      bt%b(3) = 3._R_P/4._R_P
+      bt%c(2) = -4._R_P/9._R_P
+      bt%c(3) = 2._R_P/3._R_P
+   case('wang-spiteri-53')
+      ! R. Wang, R. J. Spiteri (2007), SIAM J. Numer. Anal., 45(5), 1871-1901
+      bt = zero_tableau(5_I4P, 3_I4P)
+      bt%a(2,1) = 1._R_P/7._R_P
+      bt%a(3,2) = 3._R_P/16._R_P
+      bt%a(4,3) = 1._R_P/3._R_P
+      bt%a(5,4) = 2._R_P/3._R_P
+      bt%b(1) = 1._R_P/4._R_P
+      bt%b(5) = 3._R_P/4._R_P
+      bt%c(2) = 1._R_P/7._R_P
+      bt%c(3) = 3._R_P/16._R_P
+      bt%c(4) = 1._R_P/3._R_P
+      bt%c(5) = 2._R_P/3._R_P
    endselect
    endfunction butcher_fixed
 

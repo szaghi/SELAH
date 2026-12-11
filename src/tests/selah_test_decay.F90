@@ -17,7 +17,9 @@ program selah_test_decay
 !<  (u: the field stepper; psi: a companion with decay). (i) The static equilibrium u* = lambda J / sigma, psi* = J is
 !<  kept to round-off at lambda dt = 50; (ii) the observed order with a smooth start is 2 (1 for euler; the variant's
 !<  order, notes §5) against a fine reference; (iii) at lambda dt = 50 the solution stays bounded where the explicit
-!<  stages of the same scheme blow up.
+!<  stages of the same scheme blow up; not for a scheme with a negative abscissa (wang-spiteri-33, c_2 = -4/9), whose
+!<  stage factor e^(c_i z) = e^(lambda |c_i| dt) grows (e^22 here; R4P: not finite): (i) and (iii) skipped for it, and
+!<  printed, and kept out of the report's stability runs (the figure of P5).
 !<
 !< Report mode (SELAH_VV_DIR set, selah_vv_cases), for the figure of P5 (docs/scripts/make_doc_figures.py): the largest
 !< |u|, |psi| after every step of the stability runs, with the decay integrated and explicit (decay-stability.dat), and
@@ -162,12 +164,20 @@ contains
    ! the static equilibrium at lambda dt = 50
    lam = 50._R_P
    y = run(name, lam*J/SIG, J, SIG, lam, J, 1._R_P, 4_I4P, .true.)
-   call check(all(abs(y - [lam*J/SIG, J]) <= 64*epsilon(1._R_P)*coef_scale(bt)*[lam*J/SIG, J]), &
-              name//': the coupled static equilibrium kept at lambda dt = 50')
+   if (minval(bt%c) < 0._R_P) then ! a stage before t^n: e^(c_i z) = e^(lambda |c_i| dt) (e^22; R4P: not finite)
+      print '(A)', '  skip  '//name//': the equilibrium at lambda dt = 50 (a negative abscissa: e^(c_i z) grows)'
+   else
+      call check(all(abs(y - [lam*J/SIG, J]) <= 64*epsilon(1._R_P)*coef_scale(bt)*[lam*J/SIG, J]), &
+                 name//': the coupled static equilibrium kept at lambda dt = 50')
+   endif
    ! stability at lambda dt = 50, from a perturbed state: bounded; the explicit stages blow up
-   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .true., report=.true.)
-   call check(all(abs(y) < 10._R_P), name//': bounded at lambda dt = 50 with the decay integrated')
-   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .false., report=.true.)
+   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .true., report=minval(bt%c) >= 0._R_P)
+   if (minval(bt%c) < 0._R_P) then ! a stage before t^n: its factor e^(c_i z) = e^(lambda |c_i| dt) grows
+      print '(A)', '  skip  '//name//': bounded at lambda dt = 50 (a negative abscissa: e^(c_i z) grows)'
+   else
+      call check(all(abs(y) < 10._R_P), name//': bounded at lambda dt = 50 with the decay integrated')
+   endif
+   y = run(name, 1._R_P, 0._R_P, SIG, lam, 0._R_P, 1._R_P, 20_I4P, .false., report=minval(bt%c) >= 0._R_P)
    call check(.not. all(abs(y) < 10._R_P), name//': the explicit stages blow up at lambda dt = 50')
 #if !defined _R_P_IS_R4P
    ! the order, lambda = 2, smooth start, t = 1

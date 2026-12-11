@@ -78,6 +78,17 @@ read these coefficients.
 | `sharp-98` | 16 | 9(8) | 0 | $7.46\cdot10^{-7}$ | Butcher | — | Sharp (2000) |
 | `dopri-853` | 12 | 8(5,3) | 0 | $6.26\cdot10^{-6}$ | Butcher | — | Hairer, Nørsett & Wanner (1993) |
 | `bs-54` | 8 | 5(4,4) | 0 | $2.22\cdot10^{-5}$ | Butcher | — | Bogacki & Shampine (1996) |
+| `heun-3` | 3 | 3 | 0 | $4.63\cdot10^{-2}$ | Butcher | — | Heun (1900) |
+| `ralston-2` | 2 | 2 | 0.5 | $1.67\cdot10^{-1}$ | Butcher | — | Ralston (1962) |
+| `wang-spiteri-21` | 2 | 1 | 0 | $2.50\cdot10^{-1}$ | Butcher | — | Wang & Spiteri (2007) |
+| `wang-spiteri-32` | 3 | 2 | 0 | $8.33\cdot10^{-2}$ | Butcher | — | Wang & Spiteri (2007) |
+| `wang-spiteri-33` | 3 | 3 | 0 | $9.02\cdot10^{-2}$ | Butcher | — | Wang & Spiteri (2007) |
+| `wang-spiteri-53` | 5 | 3 | 0 | $2.27\cdot10^{-2}$ | Butcher | — | Wang & Spiteri (2007) |
+| `merson-43` | 5 | 4(3) | 0 | $5.71\cdot10^{-3}$ | Butcher | — | Merson (1957) |
+| `zonneveld-43` | 5 | 4(3) | 0 | $1.45\cdot10^{-2}$ | Butcher | — | Zonneveld (1964) |
+| `fehlberg-34` | 5 | 3(4) | 0 | $6.90\cdot10^{-3}$ | Butcher | — | Fehlberg (1969) |
+| `higham-hall-54` | 7 | 5(4) | 0 | $1.80\cdot10^{-3}$ | Butcher | — | Higham & Hall (1990) |
+| `higham-hall-54s` | 7 | 5(4) | 0 | $2.49\cdot10^{-3}$ | Butcher | — | Higham & Hall (1990) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -101,7 +112,10 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 `SCHEME_SHARP_SMART_76`, `SCHEME_FEHLBERG_78`, `SCHEME_VERNER_78A`, `SCHEME_TSIT_PAP_86`, `SCHEME_DOPRI_87`,
 `SCHEME_VERNER_87E`, `SCHEME_VERNER_87R`, `SCHEME_ENRIGHT_VER_87`, `SCHEME_FEHLBERG_89`, `SCHEME_VERNER_89`,
 `SCHEME_TSITOURAS_98`, `SCHEME_VERNER_98E`, `SCHEME_VERNER_98R`, `SCHEME_SHARP_98`, and the pairs with two estimates
-`SCHEME_DOPRI_853` and `SCHEME_BS_54`; `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_DOPRI_853` and `SCHEME_BS_54`; and those of issue #14 ([below](#the-tableaux-of-issue-14)): `SCHEME_HEUN_3`,
+`SCHEME_RALSTON_2`, `SCHEME_WANG_SPITERI_21`, `SCHEME_WANG_SPITERI_32`, `SCHEME_WANG_SPITERI_33`,
+`SCHEME_WANG_SPITERI_53`, and the pairs `SCHEME_MERSON_43`, `SCHEME_ZONNEVELD_43`, `SCHEME_FEHLBERG_34`,
+`SCHEME_HIGHAM_HALL_54` and `SCHEME_HIGHAM_HALL_54S`; `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -304,6 +318,26 @@ form's:
 Shanks's five-stage formula (5-5) is not in: it has order 5 "only for certain values of h"; at order 4 its rows
 cancel terms of $10^4$ ($a_{52} = 11500$ with $c_2 = 1/9000$), and its stages miss 64 ε in double precision.
 
+### The tableaux of issue #14
+
+Issue #14 (step 2.1) adds classical tableaux and pairs by the same routine: a JSON per tableau as its source prints it,
+checked by `notes/methods-check.py` and generated into the same modules; each also carries the analysis of
+[the whole catalogue](/verification/properties/ssp-coefficients) (`notes/analysis-check.txt`: SSP coefficient,
+internal amplification, error constants, linear order, controller stability).
+
+| Name | Source | Notes |
+|---|---|---|
+| `heun-3` | Heun (1900) | his formula VI): $c = 0, 1/3, 2/3$, $b = (1/4, 0, 3/4)$ |
+| `ralston-2` | Ralston (1962) | the minimum-error-bound second-order scheme, $c_2 = 2/3$; SSP with $C = 1/2$ |
+| `wang-spiteri-21`, `-32`, `-33`, `-53` | Wang & Spiteri (2007) | their NSSP(2,1), (3,2), (3,3), (5,3): designed for the linear stability of WENO5 with a zero weight, not SSP. NSSP(3,3) has a stage before the step, $c_2 = -4/9$; NSSP(5,3) chains four Euler-like stages (stability function $1 + z + z^2/2 + z^3/6 + z^4/32 + z^5/224$) |
+| `merson-43` | Merson (1957) | read in the Encyclopedia of Mathematics (the 1957 proceedings are not online); $\hat b = (1/2, 0, -3/2, 2, 0)$, of order 3 |
+| `zonneveld-43` | Zonneveld (1964) | the tract's $r = 4$: classical rk4 and a fifth stage at $c = 3/4$; $\hat b = y^* - \mathrm{th}^4\mathrm{dy}$, of order 3 |
+| `fehlberg-34` | Fehlberg (1969) | RK3(4), formula 1 of NASA TR R-315: **advances with its third-order weights**, first-same-as-last on that solution, as the report does (#11's D4, as `fehlberg-45`): `order` 3, `embedded_order` 4 |
+| `higham-hall-54`, `-54s` | Higham & Hall (1990) | RK5(4)7FEq1 and RK5(4)7FEq3: Dormand–Prince-type FSAL pairs designed for a stable step-size controller at the stability boundary; the paper's $\mu_\pi$ (0.925, 0.731) is the elementary controller's spectral radius that [P8](/verification/properties/controller-stability) computes (0.9253, 0.7309). Eq3 stays stable over the wider range of the dominant eigenvalue's argument. The paper's Eq2 is not in |
+
+Not in, for want of a source to read: Sharp & Smart's 3(2) pair, Söderlind's 4(3) pair and a six-stage fifth-order
+scheme of Butcher ([Sources](/guide/sources#the-classical-tableaux-and-pairs-of-issue-14)).
+
 ### Every tableau
 
 Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated with the documentation):
@@ -314,7 +348,7 @@ Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated w
 `dense_order` (`dopri-54`: order 4); `dense_weights(bt, theta)` evaluates it ([Dense output](/cookbook/dense-output)).
 
 `butcher_tableau%b_hat` holds the embedded weights of a pair and `butcher_tableau%embedded_order` their order: the five
-embedded pairs ported from FOODIE (#10) and those of issue #11 have them; every other scheme leaves `b_hat`
+embedded pairs ported from FOODIE (#10) and those of issues #11 and #14 have them; every other scheme leaves `b_hat`
 unallocated and `embedded_order` 0. A pair advances with b, its higher-order weights, but for Fehlberg's, which
 advance with their lower-order ones as published (`embedded_order` above `order`); `b - b_hat` gives the error
 estimate.

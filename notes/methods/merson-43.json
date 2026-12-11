@@ -1,0 +1,53 @@
+{
+ "name": "merson-43",
+ "title": "Kutta-Merson method",
+ "source": "R. H. Merson (1957), An operational method for the study of integration processes, Proc. Symp. Data Processing, Weapons Res. Establ., Salisbury, S. Australia, pp. 110-125",
+ "provenance": "SECONDARY: Encyclopedia of Mathematics, 'Kutta-Merson method' (V. V. Pospelov; ISBN 1402006098), eq. (2), via http://web.archive.org/web/20250430004703/https://encyclopediaofmath.org/wiki/Kutta-Merson_method (live site 502). Original proceedings not found online.",
+ "exact": true,
+ "digits": null,
+ "stages": 5,
+ "order": 4,
+ "embedded_order": 3,
+ "c": [
+  "0",
+  "1/3",
+  "1/3",
+  "1/2",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "1/3"
+  ],
+  [
+   "1/6",
+   "1/6"
+  ],
+  [
+   "1/8",
+   "0",
+   "3/8"
+  ],
+  [
+   "1/2",
+   "0",
+   "-3/2",
+   "2"
+  ]
+ ],
+ "b": [
+  "1/6",
+  "0",
+  "0",
+  "2/3",
+  "1/6"
+ ],
+ "b_hat": [
+  "1/2",
+  "0",
+  "-3/2",
+  "2",
+  "0"
+ ]
+}

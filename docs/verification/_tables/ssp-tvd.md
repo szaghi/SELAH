@@ -65,6 +65,17 @@
 | `sharp-98` | — (not SSP) | 0.400 | — |
 | `dopri-853` | — (not SSP) | -1.000 | — |
 | `bs-54` | — (not SSP) | 1.050 | — |
+| `heun-3` | — (not SSP) | 1.050 | — |
+| `ralston-2` | — (not SSP) | 1.050 | — |
+| `wang-spiteri-21` | — (not SSP) | 0.700 | — |
+| `wang-spiteri-32` | — (not SSP) | 1.050 | — |
+| `wang-spiteri-33` | — (not SSP) | 1.050 | — |
+| `wang-spiteri-53` | — (not SSP) | 1.450 | — |
+| `merson-43` | — (not SSP) | 1.250 | — |
+| `zonneveld-43` | — (not SSP) | 1.050 | — |
+| `fehlberg-34` | — (not SSP) | 0.900 | — |
+| `higham-hall-54` | — (not SSP) | -1.000 | — |
+| `higham-hall-54s` | — (not SSP) | 1.800 | — |
 | `lmm-ssp-32` | 0.5000 | 0.525 | 1.050 |
 | `lmm-ssp-43` | 0.3333 | 0.417 | 1.250 |
 | `lmm-ssp-53` | 0.5000 | 0.550 | 1.100 |

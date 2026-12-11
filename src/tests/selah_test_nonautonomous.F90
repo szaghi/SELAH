@@ -496,6 +496,9 @@ contains
    ! 16 to 128 steps up to order 4: the many-stage order-4 schemes are pre-asymptotic on coarser grids (lsrk-74, in 60
    ! digits: orders 5.37, 2.67, 3.29 from 4 to 32 steps, then 3.72 and 3.87); orders above 4 reach the R8P floor sooner
    n0 = merge(4_I4P, 16_I4P, p >= 5)
+   ! fehlberg-34 (#14): its largest error moves in time on the coarse grids; in 40 digits 2.62, 2.84, 2.92, 2.96 from 64
+   ! to 1024 steps (3.46, 1.77, 2.62 from 16): 64 to 512 steps
+   if (trim(name) == SCHEME_FEHLBERG_34) n0 = 64_I4P
    do i=1, 4
       errors(i) = riccati_error(name, form, n0 * 2_I4P**(i-1))
    enddo

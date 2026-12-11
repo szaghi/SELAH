@@ -7,7 +7,7 @@ title: 2. The catalogue
 **Goal:** list SELAH's schemes and read, for each, its order, its SSP coefficient, the storage forms it runs in and
 their register counts, and its coefficients.
 
-SELAH ships a fixed catalogue: 63 explicit Runge–Kutta schemes, 21 diagonally implicit ones, 27 IMEX pairs, four
+SELAH ships a fixed catalogue: 74 explicit Runge–Kutta schemes, 21 diagonally implicit ones, 27 IMEX pairs, four
 splittings, the two leapfrog schemes (`leapfrog` and `leapfrog-raw`) and `lie`, which only the additive splitting of a
 field step with your own flow takes. Each comes with its coefficients, its order, its SSP coefficient and the storage
 forms it can run in. This chapter prints the Runge–Kutta schemes, explicit, diagonally implicit and IMEX, and the

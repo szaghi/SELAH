@@ -33,6 +33,12 @@ module selah_schemes
 !<| `ssp-53`    | 5 | 3 | 2.651 | Shu–Osher | Butcher | Ruuth (2006) |
 !<| `jiang-shu-4` | 4 | 4 | 0 | Shu–Osher | Butcher | Jiang & Shu (1996) |
 !<| `ssp-43`    | 4 | 3(2) | 2 | two-register (3 with its estimate) | Butcher, Shu–Osher | Kraaijevanger (1991); Conde, Fekete & Shadid (2018) |
+!<| `heun-3`    | 3 | 3 | 0 | Butcher | — | Heun (1900) |
+!<| `ralston-2` | 2 | 2 | 0 | Butcher | — | Ralston (1962) |
+!<| `wang-spiteri-21`, `-32`, `-33`, `-53` | 2, 3, 3, 5 | 1, 2, 3, 3 | 0 | Butcher | — | Wang & Spiteri (2007), NSSP |
+!<| `merson-43`, `zonneveld-43` | 5 | 4(3) | 0 | Butcher | — | Merson (1957), Zonneveld (1964) |
+!<| `fehlberg-34` | 5 | 3(4) | 0 | Butcher | — | Fehlberg (1969), RK3(4); advances at order 3 as published |
+!<| `higham-hall-54`, `-54s` | 7 | 5(4) | 0 | Butcher | — | Higham & Hall (1990), RK5(4)7FEq1 and Eq3 |
 !<
 !< The SSP coefficient is computed from the Shu–Osher form (`ssp_coefficient`), never typed in. The Butcher literals
 !< of `euler`, `ssp-22` and `ssp-33` and the Shu–Osher digits of `ssp-54` are written as in ADAM's `ssp_tableau`, so
@@ -57,7 +63,7 @@ module selah_schemes
 !< The tableaux of issue #11 (from `runge-2` on) are re-implemented from their papers: `notes/methods/<name>.json` holds
 !< each as published, notes/methods-check.py checks it against every order condition in 100-digit arithmetic and writes
 !< its literals into selah_schemes_fixed (fixed step) and selah_schemes_pairs (embedded pairs), which `butcher` reaches
-!< for these names.
+!< for these names. The classical tableaux and pairs of #14 (step 2.1, from `heun-3` on) are generated the same way.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P, SCHEME_NAME_LEN
 use selah_tableaux
@@ -80,6 +86,10 @@ public :: SCHEME_VERNER_65A, SCHEME_VERNER_65R, SCHEME_TSIT_PAP_75, SCHEME_VERNE
 public :: SCHEME_SHARP_SMART_76, SCHEME_FEHLBERG_78, SCHEME_VERNER_78A, SCHEME_TSIT_PAP_86, SCHEME_DOPRI_87
 public :: SCHEME_VERNER_87E, SCHEME_VERNER_87R, SCHEME_ENRIGHT_VER_87, SCHEME_FEHLBERG_89, SCHEME_VERNER_89
 public :: SCHEME_TSITOURAS_98, SCHEME_VERNER_98E, SCHEME_VERNER_98R, SCHEME_SHARP_98, SCHEME_DOPRI_853, SCHEME_BS_54
+! the schemes of #14 (phase 2)
+public :: SCHEME_HEUN_3, SCHEME_RALSTON_2, SCHEME_WANG_SPITERI_21, SCHEME_WANG_SPITERI_32, SCHEME_WANG_SPITERI_33
+public :: SCHEME_WANG_SPITERI_53, SCHEME_MERSON_43, SCHEME_ZONNEVELD_43, SCHEME_FEHLBERG_34, SCHEME_HIGHAM_HALL_54
+public :: SCHEME_HIGHAM_HALL_54S
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RK_SCHEMES
 public :: DIRK_SCHEMES
@@ -153,8 +163,19 @@ character(*), parameter :: SCHEME_VERNER_98R      = 'verner-98r'      !< Verner 
 character(*), parameter :: SCHEME_SHARP_98        = 'sharp-98'        !< Sharp (2000): 16 stages, order 9(8).
 character(*), parameter :: SCHEME_DOPRI_853       = 'dopri-853'       !< Hairer, Nørsett & Wanner (1993): 12 stages, order 8(5).
 character(*), parameter :: SCHEME_BS_54           = 'bs-54'           !< Bogacki & Shampine (1996): 8 stages, order 5(4).
+character(*), parameter :: SCHEME_HEUN_3          = 'heun-3'          !< #14: Heun (1900): 3 stages, order 3.
+character(*), parameter :: SCHEME_RALSTON_2       = 'ralston-2'       !< #14: Ralston (1962): 2 stages, order 2.
+character(*), parameter :: SCHEME_WANG_SPITERI_21 = 'wang-spiteri-21' !< #14: Wang & Spiteri (2007), NSSP(2,1): 2 stages, order 1.
+character(*), parameter :: SCHEME_WANG_SPITERI_32 = 'wang-spiteri-32' !< #14: Wang & Spiteri (2007), NSSP(3,2): 3 stages, order 2.
+character(*), parameter :: SCHEME_WANG_SPITERI_33 = 'wang-spiteri-33' !< #14: Wang & Spiteri (2007), NSSP(3,3): 3 stages, order 3.
+character(*), parameter :: SCHEME_WANG_SPITERI_53 = 'wang-spiteri-53' !< #14: Wang & Spiteri (2007), NSSP(5,3): 5 stages, order 3.
+character(*), parameter :: SCHEME_MERSON_43       = 'merson-43'       !< #14: Merson (1957): 5 stages, order 4(3).
+character(*), parameter :: SCHEME_ZONNEVELD_43    = 'zonneveld-43'    !< #14: Zonneveld (1964): 5 stages, order 4(3).
+character(*), parameter :: SCHEME_FEHLBERG_34     = 'fehlberg-34'     !< #14: Fehlberg (1969), RK3(4) Formula 1: 5 stages, order 3(4).
+character(*), parameter :: SCHEME_HIGHAM_HALL_54  = 'higham-hall-54'  !< #14: Higham & Hall (1990), RK5(4)7FEq1: 7 stages, order 5(4).
+character(*), parameter :: SCHEME_HIGHAM_HALL_54S = 'higham-hall-54s' !< #14: Higham & Hall (1990), RK5(4)7FEq3: 7 stages, order 5(4).
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(63) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(74) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -192,7 +213,12 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(63) = [character(SCHEME_NAME
                                                            SCHEME_TSITOURAS_98, &
                                                            SCHEME_VERNER_98E, SCHEME_VERNER_98R, &
                                                            SCHEME_SHARP_98, SCHEME_DOPRI_853, &
-                                                           SCHEME_BS_54] !< Every RK scheme.
+                                                           SCHEME_BS_54, &
+                                                           SCHEME_HEUN_3, SCHEME_RALSTON_2, SCHEME_WANG_SPITERI_21, &
+                                                           SCHEME_WANG_SPITERI_32, SCHEME_WANG_SPITERI_33, &
+                                                           SCHEME_WANG_SPITERI_53, SCHEME_MERSON_43, &
+                                                           SCHEME_ZONNEVELD_43, SCHEME_FEHLBERG_34, &
+                                                           SCHEME_HIGHAM_HALL_54, SCHEME_HIGHAM_HALL_54S] !< Every RK scheme.
 ! the diagonally implicit Runge–Kutta schemes of issue #13 (selah_schemes_dirk, generated by notes/dirk-imex-check.py):
 ! implicit, so outside RK_SCHEMES, whose every element is explicit
 character(SCHEME_NAME_LEN), parameter :: DIRK_SCHEMES(21) = [character(SCHEME_NAME_LEN) :: &
@@ -275,7 +301,18 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_VERNER_98R), &
                                                              len(SCHEME_SHARP_98), &
                                                              len(SCHEME_DOPRI_853), &
-                                                             len(SCHEME_BS_54)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_BS_54), &
+                                                             len(SCHEME_HEUN_3), &
+                                                             len(SCHEME_RALSTON_2), &
+                                                             len(SCHEME_WANG_SPITERI_21), &
+                                                             len(SCHEME_WANG_SPITERI_32), &
+                                                             len(SCHEME_WANG_SPITERI_33), &
+                                                             len(SCHEME_WANG_SPITERI_53), &
+                                                             len(SCHEME_MERSON_43), &
+                                                             len(SCHEME_ZONNEVELD_43), &
+                                                             len(SCHEME_FEHLBERG_34), &
+                                                             len(SCHEME_HIGHAM_HALL_54), &
+                                                             len(SCHEME_HIGHAM_HALL_54S)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

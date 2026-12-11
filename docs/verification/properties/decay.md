@@ -39,16 +39,20 @@ SELAH_VV_DIR=exe/vv-data ./exe/selah_test_decay   # decay-stability.dat, decay-o
 
 ![Exact decay: stability and order](/verification/decay.png)
 
-*The coupled pair at $\lambda\Delta t = 50$, with `decay=` and with $-\lambda\psi$ in the residual, every scheme; and its order at $\lambda = 2$.*
+*The coupled pair at $\lambda\Delta t = 50$, with `decay=` and with $-\lambda\psi$ in the residual, every scheme with $c_i \ge 0$; and its order at $\lambda = 2$.*
 
 | Check | Result | Bound |
 |---|---|---|
 | frozen source, the largest relative error over every $\lambda\Delta t$ and step | 3.4e-16 … 3.6e-15 (lsrk-144; lsrk-124 3.0e-15), every explicit scheme | $10^{-13}$ |
 | $\lambda = 0$ | bitwise the explicit step, every scheme (nvfortran: within 32 ε, see below) | exact |
 | $\lambda$ the smallest subnormal ($\lambda\Delta t/2$ rounds to 0) | bitwise the explicit step, no NaN (nvfortran: within 32 ε) | exact |
-| coupled equilibrium at $\lambda\Delta t = 50$ | kept, every scheme | 64 ε |
-| stability at $\lambda\Delta t = 50$ | bounded with `decay`; the explicit stages blow up, every scheme | — |
-| coupled order | 1.01 (euler), 1.98 (ssp-22, ssp-33, lsrk-33), 2.00 (ssp-54, ssp-104, rk4, lsrk-54); every one of the 63 explicit schemes checked | $\min(p, 2) \pm 0.15$ |
+| coupled equilibrium at $\lambda\Delta t = 50$ | kept, every scheme with $c_i \ge 0$ | 64 ε |
+| stability at $\lambda\Delta t = 50$ | bounded with `decay` (every scheme with $c_i \ge 0$); the explicit stages blow up, every scheme | — |
+| coupled order | 1.01 (euler), 1.98 (ssp-22, ssp-33, lsrk-33), 2.00 (ssp-54, ssp-104, rk4, lsrk-54); every one of the 74 explicit schemes checked | $\min(p, 2) \pm 0.15$ |
+
+A scheme with a stage before the step ($c_i < 0$: `wang-spiteri-33`, $c_2 = -4/9$) is outside this property: its
+stage factor $e^{c_i z} = e^{\lambda\lvert c_i\rvert\Delta t}$ grows ($e^{22}$ here), so the equilibrium and the
+bound are not checked for it, and it is not in the figure.
 
 Four mutants each fail it: the stage exponent without its abscissa, $\varphi_1 = 1$, the large-$\lambda$ branch
 without the $-1$, every abscissa 1.

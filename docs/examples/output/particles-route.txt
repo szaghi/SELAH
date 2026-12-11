@@ -63,3 +63,14 @@ verner-98r               F            2.7022
 sharp-98                 F            0.0000
 dopri-853                T            5.9604
 bs-54                    F            1.6643
+heun-3                   T            1.7321
+ralston-2                T            0.0000
+wang-spiteri-21          T            0.9428
+wang-spiteri-32          T            1.7321
+wang-spiteri-33          T            1.7321
+wang-spiteri-53          T            2.7828
+merson-43                T            3.4641
+zonneveld-43             F            2.8284
+fehlberg-34              F            0.0000
+higham-hall-54           F            0.0000
+higham-hall-54s          F            0.0000

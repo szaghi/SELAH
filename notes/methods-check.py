@@ -52,11 +52,15 @@ MAX_EXACT = 2 ** 24  # p._R_P/q._R_P only when p and q are exact in R4P too; 40 
 # The catalogue: the tableaux SELAH types from these files, by generated module (the SSP schemes, whose primary form
 # is Shu-Osher, are typed by hand in selah_schemes.F90 and are only checked here).
 FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6', 'shanks-7', 'shanks-7b', 'shanks-8',
-         'cooper-verner-8', 'tmy-7s', 'stepanov-10', 'zhang-10']
+         'cooper-verner-8', 'tmy-7s', 'stepanov-10', 'zhang-10',
+         # #14, phase 2 (step 2.1)
+         'heun-3', 'ralston-2', 'wang-spiteri-21', 'wang-spiteri-32', 'wang-spiteri-33', 'wang-spiteri-53']
 PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54b', 'dopri-65', 'tsit-pap-64',
          'verner-65a', 'verner-65r', 'tsit-pap-75', 'verner-76e', 'verner-76r', 'sharp-smart-76', 'fehlberg-78',
          'verner-78a', 'tsit-pap-86', 'dopri-87', 'verner-87e', 'verner-87r', 'enright-ver-87',
-         'fehlberg-89', 'verner-89', 'tsitouras-98', 'verner-98e', 'verner-98r', 'sharp-98', 'dopri-853', 'bs-54']
+         'fehlberg-89', 'verner-89', 'tsitouras-98', 'verner-98e', 'verner-98r', 'sharp-98', 'dopri-853', 'bs-54',
+         # #14, phase 2 (step 2.1)
+         'merson-43', 'zonneveld-43', 'fehlberg-34', 'higham-hall-54', 'higham-hall-54s']
 
 
 # ------------------------------------------------------------------------------------------------ numbers

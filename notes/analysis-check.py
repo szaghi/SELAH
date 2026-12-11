@@ -363,7 +363,12 @@ def controller_table() -> list:
     return rows
 
 
-def controller_section() -> list[str]:
+# The elementary controller's spectral radius at the real-axis boundary as Higham & Hall (1990, J. Comput. Appl. Math.
+# 29, 25, Tables 1 and 3: mu_pi) print it, 3 digits: an independent check of the linearisation (#14 2.1)
+PUBLISHED_ELEMENTARY = {'higham-hall-54': mp.mpf('0.925'), 'higham-hall-54s': mp.mpf('0.731')}
+
+
+def controller_section() -> tuple[list[str], list[str]]:
     lines = ['\n# Controller stability at the real-axis boundary (Hall 1985): spectral radius of the linearised map, < 1 '
              'stable']
     lines.append(f"{'pair':18s} {'z*':>9s} {'a':>8s} {'b':>8s} {'k':>3s}  " +
@@ -372,7 +377,13 @@ def controller_section() -> list[str]:
         lines.append(f'{name:18s} {z:9.4f} {da:8.3f} {db:8.3f} {k:3d}  ' +
                      ' '.join(f'{rho[c]:10.4f}' for c in analysis.CONTROLLERS))
     lines.append('not modelled: ' + '; '.join(f'{n} ({why})' for n, why in NOT_MODELLED.items()))
-    return lines
+    rows = {r[0]: r[5]['elementary'] for r in controller_table()}
+    bad = [f'{n}: elementary {rows.get(n)} vs published {v}' for n, v in PUBLISHED_ELEMENTARY.items()
+           if n not in rows or abs(rows[n] - float(v)) > 5e-4]
+    lines.append('elementary controller against Higham & Hall (1990) mu_pi: ' +
+                 ', '.join(f'{n} {rows.get(n, float("nan")):.4f} ({v})' for n, v in PUBLISHED_ELEMENTARY.items()) +
+                 f' within 5e-4  {"ok" if not bad else "FAIL"}')
+    return lines, bad
 
 
 def controller_fortran() -> str:
@@ -468,7 +479,9 @@ def main() -> int:
     failures += ([] if ok else [f'rk4 A^(5) = {rk4}']) + ebad
     print(f'\nrk4 A^(5) = sqrt(1745)/2880 within 1e-40  {"ok" if ok else "FAIL"}; tall and bushy trees against their '
           f'closed forms: {"ok" if not ebad else "; ".join(ebad)}')
-    print('\n'.join(controller_section()))
+    clines, cbad = controller_section()
+    print('\n'.join(clines))
+    failures += cbad
     nlines, nbad = linear_section()
     print('\n'.join(nlines))
     failures += nbad

@@ -87,7 +87,7 @@ Strong stability, energy, conservation and exact decay: what a scheme keeps over
 
 [![Telescoping](/verification/telescoping.png)<strong>P4 Conservation</strong><span>The conservation defect with `stage_weight` (coloured) and with uniform weights (grey), largest over 4 steps.</span>](/verification/properties/conservation#results)
 
-[![Exact decay: stability and order](/verification/decay.png)<strong>P5 Exact decay</strong><span>The coupled pair at $\lambda\Delta t = 50$, with `decay=` and with $-\lambda\psi$ in the residual, every scheme; and its order at $\lambda = 2$.</span>](/verification/properties/decay#results)
+[![Exact decay: stability and order](/verification/decay.png)<strong>P5 Exact decay</strong><span>The coupled pair at $\lambda\Delta t = 50$, with `decay=` and with $-\lambda\psi$ in the residual, every scheme with $c_i \ge 0$; and its order at $\lambda = 2$.</span>](/verification/properties/decay#results)
 
 [![Order reduction of the DIRK schemes on the Prothero–Robinson problem](/verification/order-reduction.png)<strong>P7 Order reduction</strong><span>Order reduction of the DIRK schemes on the Prothero–Robinson problem</span>](/verification/properties/order-reduction#results)
 

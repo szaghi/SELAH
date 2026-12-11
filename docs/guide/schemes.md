@@ -17,11 +17,13 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
   - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
     whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region.
-  - *Classical, fixed step*: `rk4`, `runge-2`, `heun-2`, `kutta-3`, `ralston-4`, `shanks-4`, `butcher-6`,
-    `jiang-shu-4`.
+  - *Classical, fixed step*: `rk4`, `runge-2`, `ralston-2`, `heun-2`, `heun-3`, `kutta-3`, `ralston-4`, `shanks-4`,
+    `butcher-6`, `jiang-shu-4`, and Wang & Spiteri's `wang-spiteri-21`, `-32`, `-33`, `-53` (built for WENO's
+    linear stability).
   - *High order, fixed step*: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`, `stepanov-10`,
     `zhang-10`, from the original papers, their order conditions checked in extended precision.
-  - *Embedded pairs, for an adaptive step*: `heun-euler-21`, `bs-32`, `fehlberg-45`, `cash-karp-54`, `dopri-54`,
+  - *Embedded pairs, for an adaptive step*: `heun-euler-21`, `bs-32`, `fehlberg-34`, `merson-43`, `zonneveld-43`,
+    `fehlberg-45`, `cash-karp-54`, `dopri-54`, `higham-hall-54`, `higham-hall-54s` (stable step-size control),
     `tsitouras-54`, `stepanov-54`, `pp-54a`, `pp-54b`, `calvo-65`, `dopri-65`, `tsit-pap-64`, `verner-65a`,
     `verner-65r`, `tsit-pap-75`, `verner-76e`, `verner-76r`, `sharp-smart-76`, `fehlberg-78`, `verner-78a`,
     `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`, `verner-89`,

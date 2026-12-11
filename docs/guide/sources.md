@@ -125,6 +125,34 @@ checked by `notes/methods-check.py` against every order condition in 100-digit a
   strong stability preserving Runge–Kutta methods*, arXiv:1806.08693 (2018), section 2.2. The embedded weights of
   `ssp-43`.
 
+### The classical tableaux and pairs of issue #14
+
+Typed and checked as those of #11 ([Schemes](/reference/schemes#the-tableaux-of-issue-14)); each JSON records the
+copy read.
+
+- K. Heun (1900), above, formula VI), p. 30. `heun-3`.
+- A. Ralston (1962), above, eqs. (3.1) and (3.5), p. 432 ($\alpha_2 = 2/3$). `ralston-2`.
+- R. Wang, R. J. Spiteri, *Linear instability of the fifth-order WENO method*, SIAM J. Numer. Anal. 45 (2007)
+  1871–1901, section 4.1, items (5)–(8) (the author's copy). `wang-spiteri-21`, `wang-spiteri-32`,
+  `wang-spiteri-33`, `wang-spiteri-53`: their NSSP(2,1), (3,2), (3,3) and (5,3), designed for the linear stability of
+  WENO5, not SSP.
+- R. H. Merson, *An operational method for the study of integration processes*, Proc. Symp. Data Processing, Weapons
+  Research Establishment, Salisbury (1957) 110–125; read in the Encyclopedia of Mathematics, *Kutta–Merson method*,
+  eq. (2) (the proceedings are not online). `merson-43`.
+- J. A. Zonneveld, *Automatic numerical integration*, Math. Centre Tracts 8, Mathematisch Centrum, Amsterdam (1964),
+  chapter 5, p. 50 ($r = 4$). `zonneveld-43`; its embedded weights are $y^* - \mathrm{th}^4\mathrm{dy}$, the
+  fourth-order solution less the tract's estimate of the $h^4$ term (pp. 13–14).
+- E. Fehlberg, *Low-order classical Runge–Kutta formulas with stepsize control and their application to some heat
+  transfer problems*, NASA TR R-315 (1969), Table VII (RK3(4), formula 1). `fehlberg-34`, advanced at order 3 as the
+  report does (first-same-as-last on that solution).
+- D. J. Higham, G. Hall, *Embedded Runge–Kutta formulae with stable equilibrium states*, J. Comput. Appl. Math. 29
+  (1990) 25–33, Tables 1 and 3 (the author's copy). `higham-hall-54` (RK5(4)7FEq1) and `higham-hall-54s` (RK5(4)7FEq3,
+  stable over the wider range of the dominant eigenvalue's argument).
+
+Not in, for want of a source to read: the 3(2) pair of Sharp & Smart (SIAM J. Sci. Comput. 14 (1993) 338–348, behind
+the publisher's wall), Söderlind's 4(3) pair (no publication prints it) and a six-stage fifth-order scheme of Butcher
+(his 1964 paper has none; two different tableaux circulate under his name, uncited).
+
 ### Linear multistep schemes
 
 - F. Bashforth, J. C. Adams, *An Attempt to Test the Theories of Capillary Action*, Cambridge University Press (1883).

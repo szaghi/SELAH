@@ -1,0 +1,74 @@
+{
+ "name": "higham-hall-54",
+ "title": "Embedded Runge-Kutta formulae with stable equilibrium states (RK5(4)7FEq1)",
+ "source": "D. J. Higham, G. Hall (1990), J. Comput. Appl. Math., 29, 25-33",
+ "provenance": "ORIGINAL: author copy https://webhomes.maths.ed.ac.uk/~dhigham/Publications/P6.pdf, p. 28, Table 1 'Coefficients of RK5(4)7FEq1' (scanned, read at 400 dpi)",
+ "exact": true,
+ "digits": null,
+ "stages": 7,
+ "order": 5,
+ "embedded_order": 4,
+ "c": [
+  "0",
+  "2/9",
+  "1/3",
+  "1/2",
+  "3/5",
+  "1",
+  "1"
+ ],
+ "a": [
+  [],
+  [
+   "2/9"
+  ],
+  [
+   "1/12",
+   "1/4"
+  ],
+  [
+   "1/8",
+   "0",
+   "3/8"
+  ],
+  [
+   "91/500",
+   "-27/100",
+   "78/125",
+   "8/125"
+  ],
+  [
+   "-11/20",
+   "27/20",
+   "12/5",
+   "-36/5",
+   "5"
+  ],
+  [
+   "1/12",
+   "0",
+   "27/32",
+   "-4/3",
+   "125/96",
+   "5/48"
+  ]
+ ],
+ "b": [
+  "1/12",
+  "0",
+  "27/32",
+  "-4/3",
+  "125/96",
+  "5/48",
+  "0"
+ ],
+ "b_hat": [
+  "2/15",
+  "0",
+  "27/80",
+  "-2/15",
+  "25/48",
+  "1/24",
+  "1/10"
+ ]
+}

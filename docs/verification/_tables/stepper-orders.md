@@ -140,3 +140,25 @@
 | `dopri-853` | Butcher, stages on q | 8 | 5.975 | 0.300 | 0.361 | 2.25e-15 |
 | `bs-54` | Butcher | 5 | 5.266 | 5.076 | 5.009 | 4.85e-14 |
 | `bs-54` | Butcher, stages on q | 5 | 5.266 | 5.076 | 5.009 | 4.85e-14 |
+| `heun-3` | Butcher | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `heun-3` | Butcher, stages on q | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `ralston-2` | Butcher | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `ralston-2` | Butcher, stages on q | 2 | 2.000 | 2.000 | 2.000 | 3.92e-05 |
+| `wang-spiteri-21` | Butcher | 1 | 0.992 | 0.994 | 0.997 | 0.004791 |
+| `wang-spiteri-21` | Butcher, stages on q | 1 | 0.992 | 0.994 | 0.997 | 0.004791 |
+| `wang-spiteri-32` | Butcher | 2 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `wang-spiteri-32` | Butcher, stages on q | 2 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `wang-spiteri-33` | Butcher | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `wang-spiteri-33` | Butcher, stages on q | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `wang-spiteri-53` | Butcher | 3 | 2.999 | 3.000 | 3.000 | 3.00e-08 |
+| `wang-spiteri-53` | Butcher, stages on q | 3 | 2.999 | 3.000 | 3.000 | 3.00e-08 |
+| `merson-43` | Butcher | 4 | 4.015 | 4.004 | 4.001 | 7.85e-10 |
+| `merson-43` | Butcher, stages on q | 4 | 4.015 | 4.004 | 4.001 | 7.85e-10 |
+| `zonneveld-43` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `zonneveld-43` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `fehlberg-34` | Butcher | 3 | 3.013 | 3.003 | 3.001 | 1.72e-08 |
+| `fehlberg-34` | Butcher, stages on q | 3 | 3.013 | 3.003 | 3.001 | 1.72e-08 |
+| `higham-hall-54` | Butcher | 5 | 5.001 | 5.000 | 5.000 | 9.62e-12 |
+| `higham-hall-54` | Butcher, stages on q | 5 | 5.001 | 5.000 | 5.000 | 9.62e-12 |
+| `higham-hall-54s` | Butcher | 5 | 5.001 | 5.000 | 5.000 | 9.79e-12 |
+| `higham-hall-54s` | Butcher, stages on q | 5 | 5.001 | 5.000 | 5.000 | 9.79e-12 |

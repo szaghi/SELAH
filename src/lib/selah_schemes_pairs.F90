@@ -2175,6 +2175,164 @@ contains
       bt%c(6) = 3._R_P/4._R_P
       bt%c(7) = 1._R_P
       bt%c(8) = 1._R_P
+   case('merson-43')
+      ! R. H. Merson (1957), An operational method for the study of integration processes, Proc. Symp. Data
+      ! Processing, Weapons Res. Establ., Salisbury, S. Australia, pp. 110-125
+      bt = zero_tableau(5_I4P, 4_I4P)
+      allocate(bt%b_hat(5)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 3_I4P
+      bt%a(2,1) = 1._R_P/3._R_P
+      bt%a(3,1) = 1._R_P/6._R_P
+      bt%a(3,2) = 1._R_P/6._R_P
+      bt%a(4,1) = 1._R_P/8._R_P
+      bt%a(4,3) = 3._R_P/8._R_P
+      bt%a(5,1) = 1._R_P/2._R_P
+      bt%a(5,3) = -3._R_P/2._R_P
+      bt%a(5,4) = 2._R_P
+      bt%b(1) = 1._R_P/6._R_P
+      bt%b(4) = 2._R_P/3._R_P
+      bt%b(5) = 1._R_P/6._R_P
+      bt%b_hat(1) = 1._R_P/2._R_P
+      bt%b_hat(3) = -3._R_P/2._R_P
+      bt%b_hat(4) = 2._R_P
+      bt%c(2) = 1._R_P/3._R_P
+      bt%c(3) = 1._R_P/3._R_P
+      bt%c(4) = 1._R_P/2._R_P
+      bt%c(5) = 1._R_P
+   case('zonneveld-43')
+      ! J. A. Zonneveld (1964), Automatic numerical integration, Math. Centre Tracts 8, Mathematisch Centrum Amsterdam
+      ! (thesis 1964; ref. as 1963 in HNW/nodepy)
+      bt = zero_tableau(5_I4P, 4_I4P)
+      allocate(bt%b_hat(5)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 3_I4P
+      bt%a(2,1) = 1._R_P/2._R_P
+      bt%a(3,2) = 1._R_P/2._R_P
+      bt%a(4,3) = 1._R_P
+      bt%a(5,1) = 5._R_P/32._R_P
+      bt%a(5,2) = 7._R_P/32._R_P
+      bt%a(5,3) = 13._R_P/32._R_P
+      bt%a(5,4) = -1._R_P/32._R_P
+      bt%b(1) = 1._R_P/6._R_P
+      bt%b(2) = 1._R_P/3._R_P
+      bt%b(3) = 1._R_P/3._R_P
+      bt%b(4) = 1._R_P/6._R_P
+      bt%b_hat(1) = 5._R_P/6._R_P
+      bt%b_hat(2) = -5._R_P/3._R_P
+      bt%b_hat(3) = -5._R_P/3._R_P
+      bt%b_hat(4) = -11._R_P/6._R_P
+      bt%b_hat(5) = 16._R_P/3._R_P
+      bt%c(2) = 1._R_P/2._R_P
+      bt%c(3) = 1._R_P/2._R_P
+      bt%c(4) = 1._R_P
+      bt%c(5) = 3._R_P/4._R_P
+   case('fehlberg-34')
+      ! E. Fehlberg (1969), NASA TR R-315, 49 pp.
+      bt = zero_tableau(5_I4P, 3_I4P)
+      allocate(bt%b_hat(5)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 4_I4P
+      bt%a(2,1) = 1._R_P/4._R_P
+      bt%a(3,1) = 4._R_P/81._R_P
+      bt%a(3,2) = 32._R_P/81._R_P
+      bt%a(4,1) = 57._R_P/98._R_P
+      bt%a(4,2) = -432._R_P/343._R_P
+      bt%a(4,3) = 1053._R_P/686._R_P
+      bt%a(5,1) = 1._R_P/6._R_P
+      bt%a(5,3) = 27._R_P/52._R_P
+      bt%a(5,4) = 49._R_P/156._R_P
+      bt%b(1) = 1._R_P/6._R_P
+      bt%b(3) = 27._R_P/52._R_P
+      bt%b(4) = 49._R_P/156._R_P
+      bt%b_hat(1) = 43._R_P/288._R_P
+      bt%b_hat(3) = 243._R_P/416._R_P
+      bt%b_hat(4) = 343._R_P/1872._R_P
+      bt%b_hat(5) = 1._R_P/12._R_P
+      bt%c(2) = 1._R_P/4._R_P
+      bt%c(3) = 4._R_P/9._R_P
+      bt%c(4) = 6._R_P/7._R_P
+      bt%c(5) = 1._R_P
+   case('higham-hall-54')
+      ! D. J. Higham, G. Hall (1990), J. Comput. Appl. Math., 29, 25-33
+      bt = zero_tableau(7_I4P, 5_I4P)
+      allocate(bt%b_hat(7)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 4_I4P
+      bt%a(2,1) = 2._R_P/9._R_P
+      bt%a(3,1) = 1._R_P/12._R_P
+      bt%a(3,2) = 1._R_P/4._R_P
+      bt%a(4,1) = 1._R_P/8._R_P
+      bt%a(4,3) = 3._R_P/8._R_P
+      bt%a(5,1) = 91._R_P/500._R_P
+      bt%a(5,2) = -27._R_P/100._R_P
+      bt%a(5,3) = 78._R_P/125._R_P
+      bt%a(5,4) = 8._R_P/125._R_P
+      bt%a(6,1) = -11._R_P/20._R_P
+      bt%a(6,2) = 27._R_P/20._R_P
+      bt%a(6,3) = 12._R_P/5._R_P
+      bt%a(6,4) = -36._R_P/5._R_P
+      bt%a(6,5) = 5._R_P
+      bt%a(7,1) = 1._R_P/12._R_P
+      bt%a(7,3) = 27._R_P/32._R_P
+      bt%a(7,4) = -4._R_P/3._R_P
+      bt%a(7,5) = 125._R_P/96._R_P
+      bt%a(7,6) = 5._R_P/48._R_P
+      bt%b(1) = 1._R_P/12._R_P
+      bt%b(3) = 27._R_P/32._R_P
+      bt%b(4) = -4._R_P/3._R_P
+      bt%b(5) = 125._R_P/96._R_P
+      bt%b(6) = 5._R_P/48._R_P
+      bt%b_hat(1) = 2._R_P/15._R_P
+      bt%b_hat(3) = 27._R_P/80._R_P
+      bt%b_hat(4) = -2._R_P/15._R_P
+      bt%b_hat(5) = 25._R_P/48._R_P
+      bt%b_hat(6) = 1._R_P/24._R_P
+      bt%b_hat(7) = 1._R_P/10._R_P
+      bt%c(2) = 2._R_P/9._R_P
+      bt%c(3) = 1._R_P/3._R_P
+      bt%c(4) = 1._R_P/2._R_P
+      bt%c(5) = 3._R_P/5._R_P
+      bt%c(6) = 1._R_P
+      bt%c(7) = 1._R_P
+   case('higham-hall-54s')
+      ! D. J. Higham, G. Hall (1990), J. Comput. Appl. Math., 29, 25-33
+      bt = zero_tableau(7_I4P, 5_I4P)
+      allocate(bt%b_hat(7)) ; bt%b_hat = 0._R_P
+      bt%embedded_order = 4_I4P
+      bt%a(2,1) = 11._R_P/45._R_P
+      bt%a(3,1) = 11._R_P/120._R_P
+      bt%a(3,2) = 11._R_P/40._R_P
+      bt%a(4,1) = 106865._R_P/87808._R_P
+      bt%a(4,2) = -408375._R_P/87808._R_P
+      bt%a(4,3) = 193875._R_P/43904._R_P
+      bt%a(5,1) = 79503._R_P/121000._R_P
+      bt%a(5,2) = -1053._R_P/440._R_P
+      bt%a(5,3) = 147753._R_P/56870._R_P
+      bt%a(5,4) = 27048._R_P/710875._R_P
+      bt%a(6,1) = 89303._R_P/78045._R_P
+      bt%a(6,2) = -2025._R_P/473._R_P
+      bt%a(6,3) = 994650._R_P/244541._R_P
+      bt%a(6,4) = -0.09057664910107543093600557424086260630608_R_P
+      bt%a(6,5) = 475._R_P/2967._R_P
+      bt%a(7,1) = 1247._R_P/10890._R_P
+      bt%a(7,3) = 57375._R_P/108053._R_P
+      bt%a(7,4) = -1229312._R_P/1962015._R_P
+      bt%a(7,5) = 125._R_P/207._R_P
+      bt%a(7,6) = 43._R_P/114._R_P
+      bt%b(1) = 1247._R_P/10890._R_P
+      bt%b(3) = 57375._R_P/108053._R_P
+      bt%b(4) = -1229312._R_P/1962015._R_P
+      bt%b(5) = 125._R_P/207._R_P
+      bt%b(6) = 43._R_P/114._R_P
+      bt%b_hat(1) = 21487._R_P/185130._R_P
+      bt%b_hat(3) = 963225._R_P/1836901._R_P
+      bt%b_hat(4) = -1.19519479598629919930755461334693279763_R_P
+      bt%b_hat(5) = 2575._R_P/3519._R_P
+      bt%b_hat(6) = 4472._R_P/4845._R_P
+      bt%b_hat(7) = -1._R_P/10._R_P
+      bt%c(2) = 11._R_P/45._R_P
+      bt%c(3) = 11._R_P/30._R_P
+      bt%c(4) = 55._R_P/56._R_P
+      bt%c(5) = 9._R_P/10._R_P
+      bt%c(6) = 1._R_P
+      bt%c(7) = 1._R_P
    endselect
    endfunction butcher_pairs
 

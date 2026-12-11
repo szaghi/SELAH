@@ -63,3 +63,14 @@ verner-98r           9    no          17      butcher
 sharp-98             9    no          17      butcher
 dopri-853            8    no          13      butcher
 bs-54                5    no           9      butcher
+heun-3               3    no           4      butcher
+ralston-2            2    no           3      butcher
+wang-spiteri-21      1    no           3      butcher
+wang-spiteri-32      2    no           4      butcher
+wang-spiteri-33      3    no           4      butcher
+wang-spiteri-53      3    no           6      butcher
+merson-43            4    no           6      butcher
+zonneveld-43         4    no           6      butcher
+fehlberg-34          3    no           6      butcher
+higham-hall-54       5    no           8      butcher
+higham-hall-54s      5    no           8      butcher
