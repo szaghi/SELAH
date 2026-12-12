@@ -1042,6 +1042,32 @@ an exponential with $a_j < 0$, a step backwards in time: harmless on a reversibl
 Hamiltonian system), ill-posed on a dissipative one, where the fourth-order schemes are the ones to use (Blanes, Casas
 & Thalhammer 2017). The cost column is theirs: a Krylov action's work grows with $\lvert a_j\rvert$.
 
+## Out of the catalogue
+
+Three families change SELAH's stage contract and are not in the catalogue yet. Each has a design note with a CPU
+prototype (#14, phase 4); the owner decided each one (#14, D7–D9, 2026-12-12), and each is planned in a follow-up
+issue.
+
+- **Fully implicit Runge–Kutta** (Gauss, Radau IIA, Lobatto IIIC). The $s$ stages are one coupled system, solved
+  together each iteration: the stepper will expose all $s$ stage states at once ($3s$ registers, 9 for Radau IIA(3)),
+  with SELAH's own per-cell solve of the transformed system of Butcher (1976), one real and one complex
+  $m \times m$ block for Radau IIA(3), and the caller's solver always allowed. In the prototype the transformed solve
+  gives the iterates of the coupled $sm \times sm$ block to $6.7\cdot10^{-16}$ with about half its registers
+  (`notes/fully-implicit.md`; D7 = B).
+- **Downwind-biased SSP schemes.** A negative coefficient multiplies a downwind residual $\tilde F$ that the caller
+  computes with the upwinding reversed; with it explicit SSP schemes pass order 4. Each stage evaluates either $F$ or
+  $\tilde F$, so the contract change is a per-stage flag on an ordinary explicit tableau, and the schemes are Ruuth &
+  Spiteri's SSP(7,5), SSP(8,5) and SSP(9,5) ($C = 1.1785$, $1.8757$, $2.6958$; $C/s$ up to 0.300). Below order 5
+  downwinding gains nothing (`notes/downwind.md`; D8 = A).
+- **Extrapolation and deferred correction.** Euler and midpoint extrapolation and integral deferred correction are
+  Runge–Kutta methods; up to order 6 (Euler), 8 (midpoint) and 4 (IDC) their tableaux fit within 17 stages and the
+  current contract, with an embedded estimate from the lower chains. They enter as tableaux; a form that runs the
+  chains concurrently waits for a benchmark against `butcher-6` and `cooper-verner-8` (`notes/extrapolation.md`;
+  D9 = A).
+
+Out of scope by design: schemes above about 17 stages (RKC above $s = 16$, extrapolation above order 6 with Euler
+chains, IDC of order 5), ROCK2/ROCK4 (#14, D6), and anything that estimates a spectral radius on the device (#14, D2).
+
 ## Choose a scheme
 
 Set what the problem needs; the schemes are filtered by the bounds SELAH computes from their coefficients (the
