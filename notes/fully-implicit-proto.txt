@@ -1,0 +1,13 @@
+eigenvalues of A^-1: gamma, alpha, beta =   3.637834252744495   2.681082873627752   3.050430199247412
+max |T^-1 A^-1 T - [gamma; alpha -beta; beta alpha]| =  1.33E-15
+van der Pol, eps = 1e-6, t = 1/2:   steps   |y1 - ref|     order    |y2 - ref|     order   max |(a) - (b)|
+                                         2    1.3824E-06              2.0649E-06              6.66E-16
+                                         4    4.8329E-08   4.838    7.6065E-08   4.763      6.66E-16
+                                         8    1.5284E-09   4.983    3.0568E-09   4.637      0.00E+00
+                                        16    4.7243E-11   5.016    1.8888E-10   4.017      4.44E-16
+                                        32    1.4477E-12   5.028    1.8480E-11   3.353      0.00E+00
+                                        64    3.0864E-14   5.552    2.1885E-12   3.078      4.44E-16
+observed order on y1 (the last halving above 1e-13):   5.028
+Robertson, t = 40,   1002 steps:   7.1582706871940E-01   9.1855347645577E-06   2.8416374574583E-01
+  relative error against the reference  1.59E-13; |sum - 1|  4.44E-16; max |(a) - (b)|  3.69E-16
+fully-implicit-proto: ok
