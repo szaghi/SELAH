@@ -1,0 +1,19 @@
+SSP(2,2)*, C =  1.215250: TV growth at C dt_FE   0.00E+00
+   TV first grows at  1.01 C dt_FE
+   logistic, 4 to 64 steps:  3.64E-03  8.08E-04  1.90E-04  4.62E-05  1.14E-05  order  2.022
+SSP(3,3)*, C =  1.438577: TV growth at C dt_FE   0.00E+00
+   TV first grows at  1.01 C dt_FE
+   logistic, 4 to 64 steps:  2.14E-04  2.32E-05  2.68E-06  3.22E-07  3.95E-08  order  3.029
+SSP(4,4)*, C =  0.981984: TV growth at C dt_FE   0.00E+00
+   TV first grows at  1.36 C dt_FE
+   logistic, 4 to 64 steps:  3.80E-05  2.23E-06  1.35E-07  8.29E-09  5.14E-10  order  4.012
+SSP(6,5)*, C =  1.193396: TV growth at C dt_FE   0.00E+00
+   TV first grows at  1.17 C dt_FE
+   logistic, 4 to 64 steps:  2.48E-07  7.78E-09  2.42E-10  7.53E-12  2.30E-13  order  5.035
+SSP(7,5)*, C =  1.823428: TV growth at C dt_FE   0.00E+00
+   TV first grows at  1.07 C dt_FE
+   logistic, 4 to 64 steps:  2.75E-07  8.91E-09  2.79E-10  8.71E-12  2.58E-13  order  5.076
+SSP(8,5)*, C =  2.760644: TV growth at C dt_FE   0.00E+00
+   TV first grows at  1.06 C dt_FE
+   logistic, 4 to 64 steps:  8.94E-08  2.74E-09  8.41E-11  2.60E-12  7.64E-14  order  5.017
+downwind-proto: ok
