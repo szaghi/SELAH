@@ -1,5 +1,6 @@
 !< A prototype for #14 step 4.2 (a design, not in the library): explicit downwind-biased SSP Runge-Kutta schemes,
-!< read from notes/downwind-schemes.txt (derived by notes/downwind-check.py), in the Shu-Osher form
+!< read from notes/downwind-schemes.txt (written by notes/downwind-check.py: the schemes derived there, dw-s-p, and
+!< Ruuth & Spiteri's published SSP(s,5), rs-s-p, both in their canonical Shu-Osher form), in the Shu-Osher form
 !<   u^(i) = sum_{k<i} alpha_ik u^(k) + dt (beta+_ik L(u^(k)) - beta-_ik L~(u^(k))),
 !< L the upwind residual, L~ the caller's downwind one (the contract under design: a second residual per stage).
 !< Build and run from the repository root (no library needed):
@@ -8,21 +9,23 @@
 !<  for dt <= h), L~_j = -(u_{j+1} - u_j)/h (u - dt L~ TVD for dt <= h): 400 steps at C h keep the total variation
 !<  within 1e-12 of its start; the onset of its growth is swept (f C h, f = 1.01 .. 2) and reported.
 !<+ Order: the logistic equation y' = y (1 - y), y(0) = 1/2, to t = 2, L = L~ = F: 4 to 64 steps against the exact
-!<  solution; the observed order of the last halving above 1e-13, within 0.1 of p.
+!<  solution; the observed order of the last halving whose error stays above 1e-12 (below it, 64 steps of 9 stages
+!<  carry rounding of 1e-13), within 0.1 of p.
 program downwind_proto
 implicit none
 integer, parameter :: R8 = selected_real_kind(15, 307), N = 200, SMAX = 10
-real(R8) :: al(SMAX,0:SMAX-1), bp(SMAX,0:SMAX-1), bm(SMAX,0:SMAX-1), c
-integer  :: s, p, ios, u
-logical  :: ok
+real(R8)          :: al(SMAX,0:SMAX-1), bp(SMAX,0:SMAX-1), bm(SMAX,0:SMAX-1), c
+integer           :: s, p, ios, u
+character(len=16) :: name
+logical           :: ok
 
 ok = .true.
 open(newunit=u, file='notes/downwind-schemes.txt', status='old', action='read')
 do
-   read(u, *, iostat=ios) s, p, c
+   read(u, *, iostat=ios) name, s, p, c
    if (ios /= 0) exit
    call read_scheme(u, s, al, bp, bm)
-   call tvd(s, p, c, ok)
+   call tvd(name, s, p, c, ok)
    call order(s, p, ok)
 enddo
 close(u)
@@ -42,13 +45,14 @@ contains
    enddo
    endsubroutine read_scheme
 
-   subroutine tvd(s, p, c, ok)
+   subroutine tvd(name, s, p, c, ok)
    !< 400 steps at f C dt_FE: f = 1 must keep the total variation (within 1e-12); the onset of its growth (above 1e-8)
    !< is swept over f = 1.00, 1.01, .., 2.00 and reported (C is sufficient: the data decide where TV first grows).
-   integer,  intent(in)    :: s, p
-   real(R8), intent(in)    :: c
-   logical,  intent(inout) :: ok
-   real(R8)                :: q(N), tv0, grow, f, onset
+   character(*), intent(in)    :: name
+   integer,      intent(in)    :: s, p
+   real(R8),     intent(in)    :: c
+   logical,      intent(inout) :: ok
+   real(R8)                    :: q(N), tv0, grow, f, onset
    integer                 :: it, l ! not n: Fortran's case-insensitive names would shadow the parameter N
    onset = 0._R8
    do l=0, 100
@@ -62,7 +66,8 @@ contains
       enddo
       if (l == 0) then
          ok = ok .and. grow <= 1.e-12_R8 * tv0
-         print '(A,I0,A,I0,A,F9.6,A,ES10.2)', 'SSP(', s, ',', p, ')*, C = ', c, ': TV growth at C dt_FE ', grow
+         print '(A,A,I0,A,I0,A,F9.6,A,ES10.2)', trim(name), ' SSP(', s, ',', p, '), C = ', c, &
+               ': TV growth at C dt_FE ', grow
       elseif (grow > 1.e-8_R8 * tv0) then
          onset = f
          exit
@@ -115,7 +120,7 @@ contains
    enddo
    ob = 0._R8
    do k=2, 5
-      if (e(k) > 1.e-13_R8) ob = log(e(k-1) / e(k)) / log(2._R8)
+      if (e(k) > 1.e-12_R8) ob = log(e(k-1) / e(k)) / log(2._R8)
    enddo
    print '(A,5ES10.2,A,F7.3)', '   logistic, 4 to 64 steps:', e, '  order', ob
    ok = ok .and. abs(ob - p) <= 0.1_R8
