@@ -285,8 +285,9 @@ contains
             call selah_step_error(bx, 2_I4P, DT, COEFZ([1,3]), COEFZ([1,3]) * 0.5_R_P, regs, q, 1.e-6_R_P, 1.e-3_R_P, &
                                   em(2), es(2), nc(2), mask, mc, slot=[1_I4P, 3_I4P])
          endif
-         call check(em(1) == em(2) .and. es(1) == es(2) .and. nc(1) == nc(2), &
-                    'step_error indexed '//tag//': == dense with the zero')
+         ! emax exact; esum a reduction whose order an OpenMP build may change between two calls: within rounding
+         call check(em(1) == em(2) .and. abs(es(1) - es(2)) <= 64._R_P * epsilon(1._R_P) * es(1) .and. nc(1) == nc(2), &
+                    'step_error indexed '//tag//': == dense with the zero (esum within rounding)')
       endblock
       ! shu_osher_2r_stage
       y = y0 ; e = 0.75_R_P * q + 0.25_R_P * y0 + DT * 0.25_R_P * r

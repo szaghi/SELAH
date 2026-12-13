@@ -18,7 +18,8 @@ program selah_test_fsal
 !<  copying. dopri-54 and calvo-65 with fsal=.true. against the same scheme without, whose caller copies the last
 !<  stage's residual (register s+1, kept by rhs_register at stage s) into stage 1's register, as the stepper did
 !<  before: 12 steps, every third rejected once (step_error, begun again with dt/2), dense_output (dopri-54) and
-!<  hermite_output after each accepted step: the solution, the outputs and the error estimates bitwise equal.
+!<  hermite_output after each accepted step: the solution, the outputs and emax bitwise equal, esum to rounding (a
+!<  reduction: an OpenMP build orders it differently from call to call).
 use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -243,7 +244,8 @@ contains
          call sb%begin_step(bx, ub) ; call stages_copy(sb, bx, t, h, ub, nb, last)
          call sa%step_error(bx, h, ua, 1.e-8_R_P, 1.e-6_R_P, ea(1), ea(2), nca)
          call sb%step_error(bx, h, ub, 1.e-8_R_P, 1.e-6_R_P, eb(1), eb(2), ncb)
-         same = same .and. all(ea == eb) .and. nca == ncb
+         same = same .and. ea(1) == eb(1) .and. nca == ncb ! emax exact; esum a reduction (OpenMP: its order varies)
+         same = same .and. abs(ea(2) - eb(2)) <= 64._R_P * epsilon(1._R_P) * abs(eb(2))
       enddo
       call sa%finish_step(bx, h, ua) ; call sb%finish_step(bx, h, ub)
       same = same .and. all(host(ua) == host(ub))

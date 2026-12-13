@@ -315,7 +315,8 @@ contains
          if (est) then ! the pair's estimate (its accumulator and u^n), then the step closed
             call sa%step_error(bx, 0.25_R_P / 8._R_P, qa_d, 1.e-6_R_P, 1.e-3_R_P, ea(1), ea(2), nca)
             call sb%step_error(bx, 0.25_R_P / 8._R_P, qb_d, 1.e-6_R_P, 1.e-3_R_P, eb(1), eb(2), ncb)
-            same = same .and. all(ea == eb) .and. nca == ncb
+            same = same .and. ea(1) == eb(1) .and. nca == ncb ! emax exact; esum a reduction (OpenMP order)
+            same = same .and. abs(ea(2) - eb(2)) <= 64._R_P * epsilon(1._R_P) * abs(eb(2))
             call sa%finish_step(bx, 0.25_R_P / 8._R_P, qa_d) ; call sb%finish_step(bx, 0.25_R_P / 8._R_P, qb_d)
          endif
       enddo
