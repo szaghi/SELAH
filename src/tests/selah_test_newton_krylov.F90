@@ -15,6 +15,12 @@ program selah_test_newton_krylov
 !<  same history), newton_krylov in its implicit stage: the same reference within 1e-8.
 !<+ **One reduction per Krylov iteration.** Unpreconditioned, the reductions asked in the Krylov iterations equal the
 !<  iterations plus the reorthogonalisations, and these are at most 1 in 10 iterations (printed).
+!<+ **CGS2 near breakdown (#15 5.3, host builds).** R(U) = -lambda U with lambda taking k = 3, 5, 8 distinct values
+!<  over 64 cells, GMRES(16) with an unreachable forcing: the Krylov space is invariant at j = k. At every iteration
+!<  the new basis vector's norm by Pythagoras (the solver's, after the second pass when it reorthogonalises) is
+!<  compared with the direct dot(v, v) (the stored v_{j+1} = v / ||v||_Pythagoras: its norm is their ratio); the
+!<  largest relative difference before and at j = k, and whether either norm is 0 at j = k, are printed (the
+!<  measurement behind #15 D4).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -41,6 +47,11 @@ call dev_init(require_device=.true.)
 call heat(.false.)
 call heat(.true.)
 call heat_nordsieck
+#if !defined DEV_OAC && !defined DEV_OMP
+call cgs2_breakdown(3_I4P)
+call cgs2_breakdown(5_I4P)
+call cgs2_breakdown(8_I4P)
+#endif
 #else
 print '(A)', '  skip  newton-krylov: the dense solve matched to 1e-8, beyond R4P'
 #endif
@@ -209,6 +220,61 @@ contains
    call nk%destroy ; call nord%destroy
    call dev_free(q) ; call dev_free(hf)
    endsubroutine heat_nordsieck
+
+#if !defined DEV_OAC && !defined DEV_OMP
+   subroutine cgs2_breakdown(k)
+   !< The CGS2 norm near breakdown (#15 5.3): k distinct rates, the norms by Pythagoras and by the direct dot printed.
+   integer(I4P), intent(in) :: k
+   integer(I4P), parameter  :: NCL = 64_I4P
+   type(newton_krylov)      :: nk
+   type(box)                :: bx
+   real(R_P), pointer       :: e(:,:,:,:,:)=>null(), y(:,:,:,:,:)=>null(), r(:,:,:,:,:)=>null(), us(:,:,:,:,:), rr(:,:,:,:,:)
+   real(R_P)                :: lam(NCL), ratio, dpre, dk, direct
+   integer(I4P)             :: c, j, jlast, ierr, nreo
+   logical                  :: zero_p
+
+   do c=1, NCL
+      lam(c) = real(1_I4P + mod(c - 1_I4P, k), R_P)
+   enddo
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NCL, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call dev_alloc(fptr_dev=e, ubounds=[1_I4P, NCL, 1_I4P, 1_I4P, 1_I4P], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], &
+                  init_value=0._R_P, ierr=ierr)
+   call dev_alloc(fptr_dev=y, ubounds=[1_I4P, NCL, 1_I4P, 1_I4P, 1_I4P], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], &
+                  init_value=1._R_P, ierr=ierr)
+   call dev_alloc(fptr_dev=r, ubounds=[1_I4P, NCL, 1_I4P, 1_I4P, 1_I4P], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], &
+                  init_value=0._R_P, ierr=ierr)
+   do c=1, NCL ! a start the operator mixes: y = 1 + c/64, r = -lambda y
+      y(1,c,1,1,1) = 1._R_P + real(c, R_P) / NCL ; r(1,c,1,1,1) = -lam(c) * y(1,c,1,1,1)
+   enddo
+   call nk%initialize(m=16_I4P, rtol=1.e-30_R_P, forcing=1.e-30_R_P, max_newton=huge(1_I4P))
+   call nk%start(1._R_P, e, y, r)
+   jlast = 0_I4P ; dpre = 0._R_P ; dk = 0._R_P ; zero_p = .false. ; nreo = 0_I4P
+   do while (nk%request() /= NK_DONE .and. nk%krylov < 16_I4P)
+      if (nk%request() == NK_RESIDUAL) then
+         us => nk%state_view() ; rr => nk%residual_view()
+         do c=1, NCL
+            rr(1,c,1,1,1) = -lam(c) * us(1,c,1,1,1)
+         enddo
+      endif
+      call nk%advance(bx)
+      if (nk%krylov > jlast) then ! an iteration ended: v_{j+1} = v / h_{j+1,j} (or v itself when h = 0)
+         jlast = nk%krylov ; j = jlast
+         direct = sqrt(sum(nk%regs(1,1:NCL,1,1,1,j + 1)**2))
+         if (direct > 0._R_P .and. j <= k) then
+            ratio = abs(direct - 1._R_P) ! ||v|| / h - 1: the relative difference of the two norms (h > 0)
+            if (j < k) dpre = max(dpre, ratio)
+            if (j == k) dk = ratio
+         endif
+         if (j == k) zero_p = direct == 0._R_P
+      endif
+   enddo
+   nreo = nk%reorthogonalisations
+   print '(A,I0,A,ES10.2,A,ES10.2,A,L1,A,I0)', '        CGS2, k = ', k, ': |direct/Pythagoras - 1| before j = k ', &
+         dpre, ', at j = k ', dk, '; a zero norm at j = k ', zero_p, '; second passes ', nreo
+   call check(jlast >= k, 'CGS2 near breakdown, k = '//achar(48 + k)//': measured through j = k (#15 5.3)')
+   call dev_free(e) ; call dev_free(y) ; call dev_free(r)
+   endsubroutine cgs2_breakdown
+#endif
 
    subroutine fill_ghosts(u)
    !< u = 0 on the boundary: the ghost cells around the plane k = 1.
