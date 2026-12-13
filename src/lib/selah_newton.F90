@@ -97,8 +97,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    sq = sqrt(epsilon(1._R_P)) ; sc = self%scale
-   !$acc parallel loop independent collapse(5) DEVICEVAR(y, yp)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(y, yp)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(y, yp) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(y, yp) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -172,8 +172,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    dmax = 0._R_P
-   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, y, rp, yp) private(dj, d) reduction(max:dmax)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(e, r, y, rp, yp) private(dj, d) reduction(max:dmax)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, y, rp, yp) private(dj, d) reduction(max:dmax) SELAH_ACC_DEV
+   !$omp OMPLOOP collapse(5) DEVICEPTR(e, r, y, rp, yp) private(dj, d) reduction(max:dmax) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -188,6 +188,9 @@ contains
          enddo
       enddo
    enddo
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif
    endfunction update_diagonal
 
    function update_block_first(bx, gam, atol, rtol, e, r, y, jac) result(dmax)

@@ -100,6 +100,10 @@ These run in the host build, as the documentation does.
   `fundal.H` turns the two caller loops into `!$omp parallel do`; with `OMP_NUM_THREADS=4` the program prints the same
   5.581E-07.
 
+- **The caller's queue.** Initialise the stepper with `queue=1_I4P` and put `async(1)` on the two caller loops. The step's launches stop waiting for each other: on a small field, where a step is launch-bound, it runs
+  faster, and the error is the same 5.581E-07 ([Kernels](/reference/kernels#where-the-kernels-run-on-which-queue)).
+  Add `!$acc wait(1)` before the final copy back.
+
 ## Pitfalls
 
 - **Device pointers read from the host.** On a GPU, `q_d`, `stage_state()` and `rhs_register()` are device addresses.

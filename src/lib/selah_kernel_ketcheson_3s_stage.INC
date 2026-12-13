@@ -5,8 +5,8 @@
    !   e  = e + dt w r      with SELAH_3S_ERR: the error accumulator of a pair, w = b_k - b_hat_k (SELAH_FIRST: not read)
    ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG and SELAH_E_ARG add the
    ! mask and e to the data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
-   !$acc parallel loop independent collapse(5) DEVICEVAR(r, s2, s3, q SELAH_E_ARG SELAH_MASK_ARG) private(t2)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, s2, s3, q SELAH_E_ARG SELAH_MASK_ARG) private(t2)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(r, s2, s3, q SELAH_E_ARG SELAH_MASK_ARG) private(t2) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, s2, s3, q SELAH_E_ARG SELAH_MASK_ARG) private(t2) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

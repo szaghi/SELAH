@@ -7,8 +7,8 @@
    ! that every index of m and d is a constant once the loops are unrolled, and the block stays in registers), nc
    ! otherwise. The same operations in the same order in every instance: bitwise.
    !$acc parallel loop independent collapse(4) DEVICEVAR(y, e, r, jac) private(m, d, p, piv, t, pm, v, w, l) &
-   !$acc reduction(max:dmax)
-   !$omp OMPLOOP collapse(4) DEVICEPTR(y, e, r, jac) private(m, d, p, piv, t, pm, v, w, l) reduction(max:dmax)
+   !$acc reduction(max:dmax) SELAH_ACC_DEV
+   !$omp OMPLOOP collapse(4) DEVICEPTR(y, e, r, jac) private(m, d, p, piv, t, pm, v, w, l) reduction(max:dmax) SELAH_OMP_DEV
    do id=lod, hid
       do ic=loc, hic
          do ib=lob, hib

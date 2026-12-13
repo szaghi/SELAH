@@ -38,6 +38,7 @@ public :: box_range
 public :: box_components
 public :: box_dim
 public :: component_dim
+public :: box_on, box_wait, box_wait_all
 
 integer(I4P), parameter :: LAYOUT_V_FIRST = 1_I4P !< Layout (v, i, j, k, b).
 integer(I4P), parameter :: LAYOUT_V_LAST  = 2_I4P !< Layout (b, i, j, k, v).
@@ -50,6 +51,8 @@ type :: box
    integer(I4P) :: hi(5)  = 0_I4P          !< Last index of the loop range, per dimension.
    integer(I4P) :: rank   = 5_I4P          !< Rank of the field (1 to 5), viewed as rank 5.
    logical      :: components = .true.     !< The field's first dimension holds its components (always, for rank 5).
+   logical      :: on_device = .true.      !< A device build runs the kernels on the device (#15 D6: .false., on the host).
+   integer(I4P) :: queue = -1_I4P          !< The OpenACC queue the kernels join (#15 D7; -1 = acc_async_sync: none).
 endtype box
 
 interface box_interior
@@ -58,6 +61,34 @@ interface box_interior
 endinterface box_interior
 
 contains
+   pure function box_on(bx, on_device, queue) result(b)
+   !< bx, its kernels run on the device or on the host (on_device, #15 D6) and on an OpenACC queue (queue, #15 D7).
+   type(box),    intent(in)           :: bx        !< Box.
+   logical,      intent(in), optional :: on_device !< The kernels on the device (.true.) or the host.
+   integer(I4P), intent(in), optional :: queue     !< The OpenACC queue (acc_async_sync, -1: synchronous).
+   type(box)                          :: b         !< The box with them.
+
+   b = bx
+   if (present(on_device)) b%on_device = on_device
+   if (present(queue)) b%queue = queue
+   endfunction box_on
+
+   subroutine box_wait(bx)
+   !< Wait for the work on the box's queue (#15 D7): before the host overwrites a device buffer the queue's kernels
+   !< may read, or reads one they write. Nothing to do on the synchronous queue (-1) or on the host.
+   type(box), intent(in) :: bx !< Box.
+
+   if (bx%on_device .and. bx%queue /= -1_I4P) then
+      !$acc wait(bx%queue)
+   endif
+   endsubroutine box_wait
+
+   subroutine box_wait_all()
+   !< Wait for every queue (#15 D7): where the box, so its queue, is not at hand.
+
+   !$acc wait
+   endsubroutine box_wait_all
+
    pure function box_interior_blocks(layout, nv, ni, nj, nk, ngc, blocks_number) result(bx)
    !< The interior cells of the active blocks, all components; the arrays are allocated with ghosts 1-ngc..n+ngc on the
    !< cell indices and from 1 on the component and block indices.

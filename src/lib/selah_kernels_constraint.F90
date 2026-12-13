@@ -57,8 +57,8 @@ contains
    vl = merge(1_I4P, 0_I4P, component_dim(bx) == 5_I4P)
    off = 1_I4P - bx%lb(component_dim(bx))
    ratio = 1._R_P
-   !$acc parallel loop collapse(5) DEVICEVAR(coef, regs, q, cons) private(d, u, qq, r, c, k) reduction(min:ratio)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(coef, regs, q, cons) private(d, u, qq, r, c, k) reduction(min:ratio)
+   !$acc parallel loop collapse(5) DEVICEVAR(coef, regs, q, cons) private(d, u, qq, r, c, k) reduction(min:ratio) SELAH_ACC_DEV
+   !$omp OMPLOOP collapse(5) DEVICEPTR(coef, regs, q, cons) private(d, u, qq, r, c, k) reduction(min:ratio) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -102,5 +102,8 @@ contains
          enddo
       enddo
    enddo
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif
    endsubroutine step_constraint_box
 endmodule selah_kernels_constraint

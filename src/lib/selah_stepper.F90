@@ -262,6 +262,7 @@ type :: stepper
    integer(I4P)                :: rc_r0 = 3_I4P           !< RKC: the register of F(Y_0) (3 or 2; the other is the residual's).
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
+   integer(I4P)                :: queue = -1_I4P          !< The OpenACC queue of its kernels (#15 D7; -1: the box's).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
@@ -478,8 +479,18 @@ type :: stepper
 endtype stepper
 
 contains
+   pure function box_of(self, bx) result(b)
+   !< bx with the stepper's queue, when initialize had one (#15 D7): the box every kernel of the step is given.
+   class(stepper), intent(in) :: self !< Stepper.
+   type(box),      intent(in) :: bx   !< The caller's box.
+   type(box)                  :: b    !< The box of the kernels.
+
+   b = bx
+   if (self%queue /= -1_I4P) b%queue = self%queue
+   endfunction box_of
+
    recursive subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
-                         alpha, iterations, fsal, fused_start)
+                         alpha, iterations, fsal, fused_start, queue)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
    character(*),       intent(in)                     :: scheme        !< Scheme name (selah_schemes, selah_splittings).
@@ -508,6 +519,9 @@ contains
    logical,            intent(in), optional           :: fused_start   !< FORM_SHU_OSHER_2R: the first stage stores u^n
                                                                        !< (#15 2.5): no copy at begin_step; q must
                                                                        !< stay as begin_step saw it until end_stage(1).
+   integer(I4P),       intent(in), optional           :: queue         !< The OpenACC queue of the stepper's kernels
+                                                                       !< (#15 D7): launched without waiting; default
+                                                                       !< -1 (acc_async_sync), the box's queue.
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
@@ -515,6 +529,8 @@ contains
    real(R_P), allocatable                             :: be(:)       !< b - b_hat, a contiguous array.
 
    call self%destroy
+   self%queue = -1_I4P
+   if (present(queue)) self%queue = queue
    self%scheme = trim(adjustl(scheme))
    self%form = trim(adjustl(form))
    self%rank = size(lb, kind=I4P)
@@ -702,9 +718,10 @@ contains
    sreg(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):,1:) => self%regs(:,:,:,:,:,self%il_st:)
    if (self%il_solve) then
       call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg, &
-                                   iterations=0_I4P)
+                                   iterations=0_I4P, queue=self%queue)
    else
-      call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg)
+      call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg, &
+                                   queue=self%queue)
    endif
    endsubroutine imex_lmm_starter_init
 
@@ -725,13 +742,14 @@ contains
       error stop 'selah stepper: a companion of a splitting needs the components of its own partitions'
    if (field%form == FORM_LEAPFROG) then ! the field's filter, which may not be the scheme's default
       call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
-                           nu=field%lf%nu, alpha=field%lf%alpha)
+                           nu=field%lf%nu, alpha=field%lf%alpha, queue=field%queue)
    elseif (field%fp) then ! the field's iterations, which may not be the scheme's default
       call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
-                           iterations=field%fp_m)
+                           iterations=field%fp_m, queue=field%queue)
    else
       call self%initialize(field%scheme, field%form, lb, ub, partitions=partitions, registers=registers, &
-                           stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER, components=components)
+                           stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER, components=components, &
+                           queue=field%queue)
    endif
    endsubroutine initialize_companion
 
@@ -1199,6 +1217,7 @@ contains
    !< Free what the stepper owns.
    class(stepper), intent(inout) :: self !< Stepper.
 
+   call box_wait_all() ! no queue may still read what is freed (#15 D7)
    if (self%owned .and. associated(self%regs)) call dev_free(self%regs)
    if (associated(self%at_d)) call dev_free(self%at_d)
    if (associated(self%b_d)) call dev_free(self%b_d)
@@ -1286,6 +1305,7 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    self%reuse1 = .false.
    if (il_startup(self)) then ! an IMEX multistep start-up step: U^n into the solution ring, the pair takes the step
       if (self%hs_ms > 0_I4P) call selah_copy(bx, q, self%regs(:,:,:,:,:,ref_slot(self, REF_SOLUTION * REF_BASE + &
@@ -1329,6 +1349,7 @@ contains
    endselect
    self%k_active = 0_I4P
    self%k_last = 0_I4P
+   endassociate
    endsubroutine begin_step_r5
 
    recursive subroutine begin_stage_r5(self, k, bx, dt, q, mask, mask_comp, decay)
@@ -1342,6 +1363,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    real(R_P),      intent(in), optional :: decay(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Decay rate.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (il_startup(self)) then
       if (present(decay)) error stop 'selah stepper: decay= is the explicit Runge–Kutta schemes'''
       call self%starter%begin_stage_r5(k, bx, dt, q, mask, mask_comp)
@@ -1391,6 +1413,7 @@ contains
       endif
    endif
    self%k_active = k
+   endassociate
    endsubroutine begin_stage_r5
 
    recursive subroutine end_stage_r5(self, k, bx, dt, q, mask, mask_comp)
@@ -1404,6 +1427,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    integer(I4P)                         :: p                    !< Partition.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (il_startup(self)) then ! the pair's stage; after stage 1, R^E(U^n) and R^I(U^n) into the rings' heads
       call self%starter%end_stage_r5(k, bx, dt, q, mask, mask_comp)
       if (k == 1_I4P) then
@@ -1505,6 +1529,7 @@ contains
    endassociate
    self%k_active = 0_I4P
    self%k_last = k
+   endassociate
    endsubroutine end_stage_r5
 
    recursive subroutine finish_step_r5(self, bx, dt, q, dq, mask, mask_comp, decay)
@@ -1518,6 +1543,7 @@ contains
    integer(I4P),   intent(in),    optional :: mask_comp          !< Mask component.
    real(R_P),      intent(in),    optional :: decay(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Decay rate.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (present(decay)) then
       call check_decay(self, present(mask))
       if (present(dq)) error stop 'selah stepper: the step residual dq is not computed with decay'
@@ -1566,6 +1592,7 @@ contains
    self%reuse1 = .false.
    ! the residuals are kept until begin_step: the Butcher form's stages, the multistep form's history
    self%dense_ready = (self%form == FORM_BUTCHER .or. self%form == FORM_MULTISTEP) .and. .not. present(decay)
+   endassociate
    endsubroutine finish_step_r5
 
    subroutine dense_output_r5(self, theta, bx, dt, q, u, mask, mask_comp)
@@ -1590,6 +1617,7 @@ contains
    integer(I4P)                         :: j, k  !< Counter, steps.
    real(R_P)                            :: th    !< theta, clamped to [0, 1].
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (.not. self%dense_ready) error stop 'selah stepper: dense_output comes after finish_step (no decay=)'
    if (theta < -THETA_SLACK .or. theta > 1._R_P + THETA_SLACK) &
       error stop 'selah stepper: dense_output needs 0 <= theta <= 1'
@@ -1612,6 +1640,7 @@ contains
          call dev_assign_to_device(dst=self%ab_s_d, src=sl)
       endif
       w = dt * w
+      call box_wait(bx) ! the queue may still read the buffer (#15 D7)
       call dev_memcpy_to_device(dst=self%ab_c_d, src=w)
       call axpy_chain_box(bx, k, self%ab_c_d, self%ab_s_d(k*self%hs_phase+1:), self%regs, q, u, mask, mask_comp)
       return
@@ -1619,6 +1648,7 @@ contains
    if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
    w = dense_weights(self%bt, th) - self%bt%b
    call output_sum(self, w, bx, dt, q, u, mask, mask_comp)
+   endassociate
    endsubroutine dense_output_r5
 
    pure function ab_output_weights(k, theta) result(beta)
@@ -1664,6 +1694,7 @@ contains
    real(R_P)                            :: th    !< theta, clamped to [0, 1].
    logical                              :: fsal  !< The last stage is at t^{n+1}, q^{n+1}.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (self%form /= FORM_BUTCHER .or. .not. self%dense_ready) &
       error stop 'selah stepper: hermite_output comes after finish_step, Butcher form (no decay=)'
    if (theta < -THETA_SLACK .or. theta > 1._R_P + THETA_SLACK) &
@@ -1683,6 +1714,7 @@ contains
    if (fsal) w(self%nstages) = w(self%nstages) + h11
    call output_sum(self, w, bx, dt, q, u, mask, mask_comp)
    if (.not. fsal) call selah_axpy(bx, dt * h11, r_end, u, mask, mask_comp)
+   endassociate
    endsubroutine hermite_output_r5
 
    subroutine hermite_output_x(self, theta, bx, dt, ubq, q, u, r_end, ubm, mask, mask_comp)
@@ -1703,7 +1735,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%hermite_output_r5(theta, bx, dt, q, u, r_end, mask, mask_comp)
+   endassociate
    endsubroutine hermite_output_x
 
    subroutine dense_output_x(self, theta, bx, dt, ubq, q, u, ubm, mask, mask_comp)
@@ -1722,7 +1756,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%dense_output_r5(theta, bx, dt, q, u, mask, mask_comp)
+   endassociate
    endsubroutine dense_output_x
 
    subroutine multistep_op(self, o, bx, dt, q, mask, mask_comp)
@@ -1737,10 +1773,12 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    integer(I4P)                         :: ws        !< The slot that takes U^n.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    ws = 0_I4P
    if (self%hs_ms > 0_I4P) ws = ref_slot(self, REF_SOLUTION * REF_BASE + self%hs_ms, self%hs_phase)
    call selah_history(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
                       self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, ws, mask, mask_comp)
+   endassociate
    endsubroutine multistep_op
 
    subroutine multistep_stage(self, o, bx, dt, q, mask, mask_comp, sout)
@@ -1756,10 +1794,12 @@ contains
    integer(I4P),   intent(in), optional :: sout      !< The register written (default 1).
    integer(I4P)                         :: so        !< The register written.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    so = 1_I4P
    if (present(sout)) so = sout
    call selah_history_stage(bx, self%ms_n(o), self%ms_na(o), self%ms_c0(o), self%ms_coef_d(:,o), &
                             self%ms_slot_d(:,o,self%hs_phase+1), dt, self%regs, q, so, mask, mask_comp)
+   endassociate
    endsubroutine multistep_stage
 
    subroutine multistep_ssp(self, c)
@@ -1816,6 +1856,7 @@ contains
       changed = changed .or. self%ms_coef(m,self%ms_main) /= w
       self%ms_coef(m,self%ms_main) = w
    enddo
+   call box_wait_all() ! the queue may still read the buffer (#15 D7)
    if (changed) call dev_memcpy_to_device(dst=self%ms_coef_d, src=self%ms_coef)
    call multistep_ssp(self, c)
    endsubroutine multistep_ssp_step
@@ -1861,6 +1902,7 @@ contains
    logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
    integer(I4P)                         :: e      !< Estimate (#15 2.2).
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_step_error(self, second)
    if (self%form == FORM_SHU_OSHER_2R) then ! q is q^{n+1} already, u^n in register 1, the estimate in register 3
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
@@ -1890,6 +1932,7 @@ contains
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
    endif
+   endassociate
    endsubroutine step_error_r5
 
    subroutine step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
@@ -1909,7 +1952,9 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%step_error_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
+   endassociate
    endsubroutine step_error_x
 
    subroutine step_error_tol_r5(self, bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
@@ -1933,6 +1978,7 @@ contains
    real(R_P), allocatable               :: tol(:)  !< A contiguous copy for the device.
    integer(I4P)                         :: e       !< Estimate (#15 2.2).
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_step_error(self, second)
    if (size(atol) /= size(rtol)) error stop 'selah stepper: step_error needs atol and rtol of the same size'
    if (allocated(self%tol_h)) then
@@ -1945,6 +1991,7 @@ contains
       tol = rtol ; call dev_assign_to_device(dst=self%rtol_d, src=tol)
    elseif (any(self%tol_h(:,1) /= atol) .or. any(self%tol_h(:,2) /= rtol)) then
       self%tol_h(:,1) = atol ; self%tol_h(:,2) = rtol
+      call box_wait(bx) ! the queue may still read the buffer (#15 D7)
       tol = atol ; call dev_memcpy_to_device(dst=self%atol_d, src=tol)
       tol = rtol ; call dev_memcpy_to_device(dst=self%rtol_d, src=tol)
    endif
@@ -1976,6 +2023,7 @@ contains
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
    endif
+   endassociate
    endsubroutine step_error_tol_r5
 
    subroutine step_constraint_r5(self, bx, dt, q, constraints, ratio)
@@ -1994,6 +2042,7 @@ contains
    real(R_P),      intent(out)   :: ratio          !< Smallest admissible ratio of the step.
    integer(I4P), allocatable     :: c(:)           !< A contiguous copy for the device.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: step_constraint is the Butcher form''s'
    if (self%k_last /= self%nstages) error stop 'selah stepper: step_constraint comes after the last end_stage of the step'
    if (size(constraints) < bx%hi(component_dim(bx)) - bx%lb(component_dim(bx)) + 1_I4P) &
@@ -2010,10 +2059,12 @@ contains
       c = constraints ; call dev_assign_to_device(dst=self%cons_d, src=c)
    elseif (any(self%cons_h /= constraints)) then
       self%cons_h = constraints
+      call box_wait(bx) ! the queue may still read the buffer (#15 D7)
       c = constraints ; call dev_memcpy_to_device(dst=self%cons_d, src=c)
    endif
    call fsal_identity(self, bx) ! the constraint kernel has no slot lists (#15 2.3)
    call step_constraint_box(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, self%cons_d, ratio)
+   endassociate
    endsubroutine step_constraint_r5
 
    subroutine step_constraint_x(self, bx, dt, ubq, q, constraints, ratio)
@@ -2027,7 +2078,9 @@ contains
    integer(I4P),   intent(in)    :: constraints(:) !< Constraint per component.
    real(R_P),      intent(out)   :: ratio          !< Smallest admissible ratio.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%step_constraint_r5(bx, dt, q, constraints, ratio)
+   endassociate
    endsubroutine step_constraint_x
 
    subroutine check_step_error(self, second)
@@ -2074,6 +2127,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P)                            :: c0        !< 1 - mu_k - nu_k.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    associate(f=>self%rc, y0=>self%regs(:,:,:,:,:,1), r=>self%regs(:,:,:,:,:,5_I4P-self%rc_r0), &
              r0=>self%regs(:,:,:,:,:,self%rc_r0))
    if (k == 1_I4P) then ! Y_1 = Y_0 + mut_1 dt F(Y_0)
@@ -2095,6 +2149,7 @@ contains
                            mask_comp=mask_comp)
    endif
    endassociate
+   endassociate
    endsubroutine rkc_end_stage
 
    subroutine rkc_estimate(self, bx, dt, q, mask, mask_comp)
@@ -2108,9 +2163,11 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call selah_rkc_stage(bx, dt, 0.8_R_P, -0.8_R_P, 0._R_P, 0.4_R_P, 0.4_R_P, self%regs(:,:,:,:,:,5_I4P-self%rc_r0), &
                         self%regs(:,:,:,:,:,self%rc_r0), self%regs(:,:,:,:,:,1), q, self%regs(:,:,:,:,:,4), &
                         ym2=self%regs(:,:,:,:,:,1), mask=mask, mask_comp=mask_comp)
+   endassociate
    endsubroutine rkc_estimate
 
    subroutine rkc_set_stages(self, s)
@@ -2181,12 +2238,14 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_step_error(self)
    if (self%form == FORM_SHU_OSHER_2R .and. .not. (self%so_fused .and. self%k_last == 0_I4P)) & ! (fused: q untouched
       call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)                        ! before stage 1 ends)
    if (self%kcl_d > 0_I4P) call selah_copy(bx, self%regs(:,:,:,:,:,4), q, mask, mask_comp) ! u^n from register 4
    if (self%form == FORM_KETCHESON_3S) call selah_copy(bx, self%regs(:,:,:,:,:,3), q, mask, mask_comp) ! S3 = u^n
    if (self%form == FORM_RKC) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp) ! Y_0 = u^n
+   endassociate
    endsubroutine reject_step_r5
 
    subroutine reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
@@ -2201,7 +2260,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%reject_step_r5(bx, q, mask, mask_comp)
+   endassociate
    endsubroutine reject_step_x
 
    subroutine initial_step_norms_r5(self, bx, q, atol, rtol, parts, ncells, mask, mask_comp)
@@ -2218,6 +2279,7 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_initial_step(self, 1_I4P)
    call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp) ! q/sc: q as the one register summed
    ! the weights 0 (is_w_d(1)) and 1 (is_w_d(3)), resident since initialize (#15 3.4)
@@ -2225,6 +2287,7 @@ contains
                          rtol, parts(1), parts(2), ncells, mask, mask_comp)
    call selah_step_error(bx, 1_I4P, 1._R_P, self%is_w_d(1:1), self%is_w_d(3:3), self%regs(:,:,:,:,:,2:2), q, atol, &
                          rtol, parts(3), parts(4), ncells, mask, mask_comp)
+   endassociate
    endsubroutine initial_step_norms_r5
 
    subroutine initial_step_probe_r5(self, bx, h0, q, mask, mask_comp)
@@ -2237,10 +2300,12 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_initial_step(self, 1_I4P)
    call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    call selah_axpy(bx, h0, self%regs(:,:,:,:,:,2), self%regs(:,:,:,:,:,1), mask, mask_comp)
    self%k_active = 2_I4P ! the state in register 1, the residual into stage 2's register
+   endassociate
    endsubroutine initial_step_probe_r5
 
    subroutine initial_step_difference_r5(self, bx, h0, q, atol, rtol, dmax, dsum, ncells, mask, mask_comp)
@@ -2260,11 +2325,14 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P)                            :: c(2)   !< Weights, a contiguous array.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_initial_step(self, 2_I4P)
+   call box_wait(bx) ! the queue may still read the buffer (#15 D7)
    c = [-1._R_P / h0, 1._R_P / h0] ; call dev_memcpy_to_device(dst=self%is_e_d, src=c) ! resident: no allocation (#15 3.4)
    call selah_step_error(bx, 2_I4P, 1._R_P, self%is_w_d(1:2), self%is_e_d, self%regs(:,:,:,:,:,2:3), q, atol, rtol, &
                          dmax, dsum, ncells, mask, mask_comp)
    self%k_active = 0_I4P
+   endassociate
    endsubroutine initial_step_difference_r5
 
    subroutine check_initial_step(self, k)
@@ -2297,7 +2365,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%initial_step_norms_r5(bx, q, atol, rtol, parts, ncells, mask, mask_comp)
+   endassociate
    endsubroutine initial_step_norms_x
 
    subroutine initial_step_probe_x(self, bx, h0, ubq, q, ubm, mask, mask_comp)
@@ -2313,7 +2383,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%initial_step_probe_r5(bx, h0, q, mask, mask_comp)
+   endassociate
    endsubroutine initial_step_probe_x
 
    subroutine initial_step_difference_x(self, bx, h0, ubq, q, atol, rtol, dmax, dsum, ncells, ubm, mask, mask_comp)
@@ -2332,7 +2404,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%initial_step_difference_r5(bx, h0, q, atol, rtol, dmax, dsum, ncells, mask, mask_comp)
+   endassociate
    endsubroutine initial_step_difference_x
 
    subroutine step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
@@ -2352,7 +2426,9 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%step_error_tol_r5(bx, dt, q, atol, rtol, emax, esum, ncells, mask, mask_comp, second)
+   endassociate
    endsubroutine step_error_tol_x
 
    function stage_state(self) result(u)
@@ -2528,6 +2604,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    integer(I4P)                         :: s1        !< Register s + 1.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (.not. self%fs_odd) return
    s1 = self%nstages + 1_I4P
    if (self%k_last >= self%nstages) then
@@ -2538,6 +2615,7 @@ contains
       call selah_copy(bx, self%regs(:,:,:,:,:,s1), self%regs(:,:,:,:,:,2), mask, mask_comp)
    endif
    self%fs_odd = .false.
+   endassociate
    endsubroutine fsal_identity
 
    pure function listed_row(self, k) result(yes)
@@ -2565,6 +2643,7 @@ contains
    integer(I4P)                         :: sl(size(w)) !< Their registers.
    integer(I4P)                         :: j, m      !< Counters.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (associated(self%dense_s_d) .and. (any(w == 0._R_P) .or. self%fs_odd)) then
       wc = 0._R_P ; sl = 1_I4P ; m = 0_I4P
       do j=1, size(w, kind=I4P)
@@ -2572,12 +2651,15 @@ contains
             m = m + 1_I4P ; wc(m) = w(j) ; sl(m) = fs_slot(self, j) ! the register of residual j (#15 2.3)
          endif
       enddo
+      call box_wait(bx) ! the queue may still read the buffer (#15 D7)
       call dev_memcpy_to_device(dst=self%dense_d, src=wc) ; call dev_memcpy_to_device(dst=self%dense_s_d, src=sl)
       call selah_stage_state(bx, m, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, slot=self%dense_s_d)
    else
+      call box_wait(bx) ! the queue may still read the buffer (#15 D7)
       call dev_memcpy_to_device(dst=self%dense_d, src=w)
       call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
    endif
+   endassociate
    endsubroutine output_sum
 
    subroutine check_front(self, bx, rank, shp, ub, contiguous_q)
@@ -2590,6 +2672,7 @@ contains
    integer(I4P),   intent(out) :: ub(5)        !< Upper bounds of q as rank 5.
    logical,        intent(in)  :: contiguous_q !< q is contiguous.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_contiguous(contiguous_q)
    if (self%rank /= rank) error stop 'selah stepper: q does not have the rank the stepper was initialised with'
    if (bx%rank /= rank .or. (bx%components .neqv. self%components)) &
@@ -2597,6 +2680,7 @@ contains
    ub = front_ub(bx, shp)
    if (any(bx%lb /= self%lb) .or. any(ub /= self%ub)) &
       error stop 'selah stepper: q does not have the bounds the stepper was initialised with'
+   endassociate
    endsubroutine check_front
 
    subroutine check_contiguous(contiguous_array)
@@ -2651,7 +2735,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%begin_step_r5(bx, q, mask, mask_comp)
+   endassociate
    endsubroutine begin_step_x
 
    subroutine begin_stage_x(self, k, bx, dt, ubq, q, ubm, mask, mask_comp, decay)
@@ -2670,7 +2756,9 @@ contains
    real(R_P),      intent(in), optional :: decay(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
                                                  bx%lb(5):ubq(5)) !< Decay rate.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%begin_stage_r5(k, bx, dt, q, mask, mask_comp, decay)
+   endassociate
    endsubroutine begin_stage_x
 
    subroutine end_stage_x(self, k, bx, dt, ubq, q, ubm, mask, mask_comp)
@@ -2687,7 +2775,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%end_stage_r5(k, bx, dt, q, mask, mask_comp)
+   endassociate
    endsubroutine end_stage_x
 
    subroutine finish_step_x(self, bx, dt, ubq, q, dq, ubm, mask, mask_comp, decay)
@@ -2707,7 +2797,9 @@ contains
    real(R_P),      intent(in),    optional :: decay(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
                                                     bx%lb(5):ubq(5)) !< Decay rate.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%finish_step_r5(bx, dt, q, dq, mask, mask_comp, decay)
+   endassociate
    endsubroutine finish_step_x
 
    subroutine check_decay(self, masked)
@@ -2735,7 +2827,9 @@ contains
                                                 bx%lb(5):ubm(5)) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call self%lookahead_r5(k, bx, dt, q, u, mask, mask_comp)
+   endassociate
    endsubroutine lookahead_x
 
    ! ---- the rank-k fronts (selah_stepper_front.INC, once per rank)
@@ -2965,6 +3059,7 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: the look-ahead state is the Butcher form''s'
    if (self%dk) error stop 'selah stepper: the look-ahead state is the explicit schemes'' (a DIRK stage is solved)'
    if (k /= self%k_active) error stop 'selah stepper: lookahead(k) inside the window of stage k, after its residual'
@@ -2981,6 +3076,7 @@ contains
       call selah_stage_state(bx, k, dt, self%b_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
                              masked_q=self%masked_q)
    endif
+   endassociate
    endsubroutine lookahead_r5
 
    function history(self, level) result(h)
@@ -3119,6 +3215,7 @@ contains
    real(R_P),      intent(in)    :: jr(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):,1:) !< Stage currents 1..k-1.
    real(R_P),      intent(inout) :: jk(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):)    !< Stage current k.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: stage_current is the Butcher form''s'
    if (self%dk) error stop 'selah stepper: stage_current is the explicit schemes'''
    if (.not. self%stage_current_admissible()) &
@@ -3129,6 +3226,7 @@ contains
    else
       call selah_stage_current(bx, k, self%b_d, h, jr, jk)
    endif
+   endassociate
    endsubroutine stage_current
 
    subroutine stage_current_in_place(self, k, bx, jr)
@@ -3139,6 +3237,7 @@ contains
    type(box),      intent(in)    :: bx                   !< Box (of the grid arrays, rank 5).
    real(R_P),      intent(inout) :: jr(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):,1:) !< Stage currents; h at k.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: stage_current is the Butcher form''s'
    if (self%dk) error stop 'selah stepper: stage_current is the explicit schemes'''
    if (.not. self%stage_current_admissible()) &
@@ -3150,6 +3249,7 @@ contains
    else
       call stage_current_inplace_box(bx, k, self%b_d, jr)
    endif
+   endassociate
    endsubroutine stage_current_in_place
 
    pure function stage_current_admissible(self) result(yes)
@@ -3265,6 +3365,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    integer(I4P)                         :: i                    !< Row.
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    i = self%dk_row(k)
    if (self%dk_it(k) <= 1_I4P .and. self%ls) then ! E_i = q + dt sum over the ring of (a_ij - b_j) K_j, q holding
       call selah_stage_state(bx, 2_I4P * min(i - 1_I4P, self%ls_r - 1_I4P), dt, self%ls_c_d(:,i), q, &  ! the step's sum
@@ -3280,6 +3381,7 @@ contains
       call selah_axpy_to(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)), & ! one pass (#15 2.1)
                          self%regs(:,:,:,:,:,self%dk_e), self%regs(:,:,:,:,:,1), mask, mask_comp)
    endif
+   endassociate
    endsubroutine dirk_stage_state
 
    subroutine dirk_recover(self, i, bx, dt, mask, mask_comp)
@@ -3293,9 +3395,11 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp            !< Mask component.
    real(R_P)                            :: g                    !< 1 / (dt a_ii).
 
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    g = 1._R_P / (dt * self%dk_a(i,i))
    call selah_lincomb_to(bx, -g, self%regs(:,:,:,:,:,self%dk_e), g, self%regs(:,:,:,:,:,1), & ! one pass (#15 2.1)
                          self%regs(:,:,:,:,:,kslot_i(self, i)), mask, mask_comp)
+   endassociate
    endsubroutine dirk_recover
 
    pure function kslot_e(self, i) result(slot)

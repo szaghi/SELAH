@@ -23,6 +23,8 @@ program selah_test_stepper_options
 !<  Runge–Kutta scheme (Butcher form, with and without stages_on_q) and every other form; every stage state and the
 !<  solution are bitwise those of the run without masked_q in which the caller copies q^n into the solid cells of the
 !<  stage state (ADAM's adapter before szaghi/adam#134), whose fluid cells read them.
+!<+ **A queue (#15 4.3).** 10 ssp-54 steps (Butcher form) on OpenACC queue 1, given at initialize (queue=1) and
+!<  through the box (box_on): each solution is bit for bit the synchronous run's. The caller waits for the queue before its own (synchronous) kernels.
 !<+ **fused_start= (#15 2.5).** The two-register form with u^n stored by its first stage (no copy at begin_step) gives
 !<  the unfused run's solution bit for bit, ssp-33 and the pair ssp-43 (its error accumulator and estimate too), with
 !<  and without a mask, 8 steps; a caller that writes q's interior inside stage 1's window (a floor, an inversion)
@@ -67,6 +69,7 @@ call masked_stage_q(SCHEME_SSP_54, FORM_BUTCHER, .true.)
 call masked_stage_q(SCHEME_SSP_33, FORM_SHU_OSHER_2R, .false.)
 call masked_stage_q(SCHEME_LSRK_54, FORM_WILLIAMSON_2N, .false.)
 call masked_stage_q(SCHEME_SSP_104, FORM_KETCHESON_2R, .false.)
+call on_queue
 call fused(SCHEME_SSP_33, .false.)
 call fused(SCHEME_SSP_33, .true.)
 call fused(SCHEME_SSP_43, .false.)
@@ -277,6 +280,35 @@ contains
    call dev_free(q_d) ; call dev_free(p_d) ; call dev_free(m_d) ; call dev_free(g_d) ; call dev_free(h_d)
    endsubroutine masked_stage_q
 
+   subroutine on_queue
+   !< 10 ssp-54 steps on queue 1 against the synchronous run: bitwise (#15 4.3).
+   type(stepper)            :: sa, sb, sc
+   type(box)                :: bx, bq
+   real(R_P), pointer       :: qa_d(:,:,:,:,:)=>null(), qb_d(:,:,:,:,:)=>null(), qc_d(:,:,:,:,:)=>null()
+   real(R_P), allocatable   :: qa(:,:,:,:,:), qb(:,:,:,:,:), qc(:,:,:,:,:)
+   integer(I4P)             :: step
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NI, 1_I4P, 1_I4P, NGC, NB)
+   bq = box_on(bx, queue=1_I4P)
+   allocate(qa(1:1,0:NI+1,0:2,0:2,1:NB), qb(1:1,0:NI+1,0:2,0:2,1:NB), qc(1:1,0:NI+1,0:2,0:2,1:NB))
+   call field(qa_d) ; call field(qb_d) ; call field(qc_d)
+   call sa%initialize(SCHEME_SSP_54, FORM_BUTCHER, lb=LB, ub=UB)
+   call sb%initialize(SCHEME_SSP_54, FORM_BUTCHER, lb=LB, ub=UB, queue=1_I4P) ! the stepper's queue (D7)
+   call sc%initialize(SCHEME_SSP_54, FORM_BUTCHER, lb=LB, ub=UB)              ! the box's (box_on)
+   do step=1, 10
+      call one_step(sa, bx, 0.25_R_P / 10._R_P, qa_d)
+      call one_step(sb, bx, 0.25_R_P / 10._R_P, qb_d, queue=1_I4P)
+      call one_step(sc, bq, 0.25_R_P / 10._R_P, qc_d, queue=1_I4P)
+   enddo
+   !$acc wait(1)
+   call dev_memcpy_from_device(dst=qa, src=qa_d) ; call dev_memcpy_from_device(dst=qb, src=qb_d)
+   call dev_memcpy_from_device(dst=qc, src=qc_d)
+   call check(all(qa == qb), 'ssp-54: 10 steps, initialize(queue=1) == the synchronous run, bit for bit (#15 4.3)')
+   call check(all(qa == qc), 'ssp-54: 10 steps, box_on(bx, queue=1) == the synchronous run, bit for bit (#15 4.3)')
+   call sa%destroy ; call sb%destroy ; call sc%destroy
+   call dev_free(qa_d) ; call dev_free(qb_d) ; call dev_free(qc_d)
+   endsubroutine on_queue
+
    subroutine fused(name, with_mask)
    !< fused_start against the unfused two-register form: bitwise with q untouched in stage 1, different when the caller
    !< writes q's interior there (#15 2.5, D1).
@@ -357,7 +389,7 @@ contains
    call dev_free(q_d)
    endsubroutine advect
 
-   subroutine one_step(st, bx, dt, q_d, mask_d, dq_d, touch, no_finish)
+   subroutine one_step(st, bx, dt, q_d, mask_d, dq_d, touch, no_finish, queue)
    !< One step as a solver drives it: ghost fill and residual of each stage state, optional mask and dq; touch: the
    !< caller scales q's interior inside stage 1's window (#15 2.5); no_finish: the step left open (for step_error).
    type(stepper),      intent(inout)        :: st
@@ -366,6 +398,7 @@ contains
    real(R_P), pointer, intent(inout)        :: q_d(:,:,:,:,:)
    real(R_P), pointer, intent(in), optional :: mask_d(:,:,:,:,:), dq_d(:,:,:,:,:)
    logical,            intent(in), optional :: touch, no_finish
+   integer(I4P),       intent(in), optional :: queue !< The box's queue: waited for before the caller's kernels.
    real(R_P), pointer                       :: u_d(:,:,:,:,:), r_d(:,:,:,:,:)
    integer(I4P)                             :: k
 
@@ -386,6 +419,9 @@ contains
          u_d => st%stage_state()
       endif
       r_d => st%rhs_register()
+      if (present(queue)) then ! the stage state ready before the caller's synchronous kernels read it
+         !$acc wait(queue)
+      endif
       call fill_ghosts(u_d)
       call residual(u_d, r_d)
       if (present(touch)) then

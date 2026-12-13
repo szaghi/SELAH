@@ -41,7 +41,7 @@ module selah_nordsieck
 !<     call ns%finish_step(bx, q)              ! the correction: q = y^{n+1}
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box
+use selah_box, only : box, box_wait_all
 use selah_lmm, only : lmm_coefficients, lmm, am_name, bdf_name, ab_name, fixed_point_imag_axis_bound, &
                       lmm_imag_axis_bound
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
@@ -157,6 +157,7 @@ contains
    !< Free the registers.
    class(nordsieck_stepper), intent(inout) :: self !< Stepper.
 
+   call box_wait_all() ! no queue may still read what is freed (#15 D7)
    if (associated(self%regs)) call dev_free(self%regs)
    if (associated(self%l_d)) call dev_free(self%l_d)
    self%regs => null() ; self%l_d => null()
@@ -482,6 +483,7 @@ contains
    real(R_P)                               :: lq(0:QM) !< l, padded.
 
    lq = 0._R_P ; lq(0:self%q) = self%l(0:self%q,self%q)
+   call box_wait_all() ! the queue may still read the buffer (#15 D7)
    call dev_memcpy_to_device(dst=self%l_d, src=lq)
    endsubroutine load_l
 
@@ -563,8 +565,8 @@ contains
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    c1 = c(1) ; c2 = c(2) ; c3 = c(3)
    s1 = 0._R_P ; s2 = 0._R_P ; s3 = 0._R_P ; s4 = 0._R_P ; s5 = 0._R_P
-   !$acc parallel loop collapse(5) DEVICEVAR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4, s5)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4, s5)
+   !$acc parallel loop collapse(5) DEVICEVAR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4, s5) SELAH_ACC_DEV
+   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(d, w, y, rr) reduction(+:s1, s2, s3, s4, s5) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -584,6 +586,9 @@ contains
          enddo
       enddo
    enddo
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif
    sums = [s1, s2, s3, s4, s5]
    endsubroutine k_error
 
@@ -598,8 +603,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(hf0, regs) private(j)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(hf0, regs) private(j)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(hf0, regs) private(j) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(hf0, regs) private(j) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -635,8 +640,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(q, regs) &
-   !$acc private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(q, regs) private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+   !$acc private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(q, regs) private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -810,8 +815,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, u)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, u)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, u) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, u) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -842,8 +847,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(l, q, regs) private(d, rr, j)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(l, q, regs) private(d, rr, j)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(l, q, regs) private(d, rr, j) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(l, q, regs) private(d, rr, j) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -879,8 +884,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(regs) &
-   !$acc private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+   !$acc private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -1051,8 +1056,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(regs) private(f, j)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) private(f, j)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(regs) private(f, j) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) private(f, j) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -1085,8 +1090,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(regs)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(regs) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -1111,8 +1116,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(z)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(z)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(z) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(z) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

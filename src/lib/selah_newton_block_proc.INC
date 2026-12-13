@@ -33,3 +33,6 @@
    if (size(jac, dim=6) < nc) error stop 'selah_newton: jac needs one column per component of the box'
    dmax = 0._R_P
 #include "selah_kernel_newton_block.INC"
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif

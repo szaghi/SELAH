@@ -5,11 +5,11 @@
    ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG adds the mask to the
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
 #ifdef SELAH_UNFILTERED
-   !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w) SELAH_OMP_DEV
 #else
-   !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w, d)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w, d)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w, d) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w, d) SELAH_OMP_DEV
 #endif
    do i5=lo5, hi5
       do i4=lo4, hi4

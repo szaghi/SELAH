@@ -63,6 +63,7 @@ program selah_bench_stepper
 !<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): the roles of registers 2 and 8 swapped, no copy (#15 2.3; before, the copy: 2), stage states 1-7 (q and the row's nonzero terms read, the state written: 2, 3, 4, 5, 6, 7, 7; #15 2.2: row 7's a_72 = 0), the update (b's 5 nonzero terms and q read, q written: 7) | 41 |
 !<| SELAH stepper ab-3 dense_output at theta = 1/2 (#15 1.1): one kernel since #15 2.4 (q and the 3 residual levels read, u written; before, the copy and 3 axpy: 11) | 5 |
 !<| newton_solver block 5 x 5 per cell, LAYOUT_V_FIRST (#15 1.1): op 25's fields in the components-first layout | 9 |
+!<| SELAH stepper SSP(5,4) Butcher, its box on OpenACC queue 1 (#15 4.3): op 3, the launches asynchronous | 27 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
@@ -79,7 +80,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=49
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=50
 real(R8P),    parameter :: DT=1.e-3_R8P
 real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
 ! op 37's accesses per step, from its Krylov iterations (K per exponential, one sub-step each, measured at the start:
@@ -138,11 +139,12 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper lssp-5 linear SSP 2R',             &
                            'SELAH stepper dopri-54 step, fsal=.true.',       &
                            'SELAH stepper ab-3 dense_output',                &
-                           'newton_solver block 5x5 update, V_FIRST']
+                           'newton_solver block 5x5 update, V_FIRST',        &
+                           'SELAH stepper SSP(5,4) Butcher, queue 1']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 7, 7, &
                                                26, 25, 9, 9, 8, 8, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
                                                43, 12, 15, 12, KRYLOV_FIELDS, 83, 89, 99, 105, 25, 58, 83, 98, &
-                                               29, 41, 5, 9]
+                                               29, 41, 5, 9, 27]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -187,6 +189,7 @@ real(R8P), pointer      :: regrkc_d(:,:,:,:,:,:)=>null() !< The RKC form's 5 reg
 ! fit the A30 here, job 1372972 lost newton_krylov's registers again)
 type(stepper)           :: stls, stfs
 type(box)               :: bxf
+type(box)               :: bxq !< #15 4.3: bx on OpenACC queue 1 (op 50).
 real(R8P), pointer      :: regls_d(:,:,:,:,:,:)=>null(), regfs_d(:,:,:,:,:,:)=>null(), jacf(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: dqf(:,:,:,:,:)=>null(), rf(:,:,:,:,:)=>null(), yf(:,:,:,:,:)=>null()
 real(R8P)               :: e_max, e_sum
@@ -313,6 +316,7 @@ regfs_d(lbound(reg104_d,1):,lbound(reg104_d,2):,lbound(reg104_d,3):,lbound(reg10
    reg104_d(:,:,:,:,:,1:registers_needed(SCHEME_DOPRI_54, FORM_BUTCHER))
 call stfs%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regfs_d, fsal=.true.)
 bxf = box_interior(LAYOUT_V_FIRST, NV, NI, NJ, NK, NGC, nb)
+bxq = box_on(bx, queue=1_I4P)
 dqf => first(dq_d) ; rf => first(r_d) ; yf => first(y_d) ; jacf => first_columns(jac_d, NV)
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
@@ -354,6 +358,7 @@ do pass=1, passes
    call pair_out('stepper / kernels, alexander-3 + Newton', 38, 39)
    call pair_out('stepper / kernels, kc-ark-3 + Newton', 40, 41)
    call pair_out('Newton block 5x5, V_FIRST / V_LAST', 49, 25)
+   call pair_out('SSP(5,4) Butcher on queue 1 / synchronous', 50, 3)
    ! equal simulated time, dt proportional to the SSP coefficient: steps per unit time scale as 1/C
    ratio = (t(7) / bt104%ssp_coefficient) / (t(3) / bt54%ssp_coefficient)
    print '(A,F6.3,A,F6.3,A,F6.3)', 'equal simulated time, SSP(10,4) Ketcheson / SSP(5,4) Butcher: integrator ', ratio, &
@@ -572,6 +577,20 @@ contains
    endif
    endsubroutine drive
 
+   subroutine drive_box(st, b)
+   !< drive(st, .false.) with the box b (#15 4.3: the box on a queue).
+   type(stepper), intent(inout) :: st
+   type(box),     intent(in)    :: b
+   integer(I4P)                 :: k
+
+   call st%begin_step(b, q_d)
+   do k=1, st%stages()
+      call st%begin_stage(k, b, DT, q_d)
+      call st%end_stage(k, b, DT, q_d)
+   enddo
+   call st%finish_step(b, DT, q_d)
+   endsubroutine drive_box
+
    subroutine implicit_step(st)
    !< One step of a DIRK or an IMEX pair through the stepper (#13 4.2), each implicit stage solved by 2 newton_solver
    !< 5 x 5 updates from E_i (the residual left in its register: the caller's work, not timed), the derivative recovered.
@@ -725,6 +744,7 @@ contains
    case(47) ; call drive(stfs, .false.) ! an accepted step of an FSAL scheme: registers 2 and 8 swap roles (#15 2.3)
    case(48) ; call stab%dense_output(0.5_R8P, bx, DT, q_d, u_d) ! after op 14's steps (the first pass runs op 14 first)
    case(49) ; dmax = nwb%update(bxf, DT, dqf, rf, yf, jac=jacf)
+   case(50) ; call drive_box(st54, bxq) ! timed() waits on every queue before it reads the clock
    endselect
    endsubroutine launch
 

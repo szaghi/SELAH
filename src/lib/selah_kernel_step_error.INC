@@ -10,9 +10,9 @@
    ! any order; esum is summed in the loop order on the host without OpenMP, in the order of the OpenMP or OpenACC
    ! reduction otherwise (equal to rounding, not bitwise).
    !$acc parallel loop collapse(5) DEVICEVAR(coef, coef_e, regs SELAH_SLOT_ARG, q SELAH_MASK_ARG SELAH_TOL_ARG) private(d, e, w) &
-   !$acc reduction(max:emax) reduction(+:esum) reduction(+:ncells)
+   !$acc reduction(max:emax) reduction(+:esum) reduction(+:ncells) SELAH_ACC_DEV
    !$omp OMPLOOP collapse(5) DEVICEPTR(coef, coef_e, regs SELAH_SLOT_ARG, q SELAH_MASK_ARG SELAH_TOL_ARG) private(d, e, w) &
-   !$omp reduction(max:emax) reduction(+:esum) reduction(+:ncells)
+   !$omp reduction(max:emax) reduction(+:esum) reduction(+:ncells) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

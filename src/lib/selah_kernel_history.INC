@@ -4,8 +4,8 @@
    ! is first stored in regs(ws) (the solution ring takes U^n); else y is regs(sout).
    ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG adds the mask to the
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, slot, regs, q SELAH_MASK_ARG) private(s1, s2)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, slot, regs, q SELAH_MASK_ARG) private(s1, s2, m)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, slot, regs, q SELAH_MASK_ARG) private(s1, s2) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, slot, regs, q SELAH_MASK_ARG) private(s1, s2, m) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

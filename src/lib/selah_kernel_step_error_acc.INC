@@ -6,9 +6,9 @@
    ! and rtol are arrays over the components, the cell's component iv = i1 + (i5 - i1) vl + off (as step_error). emax
    ! is exact in any order; esum follows the loop order on the host without OpenMP, the reduction's order otherwise.
    !$acc parallel loop collapse(5) DEVICEVAR(e, q0, q SELAH_MASK_ARG SELAH_TOL_ARG) private(w) &
-   !$acc reduction(max:emax) reduction(+:esum) reduction(+:ncells)
+   !$acc reduction(max:emax) reduction(+:esum) reduction(+:ncells) SELAH_ACC_DEV
    !$omp OMPLOOP collapse(5) DEVICEPTR(e, q0, q SELAH_MASK_ARG SELAH_TOL_ARG) private(w) &
-   !$omp reduction(max:emax) reduction(+:esum) reduction(+:ncells)
+   !$omp reduction(max:emax) reduction(+:esum) reduction(+:ncells) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

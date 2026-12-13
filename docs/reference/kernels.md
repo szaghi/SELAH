@@ -27,6 +27,29 @@ blocks. The pool may hold more blocks than are active, and the kernels never tou
 
 A box is passed at every call, never stored, because the active blocks change at every regrid.
 
+### Where the kernels run, on which queue
+
+Two more components say how a device build launches the box's kernels:
+
+| Component | Default | Effect |
+|---|---|---|
+| `queue` | `-1` (`acc_async_sync`) | the OpenACC queue the kernels join: `async(bx%queue)` on every library kernel (#15 4.3) |
+| `on_device` | `.true.` | `.false.` runs the kernels on the host, on host arrays: `if(bx%on_device)` (OpenACC), `if(target: bx%on_device)` (OpenMP offload) (#15 5.1) |
+
+`box_on(bx, on_device=, queue=)` returns a copy of `bx` with them set. A host build ignores both. OpenMP offload stays
+synchronous: `queue` changes nothing there.
+
+The default queue is synchronous, as before. On another queue the kernels return before they finish:
+- A kernel with a reduction (`step_error`, the solvers' sums and norms) waits for its queue before it returns the
+  value: a step's accept/reject decision always sees the finished sum.
+- An upload of coefficients waits for the queue first, so a kernel still running reads the old values.
+- `destroy` waits for every queue before it frees a buffer.
+- Your own kernels are your business. Put them on the same queue (`async(queue)`), or `!$acc wait(queue)` (or
+  `call box_wait(bx)`) before they read what SELAH wrote, and before you read it on the host.
+
+Results are bitwise the same with and without a queue: the same kernels in the same order
+(`selah_test_stepper_options`, 10 ssp-54 steps).
+
 **The device layout is `LAYOUT_V_LAST`.** A device kernel runs one thread per cell value. In `LAYOUT_V_LAST` the
 threads of a warp read consecutive blocks of the same cell: contiguous addresses. A kernel that works per cell, on all
 the components of the cell (the Newton block, the dense Magnus exponential), behaves differently. It runs one thread

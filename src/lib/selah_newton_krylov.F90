@@ -35,7 +35,7 @@ module selah_newton_krylov
 !< a device build) are allocated at the first `start`, from the field's bounds.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box
+use selah_box, only : box, box_wait, box_wait_all
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
 implicit none
 private
@@ -125,6 +125,7 @@ contains
    !< Free the registers.
    class(newton_krylov), intent(inout) :: self !< Solver.
 
+   call box_wait_all() ! no queue may still read what is freed (#15 D7)
    if (associated(self%regs)) call dev_free(self%regs)
    if (associated(self%coef_d)) call dev_free(self%coef_d)
    self%regs => null() ; self%coef_d => null()
@@ -147,6 +148,7 @@ contains
    self%gam = gam
    self%e => e ; self%y => y ; self%r => r
    if (any(lbound(y) /= self%lbr) .or. any(ubound(y) /= self%ubr)) then
+      call box_wait_all() ! the old registers may still be read (#15 D7)
       if (associated(self%regs)) call dev_free(self%regs)
       self%lbr = lbound(y) ; self%ubr = ubound(y)
       call dev_alloc(fptr_dev=self%regs, ubounds=[self%ubr, self%m + 4_I4P], lbounds=[self%lbr, 1_I4P], ierr=ierr)
@@ -386,6 +388,7 @@ contains
    real(R_P)                           :: cc(NK_MAX_RESTART + 1) !< The coefficients, padded.
 
    cc = 0._R_P ; cc(1:n) = c(1:n)
+   call box_wait(bx) ! the queue may still read the coefficients (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=cc)
    call k_lincomb(bx, n, self%coef_d, self%regs, slot, .true.)
    endsubroutine k_subtract
@@ -400,6 +403,7 @@ contains
    real(R_P)                           :: cc(NK_MAX_RESTART + 1) !< The coefficients, padded.
 
    cc = 0._R_P ; cc(1:n) = c(1:n)
+   call box_wait(bx) ! the queue may still read the coefficients (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=cc)
    call k_lincomb(bx, n, self%coef_d, self%regs, slot, .false.)
    endsubroutine k_combine
@@ -419,8 +423,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    s0 = merge(1._R_P, 0._R_P, subtract)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs) private(d, i)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs) private(d, i)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs) private(d, i) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs) private(d, i) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -458,8 +462,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, y, f)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, y, f)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, y, f) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, y, f) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -488,8 +492,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(z, rp, r, w)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(z, rp, r, w)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(z, rp, r, w) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(z, rp, r, w) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -517,8 +521,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(y, z, yp)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(y, z, yp)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(y, z, yp) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(y, z, yp) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -545,8 +549,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(x, y)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x, y)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(x, y) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x, y) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -572,8 +576,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(x)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(x) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -601,8 +605,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    s = 0._R_P
-   !$acc parallel loop collapse(5) DEVICEVAR(a, b) reduction(+:s)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(a, b) reduction(+:s)
+   !$acc parallel loop collapse(5) DEVICEVAR(a, b) reduction(+:s) SELAH_ACC_DEV
+   !$omp OMPLOOP collapse(5) DEVICEPTR(a, b) reduction(+:s) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -614,5 +618,8 @@ contains
          enddo
       enddo
    enddo
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif
    endfunction k_dot
 endmodule selah_newton_krylov

@@ -30,7 +30,7 @@ module selah_anderson
 !< update E + gamma R(x) = G(x).
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box
+use selah_box, only : box, box_wait, box_wait_all
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
 implicit none
 private
@@ -87,6 +87,7 @@ contains
    !< Free the registers.
    class(anderson_mixing), intent(inout) :: self !< Mixing.
 
+   call box_wait_all() ! no queue may still read what is freed (#15 D7)
    if (associated(self%regs)) call dev_free(self%regs)
    if (associated(self%coef_d)) call dev_free(self%coef_d)
    self%regs => null() ; self%coef_d => null()
@@ -129,6 +130,7 @@ contains
    if (self%m < 1_I4P) error stop 'selah_anderson: initialize first'
    if (size(sums) < self%sums_size()) error stop 'selah_anderson: sums needs sums_size() elements'
    if (any(lbound(x) /= self%lbr) .or. any(ubound(x) /= self%ubr)) then ! the registers, of the field's bounds
+      call box_wait_all() ! the old registers may still be read (#15 D7)
       if (associated(self%regs)) call dev_free(self%regs)
       self%lbr = lbound(x) ; self%ubr = ubound(x)
       call dev_alloc(fptr_dev=self%regs, ubounds=[self%ubr, 2_I4P * self%m + 2_I4P], lbounds=[self%lbr, 1_I4P], &
@@ -185,6 +187,7 @@ contains
       enddo
    endif
    call least_squares(self, sums(3 + self%m:2 + 2 * self%m))
+   call box_wait(bx) ! the queue may still read the buffer (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=self%coef)
    call mix_kernel(bx, x, self%regs, self%coef_d, self%m)
    endsubroutine mix
@@ -257,8 +260,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, x, regs) private(g, f)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, x, regs) private(g, f)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, x, regs) private(g, f) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, x, regs) private(g, f) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -295,8 +298,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(x, regs, coef) private(d, j)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x, regs, coef) private(d, j)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(x, regs, coef) private(d, j) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x, regs, coef) private(d, j) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -329,8 +332,8 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    s = 0._R_P
-   !$acc parallel loop collapse(5) DEVICEVAR(a, b) reduction(+:s)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(a, b) reduction(+:s)
+   !$acc parallel loop collapse(5) DEVICEVAR(a, b) reduction(+:s) SELAH_ACC_DEV
+   !$omp OMPLOOP collapse(5) DEVICEPTR(a, b) reduction(+:s) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -342,5 +345,8 @@ contains
          enddo
       enddo
    enddo
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif
    endfunction dot
 endmodule selah_anderson

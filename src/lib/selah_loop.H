@@ -6,3 +6,15 @@
 #else
 #   define SELAH_OMP_COLLAPSE collapse(4)
 #endif
+/* Where a box's kernels run and on which queue (#15 4.3, D7; 5.1, D6): the box's on_device and queue. A host build
+   has neither clause; OpenMP offload stays synchronous (D7). */
+#if defined DEV_OAC
+#   define SELAH_ACC_DEV if(bx%on_device) async(bx%queue)
+#else
+#   define SELAH_ACC_DEV
+#endif
+#if defined DEV_OMP
+#   define SELAH_OMP_DEV if(target: bx%on_device)
+#else
+#   define SELAH_OMP_DEV
+#endif

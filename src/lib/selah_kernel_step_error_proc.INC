@@ -42,5 +42,8 @@
    off = 1_I4P - bx%lb(component_dim(bx))
 #endif
 #include "selah_kernel_step_error.INC"
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif
    endsubroutine SELAH_PROC
 #undef SELAH_PROC

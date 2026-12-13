@@ -48,6 +48,22 @@ passes that ADAM's step makes:
 On an A30 the stepper's SSP(5,4) step with dq takes 0.52 of ADAM FLUME's, and the stepper itself costs nothing
 ([Performance](/reference/performance)).
 
+## Small fields: the caller's queue
+
+A step on a small field is launch-bound: each kernel waits for the one before it to finish. With
+`initialize(..., queue=q)` the step's kernels join your OpenACC queue and are launched without waiting
+([Stepper: on the caller's queue](/reference/stepper#on-the-caller-s-queue)). On the A30 (#15 4.3, jobs 1373072 to
+1373075), the SSP(5,4) Butcher step:
+
+| Field | Synchronous [ms] | On queue 1 [ms] | Ratio |
+|---|---|---|---|
+| 2 blocks (launch-bound) | 0.066 | 0.036 | 0.55 |
+| 256 blocks | 2.683 | 2.653 | 0.99 |
+
+The 2 queued steps finish in 55 % of the time; at 256 blocks the difference is 1 %. With no queue, every other
+operation of the benchmark stays within 3 % of its time before the change. Your stage loop must put its own kernels on
+the same queue, or wait for it, before they read the stage state.
+
 ## Host builds
 
 In a host OpenMP build (`-fopenmp`, nvfortran `-mp`) each box kernel collapses its four outer loops and vectorises

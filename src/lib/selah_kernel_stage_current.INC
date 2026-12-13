@@ -3,11 +3,11 @@
    ! With selah_sc_inplace (#15 5.2) h is regs(n) on entry and the result goes there: per cell h is read before it is
    ! overwritten, the same arithmetic as out of place.
 #ifdef SELAH_SC_INPLACE
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs) private(d)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs) private(d)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs) private(d) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs) private(d) SELAH_OMP_DEV
 #else
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, h, regs, y) private(d)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, h, regs, y) private(d)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, h, regs, y) private(d) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, h, regs, y) private(d) SELAH_OMP_DEV
 #endif
    do i5=lo5, hi5
       do i4=lo4, hi4

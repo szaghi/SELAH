@@ -117,6 +117,7 @@ public :: registers_needed
 public :: selah_scheme_name
 ! L1: box and kernels
 public :: box, LAYOUT_V_FIRST, LAYOUT_V_LAST, box_interior, box_range, box_components, box_dim, component_dim
+public :: box_on, box_wait
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update, selah_step_error
 public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_current, selah_leapfrog_step
 public :: selah_kcl_stage, selah_ketcheson_3s_stage, selah_rkc_stage

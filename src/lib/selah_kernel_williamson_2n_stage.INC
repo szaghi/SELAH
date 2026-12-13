@@ -4,8 +4,8 @@
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one. With SELAH_A_ZERO
    ! (a = 0, the first stage of every 2N scheme) dqr is not read: dqr = dt r, so that a register holding garbage or NaN
    ! (0 * NaN = NaN) cannot leak into the step, and one field read is saved.
-   !$acc parallel loop independent collapse(5) DEVICEVAR(r, dqr, q SELAH_MASK_ARG)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, dqr, q SELAH_MASK_ARG)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(r, dqr, q SELAH_MASK_ARG) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, dqr, q SELAH_MASK_ARG) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

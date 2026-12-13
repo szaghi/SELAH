@@ -5,8 +5,8 @@
    ! Included unmasked, and once per layout with selah_active the mask condition (and selah_fill: the inactive cells
    ! take q); selah_mask_arg adds the mask to the data clauses. Only the cells of the box are visited: dimension 1
    ! innermost, the contiguous one.
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, q, regs SELAH_SLOT_ARG, u SELAH_MASK_ARG) private(d)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, q, regs SELAH_SLOT_ARG, u SELAH_MASK_ARG) private(d)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, q, regs SELAH_SLOT_ARG, u SELAH_MASK_ARG) private(d) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, q, regs SELAH_SLOT_ARG, u SELAH_MASK_ARG) private(d) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

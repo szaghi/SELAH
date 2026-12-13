@@ -44,8 +44,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, q, regs, lam, u) private(d, z, x, ph)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, q, regs, lam, u) private(d, z, x, ph)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, q, regs, lam, u) private(d, z, x, ph) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, q, regs, lam, u) private(d, z, x, ph) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
@@ -94,8 +94,8 @@ contains
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs, lam, q) private(d, z, x, ph)
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs, lam, q) private(d, z, x, ph)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs, lam, q) private(d, z, x, ph) SELAH_ACC_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs, lam, q) private(d, z, x, ph) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
