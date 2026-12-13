@@ -1,0 +1,80 @@
+# GPU/HPC audit of 2026-12-11: SELAH's base and measurements (#15)
+
+SELAH's companion plan to szaghi/adam#175 is szaghi/SELAH#15. This note records the base that every later gate of
+the plan compares with (step 1.1), and the measurements of the later steps. The audit itself (SELAH, ELISHA, SETH,
+RUTH and their ADAM consumers) lives outside the repository, in three reports: [1] `hpc-audit-1.md`, [2]
+`hpc-audit-2.md` and [3] `hpc-audit-3.md`.
+
+## 1.1 The base
+
+The tree is the base `1c41f97` with the benchmark operations of 1.1 and the `iac-ptxinfo` varset. The library is
+unchanged. medooza, NVIDIA A30 (driver 545.23.08, 1440 MHz), nvfortran 26.9 with CUDA 12.9 (`--varset iac`).
+
+| Job | Node | Mode | What |
+|---|---|---|---|
+| 1372980 | gnode05 | `bench-stepper-nvf-oac` | base run 1 of `selah_bench_stepper` (49 operations, 3 passes) |
+| 1372981 | gnode05 | `bench-stepper-nvf-oac` | base run 2, started with run 1 |
+| 1372982 | gnode05 | `bench-nvf-oac` | `selah_bench_kernels`: the push and the dense Magnus step in both layouts |
+| 1372975 | gnode25 | `tests-nvf-oac --varset iac-ptxinfo` | the device suite (57 programs, all passed) and the ptxinfo report |
+| 1372976 | gnode25 | `tests-nvf-oac-r4` | the single-precision device suite (55 programs, all passed) |
+
+The logs are in `notes/gpu-audit-bench/`.
+
+**Noise floor.** Taking the median over the passes of each run, runs 1 and 2 agree within 0.5 % on every operation:
+the worst is the `LAYOUT_V_FIRST` Newton block, at 1.005. Ops 1-41 are within 1.0 % of job 1371904 (#13 4.2, the last
+recorded run); the worst is Adams-12, at 1.010. The gate asked for 3 % and 5 %.
+
+**The operations added by 1.1** (`selah_bench_stepper`):
+
+| Op | Operation | Accesses | Time [ms] (run 1) | For |
+|---|---|---|---|---|
+| 46 | lssp-5 in `FORM_LINEAR_SSP_2R`, a step | 32 | 1.937 | 2.1: the start, copy then combination, in one pass |
+| 47 | dopri-54 with `fsal=.true.`, an accepted step | 46 | 4.247 | 2.3: the FSAL copy of register 8 into register 2 |
+| 48 | ab-3 `dense_output` at θ = 1/2 | 11 | 0.695 | 2.4: the copy and three `axpy` in one kernel |
+| 49 | `newton_solver` 5 × 5 block, `LAYOUT_V_FIRST` | 9 | 1.653 | 1.4, 3.1: op 25 in the components-first layout |
+
+**The layout pairs:**
+- **Op 49 against op 25.** Op 49 is the Newton block step with the components first. It took 1.653 ms against op 25's 1.165 ms, a
+  ratio of 1.42. In `LAYOUT_V_FIRST` the cell index runs over dimension 2, so neighbouring threads are `size(y, 1)` = 5
+  doubles apart.
+- **The dense Magnus step of op 36** (`selah_bench_kernels`, job 1372982). `LAYOUT_V_FIRST` against `LAYOUT_V_LAST`:
+  17.309 ms against 16.882 ms, a ratio of 1.025. Both run at about 29 GB/s, so the kernel is not bound by its access
+  pattern (#12).
+
+  Op 36's twin in `LAYOUT_V_FIRST` was first added to `selah_bench_stepper` as op 50. Its 10 register fields
+  exhausted the A30's 24 GB, and `newton_krylov`'s registers, allocated after them, then failed with an illegal
+  address in `k_residual` (jobs 1372972 and 1372973, as 1371902 had). The pair therefore moved to
+  `selah_bench_kernels`.
+- **The Boris push**, 2^22 particles of 8 components (`selah_bench_kernels`, job 1372982). `LAYOUT_V_FIRST`, `p(8, np)`:
+  1.344 ms, 499 GB/s. `LAYOUT_V_LAST`, `p(np, 8)`: 0.824 ms, 814 GB/s. The ratio is 1.63.
+
+**ptxinfo** (job 1372975, `-gpu=cc80,cuda12.9,ptxinfo`). Of 479 device kernels, 20 have a stack frame. Six of them are the
+library's:
+
+| Kernel | Stack [B] | Registers | Spills |
+|---|---|---|---|
+| `selah_magnus_dense_last` / `_first` | 12,544 | 159 / 154 | 0 |
+| `selah_newton_update_block_last` / `_first` | 2,176 | 107 / 99 | 0 |
+| `selah_nordsieck_k_retract` | 112 | 74 | 0 |
+| `selah_nordsieck_k_predict` | 112 | 80 | 0 |
+
+These match [1]: 2,176 B for the Newton block, from `m(16,16)` and `d(16)` per thread; 112 B for the Nordsieck
+columns `a(0:13)`; 12,544 B for the Magnus dense kernel (#12's). The other 14 frames belong to the tests' own
+residual kernels (16-56 B: their private window copies, see B3 of SELAH#1).
+
+**Copy-in at the solvers' calls.** nvfortran 26.9 with `-O4 -fast -acc -gpu=cc80 -Minfo=all` reports "Possible copy in and
+copy out" 8 times in `selah_anderson`, 21 times in `selah_magnus` and 29 times in `selah_newton_krylov`. All of them concern
+the pointer components without `contiguous` (`regs`, `coef_d`, `a_d`, and the views `e`, `y`, `r`, `q`) passed to
+explicit-shape dummies. The list is in `notes/gpu-audit-bench/minfo-copy-in-base.txt`.
+
+**Program counts at the base** (the standing gate "program count = 1.1's + the step's new programs"):
+
+| Build | Programs |
+|---|---|
+| `tests-gnu`, `tests-nvf`, `tests-intel` | 67 (60 regular, 7 expected failures) |
+| `tests-gnu-r4`, `tests-nvf-r4`, `tests-intel-r4` | 63 |
+| `tests-gnu-omp` | 67 |
+| `tests-nvf-oac` (A30, RTX) | 57 |
+| `tests-nvf-oac-r4` (A30, RTX) | 55 |
+
+The golden file has 22624 values, every one bitwise equal in `tests-gnu`.

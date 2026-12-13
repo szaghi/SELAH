@@ -263,3 +263,35 @@ register, the caller's work, not timed):
 - **An IMEX stage costs its extra register pass.** `kc-ark-3`'s stage states sum both tableaux' derivatives,
   interleaved, in one pass of the stage-state kernel: $2(i - 1)$ registers at stage $i$, against a DIRK's $i - 1$.
 
+
+## Audit base
+
+#15's 1.1, the base of the GPU/HPC audit plan ([SELAH#15](https://github.com/szaghi/SELAH/issues/15)). The tree is
+`1c41f97` with four new operations in `selah_bench_stepper` and the push and the dense Magnus step, both in each layout,
+in `selah_bench_kernels`. Jobs 1372980 and 1372981 (two runs of `selah_bench_stepper`) and 1372982
+(`selah_bench_kernels`) ran together on gnode05 (A30, driver 545.23.08); the logs are in `notes/gpu-audit-bench/`
+and the method in `notes/gpu-audit-2026-12.md`. Each time below is the median over the passes of run 1.
+
+- **Noise floor:** the two runs agree within 0.5 % on every operation. The 45 earlier operations are within 1.0 % of
+  job 1371904, the section above.
+- **The new operations**, each the base of a step of the plan:
+
+| Operation | Accesses | Time [ms] | GB/s |
+|---|---|---|---|
+| lssp-5 in `FORM_LINEAR_SSP_2R`, a step | 32 | 1.937 | 693 |
+| dopri-54 with `fsal=.true.`, an accepted step | 46 | 4.247 | 454 |
+| ab-3 `dense_output` at θ = 1/2 | 11 | 0.695 | 664 |
+| `newton_solver` 5 × 5 block, `LAYOUT_V_FIRST` | 9 | 1.653 | 228 |
+
+- **Layout** (both layouts in the same job):
+
+| Operation | `LAYOUT_V_FIRST` [ms] | `LAYOUT_V_LAST` [ms] | ratio |
+|---|---|---|---|
+| Boris push, 2^22 particles of 8 components (20 accesses each) | 1.344 | 0.824 | 1.63 |
+| `newton_solver` 5 × 5 block | 1.653 | 1.165 | 1.42 |
+| `magnus_stepper` cf4-2, dense, a step | 17.309 | 16.882 | 1.03 |
+
+- **Local memory** (ptxinfo, `--varset iac-ptxinfo`, job 1372975). Six of the library's kernels have a stack frame:
+  - the dense Magnus kernels, 12,544 B;
+  - the Newton block kernels, 2,176 B: their `m(16,16)` and `d(16)` per thread, indexed by the run-time block size;
+  - the Nordsieck prediction and retraction kernels, 112 B: their `a(0:13)`.

@@ -1,0 +1,60 @@
+# nvfortran 26.9 -O4 -fast -c -acc -gpu=cc80 -Minfo=all (the flags of the release modes, -Minfo=all for the front end's
+# copy-in report), the base 1c41f97; each line: module, source line, the message
+selah_anderson:     145, Possible copy in and copy out of regs in call to iterate_kernel
+selah_anderson:     147, Possible copy in and copy out of regs in call to dot
+selah_anderson:     148, Possible copy in and copy out of regs in call to dot
+selah_anderson:     151, Possible copy in and copy out of regs in call to dot
+selah_anderson:     152, Possible copy in and copy out of regs in call to dot
+selah_anderson:     187, Possible copy in and copy out of coef_d in call to dev_memcpy_to_device_r8p_1d
+selah_anderson:     188, Possible copy in and copy out of regs in call to mix_kernel
+selah_anderson:          Possible copy in and copy out of coef_d in call to mix_kernel
+selah_magnus:     492, Possible copy in and copy out of q in call to k_dot
+selah_magnus:     527, Possible copy in and copy out of regs in call to k_dot
+selah_magnus:     529, Possible copy in and copy out of regs in call to k_dot
+selah_magnus:     538, Possible copy in and copy out of regs in call to k_dot
+selah_magnus:     540, Possible copy in and copy out of regs in call to k_dot
+selah_magnus:     565, Possible copy in and copy out of regs in call to k_scale_copy
+selah_magnus:          Possible copy in and copy out of q in call to k_scale_copy
+selah_magnus:     589, Possible copy in and copy out of regs in call to k_scale_copy
+selah_magnus:     620, Possible copy in and copy out of coef_d in call to dev_memcpy_to_device_r8p_1d
+selah_magnus:     621, Possible copy in and copy out of regs in call to k_combine
+selah_magnus:          Possible copy in and copy out of q in call to k_combine
+selah_magnus:          Possible copy in and copy out of coef_d in call to k_combine
+selah_magnus:     662, Possible copy in and copy out of coef_d in call to dev_memcpy_to_device_r8p_1d
+selah_magnus:     663, Possible copy in and copy out of regs in call to k_subtract
+selah_magnus:          Possible copy in and copy out of coef_d in call to k_subtract
+selah_magnus:     805, Possible copy in and copy out of a_d in call to dense_last
+selah_magnus:          Possible copy in and copy out of q in call to dense_last
+selah_magnus:          Possible copy in and copy out of regs in call to dense_last
+selah_magnus:     807, Possible copy in and copy out of regs in call to dense_first
+selah_magnus:          Possible copy in and copy out of q in call to dense_first
+selah_magnus:          Possible copy in and copy out of a_d in call to dense_first
+selah_newton_krylov:     218, Possible copy in and copy out of r in call to k_residual
+selah_newton_krylov:          Possible copy in and copy out of e in call to k_residual
+selah_newton_krylov:          Possible copy in and copy out of regs in call to k_residual
+selah_newton_krylov:          Possible copy in and copy out of y in call to k_residual
+selah_newton_krylov:     219, Possible copy in and copy out of regs in call to k_dot
+selah_newton_krylov:     220, Possible copy in and copy out of y in call to k_dot
+selah_newton_krylov:     232, Possible copy in and copy out of regs in call to k_scale
+selah_newton_krylov:     237, Possible copy in and copy out of regs in call to k_dot
+selah_newton_krylov:     245, Possible copy in and copy out of r in call to k_jv
+selah_newton_krylov:          Possible copy in and copy out of regs in call to k_jv
+selah_newton_krylov:     248, Possible copy in and copy out of regs in call to k_jv
+selah_newton_krylov:          Possible copy in and copy out of r in call to k_jv
+selah_newton_krylov:     252, Possible copy in and copy out of regs in call to k_dot
+selah_newton_krylov:     254, Possible copy in and copy out of regs in call to k_dot
+selah_newton_krylov:     264, Possible copy in and copy out of regs in call to k_dot
+selah_newton_krylov:     266, Possible copy in and copy out of regs in call to k_dot
+selah_newton_krylov:     279, Possible copy in and copy out of y in call to k_axpy
+selah_newton_krylov:          Possible copy in and copy out of regs in call to k_axpy
+selah_newton_krylov:     296, Possible copy in and copy out of regs in call to k_scale
+selah_newton_krylov:     335, Possible copy in and copy out of y in call to k_perturb
+selah_newton_krylov:          Possible copy in and copy out of regs in call to k_perturb
+selah_newton_krylov:     356, Possible copy in and copy out of y in call to k_axpy
+selah_newton_krylov:          Possible copy in and copy out of regs in call to k_axpy
+selah_newton_krylov:     388, Possible copy in and copy out of coef_d in call to dev_memcpy_to_device_r8p_1d
+selah_newton_krylov:     389, Possible copy in and copy out of regs in call to k_lincomb
+selah_newton_krylov:          Possible copy in and copy out of coef_d in call to k_lincomb
+selah_newton_krylov:     402, Possible copy in and copy out of coef_d in call to dev_memcpy_to_device_r8p_1d
+selah_newton_krylov:     403, Possible copy in and copy out of regs in call to k_lincomb
+selah_newton_krylov:          Possible copy in and copy out of coef_d in call to k_lincomb

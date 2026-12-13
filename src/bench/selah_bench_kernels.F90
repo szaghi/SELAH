@@ -17,6 +17,15 @@ program selah_bench_kernels
 !< while on the A30). The table is then printed PASSES times (default 3), SELAH timed first on odd passes and ADAM first
 !< on even ones, so that an effect of the order shows up as a ratio that changes from pass to pass.
 !<
+!< The Boris push (#15 1.1) is timed in both particle layouts, 2^22 particles of 8 components (position, velocity,
+!< charge, mass): LAYOUT_V_FIRST p(8, np), the fields e, b (3, np); LAYOUT_V_LAST p(np, 8), e, b (np, 3), PRISM's
+!< layout. A push reads 8 components and the 6 field values and writes 6 components: 20 accesses per particle.
+!<
+!< The dense Magnus step of selah_bench_stepper's op 36 (cf4-2, 5 x 5 skew blocks per cell, 12 accesses) is timed in
+!< both field layouts too (#15 1.1): LAYOUT_V_LAST, the field above, and LAYOUT_V_FIRST, (v, i, j, k, b) with the same
+!< bounds per dimension. It is here, not in selah_bench_stepper, because its registers (10 fields per layout) do not
+!< fit the A30 beside that program's.
+!<
 !< Usage: selah_bench_kernels [NB [PASSES]]
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_assign_to_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -27,12 +36,19 @@ use selah
 use adam_fnl_rk_kernels
 implicit none
 integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, NS=1, WARM=3, TRIALS=7, LAUNCHES=20
+integer(I4P), parameter :: NP=2_I4P**22, PACC=20 !< Particles of the push, accesses per particle.
 real(R8P),    parameter :: DT=1.e-3_R8P
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), u_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null()
 real(R8P), pointer      :: phi_d(:,:,:,:,:)=>null(), q_rk_d(:,:,:,:,:,:)=>null(), regs_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: alph_d(:,:)=>null(), beta_d(:)=>null(), row_d(:)=>null(), at_d(:,:)=>null()
 real(R8P), pointer      :: ta(:)=>null(), tb(:)=>null(), tc(:)=>null()
+real(R8P), pointer      :: pf(:,:)=>null(), ef(:,:)=>null(), bf(:,:)=>null() !< The push, LAYOUT_V_FIRST.
+real(R8P), pointer      :: pl(:,:)=>null(), el(:,:)=>null(), bl(:,:)=>null() !< The push, LAYOUT_V_LAST.
+real(R8P)               :: t_first, t_last
+type(magnus_stepper)    :: mgl, mgf !< The dense Magnus step, LAYOUT_V_LAST and LAYOUT_V_FIRST.
+type(box)               :: bxf
+real(R8P), pointer      :: mql(:,:,:,:,:)=>null(), mqf(:,:,:,:,:)=>null(), blk(:,:,:,:,:,:)=>null()
 type(butcher_tableau)   :: bt
 type(box)               :: bx
 real(R8P), allocatable  :: row(:)
@@ -62,12 +78,33 @@ call dev_assign_to_device(dst=alph_d, src=bt%a) ; call dev_assign_to_device(dst=
 row = bt%a(5,:) ; call dev_assign_to_device(dst=row_d, src=row)
 call dev_assign_to_device(dst=at_d, src=transpose(bt%a)) ! column s = row s of A, contiguous
 triad_gbs = triad()
+call particles(pf, [8_I4P, NP], 0.1_R8P) ; call particles(ef, [3_I4P, NP], 0.01_R8P)
+call particles(bf, [3_I4P, NP], 0.1_R8P)
+call particles(pl, [NP, 8_I4P], 0.1_R8P) ; call particles(el, [NP, 3_I4P], 0.01_R8P)
+call particles(bl, [NP, 3_I4P], 0.1_R8P)
+bxf = box_interior(LAYOUT_V_FIRST, NV, NI, NJ, NK, NGC, nb)
+call field(mql, 1._R8P)
+call dev_alloc(fptr_dev=mqf, ubounds=[NV, NI+NGC, NJ+NGC, NK+NGC, nb], &
+               lbounds=[1_I4P, 1_I4P-NGC, 1_I4P-NGC, 1_I4P-NGC, 1_I4P], init_value=1._R8P, ierr=ierr)
+if (ierr /= 0) error stop 'selah_bench_kernels: dev_alloc failed'
+call mgl%initialize('cf4-2', lbound(mql), ubound(mql), MAGNUS_DENSE, ncomp=NV)
+call mgf%initialize('cf4-2', lbound(mqf), ubound(mqf), MAGNUS_DENSE, ncomp=NV)
+call mgl%begin_step(bx, DT, mql) ! the blocks at the nodes of a first step (the caller's work, not timed)
+do while (mgl%request() /= MAGNUS_DONE)
+   blk => mgl%block_register() ; call skew_blocks(blk, real(mgl%node(), R8P), .false.)
+   call mgl%advance(bx)
+enddo
+call mgf%begin_step(bxf, DT, mqf)
+do while (mgf%request() /= MAGNUS_DONE)
+   blk => mgf%block_register() ; call skew_blocks(blk, real(mgf%node(), R8P), .true.)
+   call mgf%advance(bxf)
+enddo
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F8.1,A)', 'STREAM triad: ', triad_gbs, ' GB/s'
 ! an unreported pass of every operation first: on the A30 the first operations timed after the allocations ran up to
 ! 30% slow for a pass (job 1368086 put stage state at 1.31 x ADAM, job 1368088 at 0.97 once warm), whatever the order
-do ierr=1, 13
+do ierr=1, 17
    t_selah = timed(ierr)
 enddo
 do pass=1, passes
@@ -81,6 +118,30 @@ do pass=1, passes
    call pair(9, 'stage state, masked', 7)
    t_selah = timed(11) ; call row_out('step update + dq (fused)', 8, t_selah, -1._R8P)
    call pair(12, 'whole SSP(5,4) step (SELAH 37, ADAM 43 accesses)', 37)
+   if (mod(pass, 2) == 1) then
+      t_first = timed(14) ; t_last = timed(15)
+   else
+      t_last = timed(15) ; t_first = timed(14)
+   endif
+   print '(A)', '| Boris push, 2^22 particles | accesses | time [ms] | GB/s |'
+   print '(A)', '|---|---|---|---|'
+   print '(A,I0,A,F9.3,A,F8.1,A)', '| LAYOUT_V_FIRST p(8, np) | ', PACC, ' | ', t_first, ' | ', &
+         real(PACC, R8P) * 8._R8P * NP / (t_first * 1.e-3_R8P) / 1.e9_R8P, ' |'
+   print '(A,I0,A,F9.3,A,F8.1,A)', '| LAYOUT_V_LAST p(np, 8) | ', PACC, ' | ', t_last, ' | ', &
+         real(PACC, R8P) * 8._R8P * NP / (t_last * 1.e-3_R8P) / 1.e9_R8P, ' |'
+   print '(A,F6.3)', 'push time V_FIRST / V_LAST: ', t_first / t_last
+   if (mod(pass, 2) == 1) then
+      t_last = timed(16) ; t_first = timed(17)
+   else
+      t_first = timed(17) ; t_last = timed(16)
+   endif
+   print '(A)', '| magnus cf4-2 dense 5 x 5, a step | accesses | time [ms] | GB/s |'
+   print '(A)', '|---|---|---|---|'
+   print '(A,F9.3,A,F8.1,A)', '| LAYOUT_V_LAST | 12 | ', t_last, ' | ', &
+         12._R8P * 8._R8P * cells / (t_last * 1.e-3_R8P) / 1.e9_R8P, ' |'
+   print '(A,F9.3,A,F8.1,A)', '| LAYOUT_V_FIRST | 12 | ', t_first, ' | ', &
+         12._R8P * 8._R8P * cells / (t_first * 1.e-3_R8P) / 1.e9_R8P, ' |'
+   print '(A,F6.3)', 'magnus dense time V_FIRST / V_LAST: ', t_first / t_last
 enddo
 
 contains
@@ -108,6 +169,75 @@ contains
                   lbounds=[1_I4P, 1_I4P-NGC, 1_I4P-NGC, 1_I4P-NGC, 1_I4P], init_value=v, ierr=ierr)
    if (ierr /= 0) error stop 'selah_bench_kernels: dev_alloc failed'
    endsubroutine field
+
+   subroutine particles(a_d, shp, v)
+   !< A device particle array (or the fields at the particles) of shape shp, initialised to v; for p, the charge and the
+   !< mass (components 7 and 8) set to 1.
+   real(R8P), pointer, intent(inout) :: a_d(:,:)
+   integer(I4P),       intent(in)    :: shp(2)
+   real(R8P),          intent(in)    :: v
+   real(R8P), allocatable            :: a(:,:)
+   integer(I4P)                      :: ierr
+
+   allocate(a(shp(1),shp(2))) ; a = v
+   if (shp(1) == 8_I4P) a(7:8,:) = 1._R8P
+   if (shp(2) == 8_I4P) a(:,7:8) = 1._R8P
+   call dev_alloc(fptr_dev=a_d, ubounds=shp, ierr=ierr)
+   if (ierr /= 0) error stop 'selah_bench_kernels: dev_alloc failed'
+   call dev_memcpy_to_device(dst=a_d, src=a)
+   endsubroutine particles
+
+   subroutine skew_blocks(blk, node, v_first)
+   !< The blocks of selah_bench_stepper's op 36, A_vw = (w - v) (1 + node) / 10 in every cell, in either layout.
+   real(R8P), intent(inout) :: blk(1:,1-NGC:,1-NGC:,1-NGC:,1:,1:)
+   real(R8P), intent(in)    :: node
+   logical,   intent(in)    :: v_first
+   integer(I4P)             :: b, i, j, k, v, w
+
+   if (v_first) then
+      !$acc parallel loop collapse(6) DEVICEVAR(blk)
+      do w=1, NV
+         do b=1, nb
+            do k=1, NK
+               do j=1, NJ
+                  do i=1, NI
+                     do v=1, NV
+                        blk(v,i,j,k,b,w) = (w - v) * (1._R8P + node) / 10._R8P
+                     enddo
+                  enddo
+               enddo
+            enddo
+         enddo
+      enddo
+   else
+      !$acc parallel loop collapse(6) DEVICEVAR(blk)
+      do w=1, NV
+         do v=1, NV
+            do k=1, NK
+               do j=1, NJ
+                  do i=1, NI
+                     do b=1, nb
+                        blk(b,i,j,k,v,w) = (w - v) * (1._R8P + node) / 10._R8P
+                     enddo
+                  enddo
+               enddo
+            enddo
+         enddo
+      enddo
+   endif
+   endsubroutine skew_blocks
+
+   subroutine magnus_step(mg, bm, qm)
+   !< One step of the dense action, the blocks as the first step left them (the caller's work).
+   type(magnus_stepper), intent(inout) :: mg
+   type(box),            intent(in)    :: bm
+   real(R8P), pointer,   intent(in)    :: qm(:,:,:,:,:)
+
+   call mg%begin_step(bm, DT, qm)
+   do while (mg%request() /= MAGNUS_DONE)
+      call mg%advance(bm)
+   enddo
+   endsubroutine magnus_step
 
    subroutine mask_field(m_d)
    !< A device mask (one component): a checkerboard of fluid (-1) and solid (+1) blocks.
@@ -155,6 +285,10 @@ contains
          call rk_assign_stage_dev(NI, NJ, NK, NGC, NV, nb, s, q_gpu=r_d, q_rk_gpu=q_rk_d)
       enddo
       call rk_update_q_dev(NI, NJ, NK, NGC, NV, nb, 5_I4P, DT, beta_d, q_rk_gpu=q_rk_d, q_gpu=q_d)
+   case(14); call selah_push(PUSHER_BORIS, LAYOUT_V_FIRST, NP, DT, 1_I4P, 4_I4P, 7_I4P, 8_I4P, pf, ef, bf)
+   case(15); call selah_push(PUSHER_BORIS, LAYOUT_V_LAST, NP, DT, 1_I4P, 4_I4P, 7_I4P, 8_I4P, pl, el, bl)
+   case(16); call magnus_step(mgl, bx, mql)
+   case(17); call magnus_step(mgf, bxf, mqf)
    endselect
    endsubroutine launch
 

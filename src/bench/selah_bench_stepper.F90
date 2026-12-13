@@ -59,12 +59,17 @@ program selah_bench_stepper
 !<| SELAH stepper, rdpk-54-3s in 3S* with its estimate (#14 2.4): u^n kept (2), stage 1 (r, q, s3 read; s2, q, e written: 6), stages 2-10 (s2, e read too: 8), step_error (3) | 83 |
 !<| SELAH stepper, rkc2-16 in FORM_RKC (#14 3.2): Y_0 kept (2), each of the 16 stages one pass of selah_rkc_stage (r, F(Y_0), Y_0, Y_{j-1}, Y_{j-2} read, Y_j written: 6) | 98 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
+!<| SELAH stepper lssp-5 in FORM_LINEAR_SSP_2R (#15 1.1): the start (q copied into u(1): 2, then u(1) = 0 q + alpha_1 u(1): 3), per stage q = q + theta dt R (3), stages 1-3 u(1) = u(1) + alpha_{k+1} q (3), stage 5 q = u(1) + alpha_5 q (3) | 32 |
+!<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): register 8 copied into register 2 (2), stage states 1-7 (k + 1 each: 35), the update (7 registers, q read, q written: 9) | 46 |
+!<| SELAH stepper ab-3 dense_output at theta = 1/2 (#15 1.1): q copied into u (2), then 3 axpy over the residual levels (3 each) | 11 |
+!<| newton_solver block 5 x 5 per cell, LAYOUT_V_FIRST (#15 1.1): op 25's fields in the components-first layout | 9 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
 !< the clock is read (system_clock, never cpu_time).
 !<
 !< Usage: selah_bench_stepper [NB [PASSES]]
+use, intrinsic :: iso_c_binding, only : c_loc, c_f_pointer
 use fundal, only : dev_alloc, dev_assign_to_device
 #if defined DEV_OAC || defined DEV_OMP
 use fundal, only : dev_init
@@ -74,7 +79,7 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=45
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=49
 real(R8P),    parameter :: DT=1.e-3_R8P
 real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
 ! op 37's accesses per step, from its Krylov iterations (K per exponential, one sub-step each, measured at the start:
@@ -129,10 +134,15 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper lsrk-54 Williamson 2N',             &
                            'SELAH stepper kcl-54-2r KCL 2R+ + estimate',      &
                            'SELAH stepper rdpk-54-3s 3S* + estimate',        &
-                           'SELAH stepper rkc2-16 RKC']
+                           'SELAH stepper rkc2-16 RKC',                      &
+                           'SELAH stepper lssp-5 linear SSP 2R',             &
+                           'SELAH stepper dopri-54 step, fsal=.true.',       &
+                           'SELAH stepper ab-3 dense_output',                &
+                           'newton_solver block 5x5 update, V_FIRST']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
                                                28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
-                                               43, 12, 15, 12, KRYLOV_FIELDS, 89, 89, 105, 105, 25, 58, 83, 98]
+                                               43, 12, 15, 12, KRYLOV_FIELDS, 89, 89, 105, 105, 25, 58, 83, 98, &
+                                               32, 46, 11, 9]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -172,6 +182,13 @@ type(stepper)           :: st54, st104, stk, stq, stl, str, stab, stbd, stdp, st
 type(stepper)           :: st2n, stkcl, st3s, strkc !< #14's low-storage forms, their 2N reference, the RKC form.
 real(R8P), pointer      :: reg2n_d(:,:,:,:,:,:)=>null(), regkcl_d(:,:,:,:,:,:)=>null(), reg3s_d(:,:,:,:,:,:)=>null()
 real(R8P), pointer      :: regrkc_d(:,:,:,:,:,:)=>null() !< The RKC form's 5 registers, borrowed from reg54_d.
+! #15 1.1: the linear-SSP form, an FSAL step, ab-3's dense output, and op 25 in LAYOUT_V_FIRST (its fields the same
+! memory seen components first; op 36's twin in LAYOUT_V_FIRST is selah_bench_kernels': its 10 more fields would not
+! fit the A30 here, job 1372972 lost newton_krylov's registers again)
+type(stepper)           :: stls, stfs
+type(box)               :: bxf
+real(R8P), pointer      :: regls_d(:,:,:,:,:,:)=>null(), regfs_d(:,:,:,:,:,:)=>null(), jacf(:,:,:,:,:,:)=>null()
+real(R8P), pointer      :: dqf(:,:,:,:,:)=>null(), rf(:,:,:,:,:)=>null(), yf(:,:,:,:,:)=>null()
 real(R8P)               :: e_max, e_sum
 integer(I8P)            :: e_cells
 real(R8P)               :: cells, t(NOPS), ratio
@@ -286,6 +303,16 @@ block
 endblock
 call magnus_krylov_step
 mg_iterations = mgk%krylov
+! #15 1.1: lssp-5 and the FSAL dopri-54 borrow the registers of ops 3 and 6 (each writes a register before reading it,
+! the FSAL copy reads a finite value); op 49 sees the fields of op 25 components first
+regls_d(lbound(reg54_d,1):,lbound(reg54_d,2):,lbound(reg54_d,3):,lbound(reg54_d,4):,lbound(reg54_d,5):,1:) => &
+   reg54_d(:,:,:,:,:,1:registers_needed('lssp-5', FORM_LINEAR_SSP_2R))
+call stls%initialize('lssp-5', FORM_LINEAR_SSP_2R, lb=lbound(q_d), ub=ubound(q_d), registers=regls_d)
+regfs_d(lbound(reg104_d,1):,lbound(reg104_d,2):,lbound(reg104_d,3):,lbound(reg104_d,4):,lbound(reg104_d,5):,1:) => &
+   reg104_d(:,:,:,:,:,1:registers_needed(SCHEME_DOPRI_54, FORM_BUTCHER))
+call stfs%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regfs_d, fsal=.true.)
+bxf = box_interior(LAYOUT_V_FIRST, NV, NI, NJ, NK, NGC, nb)
+dqf => first(dq_d) ; rf => first(r_d) ; yf => first(y_d) ; jacf => first_columns(jac_d, NV)
 
 print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
 print '(A,F6.3,A,F6.3)', 'SSP coefficients: SSP(5,4) ', bt54%ssp_coefficient, ', SSP(10,4) ', bt104%ssp_coefficient
@@ -325,6 +352,7 @@ do pass=1, passes
    call pair_out('stepper stages_on_q / kernels stage 1 on q', 11, 5)
    call pair_out('stepper / kernels, alexander-3 + Newton', 38, 39)
    call pair_out('stepper / kernels, kc-ark-3 + Newton', 40, 41)
+   call pair_out('Newton block 5x5, V_FIRST / V_LAST', 49, 25)
    ! equal simulated time, dt proportional to the SSP coefficient: steps per unit time scale as 1/C
    ratio = (t(7) / bt104%ssp_coefficient) / (t(3) / bt54%ssp_coefficient)
    print '(A,F6.3,A,F6.3,A,F6.3)', 'equal simulated time, SSP(10,4) Ketcheson / SSP(5,4) Butcher: integrator ', ratio, &
@@ -342,6 +370,25 @@ contains
    ra = real(accesses(a), R8P) / accesses(b) ; rt = t(a) / t(b)
    print '(A,F6.3,A,F6.3,A,F6.3,A)', '| '//name//' | ', ra, ' | ', rt, ' | ', rt / ra, ' |'
    endsubroutine pair_out
+
+   function first(a_d) result(p)
+   !< The field a_d seen in LAYOUT_V_FIRST, (v, i, j, k, b) with the same bounds per dimension (the same memory).
+   real(R8P), pointer, intent(in) :: a_d(:,:,:,:,:)
+   real(R8P), pointer             :: p(:,:,:,:,:), f(:,:,:,:,:)
+
+   call c_f_pointer(c_loc(a_d(1,1-NGC,1-NGC,1-NGC,1)), f, [NV, NI+2*NGC, NJ+2*NGC, NK+2*NGC, nb])
+   p(1:,1-NGC:,1-NGC:,1-NGC:,1:) => f
+   endfunction first
+
+   function first_columns(a_d, n) result(p)
+   !< n registers a_d seen in LAYOUT_V_FIRST, as first() sees a field.
+   real(R8P), pointer, intent(in) :: a_d(:,:,:,:,:,:)
+   integer(I4P),       intent(in) :: n
+   real(R8P), pointer             :: p(:,:,:,:,:,:), f(:,:,:,:,:,:)
+
+   call c_f_pointer(c_loc(a_d(1,1-NGC,1-NGC,1-NGC,1,1)), f, [NV, NI+2*NGC, NJ+2*NGC, NK+2*NGC, nb, n])
+   p(1:,1-NGC:,1-NGC:,1-NGC:,1:,1:) => f
+   endfunction first_columns
 
    subroutine field(a_d, v)
    !< A device field, initialised to v.
@@ -673,6 +720,10 @@ contains
    case(43) ; call drive_err(stkcl)
    case(44) ; call drive_err(st3s)
    case(45) ; call drive(strkc, .false.)
+   case(46) ; call drive(stls, .false.)
+   case(47) ; call drive(stfs, .false.) ! an accepted step of an FSAL scheme: register 8 copied into register 2 first
+   case(48) ; call stab%dense_output(0.5_R8P, bx, DT, q_d, u_d) ! after op 14's steps (the first pass runs op 14 first)
+   case(49) ; dmax = nwb%update(bxf, DT, dqf, rf, yf, jac=jacf)
    endselect
    endsubroutine launch
 
