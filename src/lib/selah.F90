@@ -122,6 +122,7 @@ public :: selah_shu_osher_2r_stage, selah_williamson_2n_stage, selah_stage_curre
 public :: selah_kcl_stage, selah_ketcheson_3s_stage, selah_rkc_stage
 public :: selah_step_error_acc, selah_shu_osher_2r_stage_err
 public :: selah_history, selah_history_stage
+public :: selah_lincomb_to, selah_axpy_to, selah_scale_to
 ! L2: stepper
 public :: stepper
 ! L2: additive splitting of the field step and the caller's flow

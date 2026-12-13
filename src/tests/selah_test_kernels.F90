@@ -177,6 +177,37 @@ contains
          call selah_lincomb(bx, 0.6_R_P, x, -0.4_R_P, y, mask, mc)
       endif
       call compare(bx, y, y0, e, min(mode, 1_I4P), mask, mc, 'lincomb '//tag)
+      ! the out-of-place kernels (#15 2.1): each equal (==) to the copy and the in-place kernel it replaces
+      u = y0 ; y = y0 ; e = 0.6_R_P * x - 0.4_R_P * q
+      if (mode == 0) then
+         call selah_copy(bx, q, u) ; call selah_lincomb(bx, 0.6_R_P, x, -0.4_R_P, u)
+         call selah_lincomb_to(bx, 0.6_R_P, x, -0.4_R_P, q, y)
+      else
+         call selah_copy(bx, q, u, mask, mc) ; call selah_lincomb(bx, 0.6_R_P, x, -0.4_R_P, u, mask, mc)
+         call selah_lincomb_to(bx, 0.6_R_P, x, -0.4_R_P, q, y, mask, mc)
+      endif
+      call compare(bx, y, y0, e, min(mode, 1_I4P), mask, mc, 'lincomb_to '//tag)
+      call check(all(y == u), 'lincomb_to '//tag//': == copy + lincomb')
+      u = y0 ; y = y0 ; e = q + 0.7_R_P * x
+      if (mode == 0) then
+         call selah_copy(bx, q, u) ; call selah_axpy(bx, 0.7_R_P, x, u)
+         call selah_axpy_to(bx, 0.7_R_P, x, q, y)
+      else
+         call selah_copy(bx, q, u, mask, mc) ; call selah_axpy(bx, 0.7_R_P, x, u, mask, mc)
+         call selah_axpy_to(bx, 0.7_R_P, x, q, y, mask, mc)
+      endif
+      call compare(bx, y, y0, e, min(mode, 1_I4P), mask, mc, 'axpy_to '//tag)
+      call check(all(y == u), 'axpy_to '//tag//': == copy + axpy')
+      u = y0 ; y = y0 ; e = 0.3_R_P * x
+      if (mode == 0) then
+         call selah_copy(bx, x, u) ; call selah_lincomb(bx, 0._R_P, x, 0.3_R_P, u)
+         call selah_scale_to(bx, 0.3_R_P, x, y)
+      else
+         call selah_copy(bx, x, u, mask, mc) ; call selah_lincomb(bx, 0._R_P, x, 0.3_R_P, u, mask, mc)
+         call selah_scale_to(bx, 0.3_R_P, x, y, mask, mc)
+      endif
+      call compare(bx, y, y0, e, min(mode, 1_I4P), mask, mc, 'scale_to '//tag)
+      call check(all(y == u), 'scale_to '//tag//': == copy + lincomb(0, x, alpha)')
       ! stage_state, 0 and 3 registers
       do n=0, NR, NR
          u = y0 ; e = q

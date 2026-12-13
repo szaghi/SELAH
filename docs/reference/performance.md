@@ -300,3 +300,15 @@ The layouts are chosen on these numbers (#15's 1.4). A GPU caller passes particl
   - the dense Magnus kernels, 12,544 B;
   - the Newton block kernels, 2,176 B: their `m(16,16)` and `d(16)` per thread, indexed by the run-time block size;
   - the Nordsieck prediction and retraction kernels, 112 B: their `a(0:13)`.
+
+## Fewer field passes in the stepper
+
+#15's phase 2. Each step is timed against the audit base (the tree of 1.1), base and candidate started together on
+one node. The time is the median over the passes; every operation the step does not target stays within 3 % of the
+base. The logs are in `notes/gpu-audit-bench/`.
+
+| Step | Operation | Accesses | Base [ms] | Step [ms] | Ratio | Jobs |
+|---|---|---|---|---|---|---|
+| 2.1 | lssp-5, the start in one pass | 32 → 29 | 1.923 | 1.759 | 0.915 | 1372990 / 1372991 |
+| 2.1 | `alexander-3`, each derivative recovered in one pass | 89 → 83 | 10.143 | 9.713 | 0.958 | 1372990 / 1372991 |
+| 2.1 | `kc-ark-3`, the same | 105 → 99 | 10.958 | 10.528 | 0.961 | 1372990 / 1372991 |

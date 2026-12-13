@@ -68,6 +68,9 @@ the rank-5 view: pass a lower-rank field to the stepper, which takes it at its o
 | `selah_copy`                | y = x |
 | `selah_axpy`                | y = y + α x |
 | `selah_lincomb`             | y = α x + β y |
+| `selah_lincomb_to`          | z = α x + β y, out of place: `selah_lincomb` after a copy of y into z, in one pass and with the same expression (box only, #15) |
+| `selah_axpy_to`             | z = y + α x, out of place: `selah_axpy` after a copy of y into z, in one pass (box only, #15) |
+| `selah_scale_to`            | z = α x, out of place: the copy then `selah_lincomb(0, x, α, z)` of the linear-SSP start, in one pass, equal for a finite x (box only, #15) |
 | `selah_stage_state`         | u = q + Σₖ Δt coef(k) regs(k): the state of a stage of a Butcher form (n = 0: a copy); with `masked_q`, u = q in the inactive cells, in the same pass |
 | `selah_step_update`         | q = q + Δt Σₖ coef(k) regs(k), with the step residual dq = Σₖ coef(k) regs(k) when asked |
 | `selah_step_error`          | the scaled error of an embedded pair, Δt Σₖ coef_e(k) regs(k) over atol + rtol max(\|q\|, \|q + Δt Σₖ coef(k) regs(k)\|), reduced to its max and its sum of squares over the box (box only; nothing written); `atol` and `rtol` scalars, or device-resident arrays with one value per component counted from the component dimension's lower bound |

@@ -1739,6 +1739,12 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                      'slots of each level; the checkpoint recipe runs the form',
     'selah_history_stage': "the box kernel behind the multistep form's stage states (the start-up's), which passes it "
                            'the weights and the ring slots; the checkpoint recipe runs the form',
+    'selah_lincomb_to': "the out-of-place kernel behind the DIRK stages' recovered derivative (#15 2.1), the copy and "
+                        "selah_lincomb in one pass; the stepper calls it, the DIRK recipe runs the stages",
+    'selah_axpy_to': "the out-of-place kernel behind the DIRK stages' fixed-point state (#15 2.1), the copy and "
+                     "selah_axpy in one pass; the stepper calls it, the DIRK recipe runs the stages",
+    'selah_scale_to': "the out-of-place kernel behind the linear-SSP form's start (#15 2.1), the copy and the "
+                      "combination in one pass; the stepper calls it, the catalogue lists the form",
     'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
                          'FOODIE, shown on Porting from FOODIE (a reference page, as Porting from ADAM) and checked by '
                          'selah_test_foodie_names and scripts/check_foodie_parity.py',

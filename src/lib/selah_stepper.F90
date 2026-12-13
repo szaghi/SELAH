@@ -1258,9 +1258,8 @@ contains
       call selah_copy(bx, q, self%regs(:,:,:,:,:,1))
    case(FORM_LEAPFROG) ! the start-up's u^n, which is the history U^0 after it
       if (.not. history_ready(self)) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
-   case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n (copied first: the register is scratch)
-      call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
-      call selah_lincomb(bx, 0._R_P, q, self%lssp_a(1), self%regs(:,:,:,:,:,1), mask, mask_comp)
+   case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n: one out-of-place pass (#15 2.1)
+      call selah_scale_to(bx, self%lssp_a(1), q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    endselect
    self%k_active = 0_I4P
    self%k_last = 0_I4P
@@ -3023,9 +3022,8 @@ contains
       if (self%dk_it(k) /= 0_I4P) &
          call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,self%dk_e), mask, mask_comp)
    else
-      call selah_copy(bx, self%regs(:,:,:,:,:,self%dk_e), self%regs(:,:,:,:,:,1), mask, mask_comp)
-      call selah_axpy(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)), self%regs(:,:,:,:,:,1), mask, &
-                      mask_comp)
+      call selah_axpy_to(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)), & ! one pass (#15 2.1)
+                         self%regs(:,:,:,:,:,self%dk_e), self%regs(:,:,:,:,:,1), mask, mask_comp)
    endif
    endsubroutine dirk_stage_state
 
@@ -3041,8 +3039,8 @@ contains
    real(R_P)                            :: g                    !< 1 / (dt a_ii).
 
    g = 1._R_P / (dt * self%dk_a(i,i))
-   call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,kslot_i(self, i)), mask, mask_comp)
-   call selah_lincomb(bx, -g, self%regs(:,:,:,:,:,self%dk_e), g, self%regs(:,:,:,:,:,kslot_i(self, i)), mask, mask_comp)
+   call selah_lincomb_to(bx, -g, self%regs(:,:,:,:,:,self%dk_e), g, self%regs(:,:,:,:,:,1), & ! one pass (#15 2.1)
+                         self%regs(:,:,:,:,:,kslot_i(self, i)), mask, mask_comp)
    endsubroutine dirk_recover
 
    pure function kslot_e(self, i) result(slot)

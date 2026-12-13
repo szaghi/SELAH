@@ -7,6 +7,9 @@ module selah_kernels
 !<| `selah_copy`                | y = x                                   | masked | unmasked |
 !<| `selah_axpy`                | y = y + alpha x                         | masked | unmasked |
 !<| `selah_lincomb`             | y = alpha x + beta y                    | masked | unmasked |
+!<| `selah_lincomb_to`          | z = alpha x + beta y (out of place)     | masked | — |
+!<| `selah_axpy_to`             | z = y + alpha x (out of place)          | masked | — |
+!<| `selah_scale_to`            | z = alpha x (out of place)              | masked | — |
 !<| `selah_stage_state`         | u = q + sum_k dt coef(k) regs(k)        | masked [, inactive u = q] | unmasked |
 !<| `selah_step_update`         | q = q + dt sum_k coef(k) regs(k) [, dq] | masked, dq = 0 inactive | unmasked |
 !<| `selah_step_error`          | the scaled error of an embedded pair: max and sum of squares over the box | masked | — |
@@ -28,6 +31,7 @@ use selah_kernels_flat
 implicit none
 private
 public :: selah_copy, selah_axpy, selah_lincomb, selah_stage_state, selah_step_update
+public :: selah_lincomb_to, selah_axpy_to, selah_scale_to
 public :: selah_step_error, selah_step_error_acc
 public :: selah_shu_osher_2r_stage_err
 public :: selah_kcl_stage, selah_ketcheson_3s_stage, selah_rkc_stage
@@ -45,6 +49,18 @@ endinterface selah_axpy
 interface selah_lincomb !< y = alpha x + beta y.
    module procedure lincomb_box, lincomb_flat
 endinterface selah_lincomb
+
+interface selah_lincomb_to !< z = alpha x + beta y, out of place (#15 2.1; box only).
+   module procedure lincomb_to_box
+endinterface selah_lincomb_to
+
+interface selah_axpy_to !< z = y + alpha x, out of place (#15 2.1; box only).
+   module procedure axpy_to_box
+endinterface selah_axpy_to
+
+interface selah_scale_to !< z = alpha x, out of place (#15 2.1; box only).
+   module procedure scale_to_box
+endinterface selah_scale_to
 
 interface selah_stage_state !< Stage state: u = q + sum_k dt coef(k) regs(k), k = 1..n (a copy for n = 0).
    module procedure stage_state_box, stage_state_flat

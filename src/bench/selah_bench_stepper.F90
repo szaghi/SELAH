@@ -50,16 +50,16 @@ program selah_bench_stepper
 !<| stormer_stepper cowell-4, a step (2 stages): E from 4 forces, q, y_{n-1} (7), the stage state (3), y_{n-1} = q (2), q = E + gamma R (3) | 15 |
 !<| magnus_stepper cf4-2, the dense action, 5 x 5 blocks (#6 2.1): the blocks at 2 nodes (10 columns) and q read, q written | 12 |
 !<| magnus_stepper cf4-2, the Krylov action, a step (#6 2.3): the caller's rotation at h lambda up to 1.94, K iterations per exponential measured (13 at 256 blocks) | 787 |
-!<| SELAH stepper alexander-3 (#13 4.2), each implicit stage solved by 2 newton_solver 5 x 5 updates: stage i's state (q and i - 1 derivatives read, Y written: i + 1), E_i saved (2), 2 updates (18), K_i recovered (copy 2, combination 3), i = 1, 2, 3; the update (3 derivatives and q read, q written: 5) | 89 |
-!<| kernels alexander-3: the same kernels and updates called by hand, without the stepper | 89 |
-!<| SELAH stepper kc-ark-3 (#13 4.2), the IMEX pair, each implicit stage solved by 2 updates: stage 1 (q copied: 2); stage i = 2..4 (q and 2(i - 1) derivatives read, Y written: 2i; E_i saved 2; 2 updates 18; K^I_i recovered 5); the update (8 derivatives and q read, q written: 10) | 105 |
-!<| kernels kc-ark-3: the same kernels and updates called by hand | 105 |
+!<| SELAH stepper alexander-3 (#13 4.2), each implicit stage solved by 2 newton_solver 5 x 5 updates: stage i's state (q and i - 1 derivatives read, Y written: i + 1), E_i saved (2), 2 updates (18), K_i recovered in one pass (#15 2.1: E_i and Y read, K_i written: 3; before, a copy and a combination: 5), i = 1, 2, 3; the update (3 derivatives and q read, q written: 5) | 83 |
+!<| kernels alexander-3: the same kernels and updates called by hand, without the stepper, K_i recovered by the copy and the combination of the stepper before #15 2.1 | 89 |
+!<| SELAH stepper kc-ark-3 (#13 4.2), the IMEX pair, each implicit stage solved by 2 updates: stage 1 (q copied: 2); stage i = 2..4 (q and 2(i - 1) derivatives read, Y written: 2i; E_i saved 2; 2 updates 18; K^I_i recovered in one pass 3, #15 2.1); the update (8 derivatives and q read, q written: 10) | 99 |
+!<| kernels kc-ark-3: the same kernels and updates called by hand, K^I_i recovered by a copy and a combination (5) | 105 |
 !<| SELAH stepper, lsrk-54 in Williamson 2N (#14 2.3's reference): per stage dQ, r, q read, dQ, q written (5) | 25 |
 !<| SELAH stepper, kcl-54-2r in KCL 2R+ with its estimate (#14 2.3): u^n kept (2), stage 1 (r, q read; x, q, e written: 5), stages 2-9 (e read too: 6), step_error (3) | 58 |
 !<| SELAH stepper, rdpk-54-3s in 3S* with its estimate (#14 2.4): u^n kept (2), stage 1 (r, q, s3 read; s2, q, e written: 6), stages 2-10 (s2, e read too: 8), step_error (3) | 83 |
 !<| SELAH stepper, rkc2-16 in FORM_RKC (#14 3.2): Y_0 kept (2), each of the 16 stages one pass of selah_rkc_stage (r, F(Y_0), Y_0, Y_{j-1}, Y_{j-2} read, Y_j written: 6) | 98 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
-!<| SELAH stepper lssp-5 in FORM_LINEAR_SSP_2R (#15 1.1): the start (q copied into u(1): 2, then u(1) = 0 q + alpha_1 u(1): 3), per stage q = q + theta dt R (3), stages 1-3 u(1) = u(1) + alpha_{k+1} q (3), stage 5 q = u(1) + alpha_5 q (3) | 32 |
+!<| SELAH stepper lssp-5 in FORM_LINEAR_SSP_2R (#15 1.1): the start u(1) = alpha_1 q in one pass (#15 2.1: 2; before, the copy and u(1) = 0 q + alpha_1 u(1): 5), per stage q = q + theta dt R (3), stages 1-3 u(1) = u(1) + alpha_{k+1} q (3), stage 5 q = u(1) + alpha_5 q (3) | 29 |
 !<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): register 8 copied into register 2 (2), stage states 1-7 (k + 1 each: 35), the update (7 registers, q read, q written: 9) | 46 |
 !<| SELAH stepper ab-3 dense_output at theta = 1/2 (#15 1.1): q copied into u (2), then 3 axpy over the residual levels (3 each) | 11 |
 !<| newton_solver block 5 x 5 per cell, LAYOUT_V_FIRST (#15 1.1): op 25's fields in the components-first layout | 9 |
@@ -141,8 +141,8 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'newton_solver block 5x5 update, V_FIRST']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
                                                28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
-                                               43, 12, 15, 12, KRYLOV_FIELDS, 89, 89, 105, 105, 25, 58, 83, 98, &
-                                               32, 46, 11, 9]
+                                               43, 12, 15, 12, KRYLOV_FIELDS, 83, 89, 99, 105, 25, 58, 83, 98, &
+                                               29, 46, 11, 9]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()

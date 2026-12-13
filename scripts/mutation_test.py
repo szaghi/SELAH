@@ -72,6 +72,8 @@ MUTANTS = [
     # L1: kernels and the box
     ('axpy-sign', L + 'selah_kernel_axpy.INC', 'y(i1,i2,i3,i4,i5) = y(i1,i2,i3,i4,i5) + alpha', '+ alpha', '- alpha'),
     ('lincomb-beta', L + 'selah_kernel_lincomb.INC', '+ beta * y(i1,i2,i3,i4,i5)', '+ beta * y', '+ alpha * y'),
+    ('lincomb-to-alpha', L + 'selah_kernels_box.F90', '#define SELAH_LT_EXPR alpha * x(i1,i2,i3,i4,i5) + beta',
+     'alpha * x', 'beta * x'),
     ('stage-state-dt', L + 'selah_kernel_stage_state.INC', 'd = d + dt * coef(k)', 'd = d + dt * coef(k)',
      'd = d + coef(k)'),
     ('step-update-dq-zero', L + 'selah_kernel_step_update.INC', 'dq(i1,i2,i3,i4,i5) = d', '= d', '= 0.5_R_P * d'),

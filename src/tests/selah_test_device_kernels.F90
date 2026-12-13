@@ -140,6 +140,8 @@ contains
    real(R_P), pointer       :: x_d(:,:,:,:,:)=>null(), y_d(:,:,:,:,:)=>null(), q_d(:,:,:,:,:)=>null()
    real(R_P), pointer       :: r_d(:,:,:,:,:)=>null(), m_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
    real(R_P), pointer       :: regs_d(:,:,:,:,:,:)=>null()
+   real(R_P), pointer       :: u_d(:,:,:,:,:)=>null()        !< #15 2.1: the copy + in-place reference.
+   real(R_P), allocatable   :: hy(:,:,:,:,:), hu(:,:,:,:,:) !< Their host copies.
    integer(I4P)             :: k, ierr
    logical                  :: masked
    character(:), allocatable :: tag
@@ -157,6 +159,7 @@ contains
    enddo
    call to_device(x, x_d) ; call to_device(q, q_d) ; call to_device(r, r_d) ; call to_device(mask, m_d)
    call to_device(y0, y_d) ; call to_device(y0, dq_d)
+   call to_device(y0, u_d) ; hy = y0 ; hu = y0
    call dev_alloc(fptr_dev=regs_d, ubounds=int(ubound(regs), I4P), lbounds=int(lbound(regs), I4P), ierr=ierr)
    call dev_memcpy_to_device(dst=regs_d, src=regs)
    do k=0, 1
@@ -175,6 +178,40 @@ contains
          call selah_lincomb(bx, 0.6_R_P, x_d, -0.4_R_P, y_d)
       endif
       call compare(bx, mask, masked, y_d, y0, 0.6_R_P * x - 0.4_R_P * y0, tag//'lincomb')
+      ! the out-of-place kernels (#15 2.1): each equal (==) to the copy and the in-place kernel it replaces, on the device
+      call dev_memcpy_to_device(dst=y_d, src=y0) ; call dev_memcpy_to_device(dst=u_d, src=y0)
+      if (masked) then
+         call selah_copy(bx, q_d, u_d, m_d) ; call selah_lincomb(bx, 0.6_R_P, x_d, -0.4_R_P, u_d, m_d)
+         call selah_lincomb_to(bx, 0.6_R_P, x_d, -0.4_R_P, q_d, y_d, m_d)
+      else
+         call selah_copy(bx, q_d, u_d) ; call selah_lincomb(bx, 0.6_R_P, x_d, -0.4_R_P, u_d)
+         call selah_lincomb_to(bx, 0.6_R_P, x_d, -0.4_R_P, q_d, y_d)
+      endif
+      call dev_memcpy_from_device(dst=hu, src=u_d) ; call dev_memcpy_from_device(dst=hy, src=y_d)
+      call check(all(hy == hu), tag//'lincomb_to == copy + lincomb')
+      call compare(bx, mask, masked, y_d, y0, 0.6_R_P * x - 0.4_R_P * q, tag//'lincomb_to')
+      call dev_memcpy_to_device(dst=y_d, src=y0) ; call dev_memcpy_to_device(dst=u_d, src=y0)
+      if (masked) then
+         call selah_copy(bx, q_d, u_d, m_d) ; call selah_axpy(bx, 0.7_R_P, x_d, u_d, m_d)
+         call selah_axpy_to(bx, 0.7_R_P, x_d, q_d, y_d, m_d)
+      else
+         call selah_copy(bx, q_d, u_d) ; call selah_axpy(bx, 0.7_R_P, x_d, u_d)
+         call selah_axpy_to(bx, 0.7_R_P, x_d, q_d, y_d)
+      endif
+      call dev_memcpy_from_device(dst=hu, src=u_d) ; call dev_memcpy_from_device(dst=hy, src=y_d)
+      call check(all(hy == hu), tag//'axpy_to == copy + axpy')
+      call compare(bx, mask, masked, y_d, y0, q + 0.7_R_P * x, tag//'axpy_to')
+      call dev_memcpy_to_device(dst=y_d, src=y0) ; call dev_memcpy_to_device(dst=u_d, src=y0)
+      if (masked) then
+         call selah_copy(bx, x_d, u_d, m_d) ; call selah_lincomb(bx, 0._R_P, x_d, 0.3_R_P, u_d, m_d)
+         call selah_scale_to(bx, 0.3_R_P, x_d, y_d, m_d)
+      else
+         call selah_copy(bx, x_d, u_d) ; call selah_lincomb(bx, 0._R_P, x_d, 0.3_R_P, u_d)
+         call selah_scale_to(bx, 0.3_R_P, x_d, y_d)
+      endif
+      call dev_memcpy_from_device(dst=hu, src=u_d) ; call dev_memcpy_from_device(dst=hy, src=y_d)
+      call check(all(hy == hu), tag//'scale_to == copy + lincomb(0, x, alpha)')
+      call compare(bx, mask, masked, y_d, y0, 0.3_R_P * x, tag//'scale_to')
       call dev_memcpy_to_device(dst=y_d, src=y0)
       if (masked) then
          call selah_stage_state(bx, NR, DT, coef_d, q_d, regs_d, y_d, m_d)
