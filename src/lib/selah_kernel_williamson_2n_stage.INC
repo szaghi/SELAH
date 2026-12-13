@@ -5,11 +5,14 @@
    ! (a = 0, the first stage of every 2N scheme) dqr is not read: dqr = dt r, so that a register holding garbage or NaN
    ! (0 * NaN = NaN) cannot leak into the step, and one field read is saved.
    !$acc parallel loop independent collapse(5) DEVICEVAR(r, dqr, q SELAH_MASK_ARG)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(r, dqr, q SELAH_MASK_ARG)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, dqr, q SELAH_MASK_ARG)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
 #ifdef SELAH_ACTIVE
                   if (SELAH_ACTIVE) then

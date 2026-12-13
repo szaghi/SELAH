@@ -1,6 +1,7 @@
 !< SELAH, L1: the box kernels, the stage operations over the box of a rank-5 field.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 ! the dummy arrays carry the lower bounds of the allocation (ghosts included): no rebasing to 1
 #define SELAH_BOUNDS bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):

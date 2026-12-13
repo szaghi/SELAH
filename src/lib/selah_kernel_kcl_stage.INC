@@ -10,11 +10,14 @@
    ! SELAH_T_ARG and SELAH_E_ARG add the mask, t and e to the data clauses. Only the cells of the box are visited:
    ! dimension 1 innermost, the contiguous one.
    !$acc parallel loop independent collapse(5) DEVICEVAR(r, x, q SELAH_T_ARG SELAH_E_ARG SELAH_MASK_ARG)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(r, x, q SELAH_T_ARG SELAH_E_ARG SELAH_MASK_ARG)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, x, q SELAH_T_ARG SELAH_E_ARG SELAH_MASK_ARG)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
 #ifdef SELAH_ACTIVE
                   if (SELAH_ACTIVE) then

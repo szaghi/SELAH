@@ -356,3 +356,17 @@ cost more than the bytes it moved.
   `initial_step_*` allocates nothing per call.
   - **The Krylov, Anderson and Magnus coefficients** are still uploaded per iteration. nvfortran 26.9 compiles a
     `firstprivate` 17-element array as an `update device` per launch, so passing them by value saves nothing.
+
+## Host OpenMP builds
+
+#15's 4.1 and 4.2, on a medooza node (Ice Lake), host OpenMP, 64 blocks. The box kernels ran `collapse(5)`, which
+neither gfortran 16.2 nor nvfortran 26.9 vectorises. They now run `collapse(4)` with an `!$omp simd` loop over the
+contiguous index; the reduction loops keep `collapse(5)`.
+
+| Kernel, 8 threads | gfortran, before → after [ms] | nvfortran, before → after [ms] |
+|---|---|---|
+| `selah_axpy` | 0.538 → 0.116 (4.6 times) | 0.507 → 0.114 (4.4 times) |
+| `selah_stage_state`, 4 registers | 1.248 → 0.651 (1.9 times) | 1.185 → 0.482 (2.5 times) |
+
+The jobs and the vectorisation reports are in `notes/gpu-audit-2026-12.md`. The device builds compile the same sources
+as before.

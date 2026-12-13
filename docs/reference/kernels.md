@@ -93,6 +93,10 @@ arrays with no ghosts and no mask, for particle data or perfectly-matched-layer 
 distance, negative in the fluid. `mask_comp` defaults to the last component, ADAM's all-solids summary. Inactive
 cells are left untouched, except the step residual, which is 0 there.
 
+**Host loops.** A host OpenMP build runs each box kernel as `collapse(4)` over the outer indices plus an
+`!$omp simd` loop over dimension 1, the contiguous one (#15 4.2). Device builds, and the reduction loops in every
+build, keep `collapse(5)`.
+
 **Summation order.** A sum over registers is formed privately and stored once, as ADAM's FNL kernels do. The results
 are therefore bitwise those of ADAM's device path (see Verification).
 

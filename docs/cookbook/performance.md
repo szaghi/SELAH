@@ -47,3 +47,17 @@ passes that ADAM's step makes:
 
 On an A30 the stepper's SSP(5,4) step with dq takes 0.52 of ADAM FLUME's, and the stepper itself costs nothing
 ([Performance](/reference/performance)).
+
+## Host builds
+
+In a host OpenMP build (`-fopenmp`, nvfortran `-mp`) each box kernel collapses its four outer loops and vectorises
+the contiguous one, dimension 1, with an `!$omp simd` (#15 4.2, `src/lib/selah_loop.H`). A `collapse(5)` loop is not
+vectorised by gfortran 16.2 or nvfortran 26.9. On an Ice Lake node the prototype of this form ran the axpy 3.9 to 4.7
+times faster and the 4-register stage state 2.4 to 3.1 times, at 1 and 8 threads
+([`notes/gpu-audit-2026-12.md`](https://github.com/szaghi/SELAH/blob/main/notes/gpu-audit-2026-12.md), 4.1).
+
+Two kinds of loop keep `collapse(5)`. The reduction loops (`step_error`, the solvers' sums) do, because `simd` would
+reorder their sums. Device builds do too: their preprocessed sources are the same as before.
+
+To profit, run a host build with OpenMP and enough threads; `OMP_NUM_THREADS` sets them. The vectorised loops reorder
+no sum, and the reductions keep the order OpenMP gives them.

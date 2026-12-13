@@ -1,6 +1,7 @@
 !< SELAH, L2: the Nordsieck form, variable-step Adams and BDF methods driven stage by stage.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 ! the dummy arrays carry the lower bounds of the allocation (ghosts included): no rebasing to 1
 #define SELAH_BOUNDS bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):
@@ -598,11 +599,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(hf0, regs) private(j)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(hf0, regs) private(j)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(hf0, regs) private(j)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(j)
+#endif
                do i1=lo1, hi1
                   regs(i1,i2,i3,i4,i5,1) = hf0(i1,i2,i3,i4,i5)
                   !$acc loop seq
@@ -632,11 +636,14 @@ contains
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(q, regs) &
    !$acc private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(q, regs) private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(q, regs) private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+#endif
                do i1=lo1, hi1
                   ! the Pascal matrix unrolled over the 14 columns, each update under its nq guard: the loops' order
                   a0 = q(i1,i2,i3,i4,i5)
@@ -804,11 +811,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, u)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(e, r, u)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, u)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
                   u(i1,i2,i3,i4,i5) = e(i1,i2,i3,i4,i5) + gam * r(i1,i2,i3,i4,i5)
                enddo
@@ -833,11 +843,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(l, q, regs) private(d, rr, j)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(l, q, regs) private(d, rr, j)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(l, q, regs) private(d, rr, j)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(d, j, rr)
+#endif
                do i1=lo1, hi1
                   rr = regs(i1,i2,i3,i4,i5,qmax+3)
                   d = h * rr - regs(i1,i2,i3,i4,i5,1)
@@ -867,11 +880,14 @@ contains
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(regs) &
    !$acc private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+#endif
                do i1=lo1, hi1
                   ! the inverse Pascal matrix unrolled, each update under its nq guard: the loops' order
                   if (nq >= 1) a1 = regs(i1,i2,i3,i4,i5,1)
@@ -1036,11 +1052,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(regs) private(f, j)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(f, j)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs) private(f, j)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(f, j)
+#endif
                do i1=lo1, hi1
                   f = 1._R_P
                   !$acc loop seq
@@ -1067,11 +1086,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(regs)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(regs)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(regs)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
                   regs(i1,i2,i3,i4,i5,nq+1) = c * regs(i1,i2,i3,i4,i5,qmax+1)
                enddo
@@ -1090,11 +1112,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(z)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(z)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(z)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
                   z(i1,i2,i3,i4,i5) = 0._R_P
                enddo

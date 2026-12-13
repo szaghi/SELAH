@@ -1,6 +1,7 @@
 !< SELAH, L1: Anderson acceleration of the fixed-point iteration of an implicit stage.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 ! the dummy arrays carry the lower bounds of the allocation (ghosts included): no rebasing to 1
 #define SELAH_BOUNDS bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):
@@ -257,11 +258,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(e, r, x, regs) private(g, f)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(e, r, x, regs) private(g, f)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(e, r, x, regs) private(g, f)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(f, g)
+#endif
                do i1=lo1, hi1
                   g = e(i1,i2,i3,i4,i5) + gam * r(i1,i2,i3,i4,i5)
                   f = g - x(i1,i2,i3,i4,i5)
@@ -292,11 +296,14 @@ contains
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(x, regs, coef) private(d, j)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(x, regs, coef) private(d, j)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(x, regs, coef) private(d, j)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(d, j)
+#endif
                do i1=lo1, hi1
                   d = regs(i1,i2,i3,i4,i5,2)
                   !$acc loop seq

@@ -6,11 +6,14 @@
    ! y taking y0 (u^n: a stencil reading the stage state there sees the solution); SELAH_MASK_ARG and SELAH_YM2_ARG add
    ! the mask and ym2 to the data clauses. Only the cells of the box are visited: dimension 1 innermost.
    !$acc parallel loop independent collapse(5) DEVICEVAR(r, r0, y0, ym1, y SELAH_YM2_ARG SELAH_MASK_ARG)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(r, r0, y0, ym1, y SELAH_YM2_ARG SELAH_MASK_ARG)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(r, r0, y0, ym1, y SELAH_YM2_ARG SELAH_MASK_ARG)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
 #ifdef SELAH_ACTIVE
                   if (SELAH_ACTIVE) then

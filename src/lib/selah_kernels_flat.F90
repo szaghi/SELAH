@@ -1,6 +1,7 @@
 !< SELAH, L1: the flat kernels, the stage operations over a whole contiguous rank-1 array.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 module selah_kernels_flat
 !< SELAH, L1: the flat kernels, the stage operations over a whole contiguous rank-1 array.

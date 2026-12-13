@@ -1,6 +1,7 @@
 !< SELAH, L1: the box kernel of the inequality constraints on a step's result.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 ! the dummy arrays carry the lower bounds of the allocation (ghosts included): no rebasing to 1
 #define SELAH_BOUNDS bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):

@@ -4,15 +4,18 @@
    ! overwritten, the same arithmetic as out of place.
 #ifdef SELAH_SC_INPLACE
    !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs) private(d)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(coef, regs) private(d)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs) private(d)
 #else
    !$acc parallel loop independent collapse(5) DEVICEVAR(coef, h, regs, y) private(d)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(coef, h, regs, y) private(d)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, h, regs, y) private(d)
 #endif
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd private(d)
+#endif
                do i1=lo1, hi1
 #ifdef SELAH_SC_INPLACE
                   d = regs(i1,i2,i3,i4,i5,n)

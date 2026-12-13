@@ -147,3 +147,21 @@ jobs shared its memory bandwidth; the ratios compare the two loops within one ru
 
 [1] SELAH-5 holds on SELAH's own kernels. The prototype is at least 1.2 times faster at 8 threads with both compilers
 (at least 2.7 times here), so 4.2 goes ahead.
+
+## 4.2 Host loops: collapse(4) + simd
+
+The library's 43 box loops without a reduction now collapse 4 loops and vectorise dimension 1 in a host OpenMP build;
+the reduction loops keep collapse(5). Device builds compile the same preprocessed sources: gfortran -E with DEV_OAC
+and with DEV_OMP, 62 files compared to snapshot 19, blank lines aside. Each base and 4.2 run had a node to itself
+(gnode15-18 and gnode25: jobs 1373058 gfortran base, 1373059 nvfortran base, 1373062 gfortran 4.2, 1373061 nvfortran
+4.2), at 64 blocks:
+
+| Library kernel, 8 threads | gfortran base [ms] | gfortran 4.2 | speed-up | nvfortran base | nvfortran 4.2 | speed-up |
+|---|---|---|---|---|---|---|
+| `selah_axpy` | 0.538 | 0.116 | 4.6 | 0.507 | 0.114 | 4.4 |
+| `selah_stage_state`, 4 registers | 1.248 | 0.651 | 1.9 | 1.185 | 0.482 | 2.5 |
+
+The 4.1 gate asked for 1.2 at 8 threads with both compilers. At one thread the speed-ups are 5.1 and 1.9 with
+gfortran, and 4.7 and 2.4 with nvfortran. `tests-gnu-omp` with 4 threads passes 67/67. The golden file gives 22568
+of 22624 values bitwise, worst 7.8e-16; the base gives 22568 to 22596 from run to run, because of the OpenMP
+reductions.

@@ -1,6 +1,7 @@
 !< SELAH, L2: the stepper, a time step the caller drives one stage at a time.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 module selah_stepper
 !< SELAH, L2: the stepper, a time step the caller drives one stage at a time.

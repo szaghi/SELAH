@@ -6,15 +6,22 @@
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
 #ifdef SELAH_UNFILTERED
    !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w)
 #else
    !$acc parallel loop independent collapse(5) DEVICEVAR(h, r, q SELAH_MASK_ARG) private(w, d)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w, d)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(h, r, q SELAH_MASK_ARG) private(w, d)
 #endif
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+#ifdef SELAH_UNFILTERED
+               !$omp simd private(w)
+#else
+               !$omp simd private(d, w)
+#endif
+#endif
                do i1=lo1, hi1
 #ifdef SELAH_ACTIVE
                   if (SELAH_ACTIVE) then

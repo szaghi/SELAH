@@ -1,6 +1,7 @@
 !< SELAH, L1: Newton's method for the implicit stages of pointwise stiff terms, diagonal or block-diagonal per cell.
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 ! the dummy arrays carry the lower bounds of the allocation (ghosts included): no rebasing to 1
 #define SELAH_BOUNDS bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):
@@ -97,11 +98,14 @@ contains
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    sq = sqrt(epsilon(1._R_P)) ; sc = self%scale
    !$acc parallel loop independent collapse(5) DEVICEVAR(y, yp)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(y, yp)
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(y, yp)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
+#if !defined DEV_OAC && !defined DEV_OMP
+               !$omp simd
+#endif
                do i1=lo1, hi1
                   yp(i1,i2,i3,i4,i5) = y(i1,i2,i3,i4,i5) + sq * max(abs(y(i1,i2,i3,i4,i5)), sc)
                enddo

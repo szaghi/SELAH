@@ -1,6 +1,7 @@
 !< SELAH, L1: the two-level particle pushers (Boris, relativistic Boris, Vay, Higuera–Cary).
 
 #include "fundal.H"
+#include "selah_loop.H"
 
 module selah_pushers
 !< SELAH, L1: the two-level particle pushers (Boris, relativistic Boris, Vay, Higuera–Cary).
