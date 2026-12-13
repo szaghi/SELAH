@@ -9,6 +9,10 @@
 #define SELAH_DQ_ARG
 ! the tolerance arrays join them on the step_error variants with a tolerance per component
 #define SELAH_TOL_ARG
+! the register of term k: k, or slot(k) in the indexed variants (#15 2.2), which add slot to the dummies and clauses
+#define SELAH_SLOT(k) k
+#define SELAH_SLOT_ARG
+#define SELAH_IX_DUMMY
 
 module selah_kernels_box
 !< SELAH, L1: the box kernels, the stage operations over the box of a rank-5 field.
@@ -295,7 +299,7 @@ contains
    endif
    endsubroutine scale_to_box
 
-   subroutine stage_state_box(bx, n, dt, coef, q, regs, u, mask, mask_comp, masked_q)
+   subroutine stage_state_box(bx, n, dt, coef, q, regs, u, mask, mask_comp, masked_q, slot)
    !< u = q + sum_{k=1..n} dt coef(k) regs(k) over the box: the state of a stage of a Butcher form, from the solution and
    !< the residuals of the previous stages (coef = row s of A, n = s - 1). n = 0 gives u = q, through the copy kernel:
    !< the summing loop with nothing to sum ran at 0.57 of the copy's speed on the A30 (M5, job 1368098). With
@@ -311,6 +315,7 @@ contains
    real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)   !< Active where mask(..., mask_comp) < 0.
    integer(I4P), intent(in), optional :: mask_comp            !< Mask component (default: the last).
    logical,      intent(in), optional :: masked_q             !< The inactive cells of u take q (default .false.).
+   integer(I4P), intent(in), optional :: slot(1:)             !< Register of each term (#15 2.2): term m reads regs(slot(m)).
    logical                            :: fill                 !< The inactive cells take q.
 
    fill = .false.
@@ -325,22 +330,42 @@ contains
    endif
    if (present(mask) .and. fill) then
       if (bx%layout == LAYOUT_V_FIRST) then
-         call stage_state_box_fill_first(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         if (present(slot)) then
+            call stage_state_box_fill_first_ix(bx, n, dt, coef, slot, q, regs, u, mask, mask_comp)
+         else
+            call stage_state_box_fill_first(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         endif
       else
-         call stage_state_box_fill_last(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         if (present(slot)) then
+            call stage_state_box_fill_last_ix(bx, n, dt, coef, slot, q, regs, u, mask, mask_comp)
+         else
+            call stage_state_box_fill_last(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         endif
       endif
    elseif (present(mask)) then
       if (bx%layout == LAYOUT_V_FIRST) then
-         call stage_state_box_masked_first(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         if (present(slot)) then
+            call stage_state_box_masked_first_ix(bx, n, dt, coef, slot, q, regs, u, mask, mask_comp)
+         else
+            call stage_state_box_masked_first(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         endif
       else
-         call stage_state_box_masked_last(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         if (present(slot)) then
+            call stage_state_box_masked_last_ix(bx, n, dt, coef, slot, q, regs, u, mask, mask_comp)
+         else
+            call stage_state_box_masked_last(bx, n, dt, coef, q, regs, u, mask, mask_comp)
+         endif
       endif
    else
-      call stage_state_box_plain(bx, n, dt, coef, q, regs, u)
+      if (present(slot)) then
+         call stage_state_box_plain_ix(bx, n, dt, coef, slot, q, regs, u)
+      else
+         call stage_state_box_plain(bx, n, dt, coef, q, regs, u)
+      endif
    endif
    endsubroutine stage_state_box
 
-   subroutine step_update_box(bx, n, dt, coef, regs, q, dq, mask, mask_comp)
+   subroutine step_update_box(bx, n, dt, coef, regs, q, dq, mask, mask_comp, slot)
    !< q = q + dt sum_{k=1..n} coef(k) regs(k) over the box: the end of a step of a Butcher form (coef = b, n = s), fused
    !< with the step residual dq = sum_k coef(k) regs(k) when dq is present (0 where the mask is inactive).
    type(box),    intent(in)              :: bx                    !< Box.
@@ -352,31 +377,56 @@ contains
    real(R_P),    intent(inout), optional :: dq(SELAH_BOUNDS)      !< Step residual.
    real(R_P),    intent(in),    optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
    integer(I4P), intent(in),    optional :: mask_comp             !< Mask component (default: the last).
+   integer(I4P), intent(in), optional :: slot(1:)             !< Register of each term (#15 2.2): term m reads regs(slot(m)).
 
    if (present(dq)) then
       if (present(mask)) then
          if (bx%layout == LAYOUT_V_FIRST) then
-            call step_update_box_dq_masked_first(bx, n, dt, coef, regs, q, dq, mask, mask_comp)
+            if (present(slot)) then
+               call step_update_box_dq_masked_first_ix(bx, n, dt, coef, slot, regs, q, dq, mask, mask_comp)
+            else
+               call step_update_box_dq_masked_first(bx, n, dt, coef, regs, q, dq, mask, mask_comp)
+            endif
          else
-            call step_update_box_dq_masked_last(bx, n, dt, coef, regs, q, dq, mask, mask_comp)
+            if (present(slot)) then
+               call step_update_box_dq_masked_last_ix(bx, n, dt, coef, slot, regs, q, dq, mask, mask_comp)
+            else
+               call step_update_box_dq_masked_last(bx, n, dt, coef, regs, q, dq, mask, mask_comp)
+            endif
          endif
       else
-         call step_update_box_dq_plain(bx, n, dt, coef, regs, q, dq)
+         if (present(slot)) then
+            call step_update_box_dq_plain_ix(bx, n, dt, coef, slot, regs, q, dq)
+         else
+            call step_update_box_dq_plain(bx, n, dt, coef, regs, q, dq)
+         endif
       endif
    else
       if (present(mask)) then
          if (bx%layout == LAYOUT_V_FIRST) then
-            call step_update_box_masked_first(bx, n, dt, coef, regs, q, mask, mask_comp)
+            if (present(slot)) then
+               call step_update_box_masked_first_ix(bx, n, dt, coef, slot, regs, q, mask, mask_comp)
+            else
+               call step_update_box_masked_first(bx, n, dt, coef, regs, q, mask, mask_comp)
+            endif
          else
-            call step_update_box_masked_last(bx, n, dt, coef, regs, q, mask, mask_comp)
+            if (present(slot)) then
+               call step_update_box_masked_last_ix(bx, n, dt, coef, slot, regs, q, mask, mask_comp)
+            else
+               call step_update_box_masked_last(bx, n, dt, coef, regs, q, mask, mask_comp)
+            endif
          endif
       else
-         call step_update_box_plain(bx, n, dt, coef, regs, q)
+         if (present(slot)) then
+            call step_update_box_plain_ix(bx, n, dt, coef, slot, regs, q)
+         else
+            call step_update_box_plain(bx, n, dt, coef, regs, q)
+         endif
       endif
    endif
    endsubroutine step_update_box
 
-   subroutine step_error_box(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine step_error_box(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, mask_comp, slot)
    !< The error estimate of an embedded pair over the box, at the end of the stages of a step of the Butcher form:
    !< e = dt sum_k coef_e(k) regs(k) (coef_e = b - b_hat), scaled by atol + rtol max(|q|, |q + dt sum_k coef(k)
    !< regs(k)|) (coef = b: the step's result, not written), reduced to its largest magnitude emax and its sum of
@@ -395,21 +445,36 @@ contains
    integer(I8P), intent(out)          :: ncells                !< Cells visited.
    real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
    integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
+   integer(I4P), intent(in), optional :: slot(1:)             !< Register of each term (#15 2.2): term m reads regs(slot(m)).
 
    if (present(mask)) then
       if (bx%layout == LAYOUT_V_FIRST) then
-         call step_error_box_masked_first(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, &
-                                          mask_comp)
+         if (present(slot)) then
+            call step_error_box_masked_first_ix(bx, n, dt, coef, coef_e, slot, regs, q, atol, rtol, emax, esum, &
+                                       ncells, mask, mask_comp)
+         else
+            call step_error_box_masked_first(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, &
+                                       mask, mask_comp)
+         endif
       else
-         call step_error_box_masked_last(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, &
-                                         mask_comp)
+         if (present(slot)) then
+            call step_error_box_masked_last_ix(bx, n, dt, coef, coef_e, slot, regs, q, atol, rtol, emax, esum, &
+                                       ncells, mask, mask_comp)
+         else
+            call step_error_box_masked_last(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, &
+                                       mask, mask_comp)
+         endif
       endif
    else
-      call step_error_box_plain(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells)
+      if (present(slot)) then
+         call step_error_box_plain_ix(bx, n, dt, coef, coef_e, slot, regs, q, atol, rtol, emax, esum, ncells)
+      else
+         call step_error_box_plain(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells)
+      endif
    endif
    endsubroutine step_error_box
 
-   subroutine step_error_box_tol(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine step_error_box_tol(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, mask_comp, slot)
    !< step_error_box with a tolerance per component: the cell of component v is scaled by atol(v') + rtol(v') max(|q|,
    !< |q + dt sum_k coef(k) regs(k)|), v' = v - lb + 1 counted from the lower bound lb of the field's component dimension
    !< (bx%lb(component_dim(bx))): atol and rtol hold at least every component up to the box's last. A scalar field has
@@ -429,20 +494,35 @@ contains
    integer(I8P), intent(out)          :: ncells                !< Cells visited.
    real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
    integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
+   integer(I4P), intent(in), optional :: slot(1:)             !< Register of each term (#15 2.2): term m reads regs(slot(m)).
    integer(I4P)                       :: nv                    !< Components the tolerances must cover.
 
    nv = bx%hi(component_dim(bx)) - bx%lb(component_dim(bx)) + 1_I4P
    if (size(atol) < nv .or. size(rtol) < nv) error stop 'selah step_error: a tolerance per component, up to the box''s last'
    if (present(mask)) then
       if (bx%layout == LAYOUT_V_FIRST) then
-         call step_error_box_tol_masked_first(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, &
-                                              mask_comp)
+         if (present(slot)) then
+            call step_error_box_tol_masked_first_ix(bx, n, dt, coef, coef_e, slot, regs, q, atol, rtol, emax, esum, &
+                                       ncells, mask, mask_comp)
+         else
+            call step_error_box_tol_masked_first(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, &
+                                       mask, mask_comp)
+         endif
       else
-         call step_error_box_tol_masked_last(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, &
-                                             mask_comp)
+         if (present(slot)) then
+            call step_error_box_tol_masked_last_ix(bx, n, dt, coef, coef_e, slot, regs, q, atol, rtol, emax, esum, &
+                                       ncells, mask, mask_comp)
+         else
+            call step_error_box_tol_masked_last(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, &
+                                       mask, mask_comp)
+         endif
       endif
    else
-      call step_error_box_tol_plain(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells)
+      if (present(slot)) then
+         call step_error_box_tol_plain_ix(bx, n, dt, coef, coef_e, slot, regs, q, atol, rtol, emax, esum, ncells)
+      else
+         call step_error_box_tol_plain(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells)
+      endif
    endif
    endsubroutine step_error_box_tol
 
@@ -923,6 +1003,45 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC stage_state_box_plain
 #include "selah_kernel_stage_state_proc.INC"
+#define SELAH_IX
+#undef SELAH_SLOT
+#define SELAH_SLOT(k) slot(k)
+#undef SELAH_SLOT_ARG
+#define SELAH_SLOT_ARG , slot
+#undef SELAH_IX_DUMMY
+#define SELAH_IX_DUMMY , slot
+   ! stage_state: masked with the fill of the inactive cells per layout, masked per layout, unmasked -- indexed (#15 2.2)
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_FILL
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC stage_state_box_fill_first_ix
+#include "selah_kernel_stage_state_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC stage_state_box_fill_last_ix
+#include "selah_kernel_stage_state_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_FILL
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC stage_state_box_masked_first_ix
+#include "selah_kernel_stage_state_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC stage_state_box_masked_last_ix
+#include "selah_kernel_stage_state_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC stage_state_box_plain_ix
+#include "selah_kernel_stage_state_proc.INC"
+#undef SELAH_IX
+#undef SELAH_SLOT
+#define SELAH_SLOT(k) k
+#undef SELAH_SLOT_ARG
+#define SELAH_SLOT_ARG
+#undef SELAH_IX_DUMMY
+#define SELAH_IX_DUMMY
 
    ! step_update: with the step residual dq (masked per layout, unmasked), without it (masked per layout, unmasked)
 #define SELAH_WITH_DQ
@@ -959,6 +1078,55 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC step_update_box_plain
 #include "selah_kernel_step_update_proc.INC"
+#define SELAH_IX
+#undef SELAH_SLOT
+#define SELAH_SLOT(k) slot(k)
+#undef SELAH_SLOT_ARG
+#define SELAH_SLOT_ARG , slot
+#undef SELAH_IX_DUMMY
+#define SELAH_IX_DUMMY , slot
+   ! step_update: with the step residual dq (masked per layout, unmasked), without it (masked per layout, unmasked) -- indexed (#15 2.2)
+#define SELAH_WITH_DQ
+#undef SELAH_DQ_ARG
+#define SELAH_DQ_ARG , dq
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_update_box_dq_masked_first_ix
+#include "selah_kernel_step_update_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_update_box_dq_masked_last_ix
+#include "selah_kernel_step_update_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_update_box_dq_plain_ix
+#include "selah_kernel_step_update_proc.INC"
+#undef SELAH_WITH_DQ
+#undef SELAH_DQ_ARG
+#define SELAH_DQ_ARG
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_update_box_masked_first_ix
+#include "selah_kernel_step_update_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_update_box_masked_last_ix
+#include "selah_kernel_step_update_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_update_box_plain_ix
+#include "selah_kernel_step_update_proc.INC"
+#undef SELAH_IX
+#undef SELAH_SLOT
+#define SELAH_SLOT(k) k
+#undef SELAH_SLOT_ARG
+#define SELAH_SLOT_ARG
+#undef SELAH_IX_DUMMY
+#define SELAH_IX_DUMMY
 
    ! step_error: masked per layout, unmasked
 #undef SELAH_MASK_ARG
@@ -995,6 +1163,58 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC step_error_box_tol_plain
 #include "selah_kernel_step_error_proc.INC"
+#define SELAH_IX
+#undef SELAH_SLOT
+#define SELAH_SLOT(k) slot(k)
+#undef SELAH_SLOT_ARG
+#define SELAH_SLOT_ARG , slot
+#undef SELAH_IX_DUMMY
+#define SELAH_IX_DUMMY , slot
+#undef SELAH_TOL_ARRAY
+#undef SELAH_TOL_ARG
+#define SELAH_TOL_ARG
+   ! step_error: masked per layout, unmasked -- indexed (#15 2.2)
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_error_box_masked_first_ix
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_error_box_masked_last_ix
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_error_box_plain_ix
+#include "selah_kernel_step_error_proc.INC"
+   ! step_error with a tolerance per component: the same three variants
+#define SELAH_TOL_ARRAY
+#undef SELAH_TOL_ARG
+#define SELAH_TOL_ARG , atol, rtol
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC step_error_box_tol_masked_first_ix
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC step_error_box_tol_masked_last_ix
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC step_error_box_tol_plain_ix
+#include "selah_kernel_step_error_proc.INC"
+#undef SELAH_IX
+#undef SELAH_SLOT
+#define SELAH_SLOT(k) k
+#undef SELAH_SLOT_ARG
+#define SELAH_SLOT_ARG
+#undef SELAH_IX_DUMMY
+#define SELAH_IX_DUMMY
    ! step_error_acc: masked per layout, unmasked; then with a tolerance per component
 #undef SELAH_MASK_ARG
 #define SELAH_MASK_ARG , mask

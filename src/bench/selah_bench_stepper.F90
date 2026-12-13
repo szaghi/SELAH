@@ -29,14 +29,14 @@ program selah_bench_stepper
 !<| SELAH stepper, leapfrog-raw: the same, the filter in the same pass | 5 |
 !<| SELAH stepper, ab-3 (multistep form): q and the 3 residual levels read, q written | 5 |
 !<| SELAH stepper, bdf-2 by 3 fixed-point iterations: E (q, U^{n-1} read, E written), the first iterate (q, E, R^n read, written), one iteration in place (E, R read, written), the update (q, E, R read, U^n saved, q written) | 15 |
-!<| SELAH stepper, dopri-54 step_error, scalar tolerances: the 7 residuals and q read, nothing written | 8 |
-!<| SELAH stepper, dopri-54 step_error, a tolerance per component (#11 1.2): the same reads | 8 |
+!<| SELAH stepper, dopri-54 step_error, scalar tolerances: q and the 6 residuals with b_k or b_k - b_hat_k nonzero read (#15 2.2: R_2 not read), nothing written | 7 |
+!<| SELAH stepper, dopri-54 step_error, a tolerance per component (#11 1.2): the same reads | 7 |
 !<| SELAH stepper, ssp-43 two-register + its estimate (#11 2.3): q^n copied (2), stage 1 (q^n, r, q read; q, e written: 5), stages 2-4 (e read too: 6 each), step_error (e, q^n, q read: 3) | 28 |
 !<| SELAH stepper, ssp-43 Butcher + step_error: stage states (2, 3, 4, 5), step_error (4 registers and q: 5), the update (6) | 25 |
-!<| SELAH stepper, dopri-853 step_error, the first estimate (#11 2.7): the 12 residuals and q read | 13 |
-!<| SELAH stepper, dopri-853 step_error, the second estimate (second=.true.): the same reads | 13 |
-!<| SELAH stepper, dopri-54 dense_output at theta = 1/2 (#11 3.1): q and the 7 residuals read, u written | 9 |
-!<| SELAH stepper, dopri-54 hermite_output at theta = 1/2 (#11 3.2): the same, by the stage-state kernel | 9 |
+!<| SELAH stepper, dopri-853 step_error, the first estimate (#11 2.7): q and the 8 residuals with a nonzero weight read (#15 2.2) | 9 |
+!<| SELAH stepper, dopri-853 step_error, the second estimate (second=.true.): the same reads | 9 |
+!<| SELAH stepper, dopri-54 dense_output at theta = 1/2 (#11 3.1): q and the 6 residuals of a nonzero weight read (#15 2.2), u written | 8 |
+!<| SELAH stepper, dopri-54 hermite_output at theta = 1/2 (#11 3.2): the same, by the stage-state kernel | 8 |
 !<| SELAH stepper, dopri-54 step_constraint, every component >= 0 (#11 4.4): q and the 7 residuals read | 8 |
 !<| newton_solver, block 5 x 5 per cell (#11 4.1): E, R, U and the 5 columns read, U written | 9 |
 !<| newton_solver, diagonal: perturb (U read, U + h written), update (E, R, U, R(U + h), U + h read, U written) | 8 |
@@ -60,7 +60,7 @@ program selah_bench_stepper
 !<| SELAH stepper, rkc2-16 in FORM_RKC (#14 3.2): Y_0 kept (2), each of the 16 stages one pass of selah_rkc_stage (r, F(Y_0), Y_0, Y_{j-1}, Y_{j-2} read, Y_j written: 6) | 98 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<| SELAH stepper lssp-5 in FORM_LINEAR_SSP_2R (#15 1.1): the start u(1) = alpha_1 q in one pass (#15 2.1: 2; before, the copy and u(1) = 0 q + alpha_1 u(1): 5), per stage q = q + theta dt R (3), stages 1-3 u(1) = u(1) + alpha_{k+1} q (3), stage 5 q = u(1) + alpha_5 q (3) | 29 |
-!<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): register 8 copied into register 2 (2), stage states 1-7 (k + 1 each: 35), the update (7 registers, q read, q written: 9) | 46 |
+!<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): register 8 copied into register 2 (2), stage states 1-7 (q and the row's nonzero terms read, the state written: 2, 3, 4, 5, 6, 7, 7; #15 2.2: row 7's a_72 = 0), the update (b's 5 nonzero terms and q read, q written: 7) | 43 |
 !<| SELAH stepper ab-3 dense_output at theta = 1/2 (#15 1.1): q copied into u (2), then 3 axpy over the residual levels (3 each) | 11 |
 !<| newton_solver block 5 x 5 per cell, LAYOUT_V_FIRST (#15 1.1): op 25's fields in the components-first layout | 9 |
 !<
@@ -139,10 +139,10 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper dopri-54 step, fsal=.true.',       &
                            'SELAH stepper ab-3 dense_output',                &
                            'newton_solver block 5x5 update, V_FIRST']
-integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 8, 8, &
-                                               28, 25, 13, 13, 9, 9, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
+integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 7, 7, &
+                                               28, 25, 9, 9, 8, 8, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
                                                43, 12, 15, 12, KRYLOV_FIELDS, 83, 89, 99, 105, 25, 58, 83, 98, &
-                                               29, 46, 11, 9]
+                                               29, 43, 11, 9]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()

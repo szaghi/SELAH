@@ -1,12 +1,16 @@
    ! One variant of the box kernel step_error of SELAH (selah_kernels_box) as a procedure of its own: SELAH_PROC is its
    ! name (undefined at the end), SELAH_ACTIVE and SELAH_MASK_ARG select the variant, SELAH_TOL_ARRAY the tolerances
    ! per component. The dummy arguments are those of step_error_box (step_error_box_tol with SELAH_TOL_ARRAY).
-   subroutine SELAH_PROC(bx, n, dt, coef, coef_e, regs, q, atol, rtol, emax, esum, ncells, mask, mask_comp)
+   subroutine SELAH_PROC(bx, n, dt, coef, coef_e SELAH_IX_DUMMY, regs, q, atol, rtol, emax, esum, ncells, &
+                         mask, mask_comp)
    type(box),    intent(in)           :: bx                    !< Box.
    integer(I4P), intent(in)           :: n                     !< Registers summed.
    real(R_P),    intent(in)           :: dt                    !< Time step.
    real(R_P),    intent(in)           :: coef(1:)              !< Weights b [n or more].
    real(R_P),    intent(in)           :: coef_e(1:)            !< Error weights b - b_hat [n or more].
+#ifdef SELAH_IX
+   integer(I4P), intent(in)           :: slot(1:)              !< Register of each term (#15 2.2) [n or more].
+#endif
    real(R_P),    intent(in)           :: regs(SELAH_BOUNDS,1:) !< Residual registers [..., n or more].
    real(R_P),    intent(in)           :: q(SELAH_BOUNDS)       !< Solution at the start of the step.
 #ifdef SELAH_TOL_ARRAY

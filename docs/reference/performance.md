@@ -312,3 +312,11 @@ base. The logs are in `notes/gpu-audit-bench/`.
 | 2.1 | lssp-5, the start in one pass | 32 → 29 | 1.923 | 1.759 | 0.915 | 1372990 / 1372991 |
 | 2.1 | `alexander-3`, each derivative recovered in one pass | 89 → 83 | 10.143 | 9.713 | 0.958 | 1372990 / 1372991 |
 | 2.1 | `kc-ark-3`, the same | 105 → 99 | 10.958 | 10.528 | 0.961 | 1372990 / 1372991 |
+| 2.2 | dopri-54 `step_error`, its zero term not read | 8 → 7 | 1.436 | 0.929 | 0.647 | 1373007 / 1373008 |
+| 2.2 | dopri-853 `step_error`, its 4 zero terms not read | 13 → 9 | 1.410 | 0.957 | 0.679 | 1373007 / 1373008 |
+| 2.2 | dopri-54 `dense_output` (and `hermite_output`) | 9 → 8 | 0.716 | 0.533 | 0.744 | 1373007 / 1373008 |
+| 2.2 | dopri-54 accepted step, `fsal=.true.` (row 7 and b through their lists) | 46 → 43 | 4.247 | 3.752 | 0.883 | 1373007 / 1373008 |
+
+The indexed kernels of 2.2 gain more than the accesses they save: dopri-54's `step_error` drops to 0.647 of its time for
+7/8 of the accesses. The dense kernel ran at 234 GB/s, the indexed one at 316 GB/s, so its loop over the registers had
+cost more than the bytes it moved.

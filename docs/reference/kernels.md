@@ -96,6 +96,13 @@ cells are left untouched, except the step residual, which is 0 there.
 **Summation order.** A sum over registers is formed privately and stored once, as ADAM's FNL kernels do. The results
 are therefore bitwise those of ADAM's device path (see Verification).
 
+**Terms listed by their registers.** `selah_stage_state`, `selah_step_update` and `selah_step_error` take an optional
+`slot` (#15 2.2): term m then reads `regs(slot(m))` with `coef(m)` (and `coef_e(m)`), m = 1..n, in the order of the
+list. The stepper lists the nonzero terms of each row of an explicit Butcher tableau that has a zero (rk4's rows 3 and
+4, dopri-54's last row, its b and its dense weights). A register with a zero coefficient is then not read at all, and
+every finite result stays bitwise the same: a skipped term is ±0. A row without a zero keeps the dense kernel, so the
+rows of ADAM's SSP schemes take the same path as before. In a device build `slot` is device-resident, as `coef` is.
+
 **Rules the kernels do not check.**
 - **No aliasing.** An output must not alias an input: `selah_axpy(bx, a, y, y)` is undefined. The kernels are
   written for distinct arrays.

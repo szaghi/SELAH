@@ -19,6 +19,7 @@ integer(I4P), parameter :: NV=3, NI=4, NJ=3, NK=2, NGC=2, NB=6, NM=2, NR=3 !< Co
 real(R_P),    parameter :: TOL = 16._R_P * epsilon(1._R_P)                  !< Value tolerance.
 real(R_P),    parameter :: DT = 0.37_R_P                                    !< Time step.
 real(R_P),    parameter :: COEF(NR) = [0.25_R_P, -0.5_R_P, 1.125_R_P]       !< Coefficients.
+real(R_P),    parameter :: COEFZ(NR) = [0.25_R_P, 0._R_P, 1.125_R_P]       !< With a zero (#15 2.2).
 integer(I4P) :: layout, blocks
 character(7) :: lname
 
@@ -251,6 +252,42 @@ contains
          call selah_step_update(bx, NR, DT, COEF, regs, y, mask=mask, mask_comp=mc)
       endif
       call compare(bx, y, y0, y0 + DT * e, min(mode, 1_I4P), mask, mc, 'step_update (no dq) '//tag)
+      ! the indexed variants (#15 2.2): a zero coefficient left out of the list, == the dense kernel with the zero
+      ! (the pattern of rk4's rows and of dopri-54's b and row 7)
+      u = y0 ; y = y0
+      if (mode == 0) then
+         call selah_stage_state(bx, NR, DT, COEFZ, q, regs, u)
+         call selah_stage_state(bx, 2_I4P, DT, COEFZ([1,3]), q, regs, y, slot=[1_I4P, 3_I4P])
+      else
+         call selah_stage_state(bx, NR, DT, COEFZ, q, regs, u, mask, mc, masked_q=mode == 1)
+         call selah_stage_state(bx, 2_I4P, DT, COEFZ([1,3]), q, regs, y, mask, mc, masked_q=mode == 1, slot=[1_I4P, 3_I4P])
+      endif
+      call check(all(y == u), 'stage_state indexed '//tag//': == dense with the zero')
+      u = y0 ; y = y0 ; dq = dq0 ; e = dq0
+      if (mode == 0) then
+         call selah_step_update(bx, NR, DT, COEFZ, regs, u, dq)
+         call selah_step_update(bx, 2_I4P, DT, COEFZ([1,3]), regs, y, e, slot=[1_I4P, 3_I4P])
+      else
+         call selah_step_update(bx, NR, DT, COEFZ, regs, u, dq, mask, mc)
+         call selah_step_update(bx, 2_I4P, DT, COEFZ([1,3]), regs, y, e, mask, mc, slot=[1_I4P, 3_I4P])
+      endif
+      call check(all(y == u) .and. all(e == dq), 'step_update indexed '//tag//': == dense with the zero (q and dq)')
+      block
+         real(R_P)    :: em(2), es(2)
+         integer(I8P) :: nc(2)
+         if (mode == 0) then
+            call selah_step_error(bx, NR, DT, COEFZ, COEFZ * 0.5_R_P, regs, q, 1.e-6_R_P, 1.e-3_R_P, em(1), es(1), nc(1))
+            call selah_step_error(bx, 2_I4P, DT, COEFZ([1,3]), COEFZ([1,3]) * 0.5_R_P, regs, q, 1.e-6_R_P, 1.e-3_R_P, &
+                                  em(2), es(2), nc(2), slot=[1_I4P, 3_I4P])
+         else
+            call selah_step_error(bx, NR, DT, COEFZ, COEFZ * 0.5_R_P, regs, q, 1.e-6_R_P, 1.e-3_R_P, em(1), es(1), nc(1), &
+                                  mask, mc)
+            call selah_step_error(bx, 2_I4P, DT, COEFZ([1,3]), COEFZ([1,3]) * 0.5_R_P, regs, q, 1.e-6_R_P, 1.e-3_R_P, &
+                                  em(2), es(2), nc(2), mask, mc, slot=[1_I4P, 3_I4P])
+         endif
+         call check(em(1) == em(2) .and. es(1) == es(2) .and. nc(1) == nc(2), &
+                    'step_error indexed '//tag//': == dense with the zero')
+      endblock
       ! shu_osher_2r_stage
       y = y0 ; e = 0.75_R_P * q + 0.25_R_P * y0 + DT * 0.25_R_P * r
       if (mode == 0) then

@@ -264,6 +264,21 @@ type :: stepper
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
    real(R_P), pointer          :: be2_d(:) => null()      !< Second error weights b - b_hat2 (two estimates), device resident.
    real(R_P), pointer          :: dense_d(:) => null()    !< Output weights b(theta) - b of the last call, device resident.
+   ! #15 2.2: the nonzero terms of an explicit Butcher tableau (one tableau), each list in the order of its row
+   logical,      allocatable   :: ix_row(:)               !< Stage k's state through its list (row k of A has a zero).
+   integer(I4P), allocatable   :: ix_n(:)                 !< Terms of row k.
+   real(R_P),    pointer       :: ix_c_d(:,:) => null()   !< Their coefficients (column k), device resident.
+   integer(I4P), pointer       :: ix_s_d(:,:) => null()   !< Their registers (column k), device resident.
+   logical                     :: ix_b = .false.          !< The update through its list (b has a zero).
+   integer(I4P)                :: ix_nb = 0_I4P           !< Terms of b.
+   real(R_P),    pointer       :: ix_b_d(:) => null()     !< Their weights, device resident.
+   integer(I4P), pointer       :: ix_bs_d(:) => null()    !< Their registers, device resident.
+   logical                     :: ix_e(2) = .false.       !< Estimate e through its list (b_k = b_k - b_hat_k = 0 for some k).
+   integer(I4P)                :: ix_ne(2) = 0_I4P        !< Terms of estimate e.
+   real(R_P),    pointer       :: ix_eb_d(:,:) => null()  !< Their weights b (column e), device resident.
+   real(R_P),    pointer       :: ix_ee_d(:,:) => null()  !< Their error weights (column e), device resident.
+   integer(I4P), pointer       :: ix_es_d(:,:) => null()  !< Their registers (column e), device resident.
+   integer(I4P), pointer       :: dense_s_d(:) => null()  !< The registers of the dense outputs' nonzero weights, device.
    logical                     :: dense_ready = .false.   !< A Butcher step is finished: its residuals give output.
    real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
@@ -536,6 +551,7 @@ contains
          be = self%bt%b - self%bt%b_hat2
          call dev_assign_to_device(dst=self%be2_d, src=be)
       endif
+      if (.not. self%im .and. is_explicit(self%bt)) call build_term_lists(self)
    case(FORM_SHU_OSHER_2R)
       self%r2 = shu_osher_2r(self%scheme)
       self%nstages = self%r2%stages
@@ -1161,6 +1177,17 @@ contains
    if (associated(self%be_d)) call dev_free(self%be_d)
    if (associated(self%be2_d)) call dev_free(self%be2_d)
    if (associated(self%dense_d)) call dev_free(self%dense_d)
+   if (associated(self%ix_c_d)) call dev_free(self%ix_c_d)
+   if (associated(self%ix_s_d)) call dev_free(self%ix_s_d)
+   if (associated(self%ix_b_d)) call dev_free(self%ix_b_d)
+   if (associated(self%ix_bs_d)) call dev_free(self%ix_bs_d)
+   if (associated(self%ix_eb_d)) call dev_free(self%ix_eb_d)
+   if (associated(self%ix_ee_d)) call dev_free(self%ix_ee_d)
+   if (associated(self%ix_es_d)) call dev_free(self%ix_es_d)
+   if (associated(self%dense_s_d)) call dev_free(self%dense_s_d)
+   nullify(self%ix_c_d, self%ix_s_d, self%ix_b_d, self%ix_bs_d, self%ix_eb_d, self%ix_ee_d, self%ix_es_d, self%dense_s_d)
+   if (allocated(self%ix_row)) deallocate(self%ix_row, self%ix_n)
+   self%ix_b = .false. ; self%ix_nb = 0_I4P ; self%ix_e = .false. ; self%ix_ne = 0_I4P
    if (associated(self%atol_d)) call dev_free(self%atol_d)
    if (associated(self%rtol_d)) call dev_free(self%rtol_d)
    if (allocated(self%tol_h)) deallocate(self%tol_h)
@@ -1291,8 +1318,13 @@ contains
    elseif ((self%form == FORM_BUTCHER .or. self%ls) .and. self%dk) then
       if (.not. self%on_q(k)) call dirk_stage_state(self, k, bx, dt, q, mask, mask_comp)
    elseif (self%form == FORM_BUTCHER .and. .not. self%on_q(k)) then
-      call selah_stage_state(bx, k-1_I4P, dt, self%at_d(:,k), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
-                             mask, mask_comp, masked_q=self%masked_q)
+      if (listed_row(self, k)) then ! row k of A has a zero: its nonzero terms only (#15 2.2)
+         call selah_stage_state(bx, self%ix_n(k), dt, self%ix_c_d(:,k), q, self%regs(:,:,:,:,:,2:), &
+                                self%regs(:,:,:,:,:,1), mask, mask_comp, masked_q=self%masked_q, slot=self%ix_s_d(:,k))
+      else
+         call selah_stage_state(bx, k-1_I4P, dt, self%at_d(:,k), q, self%regs(:,:,:,:,:,2:), self%regs(:,:,:,:,:,1), &
+                                mask, mask_comp, masked_q=self%masked_q)
+      endif
    elseif (self%form == FORM_MULTISTEP) then
       if (history_ready(self)) then
          if (k == 1_I4P .and. self%hs_need > 0_I4P .and. dt /= self%hs_dt .and. .not. self%ms_vss) & ! ab-1: no history
@@ -1442,7 +1474,12 @@ contains
       if (present(dq)) error stop 'selah stepper: the step residual dq is not computed with decay'
       call step_update_exp_box(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), decay, q)
    elseif (self%form == FORM_BUTCHER) then
-      call selah_step_update(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
+      if (self%ix_b) then ! b has a zero: its nonzero terms only (#15 2.2)
+         call selah_step_update(bx, self%ix_nb, dt, self%ix_b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp, &
+                                slot=self%ix_bs_d)
+      else
+         call selah_step_update(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp)
+      endif
       self%fsal_ready = self%fsal .and. self%k_last == self%nstages
    elseif (self%form == FORM_RKC) then
       if (present(dq)) error stop 'selah stepper: the step residual dq is computed by the Butcher form only'
@@ -1518,8 +1555,7 @@ contains
    endif
    if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
    w = dense_weights(self%bt, th) - self%bt%b
-   call dev_memcpy_to_device(dst=self%dense_d, src=w)
-   call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
+   call output_sum(self, w, bx, dt, q, u, mask, mask_comp)
    endsubroutine dense_output_r5
 
    pure function ab_output_weights(k, theta) result(beta)
@@ -1582,8 +1618,7 @@ contains
    w = -h00 * self%bt%b
    w(1) = w(1) + h10
    if (fsal) w(self%nstages) = w(self%nstages) + h11
-   call dev_memcpy_to_device(dst=self%dense_d, src=w)
-   call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
+   call output_sum(self, w, bx, dt, q, u, mask, mask_comp)
    if (.not. fsal) call selah_axpy(bx, dt * h11, r_end, u, mask, mask_comp)
    endsubroutine hermite_output_r5
 
@@ -1761,6 +1796,7 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    logical,        intent(in), optional :: second !< The second estimate (b - b_hat2).
+   integer(I4P)                         :: e      !< Estimate (#15 2.2).
 
    call check_step_error(self, second)
    if (self%form == FORM_SHU_OSHER_2R) then ! q is q^{n+1} already, u^n in register 1, the estimate in register 3
@@ -1776,6 +1812,10 @@ contains
       call rkc_estimate(self, bx, dt, q, mask, mask_comp)
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
+   elseif (self%ix_e(merge(2_I4P, 1_I4P, is_second(second)))) then ! the terms with b_k or the error weight nonzero
+      e = merge(2_I4P, 1_I4P, is_second(second))                     ! (#15 2.2)
+      call selah_step_error(bx, self%ix_ne(e), dt, self%ix_eb_d(:,e), self%ix_ee_d(:,e), self%regs(:,:,:,:,:,2:), q, &
+                            atol, rtol, emax, esum, ncells, mask, mask_comp, slot=self%ix_es_d(:,e))
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, atol, rtol, emax, &
                             esum, ncells, mask, mask_comp)
@@ -1824,6 +1864,7 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    logical,        intent(in), optional :: second  !< The second estimate (b - b_hat2).
    real(R_P), allocatable               :: tol(:)  !< A contiguous copy for the device.
+   integer(I4P)                         :: e       !< Estimate (#15 2.2).
 
    call check_step_error(self, second)
    if (size(atol) /= size(rtol)) error stop 'selah stepper: step_error needs atol and rtol of the same size'
@@ -1853,6 +1894,10 @@ contains
       call rkc_estimate(self, bx, dt, q, mask, mask_comp)
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
+   elseif (self%ix_e(merge(2_I4P, 1_I4P, is_second(second)))) then ! as step_error_r5 (#15 2.2)
+      e = merge(2_I4P, 1_I4P, is_second(second))
+      call selah_step_error(bx, self%ix_ne(e), dt, self%ix_eb_d(:,e), self%ix_ee_d(:,e), self%regs(:,:,:,:,:,2:), q, &
+                            self%atol_d, self%rtol_d, emax, esum, ncells, mask, mask_comp, slot=self%ix_es_d(:,e))
    elseif (is_second(second)) then
       call selah_step_error(bx, self%nk, dt, self%b_d, self%be2_d, self%regs(:,:,:,:,:,2:), q, self%atol_d, &
                             self%rtol_d, emax, esum, ncells, mask, mask_comp)
@@ -2351,6 +2396,94 @@ contains
       slot = 2_I4P
    endselect
    endfunction rhs_slot
+
+   subroutine build_term_lists(self)
+   !< The lists of nonzero terms of an explicit Butcher tableau (#15 2.2): row k of A (stage k's state, registers 1 .. k-1
+   !< of the residuals), b (the update) and each estimate (a term kept when b_k or b_k - b_hat_k is nonzero), each in the
+   !< order of its row. A row without a zero keeps the dense kernel: no list. Skipping a zero coefficient leaves every
+   !< finite result bitwise as it was (the term is +-0).
+   class(stepper), intent(inout) :: self             !< Stepper.
+   real(R_P),      allocatable   :: c(:,:), eb(:,:), ee(:,:), b(:), be(:) !< The lists, host side.
+   integer(I4P),   allocatable   :: sl(:,:), es(:,:), bs(:)               !< Their registers.
+   integer(I4P)                  :: s, k, j, m, e   !< Stages, counters.
+
+   s = self%nstages
+   allocate(self%ix_row(s), self%ix_n(s), c(s,s), sl(s,s), b(s), bs(s), eb(s,2), ee(s,2), es(s,2))
+   c = 0._R_P ; sl = 1_I4P ; b = 0._R_P ; bs = 1_I4P ; eb = 0._R_P ; ee = 0._R_P ; es = 1_I4P
+   do k=1, s
+      m = 0_I4P
+      do j=1, k - 1_I4P
+         if (self%bt%a(k,j) /= 0._R_P) then
+            m = m + 1_I4P ; c(m,k) = self%bt%a(k,j) ; sl(m,k) = j
+         endif
+      enddo
+      self%ix_n(k) = m ; self%ix_row(k) = m < k - 1_I4P
+   enddo
+   m = 0_I4P
+   do j=1, s
+      if (self%bt%b(j) /= 0._R_P) then
+         m = m + 1_I4P ; b(m) = self%bt%b(j) ; bs(m) = j
+      endif
+   enddo
+   self%ix_nb = m ; self%ix_b = m < s
+   do e=1, 2
+      if (e == 1 .and. .not. allocated(self%bt%b_hat)) cycle
+      if (e == 2 .and. .not. allocated(self%bt%b_hat2)) cycle
+      if (e == 1) be = self%bt%b - self%bt%b_hat
+      if (e == 2) be = self%bt%b - self%bt%b_hat2
+      m = 0_I4P
+      do j=1, s
+         if (self%bt%b(j) /= 0._R_P .or. be(j) /= 0._R_P) then
+            m = m + 1_I4P ; eb(m,e) = self%bt%b(j) ; ee(m,e) = be(j) ; es(m,e) = j
+         endif
+      enddo
+      self%ix_ne(e) = m ; self%ix_e(e) = m < s
+   enddo
+   call dev_assign_to_device(dst=self%ix_c_d, src=c) ; call dev_assign_to_device(dst=self%ix_s_d, src=sl)
+   call dev_assign_to_device(dst=self%ix_b_d, src=b) ; call dev_assign_to_device(dst=self%ix_bs_d, src=bs)
+   call dev_assign_to_device(dst=self%ix_eb_d, src=eb) ; call dev_assign_to_device(dst=self%ix_ee_d, src=ee)
+   call dev_assign_to_device(dst=self%ix_es_d, src=es) ; call dev_assign_to_device(dst=self%dense_s_d, src=bs)
+   endsubroutine build_term_lists
+
+   pure function listed_row(self, k) result(yes)
+   !< Stage k's state goes through the list of its row (#15 2.2).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   logical                    :: yes  !< Through the list.
+
+   yes = .false.
+   if (allocated(self%ix_row)) yes = self%ix_row(k)
+   endfunction listed_row
+
+   subroutine output_sum(self, w, bx, dt, q, u, mask, mask_comp)
+   !< u = q + dt sum_k w(k) R_k: the dense outputs' sum over the residual registers; through the nonzero weights only
+   !< when the tableau has lists and some w(k) is zero (#15 2.2: dopri-54's b_2(theta) = b_2 = 0).
+   class(stepper), intent(inout)        :: self      !< Stepper.
+   real(R_P),      intent(in)           :: w(:)      !< Weights [nstages].
+   type(box),      intent(in)           :: bx        !< Box.
+   real(R_P),      intent(in)           :: dt        !< The step just taken.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution.
+   real(R_P),      intent(inout)        :: u(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Output state.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   real(R_P)                            :: wc(size(w)) !< The nonzero weights first.
+   integer(I4P)                         :: sl(size(w)) !< Their registers.
+   integer(I4P)                         :: j, m      !< Counters.
+
+   if (associated(self%dense_s_d) .and. any(w == 0._R_P)) then
+      wc = 0._R_P ; sl = 1_I4P ; m = 0_I4P
+      do j=1, size(w, kind=I4P)
+         if (w(j) /= 0._R_P) then
+            m = m + 1_I4P ; wc(m) = w(j) ; sl(m) = j
+         endif
+      enddo
+      call dev_memcpy_to_device(dst=self%dense_d, src=wc) ; call dev_memcpy_to_device(dst=self%dense_s_d, src=sl)
+      call selah_stage_state(bx, m, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, slot=self%dense_s_d)
+   else
+      call dev_memcpy_to_device(dst=self%dense_d, src=w)
+      call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
+   endif
+   endsubroutine output_sum
 
    subroutine check_front(self, bx, rank, shp, ub, contiguous_q)
    !< A rank-k front: the box and the stepper have the field's rank, q has the field's shape (and, in a device build,

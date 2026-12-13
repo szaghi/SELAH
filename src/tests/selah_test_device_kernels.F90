@@ -26,6 +26,11 @@ real(R_P),    parameter :: DT = 0.37_R_P
 real(R_P),    parameter :: COEF(NR) = [0.25_R_P, -0.5_R_P, 1.125_R_P]
 real(R_P), pointer      :: coef_d(:) => null()
 real(R_P)               :: coef_h(NR) !< COEF as a variable, the source of the device copy.
+! #15 2.2: COEF with its second coefficient 0, and the indexed variant's list without it
+real(R_P), pointer      :: coefz_d(:) => null(), coefc_d(:) => null(), coefe_d(:) => null(), coefce_d(:) => null()
+integer(I4P), pointer   :: slot_d(:) => null()
+real(R_P)               :: coefz_h(NR), coefc_h(2)
+integer(I4P)            :: slot_h(2)
 integer(I4P)            :: layout
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -37,11 +42,17 @@ print '(A)', 'host build: FUNDAL host memory'
 coef_h = COEF ! a variable: passing the named constant itself down FUNDAL to a target dummy left nvfortran 26.9 -Mbounds
                ! reading garbage bounds for COEF afterwards (debug builds only; release, gfortran and ifx are fine)
 call dev_assign_to_device(dst=coef_d, src=coef_h)
+coefz_h = [COEF(1), 0._R_P, COEF(3)] ; coefc_h = [COEF(1), COEF(3)] ; slot_h = [1_I4P, 3_I4P]
+call dev_assign_to_device(dst=coefz_d, src=coefz_h) ; call dev_assign_to_device(dst=coefc_d, src=coefc_h)
+coefz_h = 0.5_R_P * coefz_h ; coefc_h = 0.5_R_P * coefc_h ! the error weights
+call dev_assign_to_device(dst=coefe_d, src=coefz_h) ; call dev_assign_to_device(dst=coefce_d, src=coefc_h)
+call dev_assign_to_device(dst=slot_d, src=slot_h)
 do layout=LAYOUT_V_FIRST, LAYOUT_V_LAST
    call test_layout(box_interior(layout, NV, NI, NJ, NK, NGC, BN), merge('v-first', 'v-last ', layout == LAYOUT_V_FIRST))
 enddo
 call test_flat
-call dev_free(coef_d)
+call dev_free(coef_d) ; call dev_free(coefz_d) ; call dev_free(coefc_d) ; call dev_free(coefe_d)
+call dev_free(coefce_d) ; call dev_free(slot_d)
 
 if (failures > 0) error stop 'selah_test_device_kernels: failed'
 print '(A)', 'selah_test_device_kernels: ok'
@@ -245,6 +256,42 @@ contains
       else
          call compare(bx, mask, masked, dq_d, y0, sum_b, tag//'step_update dq')
       endif
+      ! the indexed variants (#15 2.2): the zero left out of the list, == the dense kernel with the zero, on the device
+      call dev_memcpy_to_device(dst=y_d, src=y0) ; call dev_memcpy_to_device(dst=u_d, src=y0)
+      if (masked) then
+         call selah_stage_state(bx, NR, DT, coefz_d, q_d, regs_d, u_d, m_d)
+         call selah_stage_state(bx, 2_I4P, DT, coefc_d, q_d, regs_d, y_d, m_d, slot=slot_d)
+      else
+         call selah_stage_state(bx, NR, DT, coefz_d, q_d, regs_d, u_d)
+         call selah_stage_state(bx, 2_I4P, DT, coefc_d, q_d, regs_d, y_d, slot=slot_d)
+      endif
+      call dev_memcpy_from_device(dst=hu, src=u_d) ; call dev_memcpy_from_device(dst=hy, src=y_d)
+      call check(all(hy == hu), tag//'stage_state indexed == dense with the zero')
+      call dev_memcpy_to_device(dst=y_d, src=y0) ; call dev_memcpy_to_device(dst=u_d, src=y0)
+      if (masked) then
+         call selah_step_update(bx, NR, DT, coefz_d, regs_d, u_d, mask=m_d)
+         call selah_step_update(bx, 2_I4P, DT, coefc_d, regs_d, y_d, mask=m_d, slot=slot_d)
+      else
+         call selah_step_update(bx, NR, DT, coefz_d, regs_d, u_d)
+         call selah_step_update(bx, 2_I4P, DT, coefc_d, regs_d, y_d, slot=slot_d)
+      endif
+      call dev_memcpy_from_device(dst=hu, src=u_d) ; call dev_memcpy_from_device(dst=hy, src=y_d)
+      call check(all(hy == hu), tag//'step_update indexed == dense with the zero')
+      block
+         real(R_P)    :: em(2), es(2)
+         integer(I8P) :: nc(2)
+         if (masked) then
+            call selah_step_error(bx, NR, DT, coefz_d, coefe_d, regs_d, q_d, 1.e-6_R_P, 1.e-3_R_P, em(1), es(1), nc(1), m_d)
+            call selah_step_error(bx, 2_I4P, DT, coefc_d, coefce_d, regs_d, q_d, 1.e-6_R_P, 1.e-3_R_P, em(2), es(2), &
+                                  nc(2), m_d, slot=slot_d)
+         else
+            call selah_step_error(bx, NR, DT, coefz_d, coefe_d, regs_d, q_d, 1.e-6_R_P, 1.e-3_R_P, em(1), es(1), nc(1))
+            call selah_step_error(bx, 2_I4P, DT, coefc_d, coefce_d, regs_d, q_d, 1.e-6_R_P, 1.e-3_R_P, em(2), es(2), &
+                                  nc(2), slot=slot_d)
+         endif ! emax exact; esum a device reduction of the same terms (its order is the device's: within rounding)
+         call check(em(1) == em(2) .and. abs(es(1) - es(2)) <= TOL * es(1) .and. nc(1) == nc(2), &
+                    tag//'step_error indexed == dense with the zero (esum within rounding)')
+      endblock
       call dev_memcpy_to_device(dst=y_d, src=y0)
       if (masked) then
          call selah_shu_osher_2r_stage(bx, DT, 0.75_R_P, 0.25_R_P, 0.25_R_P, q_d, r_d, y_d, m_d)

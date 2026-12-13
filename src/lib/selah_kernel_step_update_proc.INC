@@ -3,14 +3,17 @@
    ! the private procedures of selah_kernels_box). The dummy arguments are those of step_update_box; `dq` is a dummy of
    ! the variants with SELAH_WITH_DQ only.
 #ifdef SELAH_WITH_DQ
-   subroutine SELAH_PROC(bx, n, dt, coef, regs, q, dq, mask, mask_comp)
+   subroutine SELAH_PROC(bx, n, dt, coef SELAH_IX_DUMMY, regs, q, dq, mask, mask_comp)
 #else
-   subroutine SELAH_PROC(bx, n, dt, coef, regs, q, mask, mask_comp)
+   subroutine SELAH_PROC(bx, n, dt, coef SELAH_IX_DUMMY, regs, q, mask, mask_comp)
 #endif
    type(box),    intent(in)              :: bx                    !< Box.
    integer(I4P), intent(in)              :: n                     !< Registers summed.
    real(R_P),    intent(in)              :: dt                    !< Time step.
    real(R_P),    intent(in)              :: coef(1:)              !< Weights [n or more].
+#ifdef SELAH_IX
+   integer(I4P), intent(in)              :: slot(1:)              !< Register of each term (#15 2.2) [n or more].
+#endif
    real(R_P),    intent(in)              :: regs(SELAH_BOUNDS,1:) !< Residual registers [..., n or more].
    real(R_P),    intent(inout)           :: q(SELAH_BOUNDS)       !< Solution, advanced.
 #ifdef SELAH_WITH_DQ
