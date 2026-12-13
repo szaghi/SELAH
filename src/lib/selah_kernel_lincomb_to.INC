@@ -1,9 +1,9 @@
-   ! Loop of the out-of-place box kernels of SELAH (selah_kernels_box, #15 2.1): z = SELAH_LT_EXPR, the expression of
+   ! Loop of the out-of-place box kernels of SELAH (selah_kernels_box, #15 2.1): z = selah_lt_expr, the expression of
    ! the in-place kernel each replaces after a copy, operand for operand (the same contraction to FMA):
    ! z = alpha x + beta y (lincomb_to: lincomb after z = y), z = y + alpha x (axpy_to: axpy after z = y), z = alpha x
    ! (scale_to: the copy then lincomb with beta = 0 of the linear-SSP start, whose 0 x term is +-0 for a finite x).
-   ! SELAH_LT_Y_ARG puts y in the data clauses of the forms that read it ("y," or nothing).
-   ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG adds the mask to the
+   ! selah_lt_y_arg puts y in the data clauses of the forms that read it ("y," or nothing).
+   ! Included unmasked, and once per layout with selah_active the mask condition; selah_mask_arg adds the mask to the
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
    !$acc parallel loop independent collapse(5) DEVICEVAR(x, SELAH_LT_Y_ARG z SELAH_MASK_ARG)
    !$omp OMPLOOP collapse(5) DEVICEPTR(x, SELAH_LT_Y_ARG z SELAH_MASK_ARG)

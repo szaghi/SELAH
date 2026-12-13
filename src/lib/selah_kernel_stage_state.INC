@@ -1,9 +1,10 @@
    ! Loop of the box kernel stage_state of SELAH (selah_kernels_box): u = q + sum_k dt coef(k) regs(k): the stage
-   ! The indexed variant (#15 2.2, SELAH_IX): term k reads regs(slot(k)), SELAH_SLOT(k), with coef(k): the terms
+   ! The indexed variant (#15 2.2, selah_ix): term k reads regs(slot(k)), selah_slot(k), with coef(k): the terms
    ! with a zero coefficient are not in the list, so their registers are not read.
    ! state of a Butcher form (ADAM FNL's compute_stage: the private sum, then one store).
-   ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition (and SELAH_FILL: the inactive cells
-   ! take q); SELAH_MASK_ARG adds the mask to the data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
+   ! Included unmasked, and once per layout with selah_active the mask condition (and selah_fill: the inactive cells
+   ! take q); selah_mask_arg adds the mask to the data clauses. Only the cells of the box are visited: dimension 1
+   ! innermost, the contiguous one.
    !$acc parallel loop independent collapse(5) DEVICEVAR(coef, q, regs SELAH_SLOT_ARG, u SELAH_MASK_ARG) private(d)
    !$omp OMPLOOP collapse(5) DEVICEPTR(coef, q, regs SELAH_SLOT_ARG, u SELAH_MASK_ARG) private(d)
    do i5=lo5, hi5

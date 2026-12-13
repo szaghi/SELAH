@@ -1,11 +1,11 @@
    ! Loop of the box kernel step_error of SELAH (selah_kernels_box): at each cell, the error estimate of an embedded
-   ! The indexed variant (#15 2.2, SELAH_IX): term k reads regs(slot(k)), SELAH_SLOT(k), with coef(k): the terms
+   ! The indexed variant (#15 2.2, selah_ix): term k reads regs(slot(k)), selah_slot(k), with coef(k): the terms
    ! with a zero coefficient are not in the list, so their registers are not read.
    ! pair e = dt sum_k coef_e(k) regs(k) (coef_e = b - b_hat), the step's result u = q + dt sum_k coef(k) regs(k)
    ! (coef = b, not written), the scale sc = atol + rtol max(|q|, |u|), and the reductions emax = max |e|/sc,
    ! esum = sum (e/sc)^2, ncells = the cells visited. The registers and q are only read. Included unmasked, and once
-   ! per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG adds the mask to the data clauses. With
-   ! SELAH_TOL_ARRAY, atol and rtol are arrays over the components: the cell's component is iv = i1 + (i5 - i1) vl + off
+   ! per layout with selah_active the mask condition; selah_mask_arg adds the mask to the data clauses. With
+   ! selah_tol_array, atol and rtol are arrays over the components: the cell's component is iv = i1 + (i5 - i1) vl + off
    ! (vl = 1 in the layout (b, i, j, k, v), off maps the component dimension's lower bound to 1). emax is exact in
    ! any order; esum is summed in the loop order on the host without OpenMP, in the order of the OpenMP or OpenACC
    ! reduction otherwise (equal to rounding, not bitwise).

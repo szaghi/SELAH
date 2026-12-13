@@ -244,8 +244,10 @@ contains
    real(R_P),    intent(in)           :: x(SELAH_BOUNDS)     !< First field.
    real(R_P),    intent(in)           :: beta                !< Coefficient of y.
    real(R_P),    intent(in)           :: y(SELAH_BOUNDS)     !< Second field.
-   real(R_P),    intent(inout)        :: z(SELAH_BOUNDS)     !< Result (inactive cells untouched).
-   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   ! Result (inactive cells untouched).
+   real(R_P),    intent(inout)        :: z(SELAH_BOUNDS)
+   ! Active where mask(..., mask_comp) < 0.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)
    integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
 
    if (present(mask)) then
@@ -265,8 +267,10 @@ contains
    real(R_P),    intent(in)           :: alpha               !< Coefficient of x.
    real(R_P),    intent(in)           :: x(SELAH_BOUNDS)     !< Increment.
    real(R_P),    intent(in)           :: y(SELAH_BOUNDS)     !< Base field.
-   real(R_P),    intent(inout)        :: z(SELAH_BOUNDS)     !< Result (inactive cells untouched).
-   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   ! Result (inactive cells untouched).
+   real(R_P),    intent(inout)        :: z(SELAH_BOUNDS)
+   ! Active where mask(..., mask_comp) < 0.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)
    integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
 
    if (present(mask)) then
@@ -286,8 +290,10 @@ contains
    type(box),    intent(in)           :: bx                  !< Box.
    real(R_P),    intent(in)           :: alpha               !< Coefficient.
    real(R_P),    intent(in)           :: x(SELAH_BOUNDS)     !< Field.
-   real(R_P),    intent(inout)        :: z(SELAH_BOUNDS)     !< Result (inactive cells untouched).
-   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   ! Result (inactive cells untouched).
+   real(R_P),    intent(inout)        :: z(SELAH_BOUNDS)
+   ! Active where mask(..., mask_comp) < 0.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)
    integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
 
    if (present(mask)) then
@@ -310,8 +316,10 @@ contains
    integer(I4P), intent(in)           :: slot(1:)              !< Their registers [n or more].
    real(R_P),    intent(in)           :: regs(SELAH_BOUNDS,1:) !< Registers.
    real(R_P),    intent(in)           :: q(SELAH_BOUNDS)       !< The start, q.
-   real(R_P),    intent(inout)        :: u(SELAH_BOUNDS)       !< Result (inactive cells untouched).
-   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
+   ! Result (inactive cells untouched).
+   real(R_P),    intent(inout)        :: u(SELAH_BOUNDS)
+   ! Active where mask(..., mask_comp) < 0.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)
    integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
 
    if (present(mask)) then
@@ -639,7 +647,8 @@ contains
    real(R_P),    intent(inout)        :: q0(SELAH_BOUNDS)    !< u^n, written (q).
    real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual of the stage.
    real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< Current stage, advanced.
-   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   ! Active where mask(..., mask_comp) < 0.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)
    integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
 
    if (present(mask)) then
@@ -663,7 +672,8 @@ contains
    real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual of the stage.
    real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< Current stage, advanced.
    real(R_P),    intent(inout)        :: e(SELAH_BOUNDS)     !< Error accumulator, written.
-   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   ! Active where mask(..., mask_comp) < 0.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)
    integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
 
    if (present(mask)) then
@@ -1174,7 +1184,8 @@ contains
 #define SELAH_SLOT_ARG , slot
 #undef SELAH_IX_DUMMY
 #define SELAH_IX_DUMMY , slot
-   ! step_update: with the step residual dq (masked per layout, unmasked), without it (masked per layout, unmasked) -- indexed (#15 2.2)
+   ! step_update: with the step residual dq (masked per layout, unmasked), without it (masked per layout, unmasked)
+   ! (the indexed copies, #15 2.2)
 #define SELAH_WITH_DQ
 #undef SELAH_DQ_ARG
 #define SELAH_DQ_ARG , dq
