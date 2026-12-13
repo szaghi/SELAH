@@ -624,37 +624,167 @@ contains
    real(R_P),    intent(in)    :: q(SELAH_BOUNDS)       !< z_0.
    real(R_P),    intent(inout) :: regs(SELAH_BOUNDS,1:) !< Registers.
    real(R_P),    intent(in)    :: l0                    !< l_0.
-   real(R_P)                   :: a(0:QM)               !< The cell's columns.
-   integer(I4P)                :: j, k                  !< Counters.
+   real(R_P)                   :: a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13 !< The cell's columns,
+                                                        !< scalars (#15 3.2: registers, not a local array indexed by nq)
 #include "selah_kernel_decl.INC"
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(q, regs) private(a, j, k)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(q, regs) private(a, j, k)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(q, regs) &
+   !$acc private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(q, regs) private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
                do i1=lo1, hi1
-                  a(0) = q(i1,i2,i3,i4,i5)
-                  !$acc loop seq
-                  do j=1, nq
-                     a(j) = regs(i1,i2,i3,i4,i5,j)
-                  enddo
-                  !$acc loop seq
-                  do k=0, nq - 1
-                     !$acc loop seq
-                     do j=nq - 1, k, -1
-                        a(j) = a(j) + a(j+1)
-                     enddo
-                  enddo
-                  !$acc loop seq
-                  do j=1, nq
-                     regs(i1,i2,i3,i4,i5,j) = a(j)
-                  enddo
-                  regs(i1,i2,i3,i4,i5,qmax+2) = a(0)
-                  regs(i1,i2,i3,i4,i5,qmax+4) = a(0) - l0 * a(1)
+                  ! the Pascal matrix unrolled over the 14 columns, each update under its nq guard: the loops' order
+                  a0 = q(i1,i2,i3,i4,i5)
+                  if (nq >= 1) a1 = regs(i1,i2,i3,i4,i5,1)
+                  if (nq >= 2) a2 = regs(i1,i2,i3,i4,i5,2)
+                  if (nq >= 3) a3 = regs(i1,i2,i3,i4,i5,3)
+                  if (nq >= 4) a4 = regs(i1,i2,i3,i4,i5,4)
+                  if (nq >= 5) a5 = regs(i1,i2,i3,i4,i5,5)
+                  if (nq >= 6) a6 = regs(i1,i2,i3,i4,i5,6)
+                  if (nq >= 7) a7 = regs(i1,i2,i3,i4,i5,7)
+                  if (nq >= 8) a8 = regs(i1,i2,i3,i4,i5,8)
+                  if (nq >= 9) a9 = regs(i1,i2,i3,i4,i5,9)
+                  if (nq >= 10) a10 = regs(i1,i2,i3,i4,i5,10)
+                  if (nq >= 11) a11 = regs(i1,i2,i3,i4,i5,11)
+                  if (nq >= 12) a12 = regs(i1,i2,i3,i4,i5,12)
+                  if (nq >= 13) a13 = regs(i1,i2,i3,i4,i5,13)
+                  if (nq > 0) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                     if (nq >= 6) a5 = a5 + a6
+                     if (nq >= 5) a4 = a4 + a5
+                     if (nq >= 4) a3 = a3 + a4
+                     if (nq >= 3) a2 = a2 + a3
+                     if (nq >= 2) a1 = a1 + a2
+                     if (nq >= 1) a0 = a0 + a1
+                  endif
+                  if (nq > 1) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                     if (nq >= 6) a5 = a5 + a6
+                     if (nq >= 5) a4 = a4 + a5
+                     if (nq >= 4) a3 = a3 + a4
+                     if (nq >= 3) a2 = a2 + a3
+                     if (nq >= 2) a1 = a1 + a2
+                  endif
+                  if (nq > 2) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                     if (nq >= 6) a5 = a5 + a6
+                     if (nq >= 5) a4 = a4 + a5
+                     if (nq >= 4) a3 = a3 + a4
+                     if (nq >= 3) a2 = a2 + a3
+                  endif
+                  if (nq > 3) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                     if (nq >= 6) a5 = a5 + a6
+                     if (nq >= 5) a4 = a4 + a5
+                     if (nq >= 4) a3 = a3 + a4
+                  endif
+                  if (nq > 4) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                     if (nq >= 6) a5 = a5 + a6
+                     if (nq >= 5) a4 = a4 + a5
+                  endif
+                  if (nq > 5) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                     if (nq >= 6) a5 = a5 + a6
+                  endif
+                  if (nq > 6) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                     if (nq >= 7) a6 = a6 + a7
+                  endif
+                  if (nq > 7) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                     if (nq >= 8) a7 = a7 + a8
+                  endif
+                  if (nq > 8) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                     if (nq >= 9) a8 = a8 + a9
+                  endif
+                  if (nq > 9) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                     if (nq >= 10) a9 = a9 + a10
+                  endif
+                  if (nq > 10) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                     if (nq >= 11) a10 = a10 + a11
+                  endif
+                  if (nq > 11) then
+                     if (nq >= 13) a12 = a12 + a13
+                     if (nq >= 12) a11 = a11 + a12
+                  endif
+                  if (nq > 12) then
+                     if (nq >= 13) a12 = a12 + a13
+                  endif
+                  if (nq >= 1) regs(i1,i2,i3,i4,i5,1) = a1
+                  if (nq >= 2) regs(i1,i2,i3,i4,i5,2) = a2
+                  if (nq >= 3) regs(i1,i2,i3,i4,i5,3) = a3
+                  if (nq >= 4) regs(i1,i2,i3,i4,i5,4) = a4
+                  if (nq >= 5) regs(i1,i2,i3,i4,i5,5) = a5
+                  if (nq >= 6) regs(i1,i2,i3,i4,i5,6) = a6
+                  if (nq >= 7) regs(i1,i2,i3,i4,i5,7) = a7
+                  if (nq >= 8) regs(i1,i2,i3,i4,i5,8) = a8
+                  if (nq >= 9) regs(i1,i2,i3,i4,i5,9) = a9
+                  if (nq >= 10) regs(i1,i2,i3,i4,i5,10) = a10
+                  if (nq >= 11) regs(i1,i2,i3,i4,i5,11) = a11
+                  if (nq >= 12) regs(i1,i2,i3,i4,i5,12) = a12
+                  if (nq >= 13) regs(i1,i2,i3,i4,i5,13) = a13
+                  regs(i1,i2,i3,i4,i5,qmax+2) = a0
+                  regs(i1,i2,i3,i4,i5,qmax+4) = a0 - l0 * a1
                enddo
             enddo
          enddo
@@ -729,34 +859,163 @@ contains
    type(box),    intent(in)    :: bx                    !< Box.
    integer(I4P), intent(in)    :: nq, qmax              !< Order, highest order.
    real(R_P),    intent(inout) :: regs(SELAH_BOUNDS,1:) !< Registers.
-   real(R_P)                   :: a(0:QM)               !< The cell's columns.
-   integer(I4P)                :: j, k                  !< Counters.
+   real(R_P)                   :: a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13 !< The cell's columns,
+                                                        !< scalars (#15 3.2: registers, not a local array indexed by nq)
 #include "selah_kernel_decl.INC"
 
    lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5)
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
-   !$acc parallel loop independent collapse(5) DEVICEVAR(regs) private(a, j, k)
-   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(a, j, k)
+   !$acc parallel loop independent collapse(5) DEVICEVAR(regs) &
+   !$acc private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
+   !$omp OMPLOOP collapse(5) DEVICEPTR(regs) private(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13)
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3
             do i2=lo2, hi2
                do i1=lo1, hi1
-                  !$acc loop seq
-                  do j=1, nq
-                     a(j) = regs(i1,i2,i3,i4,i5,j)
-                  enddo
-                  !$acc loop seq
-                  do k=nq - 1, 0, -1
-                     !$acc loop seq
-                     do j=max(k, 1), nq - 1
-                        a(j) = a(j) - a(j+1)
-                     enddo
-                  enddo
-                  !$acc loop seq
-                  do j=1, nq
-                     regs(i1,i2,i3,i4,i5,j) = a(j)
-                  enddo
+                  ! the inverse Pascal matrix unrolled, each update under its nq guard: the loops' order
+                  if (nq >= 1) a1 = regs(i1,i2,i3,i4,i5,1)
+                  if (nq >= 2) a2 = regs(i1,i2,i3,i4,i5,2)
+                  if (nq >= 3) a3 = regs(i1,i2,i3,i4,i5,3)
+                  if (nq >= 4) a4 = regs(i1,i2,i3,i4,i5,4)
+                  if (nq >= 5) a5 = regs(i1,i2,i3,i4,i5,5)
+                  if (nq >= 6) a6 = regs(i1,i2,i3,i4,i5,6)
+                  if (nq >= 7) a7 = regs(i1,i2,i3,i4,i5,7)
+                  if (nq >= 8) a8 = regs(i1,i2,i3,i4,i5,8)
+                  if (nq >= 9) a9 = regs(i1,i2,i3,i4,i5,9)
+                  if (nq >= 10) a10 = regs(i1,i2,i3,i4,i5,10)
+                  if (nq >= 11) a11 = regs(i1,i2,i3,i4,i5,11)
+                  if (nq >= 12) a12 = regs(i1,i2,i3,i4,i5,12)
+                  if (nq >= 13) a13 = regs(i1,i2,i3,i4,i5,13)
+                  if (nq > 12) then
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 11) then
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 10) then
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 9) then
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 8) then
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 7) then
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 6) then
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 5) then
+                     if (nq >= 6) a5 = a5 - a6
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 4) then
+                     if (nq >= 5) a4 = a4 - a5
+                     if (nq >= 6) a5 = a5 - a6
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 3) then
+                     if (nq >= 4) a3 = a3 - a4
+                     if (nq >= 5) a4 = a4 - a5
+                     if (nq >= 6) a5 = a5 - a6
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 2) then
+                     if (nq >= 3) a2 = a2 - a3
+                     if (nq >= 4) a3 = a3 - a4
+                     if (nq >= 5) a4 = a4 - a5
+                     if (nq >= 6) a5 = a5 - a6
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 1) then
+                     if (nq >= 2) a1 = a1 - a2
+                     if (nq >= 3) a2 = a2 - a3
+                     if (nq >= 4) a3 = a3 - a4
+                     if (nq >= 5) a4 = a4 - a5
+                     if (nq >= 6) a5 = a5 - a6
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq > 0) then
+                     if (nq >= 2) a1 = a1 - a2
+                     if (nq >= 3) a2 = a2 - a3
+                     if (nq >= 4) a3 = a3 - a4
+                     if (nq >= 5) a4 = a4 - a5
+                     if (nq >= 6) a5 = a5 - a6
+                     if (nq >= 7) a6 = a6 - a7
+                     if (nq >= 8) a7 = a7 - a8
+                     if (nq >= 9) a8 = a8 - a9
+                     if (nq >= 10) a9 = a9 - a10
+                     if (nq >= 11) a10 = a10 - a11
+                     if (nq >= 12) a11 = a11 - a12
+                     if (nq >= 13) a12 = a12 - a13
+                  endif
+                  if (nq >= 1) regs(i1,i2,i3,i4,i5,1) = a1
+                  if (nq >= 2) regs(i1,i2,i3,i4,i5,2) = a2
+                  if (nq >= 3) regs(i1,i2,i3,i4,i5,3) = a3
+                  if (nq >= 4) regs(i1,i2,i3,i4,i5,4) = a4
+                  if (nq >= 5) regs(i1,i2,i3,i4,i5,5) = a5
+                  if (nq >= 6) regs(i1,i2,i3,i4,i5,6) = a6
+                  if (nq >= 7) regs(i1,i2,i3,i4,i5,7) = a7
+                  if (nq >= 8) regs(i1,i2,i3,i4,i5,8) = a8
+                  if (nq >= 9) regs(i1,i2,i3,i4,i5,9) = a9
+                  if (nq >= 10) regs(i1,i2,i3,i4,i5,10) = a10
+                  if (nq >= 11) regs(i1,i2,i3,i4,i5,11) = a11
+                  if (nq >= 12) regs(i1,i2,i3,i4,i5,12) = a12
+                  if (nq >= 13) regs(i1,i2,i3,i4,i5,13) = a13
                enddo
             enddo
          enddo
