@@ -291,6 +291,11 @@ and the method in `notes/gpu-audit-2026-12.md`. Each time below is the median ov
 | `newton_solver` 5 × 5 block | 1.653 | 1.165 | 1.42 |
 | `magnus_stepper` cf4-2, dense, a step | 17.309 | 16.882 | 1.03 |
 
+The layouts are chosen on these numbers (#15's 1.4). A GPU caller passes particles in `LAYOUT_V_LAST`
+([Particles](./particles#two-level-pushers)), and fields in `LAYOUT_V_LAST` too, the Newton block included
+([Kernels](./kernels#the-box)). The dense Magnus step shows no difference on the A30: its 1.03 is below the 1.1 that
+#15 set as a difference worth stating.
+
 - **Local memory** (ptxinfo, `--varset iac-ptxinfo`, job 1372975). Six of the library's kernels have a stack frame:
   - the dense Magnus kernels, 12,544 B;
   - the Newton block kernels, 2,176 B: their `m(16,16)` and `d(16)` per thread, indexed by the run-time block size;

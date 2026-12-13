@@ -53,4 +53,6 @@ started at $v_E$, a force-free equilibrium):
   reproduce a code that uses it.
 
 The relativistic pushers take `c=` (here 1); a Gaussian-units caller passes $B/c$. `LAYOUT_V_LAST` takes the
-particles as `p(np, ncomp)` and the fields as `(np, 3)`.
+particles as `p(np, ncomp)` and the fields as `(np, 3)`. On a GPU it is the layout to use: the A30 pushes $2^{22}$
+particles 1.63 times faster in `LAYOUT_V_LAST` than in `LAYOUT_V_FIRST`
+([Particles](/reference/particles#two-level-pushers)).

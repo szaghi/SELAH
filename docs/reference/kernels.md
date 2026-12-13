@@ -27,6 +27,17 @@ blocks. The pool may hold more blocks than are active, and the kernels never tou
 
 A box is passed at every call, never stored, because the active blocks change at every regrid.
 
+**The device layout is `LAYOUT_V_LAST`.** A device kernel runs one thread per cell value. In `LAYOUT_V_LAST` the
+threads of a warp read consecutive blocks of the same cell: contiguous addresses. A kernel that works per cell, on all
+the components of the cell (the Newton block, the dense Magnus exponential), behaves differently. It runs one thread
+per cell, and in `LAYOUT_V_FIRST` the cell index is dimension 2, so neighbouring threads are `nv` values apart. Measured
+on the A30 ([Performance](./performance#audit-base), jobs 1372980 and 1372982):
+
+| Per-cell kernel | `LAYOUT_V_FIRST` / `LAYOUT_V_LAST` time |
+|---|---|
+| `newton_solver` 5 × 5 block update | 1.42 |
+| `magnus_stepper` dense exponential, 5 × 5 | 1.03: no difference on the A30 (29 GB/s in both: its time is not in its field loads, [#12](https://github.com/szaghi/SELAH/issues/12)) |
+
 ### Fields of rank 1 to 4
 
 A field of lower rank is a rank-5 field with singleton dimensions, so the kernels and the stepper keep one rank-5

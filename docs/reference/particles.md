@@ -37,6 +37,11 @@ The positions are at $t^n$, the velocities (momenta) at $t^{n-1/2}$; one call ta
 $v^{n+1/2}$, $x^{n+1}$. `LAYOUT_V_LAST` takes `p(np, 8)`, `e(np, 3)`, `b(np, 3)`. The relativistic pushers hold
 $u = \gamma v$ and need $c$; a Gaussian-units caller passes $B/c$.
 
+**On a GPU, use `LAYOUT_V_LAST`.** One thread pushes one particle. In `LAYOUT_V_LAST` neighbouring threads read
+neighbouring addresses; in `LAYOUT_V_FIRST` they are 8 doubles apart. On the A30 a Boris push of $2^{22}$ particles
+takes 1.344 ms in `LAYOUT_V_FIRST` and 0.824 ms in `LAYOUT_V_LAST` (814 GB/s), a ratio of 1.63 (job 1372982,
+[Performance](./performance#audit-base)). On the host `LAYOUT_V_FIRST` keeps each particle's components together.
+
 | Pusher | Use | Volume | $E + v\times B = 0$ | $E\times B$ drift |
 |---|---|---|---|---|
 | `PUSHER_BORIS` | non-relativistic | preserved | — | exact |
