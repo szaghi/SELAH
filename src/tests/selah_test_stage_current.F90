@@ -15,6 +15,9 @@ program selah_test_stage_current
 !<  J_k, the field's residual -J_k. D + sin x is constant to round-off in every stage state and after every step.
 !<+ **The look-ahead is the next stage's state.** lookahead(k) equals the state of stage k+1 bit for bit, and at the
 !<  last stage the step's result to round-off (8 eps times max(1, sum |b_k|): lsrk-144's b_14 is 5.5).
+!<+ **In place (#15 5.2).** stage_current_in_place(k), h written into the k-th stage-current register and J_k
+!<  returned there (PRISM's PIC needs no scratch array): bitwise stage_current's J_k at every stage and step, every
+!<  scheme of the Gauss check.
 !<+ **Admissibility.** A catalogue scheme is admissible exactly when b_s and every a(k+1,k) are non-zero; a tableau with
 !<  a(3,2) = 0 is not; a splitting is not.
 !<
@@ -65,6 +68,9 @@ contains
    type(box)                :: bd, bp
    real(R_P), pointer       :: d(:,:,:,:,:)=>null(), p(:,:)=>null(), pt(:,:)=>null(), h(:,:,:,:,:)=>null()
    real(R_P), pointer       :: jall(:,:,:,:,:,:)=>null(), jk(:,:,:,:,:)=>null()
+   real(R_P), pointer       :: jin(:,:,:,:,:,:)=>null() !< The stage currents by stage_current_in_place (#15 5.2).
+   real(R_P)                :: hjk(1,1,1,1,1), hji(1,1,1,1,1)
+   logical                  :: inplace_same
    real(R_P), pointer       :: ud(:,:,:,:,:), up(:,:), rd(:,:,:,:,:), rp(:,:)
    real(R_P)                :: hd(1,1,1,1,1), hp(2,1), hpt(2,1), c0, worst, xn, prev(2,1)
    real(R_P)                :: bsum !< sum |b_k|: the rounding of the two sums of the weighted residuals scales with it
@@ -83,6 +89,8 @@ contains
    call sp%initialize_companion(st, lb=[1_I4P, 1_I4P], ub=[2_I4P, 1_I4P], components=.true.)
    ns = st%stages()
    call dev_alloc(fptr_dev=jall, ubounds=[L5, ns], lbounds=[L5, 1_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=jin, ubounds=[L5, ns], lbounds=[L5, 1_I4P], ierr=ierr)
+   inplace_same = .true.
    hd = 0.2_R_P ; hp(:,1) = [0.7_R_P, 0.4_R_P]
    call dev_memcpy_to_device(dst=d, src=hd) ; call dev_memcpy_to_device(dst=p, src=hp)
    c0 = hd(1,1,1,1,1) + sin(hp(1,1))
@@ -119,6 +127,9 @@ contains
          call dev_memcpy_to_device(dst=h, src=hd)
          call st%stage_current(k, bd, h, jall, jk)
          call selah_copy(bd, jk, jall(:,:,:,:,:,k))
+         call selah_copy(bd, h, jin(:,:,:,:,:,k)) ; call st%stage_current_in_place(k, bd, jin) ! h over its register
+         call dev_memcpy_from_device(dst=hjk, src=jk) ; call dev_memcpy_from_device(dst=hji, src=jin(:,:,:,:,:,k))
+         inplace_same = inplace_same .and. all(hji == hjk)
          rd => st%rhs_register()
          call minus(jk, rd)
          call st%end_stage(k, bd, DT, d) ; call sp%end_stage(k, bp, DT, p)
@@ -134,8 +145,10 @@ contains
    call check(worst <= 64*epsilon(1._R_P), name//': Gauss''s law at every stage and step')
    call check(next_same, name//': lookahead(k) is the state of stage k+1, bitwise')
    call check(last_close, name//': lookahead(s) is the step''s result to round-off')
+   call check(inplace_same, name//': stage_current_in_place == stage_current, bitwise (#15 5.2)')
    call st%destroy ; call sp%destroy
    call dev_free(d) ; call dev_free(h) ; call dev_free(jk) ; call dev_free(p) ; call dev_free(pt) ; call dev_free(jall)
+   call dev_free(jin)
    endsubroutine gauss
 
    subroutine gauss_direct(name)

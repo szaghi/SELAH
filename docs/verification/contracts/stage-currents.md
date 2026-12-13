@@ -20,7 +20,7 @@ Gauss's law holds at every stage and step. The case checks it on a stencil-free 
 | Item | Value |
 |---|---|
 | Model | a particle $x' = v$, $v' = -x$ (a companion), a field $D' = -J$ (one cell), the deposit $H(x^n \to X) = (\sin X - \sin x^n)/\Delta t$: a nonlinear stand-in for Esirkepov's current; the conserved charge is $D + \sin x$ |
-| Stage $k$ | the particle's residual; `lookahead(k)` $\to X$; $H$; `stage_current(k)` $\to J_k$; the field's residual $-J_k$ |
+| Stage $k$ | the particle's residual; `lookahead(k)` $\to X$; $H$; `stage_current(k)` $\to J_k$; the field's residual $-J_k$; `stage_current_in_place(k)` on $H$ copied into the $k$-th register gives $J_k$ bitwise (#15 5.2) |
 | Steps | 10 of $\Delta t = 0.3$, $x_0 = 0.7$, $v_0 = 0.4$, $D_0 = 0.2$ |
 | Admissibility | the catalogue; ssp-33 with $a_{32} = 0$; strang |
 

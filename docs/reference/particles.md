@@ -67,6 +67,9 @@ call st%stage_current(k, bx, h, jall, jk)      ! J_k = (H - sum_{r<k} a_{k+1,r} 
 ! ... jk into jall(..., k); the field's residual at stage k with the current jk
 ```
 
+A caller short of memory deposits $H$ straight into `jall(..., k)` and calls `st%stage_current_in_place(k, bx, jall)`
+(#15 5.2): $J_k$ then replaces $H$ in that register, with no scratch array, bitwise `stage_current`'s result.
+
 Then $\sum_{r\le k} a_{k+1,r} J_r = H$ at every stage and $\sum_k b_k J_k = H(q^n \to q^{n+1})$ at the step. It
 needs an explicit scheme with $a_{k+1,k} \ne 0$ and $b_s \ne 0$ (`stage_current_admissible()`): 73 of the 103
 explicit Runge–Kutta schemes; not the first-same-as-last pairs (`dopri-54`, `calvo-65`, $b_s = 0$) nor a tableau with a

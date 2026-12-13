@@ -1745,6 +1745,8 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                      "selah_axpy in one pass; the stepper calls it, the DIRK recipe runs the stages",
     'selah_scale_to': "the out-of-place kernel behind the linear-SSP form's start (#15 2.1), the copy and the "
                       "combination in one pass; the stepper calls it, the catalogue lists the form",
+    'stepper%stage_current_in_place': "stage_current over h's own register (#15 5.2), bitwise its result; Tutorial 13 "
+                                      "calls stage_current, and C9's test compares the two at every stage",
     'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
                          'FOODIE, shown on Porting from FOODIE (a reference page, as Porting from ADAM) and checked by '
                          'selah_test_foodie_names and scripts/check_foodie_parity.py',

@@ -64,7 +64,7 @@ public :: williamson_2n_stage_box
 public :: kcl_stage_box
 public :: ketcheson_3s_stage_box
 public :: rkc_stage_box
-public :: stage_current_box
+public :: stage_current_box, stage_current_inplace_box
 public :: leapfrog_box
 public :: history_box
 public :: history_reg_box
@@ -941,6 +941,25 @@ contains
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
 #include "selah_kernel_stage_current.INC"
    endsubroutine stage_current_box
+
+   subroutine stage_current_inplace_box(bx, n, coef, regs)
+   !< stage_current_box in place (#15 5.2): regs(n) holds h on entry and stage current n on exit, h read before it is
+   !< overwritten in each cell; no scratch array. The same arithmetic: bitwise the out-of-place result.
+   type(box),    intent(in)    :: bx                    !< Box.
+   integer(I4P), intent(in)    :: n                     !< Stage (coef(n) /= 0).
+   real(R_P),    intent(in)    :: coef(1:)              !< Coefficients [n or more].
+   ! The previous stage currents, then h -> stage current n.
+   real(R_P),    intent(inout) :: regs(SELAH_BOUNDS,1:)
+   real(R_P)                   :: d                     !< Private sum.
+   integer(I4P)                :: k                     !< Counter.
+#include "selah_kernel_decl.INC"
+
+   lo1 = bx%lo(1) ; lo2 = bx%lo(2) ; lo3 = bx%lo(3) ; lo4 = bx%lo(4) ; lo5 = bx%lo(5) ! no mask: the setup's range only
+   hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
+#define SELAH_SC_INPLACE
+#include "selah_kernel_stage_current.INC"
+#undef SELAH_SC_INPLACE
+   endsubroutine stage_current_inplace_box
 
    ! ---- the private procedures: one per variant of a kernel (see the module documentation, "One procedure per
    ! variant"). SELAH_PROC names the procedure; SELAH_ACTIVE is the mask condition of a masked variant per layout (first

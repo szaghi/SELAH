@@ -218,7 +218,8 @@ use selah_box
 use selah_kernels
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
 use selah_kernels_constraint, only : step_constraint_box
-use selah_kernels_box, only : axpy_chain_box, shu_osher_2r_start_box, shu_osher_2r_start_err_box
+use selah_kernels_box, only : axpy_chain_box, shu_osher_2r_start_box, shu_osher_2r_start_err_box, &
+                              stage_current_inplace_box
 implicit none
 private
 public :: stepper
@@ -449,6 +450,7 @@ type :: stepper
       generic :: resume_history => resume_history_dt, resume_history_dts
       procedure, pass(self) :: history_step
       procedure, pass(self) :: stage_current
+      procedure, pass(self) :: stage_current_in_place !< stage_current over h's own register (#15 5.2).
       procedure, pass(self) :: stage_current_admissible
       procedure, pass(self) :: stage_state
       procedure, pass(self) :: rhs_register
@@ -3127,6 +3129,27 @@ contains
       call selah_stage_current(bx, k, self%b_d, h, jr, jk)
    endif
    endsubroutine stage_current
+
+   subroutine stage_current_in_place(self, k, bx, jr)
+   !< stage_current with h in jr(..., k) on entry, J_k there on exit (#15 5.2): no scratch array for h; jr(..., 1:k-1)
+   !< the stage currents of stages 1..k-1. Bitwise stage_current's result.
+   class(stepper), intent(in)    :: self                 !< Stepper.
+   integer(I4P),   intent(in)    :: k                    !< Stage.
+   type(box),      intent(in)    :: bx                   !< Box (of the grid arrays, rank 5).
+   real(R_P),      intent(inout) :: jr(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):,1:) !< Stage currents; h at k.
+
+   if (self%form /= FORM_BUTCHER) error stop 'selah stepper: stage_current is the Butcher form''s'
+   if (self%dk) error stop 'selah stepper: stage_current is the explicit schemes'''
+   if (.not. self%stage_current_admissible()) &
+      error stop 'selah stepper: the scheme cannot give stage currents (a zero a(k+1,k) or b(s))'
+   if (k < 1_I4P .or. k > self%nstages) error stop 'selah stepper: stage_current of a stage the scheme does not have'
+   if (size(jr, dim=6) < k) error stop 'selah stepper: stage_current_in_place needs jr(..., 1:k), h at k'
+   if (k < self%nstages) then
+      call stage_current_inplace_box(bx, k, self%at_d(:,k+1), jr)
+   else
+      call stage_current_inplace_box(bx, k, self%b_d, jr)
+   endif
+   endsubroutine stage_current_in_place
 
    pure function stage_current_admissible(self) result(yes)
    !< Every a(k+1,k), k < s, and b(s) is non-zero: the stage currents exist (not for a pair whose b(s) = 0, first same
