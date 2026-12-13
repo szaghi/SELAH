@@ -314,6 +314,12 @@ two-coloured trees.
   App. A. `cb-2`, `cb-3a`, `cb-3b`, `cb-3c`, `cb-3d`, `cb-3e`, `cb-3f`, `cb-4`, the low-storage form
   `FORM_IMEX_LOW_STORAGE`; and `cn-rkw3`, H. Le and P. Moin's CN/RKW3 (J. Comput. Phys. 92 (1991) 369–379) as they reprint it.
 
+### IMEX linear multistep schemes (issue #14)
+
+- U. M. Ascher, S. J. Ruuth, B. T. R. Wetton, *Implicit-explicit methods for time-dependent partial differential
+  equations*, SIAM J. Numer. Anal. 32 (1995) 797–823. `sbdf-1`, `sbdf-2`, `sbdf-3`, `sbdf-4`, `cnab`, `mcnab`, `cnlf`
+  ([Schemes](/reference/schemes)).
+
 ## Commutator-free Magnus integrators (issue #6)
 
 The coefficient sets come from the papers, checked in 80 digits word by word against Dyson's series by
