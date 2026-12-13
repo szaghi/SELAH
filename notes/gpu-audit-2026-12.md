@@ -90,7 +90,7 @@ median over the passes; `docs/reference/performance.md` has the table.
 | 2.1 | alexander-3, kc-ark-3 | 89 → 83, 105 → 99 | 0.958, 0.961 | 0.96, 0.97 | 1372990 / 1372991 |
 | 2.2 | dopri-54 step_error, dense_output | 8 → 7, 9 → 8 | 0.647, 0.744 | 0.901, 0.916 | 1373007 / 1373008 |
 | 2.3 | dopri-54 FSAL step | 43 → 41 (2.2's 43) | 0.866 of 2.2's | 0.982 | 1373015 / 1373016 |
-| 2.4 | ab-3 dense_output | 11 → 5 | 0.541 | 0.5: **missed** | 1373031 / 1373032 |
+| 2.4 | ab-3 dense_output | 11 → 5 | 0.541 | 0.5: missed; 0.541 accepted (owner, 2026-12-13) | 1373031 / 1373032 |
 | 2.5 | ssp-43 two-register + estimate, fused_start | 28 → 26 | 0.911 | 0.96 | 1373031 / 1373033 |
 
 Ops 1-11 (ADAM's SSP paths) stayed within 0.5 % of the base in every pair. 2.4's miss: the copy and the axpy launches
@@ -115,11 +115,11 @@ the table. ptxinfo on the A30 build (job 1373041):
 | Nordsieck `k_predict`, `k_retract` | 112 | 0 |
 
 - **3.1** reaches 396 GB/s for the 5 × 5 block (0.817 of the base's time), short of D5's 469 (0.9 of the diagonal
-  update's 521): the row is left wip, and the next option, D5's B, is not bitwise.
+  update's 521). The owner accepted 396 GB/s on 2026-12-13; D5's B, which is not bitwise, was not taken.
 - **3.2** confirms [3]'s attribution: with the columns in registers Adams-12 takes 0.430 of the base's time.
 - **3.3** was not kept. One pass with up to 18 reduction scalars, each sum under a guard on n, ran at about a third of
   the bandwidth of one reduction per launch: Anderson 1.109, GMRES 1.036, Magnus Krylov 1.156 of the base's time
-  (jobs 1373039 and 1373040). The attempt is in the night's `repro/3.3-fused-dots-attempt.patch`.
+  (jobs 1373039 and 1373040). The owner dropped the step on 2026-12-13.
 - **3.4** removes the Störmer/Cowell uploads and `initial_step`'s allocations. The Krylov coefficients stay: nvfortran
   turns a firstprivate array into an `update device` per launch.
 
@@ -206,4 +206,5 @@ Jobs 1373086 (base 01c) / 1373087 (final, snapshot 25's code) for `selah_bench_s
   dopri-54 fsal step 0.765, ab-3 dense_output 0.544.
 - No operation is slower than 3 %. ADAM's operations 1-11 are within 0.994-1.000, and every kernel of
   `selah_bench_kernels` is within 3 %.
-- Targets missed: 2.4 (0.544, bound 0.5), 3.1 (D5's 469 GB/s; op 25 at 0.814 of the base) and 3.3 (not kept).
+- Targets missed: 2.4 (0.544, bound 0.5) and 3.1 (D5's 469 GB/s; op 25 at 0.814 of the base); the owner accepted
+  both measured values on 2026-12-13. 3.3 was not kept and the owner dropped it.
