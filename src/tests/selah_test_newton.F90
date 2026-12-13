@@ -15,6 +15,10 @@ program selah_test_newton
 !<+ **Prothero–Robinson, the diagonal form** (`prothero_robinson`). u' = -lambda (u - sin t) + cos t, lambda dt = 100,
 !<  am-1 (the trapezoid), 100 steps: dR/du by one difference quotient per iteration; the closed-form trapezoid step
 !<  (docs/examples/src/cookbook_implicit.F90's Newton) within 1e-12, at most 4 iterations per step.
+!<+ **Every block kernel width (#15 3.1).** One update of 2 cells for each block size of an instance and at its
+!<  bounds (1 to 5 exact, 6 and 8 of the class 8, 9 and 16 of the class 16), both layouts, a block whose (1,1) entry
+!<  of I - gam J is about 0, so that the elimination must pivot: the test's own elimination with partial pivoting, the
+!<  same operations, within 1e-13 (R4P: 1e-4).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -40,10 +44,136 @@ call prothero_robinson
 print '(A)', '  skip  newton: converged to 1e-12, beyond R4P'
 #endif
 
+call widths(LAYOUT_V_FIRST)
+call widths(LAYOUT_V_LAST)
+
 if (failures > 0) error stop 'selah_test_newton: failed'
 print '(A)', 'selah_test_newton: ok'
 
 contains
+   subroutine widths(layout)
+   !< One block update per block size, against the test's own elimination with partial pivoting (#15 3.1).
+   integer(I4P), intent(in) :: layout
+   integer(I4P), parameter  :: SIZES(9) = [1, 2, 3, 4, 5, 6, 8, 9, 16], NCL = 2_I4P
+   real(R_P),    parameter  :: GAM = 0.7_R_P
+   type(newton_solver)      :: nw
+   type(box)                :: bx
+   real(R_P), pointer       :: y(:,:,:,:,:)=>null(), e(:,:,:,:,:)=>null(), r(:,:,:,:,:)=>null()
+   real(R_P), pointer       :: jac(:,:,:,:,:,:)=>null()
+   real(R_P), allocatable   :: hy(:,:,:,:,:), he(:,:,:,:,:), hr(:,:,:,:,:), hj(:,:,:,:,:,:), m(:,:), d(:)
+   real(R_P)                :: dmax, err, t, p, pm
+   integer(I4P)             :: i, n, c, v, w, l, piv, ierr, ub(5)
+   logical                  :: last
+
+   last = layout == LAYOUT_V_LAST
+   call nw%initialize(NEWTON_BLOCK)
+   do i=1, size(SIZES)
+      n = SIZES(i)
+      bx = box_interior(layout, n, NCL, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+      ub = bx%hi
+      allocate(hy(ub(1),ub(2),ub(3),ub(4),ub(5)), he(ub(1),ub(2),ub(3),ub(4),ub(5)), hr(ub(1),ub(2),ub(3),ub(4),ub(5)))
+      allocate(hj(ub(1),ub(2),ub(3),ub(4),ub(5),n), m(n,n), d(n))
+      do c=1, NCL ; do v=1, n
+         call put(hy, last, c, v, 1._R_P + 0.1_R_P * v + 0.01_R_P * c)
+         call put(he, last, c, v, 0.5_R_P - 0.05_R_P * v)
+         call put(hr, last, c, v, 0.2_R_P * v - 0.3_R_P * c)
+         do w=1, n ! column 1 grows with v, and m(1,1) = 1 - gam J_11 is about 0 (n > 1): the elimination must pivot
+            t = merge(-2._R_P * v, (v - w + 0.3_R_P * mod(v * w, 3)) / real(n, R_P), w == 1)
+            if (v == 1 .and. w == 1 .and. n > 1) t = 1._R_P / GAM
+            if (last) then
+               hj(1,c,1,1,v,w) = t
+            else
+               hj(v,c,1,1,1,w) = t
+            endif
+         enddo
+      enddo ; enddo
+      call dev_alloc(fptr_dev=y, ubounds=ub, lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_alloc(fptr_dev=e, ubounds=ub, lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_alloc(fptr_dev=r, ubounds=ub, lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_alloc(fptr_dev=jac, ubounds=[ub, n], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_memcpy_to_device(dst=y, src=hy) ; call dev_memcpy_to_device(dst=e, src=he)
+      call dev_memcpy_to_device(dst=r, src=hr) ; call dev_memcpy_to_device(dst=jac, src=hj)
+      dmax = nw%update(bx, GAM, e, r, y, jac=jac)
+      err = 0._R_P
+      do c=1, NCL ! the reference: the same elimination on the host
+         do v=1, n
+            d(v) = get(hy, last, c, v) - get(he, last, c, v) - GAM * get(hr, last, c, v)
+            do w=1, n
+               if (last) then ; m(v,w) = -GAM * hj(1,c,1,1,v,w) ; else ; m(v,w) = -GAM * hj(v,c,1,1,1,w) ; endif
+            enddo
+            m(v,v) = m(v,v) + 1._R_P
+         enddo
+         do l=1, n - 1
+            piv = l ; pm = abs(m(l,l))
+            do v=l + 1, n
+               if (abs(m(v,l)) > pm) then
+                  piv = v ; pm = abs(m(v,l))
+               endif
+            enddo
+            if (piv /= l) then
+               do w=l, n
+                  t = m(l,w) ; m(l,w) = m(piv,w) ; m(piv,w) = t
+               enddo
+               t = d(l) ; d(l) = d(piv) ; d(piv) = t
+            endif
+            do v=l + 1, n
+               p = m(v,l) / m(l,l)
+               do w=l + 1, n
+                  m(v,w) = m(v,w) - p * m(l,w)
+               enddo
+               d(v) = d(v) - p * d(l)
+            enddo
+         enddo
+         do v=n, 1, -1
+            t = d(v)
+            do w=v + 1, n
+               t = t - m(v,w) * d(w)
+            enddo
+            d(v) = t / m(v,v)
+         enddo
+         do v=1, n
+            call put(he, last, c, v, get(hy, last, c, v) - d(v)) ! the expected iterate
+         enddo
+      enddo
+      call dev_memcpy_from_device(dst=hy, src=y)
+      do c=1, NCL ; do v=1, n
+         err = max(err, abs(get(hy, last, c, v) - get(he, last, c, v)) / abs(get(he, last, c, v)))
+      enddo ; enddo
+#if defined _R_P_IS_R4P
+      call check(err <= 1.e-4_R_P, 'block width '//trim(str(n))//' ('//merge('last ', 'first', last)// &
+                 '): the reference within 1e-4')
+#else
+      call check(err <= 1.e-13_R_P, 'block width '//trim(str(n))//' ('//merge('last ', 'first', last)// &
+                 '): the reference within 1e-13')
+#endif
+      call dev_free(y) ; call dev_free(e) ; call dev_free(r) ; call dev_free(jac)
+      deallocate(hy, he, hr, hj, m, d)
+   enddo
+   endsubroutine widths
+
+   subroutine put(a, last, c, v, x)
+   !< Component v of cell c (dimension 2) of a 2-cell field: a(1, c, 1, 1, v) components last, a(v, c, 1, 1, 1) first.
+   real(R_P),    intent(inout) :: a(:,:,:,:,:)
+   logical,      intent(in)    :: last
+   integer(I4P), intent(in)    :: c, v
+   real(R_P),    intent(in)    :: x
+   if (last) then ; a(1,c,1,1,v) = x ; else ; a(v,c,1,1,1) = x ; endif
+   endsubroutine put
+
+   real(R_P) function get(a, last, c, v)
+   !< The value put stores.
+   real(R_P),    intent(in) :: a(:,:,:,:,:)
+   logical,      intent(in) :: last
+   integer(I4P), intent(in) :: c, v
+   if (last) then ; get = a(1,c,1,1,v) ; else ; get = a(v,c,1,1,1) ; endif
+   endfunction get
+
+   function str(n) result(s)
+   integer(I4P), intent(in) :: n
+   character(8)             :: s
+   write(s, '(I0)') n
+   endfunction str
+
    subroutine relaxation(layout, kappa)
    !< bdf-2 on the 3-component relaxation, the caller's blocks: against the test's own solve of each step.
    integer(I4P), intent(in)   :: layout                        !< Components first or last.

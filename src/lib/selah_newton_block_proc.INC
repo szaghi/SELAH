@@ -1,5 +1,7 @@
-   ! The body of a block-diagonal Newton step of SELAH (selah_newton), once per layout: NW_CELL(v) names the element of
-   ! component v of the cell (ia, ib, ic, id), NW_LAST is defined when the components are the last dimension.
+   ! The body of a block-diagonal Newton step of SELAH (selah_newton), once per layout and block width: nw_cell(v) names
+   ! the element of component v of the cell (ia, ib, ic, id), nw_last is defined when the components are the last
+   ! dimension, nw_w is the width of the private block (#15 3.1: 1 to 5 exact, nw_exact defined and every loop to nw_w;
+   ! 8 and 16 the classes above, the loops to the box's nc).
    type(box), intent(in)    :: bx                    !< Box.
    real(R_P), intent(in)    :: gam, atol, rtol       !< gamma, tolerances.
    real(R_P), intent(in)    :: e(SELAH_BOUNDS)       !< Explicit part.
@@ -7,9 +9,9 @@
    real(R_P), intent(inout) :: y(SELAH_BOUNDS)       !< Iterate.
    real(R_P), intent(in)    :: jac(SELAH_BOUNDS,1:)  !< Blocks.
    real(R_P)                :: dmax                  !< Largest scaled correction.
-   real(R_P)                :: m(NEWTON_MAX_BLOCK,NEWTON_MAX_BLOCK) !< I - gam J, eliminated in place.
-   real(R_P)                :: d(NEWTON_MAX_BLOCK)   !< Residual, then correction.
-   real(R_P)                :: p, t                  !< Multiplier, swap.
+   real(R_P)                :: m(NW_W,NW_W)          !< I - gam J, eliminated in place.
+   real(R_P)                :: d(NW_W)               !< Residual, then correction.
+   real(R_P)                :: p, t, pm              !< Multiplier, swap, the pivot's magnitude.
    integer(I4P)             :: piv, v, w, l          !< Pivot, counters.
    integer(I4P)             :: loa, lob, loc, lod, hia, hib, hic, hid !< The cells' range.
    integer(I4P)             :: ia, ib, ic, id        !< Cell counters.
@@ -24,7 +26,10 @@
    hia = bx%hi(2) ; hib = bx%hi(3) ; hic = bx%hi(4) ; hid = bx%hi(5)
    vlo = bx%lo(1) ; nc = bx%hi(1) - bx%lo(1) + 1_I4P
 #endif
-   if (nc > NEWTON_MAX_BLOCK) error stop 'selah_newton: more components than NEWTON_MAX_BLOCK'
+   if (nc > NW_W) error stop 'selah_newton: more components than the block kernel''s width'
+#ifdef NW_EXACT
+   if (nc /= NW_W) error stop 'selah_newton: the exact-width block kernel called with another width'
+#endif
    if (size(jac, dim=6) < nc) error stop 'selah_newton: jac needs one column per component of the box'
    dmax = 0._R_P
 #include "selah_kernel_newton_block.INC"
