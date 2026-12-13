@@ -89,7 +89,8 @@ type :: stormer_stepper
    integer(I4P)           :: order = 0_I4P          !< Order.
    integer(I4P)           :: m = 1_I4P              !< Stages per step (Stormer 1; Cowell 2 or more).
    real(R_P), allocatable :: w(:)                   !< The weights, w(0:k-1) (Stormer) or w(0:k) (Cowell).
-   real(R_P), pointer     :: coef_d(:) => null()    !< The weights by ring slot (device).
+   real(R_P), pointer     :: coef_d(:,:) => null()  !< The weights by ring slot, a column per ring head (device): uploaded
+                                                    !< once at initialize (#15 3.4), the head chooses the column.
    real(R_P), pointer     :: regs(:,:,:,:,:,:) => null() !< y_{n-1}, the k forces (a ring), the state, E, R.
    integer(I4P)           :: head = 1_I4P           !< The ring slot of f_n (1 .. k).
    integer(I4P)           :: lb(5) = 0_I4P, ub(5) = -1_I4P !< The field's bounds.
@@ -883,7 +884,17 @@ contains
    self%lb = lb ; self%ub = ub
    call dev_alloc(fptr_dev=self%regs, ubounds=[ub, self%k + 4_I4P], lbounds=[lb, 1_I4P], init_value=0._R_P, ierr=ierr)
    if (ierr /= 0_I4P) error stop 'selah_nystrom: the registers could not be allocated'
-   call dev_alloc(fptr_dev=self%coef_d, ubounds=[self%k], lbounds=[1_I4P], init_value=0._R_P, ierr=ierr)
+   block ! the weights by ring slot for every head (#15 3.4): Cowell's stage 2 w_{j+1}, Stormer's update w_j, of f_{n-j}
+      real(R_P)    :: c(self%k,self%k)
+      integer(I4P) :: hd, j
+      c = 0._R_P
+      do hd=1, self%k
+         do j=0, self%k - 1_I4P
+            c(mod(hd - 1_I4P + j, self%k) + 1_I4P, hd) = merge(self%w(j + 1), self%w(j), self%implicit)
+         enddo
+      enddo
+      call dev_assign_to_device(dst=self%coef_d, src=c)
+   endblock
    self%head = 1_I4P ; self%k_active = 0_I4P ; self%ready = .false.
    endsubroutine s_initialize
 
@@ -952,17 +963,11 @@ contains
    type(box),              intent(in)    :: bx              !< Box.
    real(R_P),              intent(in)    :: h               !< Step.
    real(R_P),              intent(inout) :: q(SELAH_BOUNDS) !< Solution, y_n.
-   real(R_P)                             :: c(self%k)       !< Weights by ring slot.
-   integer(I4P)                          :: j               !< Age.
 
    if (k /= self%k_active + 1_I4P .or. k > self%m) error stop 'selah_nystrom: stages in order, 1 .. stages()'
    if (k == 2_I4P) then
-      c = 0._R_P
-      do j=0, self%k - 1_I4P
-         c(ring(self, j)) = self%w(j + 1)            ! w_{j+1} f_{n-j}
-      enddo
-      call dev_memcpy_to_device(dst=self%coef_d, src=c)
-      call k_two_step(bx, self%k, h * h, self%coef_d, q, self%regs, self%k + 3_I4P, .false.)
+      ! w_{j+1} f_{n-j} by ring slot: the head's column, resident since initialize (#15 3.4)
+      call k_two_step(bx, self%k, h * h, self%coef_d(:,self%head), q, self%regs, self%k + 3_I4P, .false.)
       call k_axpby(bx, h * h * self%w(0), self%regs(:,:,:,:,:,self%k+3), self%regs(:,:,:,:,:,1+self%head), &
                    self%regs(:,:,:,:,:,self%k+2))
    elseif (k > 2_I4P) then
@@ -1032,20 +1037,14 @@ contains
    type(box),              intent(in)    :: bx              !< Box.
    real(R_P),              intent(in)    :: h               !< Step.
    real(R_P),              intent(inout) :: q(SELAH_BOUNDS) !< Solution.
-   real(R_P)                             :: c(self%k)       !< Weights by ring slot.
-   integer(I4P)                          :: j               !< Age.
 
    if (self%k_active /= self%m) error stop 'selah_nystrom: finish_step after the last stage'
    if (self%implicit) then
       call k_copy(bx, q, self%regs(:,:,:,:,:,1))
       call k_axpby(bx, h * h * self%w(0), self%regs(:,:,:,:,:,self%k+3), self%regs(:,:,:,:,:,self%k+4), q)
    else
-      c = 0._R_P
-      do j=0, self%k - 1_I4P
-         c(ring(self, j)) = self%w(j)                ! w_j f_{n-j}
-      enddo
-      call dev_memcpy_to_device(dst=self%coef_d, src=c)
-      call k_two_step(bx, self%k, h * h, self%coef_d, q, self%regs, 0_I4P, .true.)
+      ! w_j f_{n-j} by ring slot: the head's column, resident since initialize (#15 3.4)
+      call k_two_step(bx, self%k, h * h, self%coef_d(:,self%head), q, self%regs, 0_I4P, .true.)
    endif
    self%head = mod(self%head - 2_I4P + self%k, self%k) + 1_I4P ! f_{n+1} next at the oldest slot
    self%k_active = 0_I4P

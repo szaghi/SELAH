@@ -327,3 +327,32 @@ The weights of each call reach the device in one small upload, and the ring slot
 The indexed kernels of 2.2 gain more than the accesses they save: dopri-54's `step_error` drops to 0.647 of its time for
 7/8 of the accesses. The dense kernel ran at 234 GB/s, the indexed one at 316 GB/s, so its loop over the registers had
 cost more than the bytes it moved.
+
+## Solver kernels on the device
+
+#15's phase 3, each against the audit base, started together on one node (`notes/gpu-audit-bench/`).
+
+| Step | Operation | Base [ms] | Step [ms] | Ratio | Jobs |
+|---|---|---|---|---|---|
+| 3.1 | `newton_solver` 5 × 5 block, `LAYOUT_V_LAST` | 1.167 | 0.953 | 0.817 | 1373043 / 1373044 |
+| 3.1 | the same, `LAYOUT_V_FIRST` | 1.662 | 1.171 | 0.705 | 1373043 / 1373044 |
+| 3.2 | `nordsieck_stepper` Adams 12, a step | 7.318 | 3.146 | 0.430 | 1373043 / 1373044 |
+| 3.2 | `nordsieck_stepper` Adams 5, a step | 2.456 | 1.636 | 0.666 | 1373043 / 1373044 |
+| 3.4 | `stormer-8`, `cowell-4`, a step | 0.715, 1.029 | 0.710, 1.024 | 0.993, 0.995 | 1373043 / 1373044 |
+
+- **3.1, the Newton block.** Each block width now has a kernel of its own: exact widths 1 to 5, and classes up to 8 and
+  up to 16. The 5 × 5 kernel's private block shrinks from 2,176 B of local memory to 240 B, and the update runs at
+  396 GB/s instead of 324. The plan asked for 0.9 of the diagonal update's 521 GB/s, that is 469, and 396 **misses**
+  it (D5's second option, a team per cell, is not bitwise: the owner decides).
+  - **Not tried in this step.** Without `!$acc loop seq` the compiler keeps the 5 × 5 block in registers, but it then
+    spreads the elimination's inner loops over vector lanes, with a reduction: that is D5's B.
+- **3.2, the Nordsieck form.** Its prediction and retraction keep the 14 columns in scalars, the Pascal updates
+  unrolled under the order's guards in the same order. The local memory goes (112 B to 0 B), and Adams-12 runs 2.3
+  times faster: the local array was the cause, as [3] supposed.
+- **3.3, the fused inner products.** One kernel with up to 18 reduction scalars measured **slower** than one reduction
+  per launch (job 1373040 against 1373039: Anderson 1.109, GMRES 1.036, Magnus Krylov 1.156). The change was not
+  kept.
+- **3.4, uploads.** Störmer's and Cowell's weights for every head of the ring are resident from `initialize`, and
+  `initial_step_*` allocates nothing per call.
+  - **The Krylov, Anderson and Magnus coefficients** are still uploaded per iteration. nvfortran 26.9 compiles a
+    `firstprivate` 17-element array as an `update device` per launch, so passing them by value saves nothing.

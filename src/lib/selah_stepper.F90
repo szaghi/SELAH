@@ -283,6 +283,8 @@ type :: stepper
    ! #15 2.3: FSAL by re-indexing; with fs_odd, logical residual 1 is in register s+1 and logical s in register 2
    logical                     :: fs_odd = .false.        !< The parity of the accepted FSAL steps.
    logical                     :: so_fused = .false.      !< FORM_SHU_OSHER_2R: u^n copied by the first stage (#15 2.5).
+   real(R_P),    pointer       :: is_w_d(:) => null()     !< initial_step's weights 0, 0, 1, resident (#15 3.4).
+   real(R_P),    pointer       :: is_e_d(:) => null()     !< initial_step's (-1/h0, 1/h0), uploaded per call (#15 3.4).
    integer(I4P), pointer       :: ix_s2_d(:,:) => null()  !< ix_s_d with the odd parity's registers, device resident.
    integer(I4P), pointer       :: ix_bs2_d(:) => null()   !< ix_bs_d with the odd parity's registers, device resident.
    integer(I4P), pointer       :: ix_es2_d(:,:) => null() !< ix_es_d with the odd parity's registers, device resident.
@@ -645,6 +647,11 @@ contains
    else
       self%on_q = .true.
    endif
+   block ! initial_step's weights, resident: no allocation per call (#15 3.4)
+      real(R_P) :: w(3)
+      w = [0._R_P, 0._R_P, 1._R_P] ; call dev_assign_to_device(dst=self%is_w_d, src=w)
+      w = 0._R_P ; call dev_assign_to_device(dst=self%is_e_d, src=w(1:2))
+   endblock
    self%so_fused = .false.
    if (present(fused_start)) then
       if (fused_start .and. self%form /= FORM_SHU_OSHER_2R) &
@@ -1207,6 +1214,9 @@ contains
    if (associated(self%ab_c_d)) call dev_free(self%ab_c_d)
    if (associated(self%ab_s_d)) call dev_free(self%ab_s_d)
    nullify(self%ab_c_d, self%ab_s_d)
+   if (associated(self%is_w_d)) call dev_free(self%is_w_d)
+   if (associated(self%is_e_d)) call dev_free(self%is_e_d)
+   nullify(self%is_w_d, self%is_e_d)
    self%so_fused = .false.
    if (associated(self%ix_bs2_d)) call dev_free(self%ix_bs2_d)
    if (associated(self%ix_es2_d)) call dev_free(self%ix_es2_d)
@@ -2204,19 +2214,14 @@ contains
    integer(I8P),   intent(out)          :: ncells   !< Cells visited.
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
-   real(R_P), pointer                   :: c0_d(:), c1_d(:) !< The weights 0 and 1, device resident.
-   real(R_P)                            :: c(1)     !< A weight, a contiguous array.
 
    call check_initial_step(self, 1_I4P)
-   c0_d => null() ; c1_d => null()
-   c = 0._R_P ; call dev_assign_to_device(dst=c0_d, src=c)
-   c = 1._R_P ; call dev_assign_to_device(dst=c1_d, src=c)
    call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp) ! q/sc: q as the one register summed
-   call selah_step_error(bx, 1_I4P, 1._R_P, c0_d, c1_d, self%regs(:,:,:,:,:,1:1), q, atol, rtol, parts(1), parts(2), &
-                         ncells, mask, mask_comp)
-   call selah_step_error(bx, 1_I4P, 1._R_P, c0_d, c1_d, self%regs(:,:,:,:,:,2:2), q, atol, rtol, parts(3), parts(4), &
-                         ncells, mask, mask_comp)
-   call dev_free(c0_d) ; call dev_free(c1_d)
+   ! the weights 0 (is_w_d(1)) and 1 (is_w_d(3)), resident since initialize (#15 3.4)
+   call selah_step_error(bx, 1_I4P, 1._R_P, self%is_w_d(1:1), self%is_w_d(3:3), self%regs(:,:,:,:,:,1:1), q, atol, &
+                         rtol, parts(1), parts(2), ncells, mask, mask_comp)
+   call selah_step_error(bx, 1_I4P, 1._R_P, self%is_w_d(1:1), self%is_w_d(3:3), self%regs(:,:,:,:,:,2:2), q, atol, &
+                         rtol, parts(3), parts(4), ncells, mask, mask_comp)
    endsubroutine initial_step_norms_r5
 
    subroutine initial_step_probe_r5(self, bx, h0, q, mask, mask_comp)
@@ -2250,16 +2255,12 @@ contains
    integer(I8P),   intent(out)          :: ncells !< Cells visited.
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
-   real(R_P), pointer                   :: c0_d(:), ce_d(:) !< The weights 0 and (-1/h0, 1/h0), device resident.
    real(R_P)                            :: c(2)   !< Weights, a contiguous array.
 
    call check_initial_step(self, 2_I4P)
-   c0_d => null() ; ce_d => null()
-   c = 0._R_P ; call dev_assign_to_device(dst=c0_d, src=c)
-   c = [-1._R_P / h0, 1._R_P / h0] ; call dev_assign_to_device(dst=ce_d, src=c)
-   call selah_step_error(bx, 2_I4P, 1._R_P, c0_d, ce_d, self%regs(:,:,:,:,:,2:3), q, atol, rtol, dmax, dsum, ncells, &
-                         mask, mask_comp)
-   call dev_free(c0_d) ; call dev_free(ce_d)
+   c = [-1._R_P / h0, 1._R_P / h0] ; call dev_memcpy_to_device(dst=self%is_e_d, src=c) ! resident: no allocation (#15 3.4)
+   call selah_step_error(bx, 2_I4P, 1._R_P, self%is_w_d(1:2), self%is_e_d, self%regs(:,:,:,:,:,2:3), q, atol, rtol, &
+                         dmax, dsum, ncells, mask, mask_comp)
    self%k_active = 0_I4P
    endsubroutine initial_step_difference_r5
 
