@@ -150,6 +150,13 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_KCL_54_2R` | `'kcl-54-2r'` | 9 | 5(4) | — | Butcher (10), KCL 2R+ (4) | Kennedy, Carpenter & Lewis (2000) |
 | `SCHEME_KCL_43_3R` | `'kcl-43-3r'` | 5 | 4(3) | — | Butcher (6), KCL 3R+ (5) | Kennedy, Carpenter & Lewis (2000) |
 | `SCHEME_KCL_54_3R` | `'kcl-54-3r'` | 8 | 5(4) | — | Butcher (9), KCL 3R+ (5) | Kennedy, Carpenter & Lewis (2000) |
+| `SCHEME_KETCHESON_43_3S` | `'ketcheson-43-3s'` | 5 | 4(3) | — | Butcher (6), 3S* (4) | Ketcheson (2010) |
+| `SCHEME_PKD_53_3S` | `'pkd-53-3s'` | 5 | 3 | — | Butcher (6), 3S* (3) | Parsani, Ketcheson & Deconinck (2013) |
+| `SCHEME_PKD_94_3S` | `'pkd-94-3s'` | 9 | 4 | — | Butcher (10), 3S* (3) | Parsani, Ketcheson & Deconinck (2013) |
+| `SCHEME_PKD_105_3S` | `'pkd-105-3s'` | 10 | 5 | — | Butcher (11), 3S* (3) | Parsani, Ketcheson & Deconinck (2013) |
+| `SCHEME_RDPK_32_3S` | `'rdpk-32-3s'` | 5 | 3(2) | — | Butcher (6), 3S* (4) | Ranocha, Dalcin, Parsani & Ketcheson (2022) |
+| `SCHEME_RDPK_43_3S` | `'rdpk-43-3s'` | 9 | 4(3) | — | Butcher (10), 3S* (4) | Ranocha, Dalcin, Parsani & Ketcheson (2022) |
+| `SCHEME_RDPK_54_3S` | `'rdpk-54-3s'` | 10 | 5(4) | — | Butcher (11), 3S* (4) | Ranocha, Dalcin, Parsani & Ketcheson (2022) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|
@@ -174,6 +181,13 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_MSRK_SSP_223` | `'msrk-ssp-223'` | 2 | 3 | multistep (5) | Bresten et al. (2017) |
 | `SCHEME_MSRK_SSP_323` | `'msrk-ssp-323'` | 3 | 3 | multistep (7) | Bresten et al. (2017) |
 | `SCHEME_MSRK_SSP_458` | `'msrk-ssp-458'` | 4 | 8 | multistep (24) | Bresten et al. (2017) |
+| `SCHEME_SBDF_1` | `'sbdf-1'` | 1 | 1 | multistep (4), IMEX | Ascher, Ruuth & Wetton (1995) |
+| `SCHEME_SBDF_2` | `'sbdf-2'` | 2 | 2 | multistep (12), IMEX | Ascher, Ruuth & Wetton (1995) |
+| `SCHEME_SBDF_3` | `'sbdf-3'` | 3 | 3 | multistep (16), IMEX | Ascher, Ruuth & Wetton (1995) |
+| `SCHEME_SBDF_4` | `'sbdf-4'` | 4 | 4 | multistep (20), IMEX | Ascher, Ruuth & Wetton (1995) |
+| `SCHEME_CNAB` | `'cnab'` | 2 | 2 | multistep (13), IMEX | Ascher, Ruuth & Wetton (1995) |
+| `SCHEME_MCNAB` | `'mcnab'` | 2 | 2 | multistep (13), IMEX | Ascher, Ruuth & Wetton (1995) |
+| `SCHEME_CNLF` | `'cnlf'` | 2 | 2 | multistep (14), IMEX | Ascher, Ruuth & Wetton (1995) |
 
 The Adams–Bashforth family, `ab-<k>` (`ab_name(k)`, up to `AB_MAX_STEPS` steps), runs in the multistep form too, and
 so do the implicit Adams–Moulton `am-<k>`, Adams–Bashforth–Moulton `abm-<k>` and BDF `bdf-<k>` families, their step
