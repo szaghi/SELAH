@@ -28,6 +28,7 @@ blind to.
 | ssp-coefficient-max | the SSP coefficient as the maximum instead of the minimum ratio |
 | axpy-sign, lincomb-beta, stage-state-dt, step-update-dq-zero, shu-osher-2r-swap | a kernel body |
 | lincomb-to-alpha | the out-of-place combination (#15 2.1) with β for α |
+| term-list-negative, fsal-parity-no-flip, axpy-chain-first-slot, fused-start-no-save | #15's phase 2: the nonzero-term lists, the FSAL parity, ab-k's one-pass dense output, the fused two-register start |
 | williamson-a0-reads | the 2N stage with $A = 0$ reads its register again |
 | mask-sign | the mask's sign convention inverted in one kernel |
 | box-ghost-bound | the box's allocation lower bound off by one |
@@ -126,6 +127,11 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**192 of 192 mutants killed** (2026-12-13, #15's G2: the 4 mutants of 2.2-2.5 by `--only`, on the code of the
+phase: `term-list-negative` (the lists of 2.2 keep only the positive coefficients; killed by 19 programs, the golden
+test among them), `fsal-parity-no-flip` (an accepted FSAL step leaves the parity: `selah_test_fsal`),
+`axpy-chain-first-slot` (ab-k's dense output reads the first level for every term: `selah_test_dense`),
+`fused-start-no-save` (`fused_start`'s first stage forgets to store $q^n$: `selah_test_stepper_options`)). Before it,
 **188 of 188 mutants killed** (2026-12-13, #15's 2.1: `lincomb-to-alpha`, the out-of-place combination reading β
 for α, by `--only` on the code of 2.1; killed by `selah_test_kernels`, `selah_test_device_kernels`, the DIRK and IMEX
 tests and the golden test). Before it, **187 of 187 mutants killed** (2026-12-11: a full run of every mutant on the code of #14's phase 3 and 2.6, two halves

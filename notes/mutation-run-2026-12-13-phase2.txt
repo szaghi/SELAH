@@ -1,0 +1,9 @@
+# #15 G2, 2026-12-13: the 4 mutants of 2.2-2.5 by --only (mode tests-gnu, gfortran 16.2.0), on the working tree of the
+# night (snapshot 09 plus the phase-3 drafts in other files). 2.1's lincomb-to-alpha: killed on 2026-12-13 (C6 page).
+baseline green in /tmp/claude-1000/s/356297300049/scratchpad/n15/mut/wg2
+term-list-negative           killed by selah_test_companion, selah_test_decay, selah_test_dense, selah_test_embedded, selah_test_events, selah_test_forest, selah_test_fsal, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_rkc, selah_test_stage_current, selah_test_step_control, selah_test_stepper, selah_test_stepper_ranks, selah_vv_controller, selah_vv_embedded, selah_vv_forms, selah_vv_internal
+fsal-parity-no-flip          killed by selah_test_fsal
+axpy-chain-first-slot        killed by selah_test_dense
+fused-start-no-save          killed by selah_test_stepper_options
+4 of 4 mutants killed
+rc=0

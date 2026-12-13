@@ -78,3 +78,26 @@ explicit-shape dummies. The list is in `notes/gpu-audit-bench/minfo-copy-in-base
 | `tests-nvf-oac-r4` (A30, RTX) | 55 |
 
 The golden file has 22624 values, every one bitwise equal in `tests-gnu`.
+
+## Phase 2: fewer field passes (G2)
+
+Each step was timed against the base of 1.1 (job 1372980/81's tree), base and step started together on one node, the
+median over the passes; `docs/reference/performance.md` has the table.
+
+| Step | Operation | Accesses | Ratio to the base | Bound | Jobs |
+|---|---|---|---|---|---|
+| 2.1 | lssp-5 | 32 → 29 | 0.915 | 0.933 | 1372990 / 1372991 |
+| 2.1 | alexander-3, kc-ark-3 | 89 → 83, 105 → 99 | 0.958, 0.961 | 0.96, 0.97 | 1372990 / 1372991 |
+| 2.2 | dopri-54 step_error, dense_output | 8 → 7, 9 → 8 | 0.647, 0.744 | 0.901, 0.916 | 1373007 / 1373008 |
+| 2.3 | dopri-54 FSAL step | 43 → 41 (2.2's 43) | 0.866 of 2.2's | 0.982 | 1373015 / 1373016 |
+| 2.4 | ab-3 dense_output | 11 → 5 | 0.541 | 0.5: **missed** | 1373031 / 1373032 |
+| 2.5 | ssp-43 two-register + estimate, fused_start | 28 → 26 | 0.911 | 0.96 | 1373031 / 1373033 |
+
+Ops 1-11 (ADAM's SSP paths) stayed within 0.5 % of the base in every pair. 2.4's miss: the copy and the axpy launches
+average 656 GB/s over their 11 accesses, the one-pass kernel 552 over its 5, as the history kernel of the same shape
+does. Mutants: lincomb-to-alpha (2.1), term-list-negative, fsal-parity-no-flip, axpy-chain-first-slot,
+fused-start-no-save (G2): 5 of 5 killed (`notes/mutation-run-2026-12-13-phase2.txt`).
+
+The G2 gate on snapshot 09 found two tests comparing `step_error`'s esum with `==` across two calls. Under OpenMP the
+order of that reduction changes from call to call. Step 10 compares esum to rounding; emax, the states and the outputs
+stay bitwise.
