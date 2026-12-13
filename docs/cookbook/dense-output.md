@@ -44,6 +44,9 @@ scheme of order 3 or more):
 In the multistep form, `dense_output` of `ab-k` interpolates the residual history the scheme already keeps:
 $u(\theta) = q^{n+1} + \Delta t \sum_j (\beta_j(\theta) - \beta_j(1)) R^{n+1-j}$, $\beta_j(\theta)$ the integral
 from 0 to $\theta$ of the Lagrange polynomial of the node $1 - j$ over $0, -1, \dots, 1 - k$, so that
-$\beta_j(1)$ are ab-k's own weights. Its order is k; it reproduces $u = t^k$ to rounding. A subcycled level's ghost
+$\beta_j(1)$ are ab-k's own weights. Its order is k; it reproduces $u = t^k$ to rounding. Since #15 2.4 the sum is one
+kernel, term by term in the order of $j$: one pass over $u$ instead of a copy and k `axpy` launches, bitwise the same
+values (for ab-3 on the A30, 5 field accesses instead of 11, [Performance](/reference/performance#fewer-field-passes-in-the-stepper)).
+A subcycled level's ghost
 cells at an intermediate time ([Adaptive mesh refinement](./amr)) take it, or Hermite's cubic, instead of a linear
 interpolation in time.

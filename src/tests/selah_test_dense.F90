@@ -19,7 +19,9 @@ program selah_test_dense
 !<  of every step of the scheme. On u' = k t^(k-1) the interpolant reproduces u = t^k to 1000 eps, shifted by the
 !<  start-up's error as the step ends are (a starter of lower order than k leaves a constant shift on u' = f(t)); on
 !<  u' = -u^2 over [0, 1] the largest error has order k within 0.4 on 64 and 128 steps (pre-asymptotic, the start-up's
-!<  error: 7.63 for ab-8, from 5.1 on 16 and 32 steps).
+!<  error: 7.63 for ab-8, from 5.1 on 16 and 32 steps). The output is one kernel since #15 2.4 (the copy and k axpy
+!<  term by term): after restart_history() halfway, once the start-up has run again, the interpolant still reproduces
+!<  u = t^k to 1000 eps, for every k (the ring wraps every k steps in every run).
 use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -173,6 +175,9 @@ contains
    print '(A,I1,A,ES11.3)', '        ab-', k, ': u'' = k t^(k-1), the largest output error', e
    call check(e <= 1.e3_R_P * epsilon(1._R_P), &
               ab_name(k)//': the interpolant reproduces u = t^k, shifted as the step ends (to 1000 eps)')
+   e = ab_run(k, 32_I4P, .true., restart_at=16_I4P)
+   call check(e <= 1.e3_R_P * epsilon(1._R_P), &
+              ab_name(k)//': after restart_history() halfway, the same (to 1000 eps)')
    err(1) = ab_run(k, 64_I4P, .false.) ; err(2) = ab_run(k, 128_I4P, .false.)
    o = log(err(1) / err(2)) / log(2._R_P)
    print '(A,I1,A,2ES11.3,A,F7.3)', '        ab-', k, ': largest output error, 64 and 128 steps', err, &
@@ -185,16 +190,18 @@ contains
 #endif
    endsubroutine ab_interpolant
 
-   real(R_P) function ab_run(k, n, poly) result(e)
+   real(R_P) function ab_run(k, n, poly, restart_at) result(e)
    !< ab-k on u' = -u^2 over [0, 1] (or u' = k t^(k-1), u = t^k, if poly), n steps; the largest error of the output at
-   !< theta = 1/2 of every step whose history is ready.
-   integer(I4P), intent(in) :: k, n
-   logical,      intent(in) :: poly
+   !< theta = 1/2 of every step whose history is ready; with restart_at, restart_history() before that step.
+   integer(I4P), intent(in)           :: k, n
+   logical,      intent(in)           :: poly
+   integer(I4P), intent(in), optional :: restart_at
    type(stepper)            :: st
    type(box)                :: bx
    real(R_P), pointer       :: u(:)=>null(), v(:)=>null(), us(:), r(:)
    real(R_P)                :: h0(0:M+1), h1(0:M+1), hu(0:M+1), dt, t
    integer(I4P)             :: j, step, kk, ierr
+   logical                  :: fresh
 
    h0 = 0._R_P
    h0(1:M) = [(0.375_R_P + 0.125_R_P * j, j=1, M)]
@@ -206,6 +213,9 @@ contains
    call st%initialize(ab_name(k), FORM_MULTISTEP, lb=[0_I4P], ub=[M+1], components=.false.)
    dt = 1._R_P / n ; t = 0._R_P ; e = 0._R_P
    do step=1, n
+      if (present(restart_at)) then
+         if (step == restart_at) call st%restart_history()
+      endif
       call st%begin_step(bx, u)
       do kk=1, st%stages()
          call st%begin_stage(kk, bx, dt, u)
@@ -223,7 +233,9 @@ contains
          call st%end_stage(kk, bx, dt, u)
       enddo
       call st%finish_step(bx, dt, u)
-      if (st%history_is_ready() .and. step > k) then
+      fresh = .false. ! within the k steps after the restart: the start-up's history again
+      if (present(restart_at)) fresh = step >= restart_at .and. step < restart_at + k
+      if (st%history_is_ready() .and. step > k .and. .not. fresh) then
          call st%dense_output(0.5_R_P, bx, dt, u, v)
          call dev_memcpy_from_device(dst=hu, src=v)
          if (poly) then ! u' = f(t): the start-up's error is a constant shift of every U^n, so the interpolant's too

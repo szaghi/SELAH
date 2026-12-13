@@ -50,6 +50,7 @@ public :: copy_box
 public :: axpy_box
 public :: lincomb_box
 public :: lincomb_to_box, axpy_to_box, scale_to_box
+public :: axpy_chain_box
 public :: stage_state_box
 public :: step_update_box
 public :: step_error_box
@@ -298,6 +299,30 @@ contains
       call scale_to_box_plain(bx, alpha, x, z)
    endif
    endsubroutine scale_to_box
+
+   subroutine axpy_chain_box(bx, n, coef, slot, regs, q, u, mask, mask_comp)
+   !< u = q, then u = u + coef(m) regs(slot(m)), m = 1..n, term by term over the box in one pass (#15 2.4): the copy and
+   !< the n selah_axpy it replaces (ab-k's dense output), bitwise. coef and slot device-resident in a device build.
+   type(box),    intent(in)           :: bx                    !< Box.
+   integer(I4P), intent(in)           :: n                     !< Terms.
+   real(R_P),    intent(in)           :: coef(1:)              !< Their coefficients, dt included [n or more].
+   integer(I4P), intent(in)           :: slot(1:)              !< Their registers [n or more].
+   real(R_P),    intent(in)           :: regs(SELAH_BOUNDS,1:) !< Registers.
+   real(R_P),    intent(in)           :: q(SELAH_BOUNDS)       !< The start, q.
+   real(R_P),    intent(inout)        :: u(SELAH_BOUNDS)       !< Result (inactive cells untouched).
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)    !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp             !< Mask component (default: the last).
+
+   if (present(mask)) then
+      if (bx%layout == LAYOUT_V_FIRST) then
+         call axpy_chain_box_masked_first(bx, n, coef, slot, regs, q, u, mask, mask_comp)
+      else
+         call axpy_chain_box_masked_last(bx, n, coef, slot, regs, q, u, mask, mask_comp)
+      endif
+   else
+      call axpy_chain_box_plain(bx, n, coef, slot, regs, q, u)
+   endif
+   endsubroutine axpy_chain_box
 
    subroutine stage_state_box(bx, n, dt, coef, q, regs, u, mask, mask_comp, masked_q, slot)
    !< u = q + sum_{k=1..n} dt coef(k) regs(k) over the box: the state of a stage of a Butcher form, from the solution and
@@ -977,6 +1002,22 @@ contains
 #include "selah_kernel_lincomb_to_proc.INC"
 #undef SELAH_LT_EXPR
 #undef SELAH_LT_Y_ARG
+
+   ! axpy_chain: masked per layout, unmasked (#15 2.4)
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC axpy_chain_box_masked_first
+#include "selah_kernel_axpy_chain_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC axpy_chain_box_masked_last
+#include "selah_kernel_axpy_chain_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC axpy_chain_box_plain
+#include "selah_kernel_axpy_chain_proc.INC"
 
    ! stage_state: masked with the fill of the inactive cells per layout, masked per layout, unmasked
 #undef SELAH_MASK_ARG

@@ -317,6 +317,11 @@ base. The logs are in `notes/gpu-audit-bench/`.
 | 2.2 | dopri-54 `dense_output` (and `hermite_output`) | 9 → 8 | 0.716 | 0.533 | 0.744 | 1373007 / 1373008 |
 | 2.2 | dopri-54 accepted step, `fsal=.true.` (row 7 and b through their lists) | 46 → 43 | 4.247 | 3.752 | 0.883 | 1373007 / 1373008 |
 | 2.3 | the same, the FSAL copy replaced by swapping two registers' roles | 46 → 41 | 4.247 | 3.248 | 0.765 | 1373015 / 1373016 |
+| 2.4 | ab-3 `dense_output`, one kernel instead of a copy and 3 `axpy` | 11 → 5 | 0.703 | 0.380 | 0.541 | 1373031 / 1373032 |
+
+2.4 misses the plan's bound, 0.5 of the base. The copy and the `axpy` average 656 GB/s over their 11 accesses; the
+fused kernel streams its 5 at 552, as the history kernel of the same shape does (`ab-3`'s step, 5 accesses, 0.421 ms).
+The weights of each call reach the device in one small upload, and the ring slots of every phase stay resident.
 
 The indexed kernels of 2.2 gain more than the accesses they save: dopri-54's `step_error` drops to 0.647 of its time for
 7/8 of the accesses. The dense kernel ran at 234 GB/s, the indexed one at 316 GB/s, so its loop over the registers had

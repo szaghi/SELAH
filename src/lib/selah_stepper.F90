@@ -218,6 +218,7 @@ use selah_box
 use selah_kernels
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
 use selah_kernels_constraint, only : step_constraint_box
+use selah_kernels_box, only : axpy_chain_box
 implicit none
 private
 public :: stepper
@@ -284,6 +285,8 @@ type :: stepper
    integer(I4P), pointer       :: ix_s2_d(:,:) => null()  !< ix_s_d with the odd parity's registers, device resident.
    integer(I4P), pointer       :: ix_bs2_d(:) => null()   !< ix_bs_d with the odd parity's registers, device resident.
    integer(I4P), pointer       :: ix_es2_d(:,:) => null() !< ix_es_d with the odd parity's registers, device resident.
+   real(R_P),    pointer       :: ab_c_d(:) => null()     !< ab-k's dense output: dt w_j of the last call, device (#15 2.4).
+   integer(I4P), pointer       :: ab_s_d(:) => null()     !< Their ring slots at each phase (k per phase), device.
    logical                     :: dense_ready = .false.   !< A Butcher step is finished: its residuals give output.
    real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
@@ -1191,6 +1194,9 @@ contains
    if (associated(self%ix_es_d)) call dev_free(self%ix_es_d)
    if (associated(self%dense_s_d)) call dev_free(self%dense_s_d)
    if (associated(self%ix_s2_d)) call dev_free(self%ix_s2_d)
+   if (associated(self%ab_c_d)) call dev_free(self%ab_c_d)
+   if (associated(self%ab_s_d)) call dev_free(self%ab_s_d)
+   nullify(self%ab_c_d, self%ab_s_d)
    if (associated(self%ix_bs2_d)) call dev_free(self%ix_bs2_d)
    if (associated(self%ix_es2_d)) call dev_free(self%ix_es2_d)
    nullify(self%ix_s2_d, self%ix_bs2_d, self%ix_es2_d) ; self%fs_odd = .false.
@@ -1550,6 +1556,7 @@ contains
    real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
    real(R_P), allocatable               :: w(:)  !< b(theta) - b.
+   integer(I4P), allocatable            :: sl(:) !< ab-k: the ring slots of the residual levels (#15 2.4).
    integer(I4P)                         :: j, k  !< Counter, steps.
    real(R_P)                            :: th    !< theta, clamped to [0, 1].
 
@@ -1563,11 +1570,20 @@ contains
       if (.not. history_ready(self)) error stop 'selah stepper: dense_output needs the history of ab-k (after its start-up)'
       if (self%hs_mr + 1_I4P /= k) error stop 'selah stepper: dense_output: ab-k keeps k residual slots'
       w = ab_output_weights(k, th) - ab_output_weights(k, 1._R_P)
-      call selah_copy(bx, q, u, mask, mask_comp)
-      do j=1, k ! R^{n+1-j}: logical j of the residual ring, the oldest (j = k) in the head slot until the next stage 1
-         call selah_axpy(bx, dt * w(j), self%regs(:,:,:,:,:,ref_slot(self, REF_RESIDUAL * REF_BASE + j, self%hs_phase)), &
-                         u, mask, mask_comp)
-      enddo
+      ! u = q + sum_j dt w_j R^{n+1-j}, term by term in one pass (#15 2.4, D2 = A: the copy and k axpy it replaces);
+      ! R^{n+1-j} is logical j of the residual ring, the oldest (j = k) in the head slot until the next stage 1
+      if (.not. associated(self%ab_s_d)) then ! the slots of every phase of the rings, resident: one upload per call
+         call dev_alloc(fptr_dev=self%ab_c_d, ubounds=[k], ierr=j) ! (the weights) instead of two
+         if (j /= 0_I4P) error stop 'selah stepper: dense_output could not allocate its coefficients'
+         allocate(sl(k * self%hs_period)) ! a loop, not an implied-do constructor of run-time length (nvfortran 26.9
+         do j=1, k * self%hs_period       ! ICEs on those)
+            sl(j) = ref_slot(self, REF_RESIDUAL * REF_BASE + 1_I4P + mod(j - 1_I4P, k), (j - 1_I4P) / k)
+         enddo
+         call dev_assign_to_device(dst=self%ab_s_d, src=sl)
+      endif
+      w = dt * w
+      call dev_memcpy_to_device(dst=self%ab_c_d, src=w)
+      call axpy_chain_box(bx, k, self%ab_c_d, self%ab_s_d(k*self%hs_phase+1:), self%regs, q, u, mask, mask_comp)
       return
    endif
    if (.not. allocated(self%bt%b_dense)) error stop 'selah stepper: dense_output needs a continuous extension (b_dense)'
