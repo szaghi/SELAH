@@ -49,6 +49,7 @@ else
 fi
 THREADS=${SELAH_THREADS:-}
 ARGS=${SELAH_ARGS:-}
+WRAP=${SELAH_WRAP:-} # a command each program runs under, e.g. a profiler (#15 5.1: SELAH_WRAP='nsys profile --stats=true')
 export PATH=$HOME/.local/bin:$PATH
 mkdir -p "$RUN"
 {
@@ -82,7 +83,7 @@ for t in "$SRC/$exe_dir"/$RUN_GLOB; do
          if OMP_NUM_THREADS=$n "$t" $ARGS > "$name-t$n.log" 2>&1; then echo "PASS  $name (OMP_NUM_THREADS=$n)"
          else echo "FAIL  $name (OMP_NUM_THREADS=$n, exit $?)"; fi
       done
-   elif "$t" $ARGS > "$name.log" 2>&1; then
+   elif $WRAP "$t" $ARGS > "$name.log" 2>&1; then
       echo "PASS  $name"
    else
       echo "FAIL  $name (exit $?)"

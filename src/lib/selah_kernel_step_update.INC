@@ -4,7 +4,8 @@
    ! selah_with_dq also dq = d, and dq = 0 where the mask is inactive (ADAM FNL's update_q order).
    ! Included unmasked, and once per layout with selah_active the mask condition; selah_mask_arg adds the mask to the
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
-   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs SELAH_SLOT_ARG, q SELAH_DQ_ARG SELAH_MASK_ARG) private(d) SELAH_ACC_DEV
+   !$acc parallel loop independent collapse(5) DEVICEVAR(coef, regs SELAH_SLOT_ARG, q SELAH_DQ_ARG SELAH_MASK_ARG) &
+   !$acc private(d) SELAH_ACC_DEV
    !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(coef, regs SELAH_SLOT_ARG, q SELAH_DQ_ARG SELAH_MASK_ARG) private(d) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4

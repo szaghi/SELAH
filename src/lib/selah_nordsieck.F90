@@ -41,7 +41,7 @@ module selah_nordsieck
 !<     call ns%finish_step(bx, q)              ! the correction: q = y^{n+1}
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box, box_wait_all
+use selah_box, only : box, box_wait_all, box_device_only
 use selah_lmm, only : lmm_coefficients, lmm, am_name, bdf_name, ab_name, fixed_point_imag_axis_bound, &
                       lmm_imag_axis_bound
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
@@ -177,6 +177,7 @@ contains
    real(R_P),                intent(in)           :: hf0(SELAH_BOUNDS) !< h F(t^0, q^0).
    integer(I4P),             intent(in), optional :: order             !< Starting order.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (.not. associated(self%regs)) error stop 'selah_nordsieck: initialize first'
    self%q = 1_I4P ; if (present(order)) self%q = order
    if (self%q < 1_I4P .or. self%q > self%qmax) error stop 'selah_nordsieck: start: order out of 1 .. qmax'
@@ -193,6 +194,7 @@ contains
    type(box),                intent(in)    :: bx              !< Box.
    real(R_P),                intent(in)    :: q(SELAH_BOUNDS) !< Solution, q^n (z_0).
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (.not. self%started) error stop 'selah_nordsieck: start before the first step'
    if (self%in_step) error stop 'selah_nordsieck: begin_step inside a step (finish_step or reject_step first)'
    call k_predict(bx, self%q, self%qmax, q, self%regs, self%l(0,self%q))
@@ -213,6 +215,7 @@ contains
    integer(I4P),             intent(in)    :: k    !< Stage.
    type(box),                intent(in)    :: bx   !< Box.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (.not. self%in_step) error stop 'selah_nordsieck: begin_stage outside a step'
    if (k /= self%k_active + 1_I4P .or. k > self%m) error stop 'selah_nordsieck: stages in order, 1 .. stages()'
    if (k > 1_I4P) call k_iterate(bx, self%h * self%l(0,self%q), self%regs(:,:,:,:,:,self%qmax+4), &
@@ -234,6 +237,7 @@ contains
    type(box),                intent(in)    :: bx              !< Box.
    real(R_P),                intent(inout) :: q(SELAH_BOUNDS) !< Solution: q^{n+1} out.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (.not. self%in_step .or. self%k_active /= self%m) error stop 'selah_nordsieck: finish_step after the last stage'
    call k_correct(bx, self%q, self%qmax, self%h, self%l_d, q, self%regs)
    self%in_step = .false. ; self%k_active = 0_I4P
@@ -245,6 +249,7 @@ contains
    class(nordsieck_stepper), intent(inout) :: self !< Stepper.
    type(box),                intent(in)    :: bx   !< Box.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (.not. self%in_step) error stop 'selah_nordsieck: reject_step outside a step'
    call k_retract(bx, self%q, self%qmax, self%regs)
    self%in_step = .false. ; self%k_active = 0_I4P
@@ -256,6 +261,7 @@ contains
    type(box),                intent(in)    :: bx   !< Box.
    real(R_P),                intent(in)    :: h    !< New step.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (self%in_step) error stop 'selah_nordsieck: set_step between steps'
    if (h <= 0._R_P) error stop 'selah_nordsieck: a positive step'
    if (h /= self%h) call k_rescale(bx, self%q, self%qmax, h / self%h, self%regs)
@@ -269,6 +275,7 @@ contains
    type(box),                intent(in)    :: bx   !< Box.
    integer(I4P),             intent(in)    :: q    !< New order.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (self%in_step) error stop 'selah_nordsieck: set_order between steps'
    if (q < 1_I4P .or. q > self%qmax .or. abs(q - self%q) > 1_I4P) &
       error stop 'selah_nordsieck: set_order: the order +- 1, within 1 .. qmax'
@@ -347,6 +354,7 @@ contains
    real(R_P)                               :: fq, c(3)        !< q!, the three factors.
    integer(I4P)                            :: j               !< Counter.
 
+   call box_device_only(bx, 'selah_nordsieck')
    if (.not. self%in_step .or. self%k_active /= self%m) error stop 'selah_nordsieck: error_sums after the last stage'
    fq = product([(real(j, R_P), j=1, self%q)])
    c = 0._R_P
@@ -641,7 +649,8 @@ contains
    hi1 = bx%hi(1) ; hi2 = bx%hi(2) ; hi3 = bx%hi(3) ; hi4 = bx%hi(4) ; hi5 = bx%hi(5)
    !$acc parallel loop independent collapse(5) DEVICEVAR(q, regs) &
    !$acc private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_ACC_DEV
-   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(q, regs) private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_OMP_DEV
+   !$omp OMPLOOP SELAH_OMP_COLLAPSE DEVICEPTR(q, regs) &
+   !$omp private(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) SELAH_OMP_DEV
    do i5=lo5, hi5
       do i4=lo4, hi4
          do i3=lo3, hi3

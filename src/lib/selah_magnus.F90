@@ -45,7 +45,7 @@ module selah_magnus
 !< resident in a device build.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box, LAYOUT_V_LAST, box_wait, box_wait_all
+use selah_box, only : box, LAYOUT_V_LAST, box_wait, box_wait_all, box_device_only
 use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
 implicit none
 private
@@ -409,6 +409,7 @@ contains
    real(R_P),             intent(in)    :: h            !< Step.
    real(R_P), pointer,    intent(in)    :: q(:,:,:,:,:) !< State.
 
+   call box_device_only(bx, 'selah_magnus')
    if (self%ms%order == 0_I4P) error stop 'selah_magnus: initialize first'
    if (self%action == MAGNUS_DENSE) then
       if (box_components(bx) > self%ncomp) error stop 'selah_magnus: the box has more components than ncomp'
@@ -480,6 +481,7 @@ contains
    class(magnus_stepper), intent(inout) :: self !< Stepper.
    type(box),             intent(in)    :: bx   !< Box.
 
+   call box_device_only(bx, 'selah_magnus')
    select case(self%req)
    case(MAGNUS_NODE)
       if (self%k_node < self%ms%k) then
@@ -518,6 +520,7 @@ contains
    integer(I4P)                         :: i, l !< Counters.
    real(R_P)                            :: hs   !< ||v_{i+1}||^2 by Pythagoras.
 
+   call box_device_only(bx, 'selah_magnus')
    select case(self%state)
    case(K_NORM)                                           ! ||q||^2 reduced: the first exponential's first sub-step
       self%beta = sqrt(max(self%sums(1), 0._R_P))
@@ -560,6 +563,7 @@ contains
    class(magnus_stepper), intent(inout) :: self !< Stepper.
    type(box),             intent(in)    :: bx   !< Box.
 
+   call box_device_only(bx, 'selah_magnus')
    if (self%beta == 0._R_P) then                         ! q = 0 stays 0
       self%req = MAGNUS_DONE ; self%state = K_IDLE ; self%j_exp = 0_I4P
       return
@@ -579,6 +583,7 @@ contains
    integer(I4P)                         :: i
    logical                              :: breakdown
 
+   call box_device_only(bx, 'selah_magnus')
    i = self%i_kry
    self%krylov = self%krylov + 1_I4P
    self%hm(i + 1,i) = hnext
@@ -618,6 +623,7 @@ contains
    real(R_P),             intent(in)    :: e(:,:)        !< exp(tau h H_i).
    real(R_P)                            :: cc(MAGNUS_MAX_KRYLOV + 1) !< The combination's coefficients.
 
+   call box_device_only(bx, 'selah_magnus')
    cc = 0._R_P ; cc(1:i) = self%beta * e(1:i,1)
    call box_wait(bx) ! the queue may still read the coefficients (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=cc)
@@ -661,6 +667,7 @@ contains
    real(R_P),             intent(in)    :: c(:) !< Coefficients.
    real(R_P)                            :: cc(MAGNUS_MAX_KRYLOV + 1) !< Padded.
 
+   call box_device_only(bx, 'selah_magnus')
    cc = 0._R_P ; cc(1:n) = c(1:n)
    call box_wait(bx) ! the queue may still read the coefficients (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=cc)
@@ -817,6 +824,7 @@ contains
    class(magnus_stepper), intent(inout) :: self !< Stepper.
    type(box),             intent(in)    :: bx   !< Box.
 
+   call box_device_only(bx, 'selah_magnus')
    if (bx%layout == LAYOUT_V_LAST .and. bx%rank == 5_I4P) then
       call dense_last(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
    else

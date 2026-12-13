@@ -4,9 +4,11 @@
    ! component v of the cell (ia, ib, ic, id): the component dimension first or last (the box's layout), defined by
    ! the including procedure.
    !$acc parallel loop independent collapse(4) DEVICEVAR(q, blk, a) &
-   !$acc private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_x6, mx_v, mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p, j, k, v, w) SELAH_ACC_DEV
+   !$acc private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_x6, mx_v, mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p) &
+   !$acc private(j, k, v, w) SELAH_ACC_DEV
    !$omp OMPLOOP collapse(4) DEVICEPTR(q, blk, a) &
-   !$omp private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_x6, mx_v, mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p, j, k, v, w) SELAH_OMP_DEV
+   !$omp private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_x6, mx_v, mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p) &
+   !$omp private(j, k, v, w) SELAH_OMP_DEV
    do id=lod, hid
       do ic=loc, hic
          do ib=lob, hib

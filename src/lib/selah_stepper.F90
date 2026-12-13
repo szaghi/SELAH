@@ -206,7 +206,7 @@ module selah_stepper
 !< and the residual register of a rank-k field are `stage_state_view(u)` and `rhs_register_view(r)`: rank-k pointers
 !< with the field's bounds, null when `stage_state()` and `rhs_register()` are (the functions keep their rank-5
 !< result).
-use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
+use selah_mem, only : mem_alloc, mem_free, mem_assign, mem_copy
 use penf, only : I4P, I8P, R8P
 use selah_kind_parameters, only : R_P
 use selah_tableaux
@@ -263,6 +263,7 @@ type :: stepper
    type(splitting_composition) :: sc                      !< Splitting.
    real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< Registers (contiguous: the rank-k views remap them).
    integer(I4P)                :: queue = -1_I4P          !< The OpenACC queue of its kernels (#15 D7; -1: the box's).
+   logical                     :: on_device = .true.      !< Registers, coefficients and kernels on the device (#15 D6).
    real(R_P), pointer          :: at_d(:,:) => null()     !< Transposed A (column k = row k), device resident.
    real(R_P), pointer          :: b_d(:) => null()        !< Weights b, device resident.
    real(R_P), pointer          :: be_d(:) => null()       !< Error weights b - b_hat of an embedded pair, device resident.
@@ -480,17 +481,19 @@ endtype stepper
 
 contains
    pure function box_of(self, bx) result(b)
-   !< bx with the stepper's queue, when initialize had one (#15 D7): the box every kernel of the step is given.
+   !< bx with the stepper's queue, when initialize had one (#15 D7), and where its memory is (#15 D6): the box every
+   !< kernel of the step is given.
    class(stepper), intent(in) :: self !< Stepper.
    type(box),      intent(in) :: bx   !< The caller's box.
    type(box)                  :: b    !< The box of the kernels.
 
    b = bx
    if (self%queue /= -1_I4P) b%queue = self%queue
+   b%on_device = self%on_device ! the kernels where the stepper's memory is (#15 D6)
    endfunction box_of
 
    recursive subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
-                         alpha, iterations, fsal, fused_start, queue)
+                         alpha, iterations, fsal, fused_start, queue, on_device)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
    character(*),       intent(in)                     :: scheme        !< Scheme name (selah_schemes, selah_splittings).
@@ -522,6 +525,10 @@ contains
    integer(I4P),       intent(in), optional           :: queue         !< The OpenACC queue of the stepper's kernels
                                                                        !< (#15 D7): launched without waiting; default
                                                                        !< -1 (acc_async_sync), the box's queue.
+   logical,            intent(in), optional           :: on_device     !< A device build: .false. keeps the registers
+                                                                       !< and coefficients in host memory and runs
+                                                                       !< the kernels on the host (#15 D6; default
+                                                                       !< .true.). Ignored by a host build.
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
@@ -531,6 +538,8 @@ contains
    call self%destroy
    self%queue = -1_I4P
    if (present(queue)) self%queue = queue
+   self%on_device = .true.
+   if (present(on_device)) self%on_device = on_device
    self%scheme = trim(adjustl(scheme))
    self%form = trim(adjustl(form))
    self%rank = size(lb, kind=I4P)
@@ -569,20 +578,20 @@ contains
          at = transpose(self%bt%a)
          be = self%bt%b
       endif
-      call dev_assign_to_device(dst=self%at_d, src=at)
-      call dev_assign_to_device(dst=self%b_d, src=be)
+      call mem_assign(self%on_device, dst=self%at_d, src=at)
+      call mem_assign(self%on_device, dst=self%b_d, src=be)
       if (allocated(self%bt%b_hat)) then ! a contiguous array, not the expression (see at above)
          if (self%im) then
             be = interleave(self%bt%b - self%bt%b_hat, self%bt%b_im - self%bt%b_hat_im)
          else
             be = self%bt%b - self%bt%b_hat
          endif
-         call dev_assign_to_device(dst=self%be_d, src=be)
+         call mem_assign(self%on_device, dst=self%be_d, src=be)
       endif
-      be = 0._R_P * self%bt%b ; call dev_assign_to_device(dst=self%dense_d, src=be) ! dense output's weights
+      be = 0._R_P * self%bt%b ; call mem_assign(self%on_device, dst=self%dense_d, src=be) ! dense output's weights
       if (allocated(self%bt%b_hat2)) then ! a pair with two estimates (dopri-853, bs-54)
          be = self%bt%b - self%bt%b_hat2
-         call dev_assign_to_device(dst=self%be2_d, src=be)
+         call mem_assign(self%on_device, dst=self%be2_d, src=be)
       endif
       if (.not. self%im .and. is_explicit(self%bt)) call build_term_lists(self)
    case(FORM_SHU_OSHER_2R)
@@ -668,8 +677,8 @@ contains
    endif
    block ! initial_step's weights, resident: no allocation per call (#15 3.4)
       real(R_P) :: w(3)
-      w = [0._R_P, 0._R_P, 1._R_P] ; call dev_assign_to_device(dst=self%is_w_d, src=w)
-      w = 0._R_P ; call dev_assign_to_device(dst=self%is_e_d, src=w(1:2))
+      w = [0._R_P, 0._R_P, 1._R_P] ; call mem_assign(self%on_device, dst=self%is_w_d, src=w)
+      w = 0._R_P ; call mem_assign(self%on_device, dst=self%is_e_d, src=w(1:2))
    endblock
    self%so_fused = .false.
    if (present(fused_start)) then
@@ -701,7 +710,8 @@ contains
       self%owned = .false.
    else
       ! zeroed, so that every register starts finite (the 2N form's first stage no longer reads Delta Q: A_1 = 0)
-      call dev_alloc(fptr_dev=self%regs, ubounds=[self%ub, nreg], lbounds=[self%lb, 1_I4P], init_value=0._R_P, ierr=ierr)
+      call mem_alloc(self%on_device, fptr_dev=self%regs, ubounds=[self%ub, nreg], lbounds=[self%lb, 1_I4P], &
+                     init_value=0._R_P, ierr=ierr)
       if (ierr /= 0) error stop 'selah stepper: the registers could not be allocated'
       self%owned = .true.
    endif
@@ -718,10 +728,10 @@ contains
    sreg(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):,1:) => self%regs(:,:,:,:,:,self%il_st:)
    if (self%il_solve) then
       call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg, &
-                                   iterations=0_I4P, queue=self%queue)
+                                   iterations=0_I4P, queue=self%queue, on_device=self%on_device)
    else
       call self%starter%initialize(trim(self%st_scheme), FORM_BUTCHER, lb=self%lb, ub=self%ub, registers=sreg, &
-                                   queue=self%queue)
+                                   queue=self%queue, on_device=self%on_device)
    endif
    endsubroutine imex_lmm_starter_init
 
@@ -742,14 +752,15 @@ contains
       error stop 'selah stepper: a companion of a splitting needs the components of its own partitions'
    if (field%form == FORM_LEAPFROG) then ! the field's filter, which may not be the scheme's default
       call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
-                           nu=field%lf%nu, alpha=field%lf%alpha, queue=field%queue)
+                           nu=field%lf%nu, alpha=field%lf%alpha, queue=field%queue, &
+                           on_device=field%on_device)
    elseif (field%fp) then ! the field's iterations, which may not be the scheme's default
       call self%initialize(field%scheme, field%form, lb, ub, registers=registers, components=components, &
-                           iterations=field%fp_m, queue=field%queue)
+                           iterations=field%fp_m, queue=field%queue, on_device=field%on_device)
    else
       call self%initialize(field%scheme, field%form, lb, ub, partitions=partitions, registers=registers, &
                            stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER, components=components, &
-                           queue=field%queue)
+                           queue=field%queue, on_device=field%on_device)
    endif
    endsubroutine initialize_companion
 
@@ -875,8 +886,8 @@ contains
          enddo
       enddo
    enddo
-   call dev_assign_to_device(dst=self%ms_coef_d, src=self%ms_coef)
-   call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
+   call mem_assign(self%on_device, dst=self%ms_coef_d, src=self%ms_coef)
+   call mem_assign(self%on_device, dst=self%ms_slot_d, src=slots)
    self%lf_imag = ms%imag_bound
    self%lf_real = ms%real_bound
    endsubroutine multistep_setup
@@ -974,8 +985,8 @@ contains
          enddo
       enddo
    enddo
-   call dev_assign_to_device(dst=self%ms_coef_d, src=self%ms_coef)
-   call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
+   call mem_assign(self%on_device, dst=self%ms_coef_d, src=self%ms_coef)
+   call mem_assign(self%on_device, dst=self%ms_slot_d, src=slots)
    self%lf_imag = 0._R_P ; self%lf_real = 0._R_P ! an IMEX step has no axis bound of its own (its explicit part's)
    endsubroutine imex_lmm_setup
 
@@ -1102,8 +1113,8 @@ contains
          enddo
       enddo
    enddo
-   call dev_assign_to_device(dst=self%ms_coef_d, src=self%ms_coef)
-   call dev_assign_to_device(dst=self%ms_slot_d, src=slots)
+   call mem_assign(self%on_device, dst=self%ms_coef_d, src=self%ms_coef)
+   call mem_assign(self%on_device, dst=self%ms_slot_d, src=slots)
    self%lf_imag = fixed_point_imag_axis_bound(c, cp, self%fp_m)
    self%lf_real = fixed_point_real_axis_bound(c, cp, self%fp_m)
    endsubroutine fixed_point_setup
@@ -1218,41 +1229,41 @@ contains
    class(stepper), intent(inout) :: self !< Stepper.
 
    call box_wait_all() ! no queue may still read what is freed (#15 D7)
-   if (self%owned .and. associated(self%regs)) call dev_free(self%regs)
-   if (associated(self%at_d)) call dev_free(self%at_d)
-   if (associated(self%b_d)) call dev_free(self%b_d)
-   if (associated(self%be_d)) call dev_free(self%be_d)
-   if (associated(self%be2_d)) call dev_free(self%be2_d)
-   if (associated(self%dense_d)) call dev_free(self%dense_d)
-   if (associated(self%ix_c_d)) call dev_free(self%ix_c_d)
-   if (associated(self%ix_s_d)) call dev_free(self%ix_s_d)
-   if (associated(self%ix_b_d)) call dev_free(self%ix_b_d)
-   if (associated(self%ix_bs_d)) call dev_free(self%ix_bs_d)
-   if (associated(self%ix_eb_d)) call dev_free(self%ix_eb_d)
-   if (associated(self%ix_ee_d)) call dev_free(self%ix_ee_d)
-   if (associated(self%ix_es_d)) call dev_free(self%ix_es_d)
-   if (associated(self%dense_s_d)) call dev_free(self%dense_s_d)
-   if (associated(self%ix_s2_d)) call dev_free(self%ix_s2_d)
-   if (associated(self%ab_c_d)) call dev_free(self%ab_c_d)
-   if (associated(self%ab_s_d)) call dev_free(self%ab_s_d)
+   if (self%owned .and. associated(self%regs)) call mem_free(self%on_device, self%regs)
+   if (associated(self%at_d)) call mem_free(self%on_device, self%at_d)
+   if (associated(self%b_d)) call mem_free(self%on_device, self%b_d)
+   if (associated(self%be_d)) call mem_free(self%on_device, self%be_d)
+   if (associated(self%be2_d)) call mem_free(self%on_device, self%be2_d)
+   if (associated(self%dense_d)) call mem_free(self%on_device, self%dense_d)
+   if (associated(self%ix_c_d)) call mem_free(self%on_device, self%ix_c_d)
+   if (associated(self%ix_s_d)) call mem_free(self%on_device, self%ix_s_d)
+   if (associated(self%ix_b_d)) call mem_free(self%on_device, self%ix_b_d)
+   if (associated(self%ix_bs_d)) call mem_free(self%on_device, self%ix_bs_d)
+   if (associated(self%ix_eb_d)) call mem_free(self%on_device, self%ix_eb_d)
+   if (associated(self%ix_ee_d)) call mem_free(self%on_device, self%ix_ee_d)
+   if (associated(self%ix_es_d)) call mem_free(self%on_device, self%ix_es_d)
+   if (associated(self%dense_s_d)) call mem_free(self%on_device, self%dense_s_d)
+   if (associated(self%ix_s2_d)) call mem_free(self%on_device, self%ix_s2_d)
+   if (associated(self%ab_c_d)) call mem_free(self%on_device, self%ab_c_d)
+   if (associated(self%ab_s_d)) call mem_free(self%on_device, self%ab_s_d)
    nullify(self%ab_c_d, self%ab_s_d)
-   if (associated(self%is_w_d)) call dev_free(self%is_w_d)
-   if (associated(self%is_e_d)) call dev_free(self%is_e_d)
+   if (associated(self%is_w_d)) call mem_free(self%on_device, self%is_w_d)
+   if (associated(self%is_e_d)) call mem_free(self%on_device, self%is_e_d)
    nullify(self%is_w_d, self%is_e_d)
    self%so_fused = .false.
-   if (associated(self%ix_bs2_d)) call dev_free(self%ix_bs2_d)
-   if (associated(self%ix_es2_d)) call dev_free(self%ix_es2_d)
+   if (associated(self%ix_bs2_d)) call mem_free(self%on_device, self%ix_bs2_d)
+   if (associated(self%ix_es2_d)) call mem_free(self%on_device, self%ix_es2_d)
    nullify(self%ix_s2_d, self%ix_bs2_d, self%ix_es2_d) ; self%fs_odd = .false.
    nullify(self%ix_c_d, self%ix_s_d, self%ix_b_d, self%ix_bs_d, self%ix_eb_d, self%ix_ee_d, self%ix_es_d, self%dense_s_d)
    if (allocated(self%ix_row)) deallocate(self%ix_row, self%ix_n)
    self%ix_b = .false. ; self%ix_nb = 0_I4P ; self%ix_e = .false. ; self%ix_ne = 0_I4P
-   if (associated(self%atol_d)) call dev_free(self%atol_d)
-   if (associated(self%rtol_d)) call dev_free(self%rtol_d)
+   if (associated(self%atol_d)) call mem_free(self%on_device, self%atol_d)
+   if (associated(self%rtol_d)) call mem_free(self%on_device, self%rtol_d)
    if (allocated(self%tol_h)) deallocate(self%tol_h)
-   if (associated(self%cons_d)) call dev_free(self%cons_d)
+   if (associated(self%cons_d)) call mem_free(self%on_device, self%cons_d)
    if (allocated(self%cons_h)) deallocate(self%cons_h)
-   if (associated(self%ms_coef_d)) call dev_free(self%ms_coef_d)
-   if (associated(self%ms_slot_d)) call dev_free(self%ms_slot_d)
+   if (associated(self%ms_coef_d)) call mem_free(self%on_device, self%ms_coef_d)
+   if (associated(self%ms_slot_d)) call mem_free(self%on_device, self%ms_slot_d)
    nullify(self%regs, self%at_d, self%b_d, self%be_d, self%be2_d, self%dense_d, self%atol_d, self%rtol_d, &
            self%ms_coef_d, self%ms_slot_d, self%cons_d)
    if (allocated(self%ms_n)) deallocate(self%ms_n, self%ms_na, self%ms_c0, self%ms_ref, self%ms_coef, self%ms_c)
@@ -1268,8 +1279,8 @@ contains
    if (allocated(self%dk_a)) deallocate(self%dk_a)
    self%im = .false. ; self%nk = 0_I4P
    self%ls = .false. ; self%ls_r = 0_I4P
-   if (associated(self%ls_c_d)) call dev_free(self%ls_c_d)
-   if (associated(self%ls_w_d)) call dev_free(self%ls_w_d)
+   if (associated(self%ls_c_d)) call mem_free(self%on_device, self%ls_c_d)
+   if (associated(self%ls_w_d)) call mem_free(self%on_device, self%ls_w_d)
    self%ls_c_d => null() ; self%ls_w_d => null()
    if (allocated(self%on_q)) deallocate(self%on_q)
    if (allocated(self%ef)) deallocate(self%ef)
@@ -1631,17 +1642,17 @@ contains
       ! u = q + sum_j dt w_j R^{n+1-j}, term by term in one pass (#15 2.4, D2 = A: the copy and k axpy it replaces);
       ! R^{n+1-j} is logical j of the residual ring, the oldest (j = k) in the head slot until the next stage 1
       if (.not. associated(self%ab_s_d)) then ! the slots of every phase of the rings, resident: one upload per call
-         call dev_alloc(fptr_dev=self%ab_c_d, ubounds=[k], ierr=j) ! (the weights) instead of two
+         call mem_alloc(self%on_device, fptr_dev=self%ab_c_d, ubounds=[k], ierr=j) ! (the weights) instead of two
          if (j /= 0_I4P) error stop 'selah stepper: dense_output could not allocate its coefficients'
          allocate(sl(k * self%hs_period)) ! a loop, not an implied-do constructor of run-time length (nvfortran 26.9
          do j=1, k * self%hs_period       ! ICEs on those)
             sl(j) = ref_slot(self, REF_RESIDUAL * REF_BASE + 1_I4P + mod(j - 1_I4P, k), (j - 1_I4P) / k)
          enddo
-         call dev_assign_to_device(dst=self%ab_s_d, src=sl)
+         call mem_assign(self%on_device, dst=self%ab_s_d, src=sl)
       endif
       w = dt * w
       call box_wait(bx) ! the queue may still read the buffer (#15 D7)
-      call dev_memcpy_to_device(dst=self%ab_c_d, src=w)
+      call mem_copy(self%on_device, dst=self%ab_c_d, src=w)
       call axpy_chain_box(bx, k, self%ab_c_d, self%ab_s_d(k*self%hs_phase+1:), self%regs, q, u, mask, mask_comp)
       return
    endif
@@ -1857,7 +1868,7 @@ contains
       self%ms_coef(m,self%ms_main) = w
    enddo
    call box_wait_all() ! the queue may still read the buffer (#15 D7)
-   if (changed) call dev_memcpy_to_device(dst=self%ms_coef_d, src=self%ms_coef)
+   if (changed) call mem_copy(self%on_device, dst=self%ms_coef_d, src=self%ms_coef)
    call multistep_ssp(self, c)
    endsubroutine multistep_ssp_step
 
@@ -1987,13 +1998,13 @@ contains
    if (.not. allocated(self%tol_h)) then
       allocate(self%tol_h(size(atol), 2))
       self%tol_h(:,1) = atol ; self%tol_h(:,2) = rtol
-      tol = atol ; call dev_assign_to_device(dst=self%atol_d, src=tol)
-      tol = rtol ; call dev_assign_to_device(dst=self%rtol_d, src=tol)
+      tol = atol ; call mem_assign(self%on_device, dst=self%atol_d, src=tol)
+      tol = rtol ; call mem_assign(self%on_device, dst=self%rtol_d, src=tol)
    elseif (any(self%tol_h(:,1) /= atol) .or. any(self%tol_h(:,2) /= rtol)) then
       self%tol_h(:,1) = atol ; self%tol_h(:,2) = rtol
       call box_wait(bx) ! the queue may still read the buffer (#15 D7)
-      tol = atol ; call dev_memcpy_to_device(dst=self%atol_d, src=tol)
-      tol = rtol ; call dev_memcpy_to_device(dst=self%rtol_d, src=tol)
+      tol = atol ; call mem_copy(self%on_device, dst=self%atol_d, src=tol)
+      tol = rtol ; call mem_copy(self%on_device, dst=self%rtol_d, src=tol)
    endif
    if (self%form == FORM_SHU_OSHER_2R) then
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,3), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
@@ -2051,16 +2062,16 @@ contains
                                                  '_POSITIVE, _NONPOSITIVE or _NEGATIVE'
    if (allocated(self%cons_h)) then
       if (size(self%cons_h) /= size(constraints)) then
-         deallocate(self%cons_h) ; call dev_free(self%cons_d) ; self%cons_d => null()
+         deallocate(self%cons_h) ; call mem_free(self%on_device, self%cons_d) ; self%cons_d => null()
       endif
    endif
    if (.not. allocated(self%cons_h)) then
       self%cons_h = constraints
-      c = constraints ; call dev_assign_to_device(dst=self%cons_d, src=c)
+      c = constraints ; call mem_assign(self%on_device, dst=self%cons_d, src=c)
    elseif (any(self%cons_h /= constraints)) then
       self%cons_h = constraints
       call box_wait(bx) ! the queue may still read the buffer (#15 D7)
-      c = constraints ; call dev_memcpy_to_device(dst=self%cons_d, src=c)
+      c = constraints ; call mem_copy(self%on_device, dst=self%cons_d, src=c)
    endif
    call fsal_identity(self, bx) ! the constraint kernel has no slot lists (#15 2.3)
    call step_constraint_box(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, self%cons_d, ratio)
@@ -2328,7 +2339,7 @@ contains
    associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
    call check_initial_step(self, 2_I4P)
    call box_wait(bx) ! the queue may still read the buffer (#15 D7)
-   c = [-1._R_P / h0, 1._R_P / h0] ; call dev_memcpy_to_device(dst=self%is_e_d, src=c) ! resident: no allocation (#15 3.4)
+   c = [-1._R_P / h0, 1._R_P / h0] ; call mem_copy(self%on_device, dst=self%is_e_d, src=c) ! resident: no allocation (#15 3.4)
    call selah_step_error(bx, 2_I4P, 1._R_P, self%is_w_d(1:2), self%is_e_d, self%regs(:,:,:,:,:,2:3), q, atol, rtol, &
                          dmax, dsum, ncells, mask, mask_comp)
    self%k_active = 0_I4P
@@ -2579,10 +2590,10 @@ contains
       enddo
       self%ix_ne(e) = m ; self%ix_e(e) = m < s
    enddo
-   call dev_assign_to_device(dst=self%ix_c_d, src=c) ; call dev_assign_to_device(dst=self%ix_s_d, src=sl)
-   call dev_assign_to_device(dst=self%ix_b_d, src=b) ; call dev_assign_to_device(dst=self%ix_bs_d, src=bs)
-   call dev_assign_to_device(dst=self%ix_eb_d, src=eb) ; call dev_assign_to_device(dst=self%ix_ee_d, src=ee)
-   call dev_assign_to_device(dst=self%ix_es_d, src=es) ; call dev_assign_to_device(dst=self%dense_s_d, src=bs)
+   call mem_assign(self%on_device, dst=self%ix_c_d, src=c) ; call mem_assign(self%on_device, dst=self%ix_s_d, src=sl)
+   call mem_assign(self%on_device, dst=self%ix_b_d, src=b) ; call mem_assign(self%on_device, dst=self%ix_bs_d, src=bs)
+   call mem_assign(self%on_device, dst=self%ix_eb_d, src=eb) ; call mem_assign(self%on_device, dst=self%ix_ee_d, src=ee)
+   call mem_assign(self%on_device, dst=self%ix_es_d, src=es) ; call mem_assign(self%on_device, dst=self%dense_s_d, src=bs)
    ! the same lists with registers 1 and s swapped: the FSAL parity odd (#15 2.3)
    where (sl == 1_I4P) ; sl = -1_I4P ; elsewhere (sl == s) ; sl = 1_I4P ; endwhere
    where (sl == -1_I4P) sl = s
@@ -2590,8 +2601,8 @@ contains
    where (bs == -1_I4P) bs = s
    where (es == 1_I4P) ; es = -1_I4P ; elsewhere (es == s) ; es = 1_I4P ; endwhere
    where (es == -1_I4P) es = s
-   call dev_assign_to_device(dst=self%ix_s2_d, src=sl) ; call dev_assign_to_device(dst=self%ix_bs2_d, src=bs)
-   call dev_assign_to_device(dst=self%ix_es2_d, src=es)
+   call mem_assign(self%on_device, dst=self%ix_s2_d, src=sl) ; call mem_assign(self%on_device, dst=self%ix_bs2_d, src=bs)
+   call mem_assign(self%on_device, dst=self%ix_es2_d, src=es)
    endsubroutine build_term_lists
 
    subroutine fsal_identity(self, bx, mask, mask_comp)
@@ -2652,11 +2663,11 @@ contains
          endif
       enddo
       call box_wait(bx) ! the queue may still read the buffer (#15 D7)
-      call dev_memcpy_to_device(dst=self%dense_d, src=wc) ; call dev_memcpy_to_device(dst=self%dense_s_d, src=sl)
+      call mem_copy(self%on_device, dst=self%dense_d, src=wc) ; call mem_copy(self%on_device, dst=self%dense_s_d, src=sl)
       call selah_stage_state(bx, m, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, slot=self%dense_s_d)
    else
       call box_wait(bx) ! the queue may still read the buffer (#15 D7)
-      call dev_memcpy_to_device(dst=self%dense_d, src=w)
+      call mem_copy(self%on_device, dst=self%dense_d, src=w)
       call selah_stage_state(bx, self%nstages, dt, self%dense_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp)
    endif
    endassociate
@@ -3344,8 +3355,8 @@ contains
       enddo
       w(:,i) = [self%bt%b(i), self%bt%b_im(i)]
    enddo
-   call dev_assign_to_device(dst=self%ls_c_d, src=c)
-   call dev_assign_to_device(dst=self%ls_w_d, src=w)
+   call mem_assign(self%on_device, dst=self%ls_c_d, src=c)
+   call mem_assign(self%on_device, dst=self%ls_w_d, src=w)
    endsubroutine imex_low_storage_setup
 
    pure function row_of(self, k) result(i)

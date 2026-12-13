@@ -37,7 +37,7 @@ module selah_nystrom
 !< Fields of rank 5 (lower ranks through their rank-5 view); every array device resident in a device build.
 use penf, only : I4P, I8P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box, box_wait_all
+use selah_box, only : box, box_wait_all, box_device_only
 use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
 implicit none
 private
@@ -445,6 +445,7 @@ contains
    real(R_P),              intent(in)    :: q(SELAH_BOUNDS) !< Position.
    real(R_P),              intent(in)    :: p(SELAH_BOUNDS) !< Velocity.
 
+   call box_device_only(bx, 'selah_nystrom')
    if (k /= self%k_active + 1_I4P .or. k > self%nt%s) error stop 'selah_nystrom: stages in order, 1 .. stages()'
    call k_stage(bx, k - 1_I4P, self%nt%c(k) * h, h * h, self%at_d(:,k), q, p, self%regs)
    self%k_active = k
@@ -466,6 +467,7 @@ contains
    real(R_P),              intent(inout) :: q(SELAH_BOUNDS) !< Position.
    real(R_P),              intent(inout) :: p(SELAH_BOUNDS) !< Velocity.
 
+   call box_device_only(bx, 'selah_nystrom')
    if (self%k_active /= self%nt%s) error stop 'selah_nystrom: finish_step after the last stage'
    call k_update(bx, self%nt%s, h, self%w_d, q, p, self%regs)
    self%k_active = 0_I4P
@@ -484,6 +486,7 @@ contains
    real(R_P),              intent(out)   :: emax, esum      !< Largest scaled error, sum of the squares.
    integer(I8P),           intent(out)   :: ncells          !< Values counted.
 
+   call box_device_only(bx, 'selah_nystrom')
    if (self%nt%embedded_order == 0_I4P) error stop 'selah_nystrom: step_error needs an embedded pair'
    if (self%k_active /= self%nt%s) error stop 'selah_nystrom: step_error after the last stage'
    call k_error(bx, self%nt%s, h, self%w_d, q, p, atol, rtol, self%regs, emax, esum, ncells)
@@ -967,6 +970,7 @@ contains
    real(R_P),              intent(in)    :: h               !< Step.
    real(R_P),              intent(inout) :: q(SELAH_BOUNDS) !< Solution, y_n.
 
+   call box_device_only(bx, 'selah_nystrom')
    if (k /= self%k_active + 1_I4P .or. k > self%m) error stop 'selah_nystrom: stages in order, 1 .. stages()'
    if (k == 2_I4P) then
       ! w_{j+1} f_{n-j} by ring slot: the head's column, resident since initialize (#15 3.4)
@@ -1041,6 +1045,7 @@ contains
    real(R_P),              intent(in)    :: h               !< Step.
    real(R_P),              intent(inout) :: q(SELAH_BOUNDS) !< Solution.
 
+   call box_device_only(bx, 'selah_nystrom')
    if (self%k_active /= self%m) error stop 'selah_nystrom: finish_step after the last stage'
    if (self%implicit) then
       call k_copy(bx, q, self%regs(:,:,:,:,:,1))

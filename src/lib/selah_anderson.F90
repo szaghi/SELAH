@@ -30,7 +30,7 @@ module selah_anderson
 !< update E + gamma R(x) = G(x).
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box, box_wait, box_wait_all
+use selah_box, only : box, box_wait, box_wait_all, box_device_only
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
 implicit none
 private
@@ -127,6 +127,7 @@ contains
    integer(I4P)                          :: ierr, i, s       !< Status, counters.
    logical                               :: diff             !< A new difference.
 
+   call box_device_only(bx, 'selah_anderson')
    if (self%m < 1_I4P) error stop 'selah_anderson: initialize first'
    if (size(sums) < self%sums_size()) error stop 'selah_anderson: sums needs sums_size() elements'
    if (any(lbound(x) /= self%lbr) .or. any(ubound(x) /= self%ubr)) then ! the registers, of the field's bounds
@@ -180,6 +181,7 @@ contains
    real(R_P),              intent(in)    :: sums(:)         !< Reduced sums.
    integer(I4P)                          :: i               !< Counter.
 
+   call box_device_only(bx, 'selah_anderson')
    if (self%mk > 0_I4P) then ! the Gram matrix's new row and column
       do i=1, self%m
          if (.not. held(self, i)) cycle

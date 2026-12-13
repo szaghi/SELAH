@@ -35,7 +35,7 @@ module selah_newton_krylov
 !< a device build) are allocated at the first `start`, from the field's bounds.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
-use selah_box, only : box, box_wait, box_wait_all
+use selah_box, only : box, box_wait, box_wait_all, box_device_only
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device
 implicit none
 private
@@ -215,6 +215,7 @@ contains
    integer(I4P)                        :: i, jj, nz !< Counters, Z's slot.
    real(R_P)                           :: hs        !< ||v_{j+1}||^2.
 
+   call box_device_only(bx, 'selah_newton_krylov')
    nz = self%m + 2_I4P
    select case(self%state)
    case(S_OUTER_RES) ! R(U) in r: F = U - E - gam R(U) into V_1; ||F||^2, ||U||^2
@@ -320,6 +321,7 @@ contains
    class(newton_krylov), intent(inout) :: self !< Solver.
    type(box),            intent(in)    :: bx   !< Box.
 
+   call box_device_only(bx, 'selah_newton_krylov')
    if (self%preconditioned) then
       self%state = S_PREC ; self%req = NK_PRECONDITION
    else
@@ -334,6 +336,7 @@ contains
    integer(I4P),         intent(in)    :: slot  !< z's register.
    real(R_P),            intent(in)    :: znorm !< ||z||.
 
+   call box_device_only(bx, 'selah_newton_krylov')
    self%eps = sqrt(epsilon(1._R_P)) * (1._R_P + self%ynorm) / max(znorm, tiny(1._R_P))
    call k_perturb(bx, self%eps, self%y, self%regs(:,:,:,:,:,slot), self%regs(:,:,:,:,:,self%m + 3))
    self%state = S_KRYLOV_RES ; self%req = NK_RESIDUAL
@@ -347,6 +350,7 @@ contains
    real(R_P)                           :: c(NK_MAX_RESTART) !< y.
    integer(I4P)                        :: i, n !< Counters.
 
+   call box_device_only(bx, 'selah_newton_krylov')
    n = self%j
    do i=n, 1, -1
       c(i) = (self%g(i) - sum(self%h(i,i + 1:n) * c(i + 1:n))) / self%h(i,i)
@@ -387,6 +391,7 @@ contains
    integer(I4P),         intent(in)    :: slot !< Target.
    real(R_P)                           :: cc(NK_MAX_RESTART + 1) !< The coefficients, padded.
 
+   call box_device_only(bx, 'selah_newton_krylov')
    cc = 0._R_P ; cc(1:n) = c(1:n)
    call box_wait(bx) ! the queue may still read the coefficients (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=cc)
@@ -402,6 +407,7 @@ contains
    integer(I4P),         intent(in)    :: slot !< Target.
    real(R_P)                           :: cc(NK_MAX_RESTART + 1) !< The coefficients, padded.
 
+   call box_device_only(bx, 'selah_newton_krylov')
    cc = 0._R_P ; cc(1:n) = c(1:n)
    call box_wait(bx) ! the queue may still read the coefficients (#15 D7)
    call dev_memcpy_to_device(dst=self%coef_d, src=cc)

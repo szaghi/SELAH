@@ -38,7 +38,7 @@ public :: box_range
 public :: box_components
 public :: box_dim
 public :: component_dim
-public :: box_on, box_wait, box_wait_all
+public :: box_on, box_wait, box_wait_all, box_device_only
 
 integer(I4P), parameter :: LAYOUT_V_FIRST = 1_I4P !< Layout (v, i, j, k, b).
 integer(I4P), parameter :: LAYOUT_V_LAST  = 2_I4P !< Layout (b, i, j, k, v).
@@ -82,6 +82,18 @@ contains
       !$acc wait(bx%queue)
    endif
    endsubroutine box_wait
+
+   pure subroutine box_device_only(bx, who)
+   !< Stop when a device build is given a host box (on_device=.false.) by an object whose memory is on the device:
+   !< the solvers, the Nordsieck, Nystrom and Magnus steppers (#15 5.1: the stepper alone runs on the host).
+   type(box),    intent(in) :: bx  !< Box.
+   character(*), intent(in) :: who !< The object, for the message.
+
+#if defined DEV_OAC || defined DEV_OMP
+   if (.not. bx%on_device) error stop 'selah: '//who//' keeps its memory on the device; '// &
+                                      'a host box (on_device=.false.) is the stepper''s only'
+#endif
+   endsubroutine box_device_only
 
    subroutine box_wait_all()
    !< Wait for every queue (#15 D7): where the box, so its queue, is not at hand.
