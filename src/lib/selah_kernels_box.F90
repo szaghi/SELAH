@@ -59,6 +59,7 @@ public :: step_error_acc_box
 public :: step_error_acc_box_tol
 public :: shu_osher_2r_stage_box
 public :: shu_osher_2r_stage_err_box
+public :: shu_osher_2r_start_box, shu_osher_2r_start_err_box
 public :: williamson_2n_stage_box
 public :: kcl_stage_box
 public :: ketcheson_3s_stage_box
@@ -628,6 +629,53 @@ contains
       call shu_osher_2r_stage_box_plain(bx, dt, a, b, c, q0, r, q)
    endif
    endsubroutine shu_osher_2r_stage_box
+
+   subroutine shu_osher_2r_start_box(bx, dt, a, b, c, q0, r, q, mask, mask_comp)
+   !< The first stage of a two-register Shu-Osher form with its u^n copy (#15 2.5): q0 = q, then q = a q0 + b q + dt c r,
+   !< in one pass: bitwise begin_step's copy then shu_osher_2r_stage_box, if q is unchanged in between.
+   type(box),    intent(in)           :: bx                  !< Box.
+   real(R_P),    intent(in)           :: dt                  !< Time step.
+   real(R_P),    intent(in)           :: a, b, c             !< Stage coefficients.
+   real(R_P),    intent(inout)        :: q0(SELAH_BOUNDS)    !< u^n, written (q).
+   real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual of the stage.
+   real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< Current stage, advanced.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
+
+   if (present(mask)) then
+      if (bx%layout == LAYOUT_V_FIRST) then
+         call shu_osher_2r_stage_box_save_masked_first(bx, dt, a, b, c, q0, r, q, mask, mask_comp)
+      else
+         call shu_osher_2r_stage_box_save_masked_last(bx, dt, a, b, c, q0, r, q, mask, mask_comp)
+      endif
+   else
+      call shu_osher_2r_stage_box_save_plain(bx, dt, a, b, c, q0, r, q)
+   endif
+   endsubroutine shu_osher_2r_start_box
+
+   subroutine shu_osher_2r_start_err_box(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+   !< shu_osher_2r_start_box with a pair's error accumulator, e = dt w r (the first stage: e not read) (#15 2.5).
+   type(box),    intent(in)           :: bx                  !< Box.
+   real(R_P),    intent(in)           :: dt                  !< Time step.
+   real(R_P),    intent(in)           :: a, b, c             !< Stage coefficients.
+   real(R_P),    intent(in)           :: w                   !< Error weight of the stage, b_1 - b_hat_1.
+   real(R_P),    intent(inout)        :: q0(SELAH_BOUNDS)    !< u^n, written (q).
+   real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual of the stage.
+   real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< Current stage, advanced.
+   real(R_P),    intent(inout)        :: e(SELAH_BOUNDS)     !< Error accumulator, written.
+   real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.
+   integer(I4P), intent(in), optional :: mask_comp           !< Mask component (default: the last).
+
+   if (present(mask)) then
+      if (bx%layout == LAYOUT_V_FIRST) then
+         call shu_osher_2r_stage_err_box_e0_save_masked_first(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+      else
+         call shu_osher_2r_stage_err_box_e0_save_masked_last(bx, dt, a, b, c, w, q0, r, q, e, mask, mask_comp)
+      endif
+   else
+      call shu_osher_2r_stage_err_box_e0_save_plain(bx, dt, a, b, c, w, q0, r, q, e)
+   endif
+   endsubroutine shu_osher_2r_start_err_box
 
    subroutine shu_osher_2r_stage_err_box(bx, dt, a, b, c, w, first, q0, r, q, e, mask, mask_comp)
    !< q = a q0 + b q + dt c r and e = e + dt w r over the box (e = dt w r at the first stage, e not read): a stage of a
@@ -1844,6 +1892,40 @@ contains
 #define SELAH_MASK_ARG
 #define SELAH_PROC shu_osher_2r_stage_box_plain
 #include "selah_kernel_shu_osher_2r_stage_proc.INC"
+   ! the first stage with the u^n copy (#15 2.5): shu_osher_2r_stage and its e0 error variant, each masked per layout
+   ! and unmasked, with SELAH_2R_SAVE
+#define SELAH_2R_SAVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_box_save_masked_first
+#include "selah_kernel_shu_osher_2r_stage_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_box_save_masked_last
+#include "selah_kernel_shu_osher_2r_stage_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC shu_osher_2r_stage_box_save_plain
+#include "selah_kernel_shu_osher_2r_stage_proc.INC"
+#define SELAH_E_FIRST
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG , mask
+#define SELAH_ACTIVE mask(mc,i2,i3,i4,i5) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_err_box_e0_save_masked_first
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_ACTIVE
+#define SELAH_ACTIVE mask(i1,i2,i3,i4,mc) < 0._R_P
+#define SELAH_PROC shu_osher_2r_stage_err_box_e0_save_masked_last
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_ACTIVE
+#undef SELAH_MASK_ARG
+#define SELAH_MASK_ARG
+#define SELAH_PROC shu_osher_2r_stage_err_box_e0_save_plain
+#include "selah_kernel_shu_osher_2r_stage_err_proc.INC"
+#undef SELAH_E_FIRST
+#undef SELAH_2R_SAVE
 
    ! williamson_2n_stage: a = 0 (masked per layout, unmasked), a /= 0 (masked per layout, unmasked)
 #define SELAH_A_ZERO

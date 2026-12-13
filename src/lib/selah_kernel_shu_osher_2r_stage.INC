@@ -1,4 +1,6 @@
    ! Loop of the box kernel shu_osher_2r_stage of SELAH (selah_kernels_box): q = a q0 + b q + dt c r: a stage of a
+   ! With SELAH_2R_SAVE (the first stage of fused_start, #15 2.5) q0 = q is stored first, then the stage reads it: the
+   ! u^n copy of begin_step in the same pass, the stage's expression unchanged.
    ! two-register Shu-Osher form (ADAM FNL's compute_stage_ls order).
    ! Included unmasked, and once per layout with SELAH_ACTIVE the mask condition; SELAH_MASK_ARG adds the mask to the
    ! data clauses. Only the cells of the box are visited: dimension 1 innermost, the contiguous one.
@@ -11,6 +13,9 @@
                do i1=lo1, hi1
 #ifdef SELAH_ACTIVE
                   if (SELAH_ACTIVE) then
+#endif
+#ifdef SELAH_2R_SAVE
+                  q0(i1,i2,i3,i4,i5) = q(i1,i2,i3,i4,i5)
 #endif
                   q(i1,i2,i3,i4,i5) = a * q0(i1,i2,i3,i4,i5) + b * q(i1,i2,i3,i4,i5) + dt * c * r(i1,i2,i3,i4,i5)
 #ifdef SELAH_ACTIVE

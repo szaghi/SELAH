@@ -26,6 +26,7 @@ wiring:
 | Program | Compares | Bound |
 |---|---|---|
 | `selah_test_adam_parity` | the Butcher tableaux of euler, ssp-22, ssp-33, ssp-54 against ADAM's `ssp_tableau`; the two-register coefficients of euler, ssp-22, ssp-33 against ADAM's `ark`, `brk`, `crk` | bitwise |
+| `selah_test_stepper_options` (`fused_start`, #15 2.5) | the two-register form (ADAM's `runge-kutta-1/2/3`) with $q^n$ stored by the first stage instead of copied at the step's start: bitwise the copy's solution while ADAM's residual leaves `q`'s interior alone in stage 1 (FLUME's floors and immersed-boundary inversion write it: an application opts in after checking) | bitwise |
 | `selah_test_kernels_adam` | whole SSP(5,4) and two-register SSP(3,3) steps built from SELAH's box kernels (stage state, step update with the step residual, two-register stage), masked and unmasked: on the FNL layout against ADAM's FNL kernels, on the CPU layout against ADAM's CPU loops | FNL: bitwise; CPU: 4 ε (the summation order differs, ADAM#128 D6) |
 | `selah_test_device_adam` | the same on device memory, FNL kernels on the device | bitwise |
 

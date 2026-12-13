@@ -5,7 +5,11 @@
    type(box),    intent(in)           :: bx                  !< Box.
    real(R_P),    intent(in)           :: dt                  !< Time step.
    real(R_P),    intent(in)           :: a, b, c             !< Stage coefficients.
+#ifdef SELAH_2R_SAVE
+   real(R_P),    intent(inout)        :: q0(SELAH_BOUNDS)    !< Solution at the start of the step, written (q).
+#else
    real(R_P),    intent(in)           :: q0(SELAH_BOUNDS)    !< Solution at the start of the step.
+#endif
    real(R_P),    intent(in)           :: r(SELAH_BOUNDS)     !< Residual of the current stage.
    real(R_P),    intent(inout)        :: q(SELAH_BOUNDS)     !< Current stage, advanced.
    real(R_P),    intent(in), optional :: mask(SELAH_BOUNDS)  !< Active where mask(..., mask_comp) < 0.

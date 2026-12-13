@@ -31,7 +31,7 @@ program selah_bench_stepper
 !<| SELAH stepper, bdf-2 by 3 fixed-point iterations: E (q, U^{n-1} read, E written), the first iterate (q, E, R^n read, written), one iteration in place (E, R read, written), the update (q, E, R read, U^n saved, q written) | 15 |
 !<| SELAH stepper, dopri-54 step_error, scalar tolerances: q and the 6 residuals with b_k or b_k - b_hat_k nonzero read (#15 2.2: R_2 not read), nothing written | 7 |
 !<| SELAH stepper, dopri-54 step_error, a tolerance per component (#11 1.2): the same reads | 7 |
-!<| SELAH stepper, ssp-43 two-register + its estimate (#11 2.3): q^n copied (2), stage 1 (q^n, r, q read; q, e written: 5), stages 2-4 (e read too: 6 each), step_error (e, q^n, q read: 3) | 28 |
+!<| SELAH stepper, ssp-43 two-register + its estimate (#11 2.3), fused_start=.true. (#15 2.5): stage 1 (r, q read; q^n, q, e written: 5; before, the copy of q^n 2 and the stage 5), stages 2-4 (e read too: 6 each), step_error (e, q^n, q read: 3) | 26 |
 !<| SELAH stepper, ssp-43 Butcher + step_error: stage states (2, 3, 4, 5), step_error (4 registers and q: 5), the update (6) | 25 |
 !<| SELAH stepper, dopri-853 step_error, the first estimate (#11 2.7): q and the 8 residuals with a nonzero weight read (#15 2.2) | 9 |
 !<| SELAH stepper, dopri-853 step_error, the second estimate (second=.true.): the same reads | 9 |
@@ -140,7 +140,7 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper ab-3 dense_output',                &
                            'newton_solver block 5x5 update, V_FIRST']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 7, 7, &
-                                               28, 25, 9, 9, 8, 8, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
+                                               26, 25, 9, 9, 8, 8, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
                                                43, 12, 15, 12, KRYLOV_FIELDS, 83, 89, 99, 105, 25, 58, 83, 98, &
                                                29, 41, 5, 9]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
@@ -227,7 +227,8 @@ call stbd%initialize('bdf-2', FORM_MULTISTEP, lb=lbound(q_d), ub=ubound(q_d), re
 call registers(regdp_d, registers_needed(SCHEME_DOPRI_54, FORM_BUTCHER))
 call stdp%initialize(SCHEME_DOPRI_54, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=regdp_d)
 call registers(reg43l_d, registers_needed(SCHEME_SSP_43, FORM_SHU_OSHER_2R))
-call st43l%initialize(SCHEME_SSP_43, FORM_SHU_OSHER_2R, lb=lbound(q_d), ub=ubound(q_d), registers=reg43l_d)
+call st43l%initialize(SCHEME_SSP_43, FORM_SHU_OSHER_2R, lb=lbound(q_d), ub=ubound(q_d), registers=reg43l_d, &
+                      fused_start=.true.) ! #15 2.5: the bench's caller leaves q untouched in stage 1
 call registers(reg43b_d, registers_needed(SCHEME_SSP_43, FORM_BUTCHER))
 call st43b%initialize(SCHEME_SSP_43, FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=reg43b_d)
 ! #14 G2: the 2N reference and the KCL and 3S* forms borrow op 3's registers (6 fields hold their 2 and 4): 10 more

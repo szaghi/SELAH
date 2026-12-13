@@ -23,6 +23,10 @@ program selah_test_stepper_options
 !<  Runge–Kutta scheme (Butcher form, with and without stages_on_q) and every other form; every stage state and the
 !<  solution are bitwise those of the run without masked_q in which the caller copies q^n into the solid cells of the
 !<  stage state (ADAM's adapter before szaghi/adam#134), whose fluid cells read them.
+!<+ **fused_start= (#15 2.5).** The two-register form with u^n stored by its first stage (no copy at begin_step) gives
+!<  the unfused run's solution bit for bit, ssp-33 and the pair ssp-43 (its error accumulator and estimate too), with
+!<  and without a mask, 8 steps; a caller that writes q's interior inside stage 1's window (a floor, an inversion)
+!<  changes the fused run's u^n and not the unfused one's: the two then differ (D1: an opt-in, ADAM per application).
 use, intrinsic :: ieee_arithmetic, only : ieee_value, ieee_quiet_nan, ieee_is_finite
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -63,6 +67,10 @@ call masked_stage_q(SCHEME_SSP_54, FORM_BUTCHER, .true.)
 call masked_stage_q(SCHEME_SSP_33, FORM_SHU_OSHER_2R, .false.)
 call masked_stage_q(SCHEME_LSRK_54, FORM_WILLIAMSON_2N, .false.)
 call masked_stage_q(SCHEME_SSP_104, FORM_KETCHESON_2R, .false.)
+call fused(SCHEME_SSP_33, .false.)
+call fused(SCHEME_SSP_33, .true.)
+call fused(SCHEME_SSP_43, .false.)
+call fused(SCHEME_SSP_43, .true.)
 if (failures > 0) error stop 'selah_test_stepper_options: failed'
 print '(A)', 'selah_test_stepper_options: ok'
 
@@ -269,6 +277,62 @@ contains
    call dev_free(q_d) ; call dev_free(p_d) ; call dev_free(m_d) ; call dev_free(g_d) ; call dev_free(h_d)
    endsubroutine masked_stage_q
 
+   subroutine fused(name, with_mask)
+   !< fused_start against the unfused two-register form: bitwise with q untouched in stage 1, different when the caller
+   !< writes q's interior there (#15 2.5, D1).
+   character(*), intent(in) :: name
+   logical,      intent(in) :: with_mask
+   type(stepper)            :: sa, sb
+   type(box)                :: bx
+   real(R_P), pointer       :: qa_d(:,:,:,:,:)=>null(), qb_d(:,:,:,:,:)=>null(), m_d(:,:,:,:,:)=>null()
+   real(R_P), allocatable   :: qa(:,:,:,:,:), qb(:,:,:,:,:), m(:,:,:,:,:)
+   real(R_P)                :: ea(2), eb(2)
+   integer(I8P)             :: nca, ncb
+   integer(I4P)             :: step, b, ierr, touch
+   logical                  :: same, est
+
+   bx = box_interior(LAYOUT_V_FIRST, 1_I4P, NI, 1_I4P, 1_I4P, NGC, NB)
+   allocate(m(1:1,0:NI+1,0:2,0:2,1:NB), qa(1:1,0:NI+1,0:2,0:2,1:NB), qb(1:1,0:NI+1,0:2,0:2,1:NB))
+   do b=1, NB
+      m(:,:,:,:,b) = merge(1._R_P, -1._R_P, mod(b, 2) == 0)
+   enddo
+   call dev_alloc(fptr_dev=m_d, ubounds=UB, lbounds=LB, ierr=ierr)
+   call dev_memcpy_to_device(dst=m_d, src=m)
+   est = name == SCHEME_SSP_43
+   do touch=0, 1
+      call field(qa_d) ; call field(qb_d)
+      call sa%initialize(name, FORM_SHU_OSHER_2R, lb=LB, ub=UB, fused_start=.true.)
+      call sb%initialize(name, FORM_SHU_OSHER_2R, lb=LB, ub=UB)
+      same = .true.
+      do step=1, 8
+         if (with_mask) then
+            call one_step(sa, bx, 0.25_R_P / 8._R_P, qa_d, mask_d=m_d, touch=touch == 1, no_finish=est)
+            call one_step(sb, bx, 0.25_R_P / 8._R_P, qb_d, mask_d=m_d, touch=touch == 1, no_finish=est)
+         else
+            call one_step(sa, bx, 0.25_R_P / 8._R_P, qa_d, touch=touch == 1, no_finish=est)
+            call one_step(sb, bx, 0.25_R_P / 8._R_P, qb_d, touch=touch == 1, no_finish=est)
+         endif
+         if (est) then ! the pair's estimate (its accumulator and u^n), then the step closed
+            call sa%step_error(bx, 0.25_R_P / 8._R_P, qa_d, 1.e-6_R_P, 1.e-3_R_P, ea(1), ea(2), nca)
+            call sb%step_error(bx, 0.25_R_P / 8._R_P, qb_d, 1.e-6_R_P, 1.e-3_R_P, eb(1), eb(2), ncb)
+            same = same .and. all(ea == eb) .and. nca == ncb
+            call sa%finish_step(bx, 0.25_R_P / 8._R_P, qa_d) ; call sb%finish_step(bx, 0.25_R_P / 8._R_P, qb_d)
+         endif
+      enddo
+      call dev_memcpy_from_device(dst=qa, src=qa_d) ; call dev_memcpy_from_device(dst=qb, src=qb_d)
+      same = same .and. all(qa == qb)
+      if (touch == 0) then
+         call check(same, name//merge(' masked', '       ', with_mask)//': fused_start == unfused, bit for bit')
+      else
+         call check(.not. same, name//merge(' masked', '       ', with_mask)// &
+                    ': q written in stage 1: fused_start keeps the written q as u^n, unfused does not (D1)')
+      endif
+      call sa%destroy ; call sb%destroy
+      call dev_free(qa_d) ; call dev_free(qb_d)
+   enddo
+   call dev_free(m_d)
+   endsubroutine fused
+
    subroutine advect(name, form, nsteps, q_final, regs_d)
    !< nsteps periodic steps to t = 0.25; the final solution on the host.
    character(*),           intent(in)           :: name, form
@@ -292,13 +356,15 @@ contains
    call dev_free(q_d)
    endsubroutine advect
 
-   subroutine one_step(st, bx, dt, q_d, mask_d, dq_d)
-   !< One step as a solver drives it: ghost fill and residual of each stage state, optional mask and dq.
+   subroutine one_step(st, bx, dt, q_d, mask_d, dq_d, touch, no_finish)
+   !< One step as a solver drives it: ghost fill and residual of each stage state, optional mask and dq; touch: the
+   !< caller scales q's interior inside stage 1's window (#15 2.5); no_finish: the step left open (for step_error).
    type(stepper),      intent(inout)        :: st
    type(box),          intent(in)           :: bx
    real(R_P),          intent(in)           :: dt
    real(R_P), pointer, intent(inout)        :: q_d(:,:,:,:,:)
    real(R_P), pointer, intent(in), optional :: mask_d(:,:,:,:,:), dq_d(:,:,:,:,:)
+   logical,            intent(in), optional :: touch, no_finish
    real(R_P), pointer                       :: u_d(:,:,:,:,:), r_d(:,:,:,:,:)
    integer(I4P)                             :: k
 
@@ -321,12 +387,18 @@ contains
       r_d => st%rhs_register()
       call fill_ghosts(u_d)
       call residual(u_d, r_d)
+      if (present(touch)) then
+         if (touch .and. k == 1_I4P) call scale_interior(q_d, 1.001_R_P)
+      endif
       if (present(mask_d)) then
          call st%end_stage(k, bx, dt, q_d, mask=mask_d)
       else
          call st%end_stage(k, bx, dt, q_d)
       endif
    enddo
+   if (present(no_finish)) then
+      if (no_finish) return
+   endif
    if (present(dq_d)) then
       call st%finish_step(bx, dt, q_d, dq=dq_d)
    elseif (present(mask_d)) then
@@ -352,6 +424,21 @@ contains
    call dev_alloc(fptr_dev=q_d, ubounds=UB, lbounds=LB, ierr=ierr)
    call dev_memcpy_to_device(dst=q_d, src=q)
    endsubroutine field
+
+   subroutine scale_interior(u, f)
+   !< u = f u over the interior cells: a caller writing q inside a stage window (#15 2.5).
+   real(R_P), intent(inout) :: u(1:,0:,0:,0:,1:)
+   real(R_P), intent(in)    :: f
+   integer(I4P)             :: b, i
+
+   !$acc parallel loop collapse(2) DEVICEVAR(u)
+   !$omp OMPLOOP collapse(2) DEVICEPTR(u)
+   do b=1, NB
+      do i=1, NI
+         u(1,i,1,1,b) = f * u(1,i,1,1,b)
+      enddo
+   enddo
+   endsubroutine scale_interior
 
    subroutine fill_ghosts(u)
    !< Periodic ghost fill along i.

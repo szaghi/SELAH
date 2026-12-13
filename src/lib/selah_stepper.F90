@@ -218,7 +218,7 @@ use selah_box
 use selah_kernels
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
 use selah_kernels_constraint, only : step_constraint_box
-use selah_kernels_box, only : axpy_chain_box
+use selah_kernels_box, only : axpy_chain_box, shu_osher_2r_start_box, shu_osher_2r_start_err_box
 implicit none
 private
 public :: stepper
@@ -282,6 +282,7 @@ type :: stepper
    integer(I4P), pointer       :: dense_s_d(:) => null()  !< The registers of the dense outputs' nonzero weights, device.
    ! #15 2.3: FSAL by re-indexing; with fs_odd, logical residual 1 is in register s+1 and logical s in register 2
    logical                     :: fs_odd = .false.        !< The parity of the accepted FSAL steps.
+   logical                     :: so_fused = .false.      !< FORM_SHU_OSHER_2R: u^n copied by the first stage (#15 2.5).
    integer(I4P), pointer       :: ix_s2_d(:,:) => null()  !< ix_s_d with the odd parity's registers, device resident.
    integer(I4P), pointer       :: ix_bs2_d(:) => null()   !< ix_bs_d with the odd parity's registers, device resident.
    integer(I4P), pointer       :: ix_es2_d(:,:) => null() !< ix_es_d with the odd parity's registers, device resident.
@@ -473,7 +474,7 @@ endtype stepper
 
 contains
    recursive subroutine initialize(self, scheme, form, lb, ub, partitions, registers, stages_on_q, components, masked_q, nu, &
-                         alpha, iterations, fsal)
+                         alpha, iterations, fsal, fused_start)
    !< Set the scheme and its storage form for a field of rank size(lb); allocate the registers (or take the caller's).
    class(stepper),     intent(inout)                  :: self          !< Stepper.
    character(*),       intent(in)                     :: scheme        !< Scheme name (selah_schemes, selah_splittings).
@@ -499,6 +500,9 @@ contains
    logical,            intent(in), optional           :: fsal          !< Butcher form, a first-same-as-last scheme:
                                                                        !< the last stage's residual becomes the next
                                                                        !< step's first (default .false.).
+   logical,            intent(in), optional           :: fused_start   !< FORM_SHU_OSHER_2R: the first stage stores u^n
+                                                                       !< (#15 2.5): no copy at begin_step; q must
+                                                                       !< stay as begin_step saw it until end_stage(1).
    integer(I4P)                                       :: nreg, ierr  !< Registers needed, error status.
    integer(I4P)                                       :: k           !< Stage.
    type(box)                                          :: bx          !< The field's dimensions as rank 5.
@@ -640,6 +644,12 @@ contains
       endif
    else
       self%on_q = .true.
+   endif
+   self%so_fused = .false.
+   if (present(fused_start)) then
+      if (fused_start .and. self%form /= FORM_SHU_OSHER_2R) &
+         error stop 'selah stepper: fused_start= is the two-register Shu-Osher form''s (FORM_SHU_OSHER_2R)'
+      self%so_fused = fused_start
    endif
    if (present(fsal)) then
       if (fsal) then
@@ -1197,6 +1207,7 @@ contains
    if (associated(self%ab_c_d)) call dev_free(self%ab_c_d)
    if (associated(self%ab_s_d)) call dev_free(self%ab_s_d)
    nullify(self%ab_c_d, self%ab_s_d)
+   self%so_fused = .false.
    if (associated(self%ix_bs2_d)) call dev_free(self%ix_bs2_d)
    if (associated(self%ix_es2_d)) call dev_free(self%ix_es2_d)
    nullify(self%ix_s2_d, self%ix_bs2_d, self%ix_es2_d) ; self%fs_odd = .false.
@@ -1290,8 +1301,8 @@ contains
    self%dense_ready = .false.
    self%step_open = .true.
    select case(self%form)
-   case(FORM_SHU_OSHER_2R, FORM_KETCHESON_2R) ! u^n (two-register) or q2 (Ketcheson) start as the solution
-      call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+   case(FORM_SHU_OSHER_2R, FORM_KETCHESON_2R) ! u^n (two-register) or q2 (Ketcheson) start as the solution; with
+      if (.not. self%so_fused) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp) ! fused_start, stage 1
    case(FORM_KCL_2R, FORM_KCL_3R) ! u^n kept for a rejected step and the estimate's relative tolerance
       call selah_copy(bx, q, self%regs(:,:,:,:,:,4), mask, mask_comp)
    case(FORM_KETCHESON_3S) ! S3 = u^n (S1 = q; S2 = 0, written by the first stage, which does not read it)
@@ -1404,7 +1415,13 @@ contains
          call selah_step_update(bx, 2_I4P, dt, self%ls_w_d(:,self%dk_row(k)), &
                                 self%regs(:,:,:,:,:,kslot_e(self, self%dk_row(k)):), q, mask=mask, mask_comp=mask_comp)
    case(FORM_SHU_OSHER_2R) ! q = a_k u^n + b_k q + dt c_k R [, and the error accumulator E = E + dt (b_k - b_hat_k) R]
-      if (allocated(self%be_lo)) then
+      if (self%so_fused .and. k == 1_I4P .and. allocated(self%be_lo)) then ! u^n = q stored in the same pass (#15 2.5)
+         call shu_osher_2r_start_err_box(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), self%be_lo(k), r1, &
+                                         self%regs(:,:,:,:,:,2), q, self%regs(:,:,:,:,:,3), mask, mask_comp)
+      elseif (self%so_fused .and. k == 1_I4P) then
+         call shu_osher_2r_start_box(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), r1, self%regs(:,:,:,:,:,2), q, &
+                                     mask, mask_comp)
+      elseif (allocated(self%be_lo)) then
          call selah_shu_osher_2r_stage_err(bx, dt, self%r2%a(k), self%r2%b(k), self%r2%c(k), self%be_lo(k), &
                                            k == 1_I4P, r1, self%regs(:,:,:,:,:,2), q, self%regs(:,:,:,:,:,3), mask, &
                                            mask_comp)
@@ -2152,7 +2169,8 @@ contains
    integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
 
    call check_step_error(self)
-   if (self%form == FORM_SHU_OSHER_2R) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)
+   if (self%form == FORM_SHU_OSHER_2R .and. .not. (self%so_fused .and. self%k_last == 0_I4P)) & ! (fused: q untouched
+      call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)                        ! before stage 1 ends)
    if (self%kcl_d > 0_I4P) call selah_copy(bx, self%regs(:,:,:,:,:,4), q, mask, mask_comp) ! u^n from register 4
    if (self%form == FORM_KETCHESON_3S) call selah_copy(bx, self%regs(:,:,:,:,:,3), q, mask, mask_comp) ! S3 = u^n
    if (self%form == FORM_RKC) call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp) ! Y_0 = u^n

@@ -318,6 +318,7 @@ base. The logs are in `notes/gpu-audit-bench/`.
 | 2.2 | dopri-54 accepted step, `fsal=.true.` (row 7 and b through their lists) | 46 → 43 | 4.247 | 3.752 | 0.883 | 1373007 / 1373008 |
 | 2.3 | the same, the FSAL copy replaced by swapping two registers' roles | 46 → 41 | 4.247 | 3.248 | 0.765 | 1373015 / 1373016 |
 | 2.4 | ab-3 `dense_output`, one kernel instead of a copy and 3 `axpy` | 11 → 5 | 0.703 | 0.380 | 0.541 | 1373031 / 1373032 |
+| 2.5 | ssp-43 two-register + estimate, `fused_start=.true.` (no copy of $q^n$) | 28 → 26 | 1.839 | 1.676 | 0.911 | 1373031 / 1373033 |
 
 2.4 misses the plan's bound, 0.5 of the base. The copy and the `axpy` average 656 GB/s over their 11 accesses; the
 fused kernel streams its 5 at 552, as the history kernel of the same shape does (`ab-3`'s step, 5 accesses, 0.421 ms).

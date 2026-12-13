@@ -1,4 +1,6 @@
    ! Loop of the box kernel shu_osher_2r_stage_err of SELAH (selah_kernels_box): q = a q0 + b q + dt c r, and the error
+   ! With SELAH_2R_SAVE (the first stage of fused_start, #15 2.5) q0 = q is stored first, then the stage reads it: the
+   ! u^n copy of begin_step in the same pass, the stage's expression unchanged.
    ! accumulator e = e + dt w r (w = b_k - b_hat_k of the stage): a stage of a two-register Shu-Osher form that carries
    ! the error estimate of an embedded pair, the residual read once for both. With SELAH_E_FIRST (the first stage)
    ! e = dt w r, e not read: a register holding garbage or NaN (0 * NaN = NaN) cannot leak into the estimate.
@@ -18,6 +20,9 @@
                   e(i1,i2,i3,i4,i5) = dt * w * r(i1,i2,i3,i4,i5)
 #else
                   e(i1,i2,i3,i4,i5) = e(i1,i2,i3,i4,i5) + dt * w * r(i1,i2,i3,i4,i5)
+#endif
+#ifdef SELAH_2R_SAVE
+                  q0(i1,i2,i3,i4,i5) = q(i1,i2,i3,i4,i5)
 #endif
                   q(i1,i2,i3,i4,i5) = a * q0(i1,i2,i3,i4,i5) + b * q(i1,i2,i3,i4,i5) + dt * c * r(i1,i2,i3,i4,i5)
 #ifdef SELAH_ACTIVE
