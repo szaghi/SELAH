@@ -59,6 +59,23 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-13, v16 (22624 values), optimised builds, the code of #15 (its G5 matrix on 9784c93; every build's
+suite passed, 68/68 in R8P and 64/64 in R4P):
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 22624 / 22624 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 22572 / 22624 (22568 to 22596 from run to run: the OpenMP reductions) | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 19763 / 22624 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 15859 / 22624 | $2.2\cdot10^{-14}$ |
+| ifx 2026.2, R4P | 19839 / 22624 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 16086 / 22624 | $7.4\cdot10^{-6}$ |
+
+Before #15, nvfortran's counts were 15868 and 16092. #15's 2.2 sums a Butcher row over its nonzero coefficients only.
+nvfortran's host build rounds those sums differently from the full ones in 35 lines, the `rk <scheme> butcher` cases
+of the tableaux with zeros. Each worst value is the one measured before. gfortran and ifx are unchanged. The owner
+accepted the new counts on 2026-12-13: they are the counts nvfortran's builds now keep.
+
 Measured on 2026-12-06, v13 (15168 values), optimised builds (#13's 4.3, the tree 21b11c3fbd90; every build's suite
 passed, 62/62 in R8P and 58/58 in R4P):
 

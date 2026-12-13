@@ -524,6 +524,8 @@ not in `RK_SCHEMES`, whose every scheme is explicit (`is_explicit`).
 | `sspirk-<m>2`, $2 \le m \le 16$ | $m$ | 2 | 1 | no | A-stable | $(-1)^m$ | $2m$ | yes | Ketcheson, Macdonald & Gottlieb (2009), eq. (17): $a_{ii} = 1/(2m)$, $a_{ij} = b_j = 1/m$; $R(z) = ((1 + z/2m)/(1 - z/2m))^m$; $m = 1$ is `gauss-1` |
 | `sspirk-<m>3`, $2 \le m \le 16$ | $m$ | 3 | 1 | no | **not A-stable** | $> 1$ | $m - 1 + \sqrt{m^2 - 1}$ | no | Ketcheson, Macdonald & Gottlieb (2009), eq. (18): $a_{ii} = (1 - \sqrt{(m-1)/(m+1)})/2$, $a_{ij} = 1/\sqrt{m^2 - 1}$, $b_j = 1/m$ |
 
+The two implicit SSP families by name: `sspirk-22`, `sspirk-32`, `sspirk-42`, `sspirk-52`, `sspirk-62`, `sspirk-72`, `sspirk-82`, `sspirk-92`, `sspirk-102`, `sspirk-112`, `sspirk-122`, `sspirk-132`, `sspirk-142`, `sspirk-152`, `sspirk-162`; `sspirk-23`, `sspirk-33`, `sspirk-43`, `sspirk-53`, `sspirk-63`, `sspirk-73`, `sspirk-83`, `sspirk-93`, `sspirk-103`, `sspirk-113`, `sspirk-123`, `sspirk-133`, `sspirk-143`, `sspirk-153`, `sspirk-163`.
+
 Every coefficient comes from `notes/methods/dirk/<name>.json`, checked by `notes/dirk-imex-check.py` (order conditions,
 stage order, stiff accuracy, $R(-\infty)$, A-stability, in 100 digits) before `selah_schemes_dirk.F90` is generated
 from it. Their stability regions are the outside of bounded sets: `real_axis_bound()` and `imag_axis_bound()` give 100,

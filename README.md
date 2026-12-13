@@ -125,16 +125,18 @@ Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_
 - **[Explicit Runge–Kutta](https://szaghi.github.io/SELAH/reference/schemes#runge–kutta-schemes)**: one step from the current state, through its
   stages; the Butcher form for every scheme, a low-storage form where one exists.
   - *Strong-stability preserving*: `euler`, `ssp-22`, `ssp-33`, `ssp-53`, `ssp-63`, `ssp-54`, `ssp-104` (two registers
-    in Ketcheson's form), Ketcheson's families `ssprk-32` … `ssprk-162` and `ssprk-93`, `ssprk-163` (two registers
-    whatever the stages), `ssp-43` with an embedded estimate, and the [linear-SSP family](https://szaghi.github.io/SELAH/reference/schemes#the-linear-ssp-family)
-    `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
+    in Ketcheson's form), Ketcheson's families `ssprk-32`, `ssprk-42`, `ssprk-52`, `ssprk-62`, `ssprk-72`, `ssprk-82`,
+    `ssprk-92`, `ssprk-102`, `ssprk-112`, `ssprk-122`, `ssprk-132`, `ssprk-142`, `ssprk-152`, `ssprk-162` and
+    `ssprk-93`, `ssprk-163` (two registers whatever the stages), `ssp-43` with an embedded estimate, and the [linear-SSP
+    family](https://szaghi.github.io/SELAH/reference/schemes#the-linear-ssp-family) `lssp-<s>`, `lssp-<s>-1` (their
+    order holds on linear problems only): the stage is a convex combination of forward-Euler steps.
   - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
     whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region. The pairs of
     Kennedy, Carpenter and Lewis, `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` and `kcl-43-3r`, `kcl-54-3r`, adapt their
     step in four or five registers. Ketcheson's minimum-storage schemes, `ketcheson-43-3s`, `pkd-53-3s`, `pkd-94-3s`, `pkd-105-3s`
     and the pairs `rdpk-32-3s`, `rdpk-43-3s`, `rdpk-54-3s`, take three registers, four with an estimate.
   - *Classical, fixed step*: `rk4`, `runge-2`, `ralston-2`, `heun-2`, `heun-3`, `kutta-3`, `ralston-4`, `shanks-4`,
-    `butcher-6`, `jiang-shu-4`, and Wang & Spiteri's `wang-spiteri-21`, `-32`, `-33`, `-53` (built for WENO's
+    `butcher-6`, `jiang-shu-4`, and Wang & Spiteri's `wang-spiteri-21`, `wang-spiteri-32`, `wang-spiteri-33`, `wang-spiteri-53` (built for WENO's
     linear stability).
   - *High order, fixed step*: `shanks-7`, `shanks-7b`, `shanks-8`, `cooper-verner-8`, `tmy-7s`, `stepanov-10`,
     `zhang-10`, from the original papers, their order conditions checked in extended precision.
@@ -162,15 +164,23 @@ Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_
   - *Adams–Moulton*: `am-<k>` (`am-0` backward Euler, `am-1` the trapezoid rule); *Adams–Bashforth–Moulton*
     predictor-correctors `abm-<k>`.
   - *Backward differentiation*: `bdf-<k>`, for stiff problems.
+  - *[IMEX multistep](https://szaghi.github.io/SELAH/reference/schemes#imex-multistep)* (Ascher, Ruuth & Wetton): `sbdf-1`, `sbdf-2`, `sbdf-3`, `sbdf-4`,
+    `cnab`, `mcnab`, `cnlf`, a stiff term implicit and the rest explicit, on the levels of the history.
   - *[Nordsieck form](https://szaghi.github.io/SELAH/reference/schemes#the-nordsieck-form)*: `nordsieck_stepper` runs the Adams methods and the
     BDF at a step and an order that change between steps.
 - **[Diagonally implicit Runge–Kutta](https://szaghi.github.io/SELAH/reference/schemes#diagonally-implicit-runge–kutta-schemes)**: each stage an
   implicit equation, solved by your solver or by fixed-point stages ([Stiff terms](https://szaghi.github.io/SELAH/cookbook/stiff#a-dirk-step)).
-  - *L-stable, stiffly accurate*: `backward-euler`, `alexander-2`, `alexander-3`, `kc-sdirk-3`.
+  - *L-stable, stiffly accurate*: `backward-euler`, `alexander-2`, `alexander-3`, `kc-sdirk-3`; `tr-bdf2` (the
+    trapezoidal rule, then the two-step BDF, with an embedded estimate).
   - *With an embedded estimate*: `hw-sdirk-43`, `kc-sdirk-43`, `kc-esdirk-3`, `kc-esdirk-4`, `kc-esdirk-5`, `kc-esdirk-437`, `kc-esdirk-548`.
   - *Fifth order*: `kc-sdirk-5`.
   - *Weak stage order, no order reduction on stiff problems*: `wso-432`, `wso-433`, `wso-643`, `wso-744`, `wso-1254`, `wso-1255`.
-  - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson), `crouzeix-3`.
+  - *A-stable*: `gauss-1` (the implicit midpoint rule), `trapezoid` (Crank–Nicolson), `crouzeix-3`, `norsett-sdirk-34` (fourth order on three stages).
+  - *SSP, implicit* (Ketcheson, Macdonald & Gottlieb): second order and A-stable, `sspirk-22`, `sspirk-32`, `sspirk-42`,
+    `sspirk-52`, `sspirk-62`, `sspirk-72`, `sspirk-82`, `sspirk-92`, `sspirk-102`, `sspirk-112`, `sspirk-122`,
+    `sspirk-132`, `sspirk-142`, `sspirk-152`, `sspirk-162`; third order, `sspirk-23`, `sspirk-33`, `sspirk-43`,
+    `sspirk-53`, `sspirk-63`, `sspirk-73`, `sspirk-83`, `sspirk-93`, `sspirk-103`, `sspirk-113`, `sspirk-123`,
+    `sspirk-133`, `sspirk-143`, `sspirk-153`, `sspirk-163` (not A-stable).
 - **[IMEX pairs](https://szaghi.github.io/SELAH/reference/schemes#imex-schemes)**: a non-stiff term explicit and a stiff
   one implicit on the same stages, the stiff one solved by your solver or by fixed-point stages ([IMEX pairs](https://szaghi.github.io/SELAH/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.
