@@ -105,14 +105,14 @@ type :: magnus_stepper
    real(R_P)              :: tdone = 0._R_P              !< The fraction of the active exponential done.
    real(R_P)              :: ww = 0._R_P                 !< w.w of the current iteration.
    real(R_P)              :: hm(MAGNUS_MAX_KRYLOV + 1,MAGNUS_MAX_KRYLOV) = 0._R_P !< Hessenberg matrix.
-   real(R_P), pointer     :: coef_d(:) => null()         !< Coefficients for the Krylov kernels (device).
+   real(R_P), pointer, contiguous :: coef_d(:) => null()         !< Coefficients for the Krylov kernels (device).
    integer(I4P)           :: req = MAGNUS_DONE           !< The pending request.
    integer(I4P)           :: k_node = 0_I4P              !< The node of MAGNUS_NODE.
    integer(I4P)           :: j_exp = 0_I4P               !< The exponential of MAGNUS_APPLY and MAGNUS_ACTION.
    real(R_P)              :: h = 0._R_P                  !< The step.
-   real(R_P), pointer     :: regs(:,:,:,:,:,:) => null() !< The blocks at the nodes (dense), the basis (Krylov).
-   real(R_P), pointer     :: a_d(:,:) => null()          !< a, device.
-   real(R_P), pointer     :: q(:,:,:,:,:) => null()      !< The caller's state.
+   real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< The blocks at the nodes (dense), the basis (Krylov).
+   real(R_P), pointer, contiguous :: a_d(:,:) => null()          !< a, device.
+   real(R_P), pointer, contiguous :: q(:,:,:,:,:) => null()      !< The caller's state.
    integer(I4P)           :: lb(5) = 0_I4P, ub(5) = -1_I4P !< The field's bounds.
    contains
       procedure, pass(self) :: initialize     !< The scheme, the field's bounds, the action.

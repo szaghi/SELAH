@@ -1,7 +1,8 @@
    ! The rank-k fronts of the stepper (selah_stepper), included once per rank 1 to 4 with SELAH_FRONT_RANK, its
    ! assumed-shape dimensions SELAH_FRONT_DIMS, the specific names and SELAH_VIEW_BOUNDS. Each front checks that q has
    ! the field's rank and bounds, then passes q to the explicit-shape bridge: the field as the rank-5 array it is in
-   ! memory, no copy when it is contiguous (selah_box: the dimensions as rank 5).
+   ! memory, no copy when it is contiguous (selah_box: the dimensions as rank 5). A device build stops on a strided
+   ! array instead (#15 D8): its copy-in at the bridge would be a host copy of device memory.
    subroutine SELAH_BEGIN_STEP(self, bx, q, mask, mask_comp)
    !< begin_step for a field of rank k < 5.
    class(stepper), intent(inout)        :: self                    !< Stepper.
@@ -11,9 +12,9 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call begin_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
    endsubroutine SELAH_BEGIN_STEP
 
@@ -29,12 +30,13 @@
    real(R_P),      intent(in), optional :: decay(SELAH_FRONT_DIMS) !< Decay rate (q's shape).
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    if (present(decay)) then
+      call check_contiguous(is_contiguous(decay))
       if (any(shape(decay) /= shape(q))) error stop 'selah stepper: decay must have the shape of q'
    endif
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call begin_stage_x(self, k, bx, dt, ubq, q, ubm, mask, mask_comp, decay)
    endsubroutine SELAH_BEGIN_STAGE
 
@@ -49,9 +51,9 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call end_stage_x(self, k, bx, dt, ubq, q, ubm, mask, mask_comp)
    endsubroutine SELAH_END_STAGE
 
@@ -67,15 +69,17 @@
    real(R_P),      intent(in),    optional :: decay(SELAH_FRONT_DIMS) !< Decay rate (q's shape).
    integer(I4P)                            :: ubq(5), ubm(5)         !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    if (present(dq)) then
+      call check_contiguous(is_contiguous(dq))
       if (any(shape(dq) /= shape(q))) error stop 'selah stepper: dq must have the shape of q'
    endif
    if (present(decay)) then
+      call check_contiguous(is_contiguous(decay))
       if (any(shape(decay) /= shape(q))) error stop 'selah stepper: decay must have the shape of q'
    endif
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call finish_step_x(self, bx, dt, ubq, q, dq, ubm, mask, mask_comp, decay)
    endsubroutine SELAH_FINISH_STEP
 
@@ -88,9 +92,9 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call reject_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
    endsubroutine SELAH_REJECT_STEP
 
@@ -106,10 +110,11 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
+   call check_contiguous(is_contiguous(u))
    if (any(shape(u) /= shape(q))) error stop 'selah stepper: u must have the shape of q'
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call dense_output_x(self, theta, bx, dt, ubq, q, u, ubm, mask, mask_comp)
    endsubroutine SELAH_DENSE
 
@@ -126,13 +131,15 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
+   call check_contiguous(is_contiguous(u))
    if (any(shape(u) /= shape(q))) error stop 'selah stepper: u must have the shape of q'
    if (present(r_end)) then
+      call check_contiguous(is_contiguous(r_end))
       if (any(shape(r_end) /= shape(q))) error stop 'selah stepper: r_end must have the shape of q'
    endif
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call hermite_output_x(self, theta, bx, dt, ubq, q, u, r_end, ubm, mask, mask_comp)
    endsubroutine SELAH_HERMITE
 
@@ -150,9 +157,9 @@
    logical,        intent(in), optional :: second                  !< The second estimate (b - b_hat2).
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call step_error_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    endsubroutine SELAH_STEP_ERROR
 
@@ -170,9 +177,9 @@
    logical,        intent(in), optional :: second                  !< The second estimate (b - b_hat2).
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call step_error_tol_x(self, bx, dt, ubq, q, atol, rtol, emax, esum, ncells, ubm, mask, mask_comp, second)
    endsubroutine SELAH_STEP_ERROR_TOL
 
@@ -186,7 +193,7 @@
    real(R_P),      intent(out)   :: ratio                !< Smallest admissible ratio.
    integer(I4P)                  :: ubq(5)               !< Upper bounds of q, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    call step_constraint_x(self, bx, dt, ubq, q, constraints, ratio)
    endsubroutine SELAH_STEP_CONSTRAINT
 
@@ -202,9 +209,9 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call initial_step_norms_x(self, bx, ubq, q, atol, rtol, parts, ncells, ubm, mask, mask_comp)
    endsubroutine SELAH_INIT_NORMS
 
@@ -218,9 +225,9 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call initial_step_probe_x(self, bx, h0, ubq, q, ubm, mask, mask_comp)
    endsubroutine SELAH_INIT_PROBE
 
@@ -237,9 +244,9 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call initial_step_difference_x(self, bx, h0, ubq, q, atol, rtol, dmax, dsum, ncells, ubm, mask, mask_comp)
    endsubroutine SELAH_INIT_DIFF
 
@@ -327,9 +334,10 @@
    integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
    integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
 
-   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq)
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
+   call check_contiguous(is_contiguous(u))
    if (any(shape(u) /= shape(q))) error stop 'selah stepper: the look-ahead state must have the shape of q'
    ubm = ubq
-   if (present(mask)) ubm = front_ub(bx, shape(mask, kind=I4P))
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
    call lookahead_x(self, k, bx, dt, ubq, q, u, ubm, mask, mask_comp)
    endsubroutine SELAH_LOOKAHEAD

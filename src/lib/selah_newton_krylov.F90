@@ -79,12 +79,12 @@ type :: newton_krylov
    real(R_P)              :: h(NK_MAX_RESTART + 1,NK_MAX_RESTART) = 0._R_P !< Hessenberg matrix, rotated.
    real(R_P)              :: g(NK_MAX_RESTART + 1) = 0._R_P !< The rotated right-hand side.
    real(R_P)              :: cs(NK_MAX_RESTART) = 0._R_P, sn(NK_MAX_RESTART) = 0._R_P !< Givens rotations.
-   real(R_P), pointer     :: coef_d(:) => null()         !< Coefficients for the device kernels.
-   real(R_P), pointer     :: regs(:,:,:,:,:,:) => null() !< V(1 .. m + 1), Z, U + eps z, R(U + eps z).
+   real(R_P), pointer, contiguous :: coef_d(:) => null()         !< Coefficients for the device kernels.
+   real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< V(1 .. m + 1), Z, U + eps z, R(U + eps z).
    integer(I4P)           :: lbr(5) = 0_I4P, ubr(5) = -1_I4P !< The registers' bounds.
-   real(R_P), pointer     :: e(:,:,:,:,:) => null()      !< E (the stage's).
-   real(R_P), pointer     :: y(:,:,:,:,:) => null()      !< U (the stage state).
-   real(R_P), pointer     :: r(:,:,:,:,:) => null()      !< R(U) (the stage's register).
+   real(R_P), pointer, contiguous :: e(:,:,:,:,:) => null()      !< E (the stage's).
+   real(R_P), pointer, contiguous :: y(:,:,:,:,:) => null()      !< U (the stage state).
+   real(R_P), pointer, contiguous :: r(:,:,:,:,:) => null()      !< R(U) (the stage's register).
    contains
       procedure, pass(self) :: initialize       !< Cycle length, tolerances, preconditioning.
       procedure, pass(self) :: destroy          !< Free the registers.

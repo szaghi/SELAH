@@ -2353,15 +2353,17 @@ contains
    endselect
    endfunction rhs_slot
 
-   subroutine check_front(self, bx, rank, shp, ub)
-   !< A rank-k front: the box and the stepper have the field's rank, q has the field's shape; ub, q's upper bounds as
-   !< rank 5.
-   class(stepper), intent(in)  :: self     !< Stepper.
-   type(box),      intent(in)  :: bx       !< Box.
-   integer(I4P),   intent(in)  :: rank     !< Rank of the front.
-   integer(I4P),   intent(in)  :: shp(:)   !< Shape of q.
-   integer(I4P),   intent(out) :: ub(5)    !< Upper bounds of q as rank 5.
+   subroutine check_front(self, bx, rank, shp, ub, contiguous_q)
+   !< A rank-k front: the box and the stepper have the field's rank, q has the field's shape (and, in a device build,
+   !< is contiguous); ub, q's upper bounds as rank 5.
+   class(stepper), intent(in)  :: self         !< Stepper.
+   type(box),      intent(in)  :: bx           !< Box.
+   integer(I4P),   intent(in)  :: rank         !< Rank of the front.
+   integer(I4P),   intent(in)  :: shp(:)       !< Shape of q.
+   integer(I4P),   intent(out) :: ub(5)        !< Upper bounds of q as rank 5.
+   logical,        intent(in)  :: contiguous_q !< q is contiguous.
 
+   call check_contiguous(contiguous_q)
    if (self%rank /= rank) error stop 'selah stepper: q does not have the rank the stepper was initialised with'
    if (bx%rank /= rank .or. (bx%components .neqv. self%components)) &
       error stop 'selah stepper: the box does not have the rank (or the components) of q'
@@ -2369,6 +2371,31 @@ contains
    if (any(bx%lb /= self%lb) .or. any(ub /= self%ub)) &
       error stop 'selah stepper: q does not have the bounds the stepper was initialised with'
    endsubroutine check_front
+
+   subroutine check_contiguous(contiguous_array)
+   !< In a device build an array of a rank-k front must be contiguous (#15 D8): the explicit-shape bridge would copy a
+   !< strided section in and out on the host, which on device data reads and writes device memory from the host. A host
+   !< build keeps the copy, which is legal there.
+   logical, intent(in) :: contiguous_array !< The array is contiguous.
+
+#if defined DEV_OAC || defined DEV_OMP
+   if (.not. contiguous_array) error stop 'selah stepper: in a device build the arrays of a rank-k front must be '// &
+                                          'contiguous (a strided section would be copied through the host)'
+#else
+   if (contiguous_array) return ! a host build: the bridge's copy-in is legal
+#endif
+   endsubroutine check_contiguous
+
+   function front_mask_ub(bx, shp, contiguous_mask) result(ub)
+   !< front_ub of a mask, which must be contiguous in a device build (check_contiguous).
+   type(box),    intent(in) :: bx              !< Box.
+   integer(I4P), intent(in) :: shp(:)          !< Shape of the mask.
+   logical,      intent(in) :: contiguous_mask !< The mask is contiguous.
+   integer(I4P)             :: ub(5)           !< Upper bounds.
+
+   call check_contiguous(contiguous_mask)
+   ub = front_ub(bx, shp)
+   endfunction front_mask_ub
 
    pure function front_ub(bx, shp) result(ub)
    !< Upper bounds, as rank 5, of an array of shape shp with the box's lower bounds (a mask: its own components).

@@ -106,7 +106,12 @@ call st%finish_step(bx, dt, q)
 ```
 
 - **No copy.** A lower-rank `q` reaches the rank-5 procedures as the rank-5 array it is in memory, through an
-  explicit-shape dummy, with no copy when it is contiguous. In a device build it must be contiguous.
+  explicit-shape dummy, with no copy when it is contiguous. In a device build every array of a front (`q`, the mask,
+  `dq`, `decay`, `u`, `r_end`) must be contiguous: a strided section is copied in and out on the host, which on
+  device data reads and writes device memory from the host. A front that receives a strided array in a device build
+  stops. nvfortran 26.9 does not let it get that far: it copies a strided actual into a contiguous temporary at the call
+  of any assumed-shape dummy, even one with the `target` attribute, so the copy, and with device data the crash, comes
+  from the caller's own call (#15 1.2). A host build keeps the copy, which is legal there.
 - **Checked at every call:** the box and the stepper have `q`'s rank, and `q` has the bounds given to `initialize`.
 - **The views.** `stage_state()` and `rhs_register()` keep their rank-5 result. A function cannot be generic on the
   rank of its result, so the rank-k pointers are the subroutines `stage_state_view(u)` and `rhs_register_view(r)`,

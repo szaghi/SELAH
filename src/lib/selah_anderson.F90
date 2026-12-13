@@ -48,8 +48,8 @@ type :: anderson_mixing
    integer(I4P)           :: newest = 0_I4P            !< The ring slot of the newest difference.
    real(R_P), allocatable :: gram(:,:)                 !< dF_i.dF_j, by ring slot.
    real(R_P), allocatable :: coef(:)                   !< The mixing coefficients, by ring slot (host).
-   real(R_P), pointer     :: coef_d(:) => null()       !< Their device copy.
-   real(R_P), pointer     :: regs(:,:,:,:,:,:) => null() !< f, G(x), then dF and dG by ring slot.
+   real(R_P), pointer, contiguous :: coef_d(:) => null()       !< Their device copy.
+   real(R_P), pointer, contiguous :: regs(:,:,:,:,:,:) => null() !< f, G(x), then dF and dG by ring slot.
    integer(I4P)           :: lbr(5) = 0_I4P, ubr(5) = -1_I4P !< The registers' bounds.
    contains
       procedure, pass(self) :: initialize !< Depth and tolerances.
