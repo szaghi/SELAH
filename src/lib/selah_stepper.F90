@@ -279,6 +279,11 @@ type :: stepper
    real(R_P),    pointer       :: ix_ee_d(:,:) => null()  !< Their error weights (column e), device resident.
    integer(I4P), pointer       :: ix_es_d(:,:) => null()  !< Their registers (column e), device resident.
    integer(I4P), pointer       :: dense_s_d(:) => null()  !< The registers of the dense outputs' nonzero weights, device.
+   ! #15 2.3: FSAL by re-indexing; with fs_odd, logical residual 1 is in register s+1 and logical s in register 2
+   logical                     :: fs_odd = .false.        !< The parity of the accepted FSAL steps.
+   integer(I4P), pointer       :: ix_s2_d(:,:) => null()  !< ix_s_d with the odd parity's registers, device resident.
+   integer(I4P), pointer       :: ix_bs2_d(:) => null()   !< ix_bs_d with the odd parity's registers, device resident.
+   integer(I4P), pointer       :: ix_es2_d(:,:) => null() !< ix_es_d with the odd parity's registers, device resident.
    logical                     :: dense_ready = .false.   !< A Butcher step is finished: its residuals give output.
    real(R_P), pointer          :: atol_d(:) => null()     !< step_error's absolute tolerance per component, device resident.
    real(R_P), pointer          :: rtol_d(:) => null()     !< step_error's relative tolerance per component, device resident.
@@ -1185,6 +1190,10 @@ contains
    if (associated(self%ix_ee_d)) call dev_free(self%ix_ee_d)
    if (associated(self%ix_es_d)) call dev_free(self%ix_es_d)
    if (associated(self%dense_s_d)) call dev_free(self%dense_s_d)
+   if (associated(self%ix_s2_d)) call dev_free(self%ix_s2_d)
+   if (associated(self%ix_bs2_d)) call dev_free(self%ix_bs2_d)
+   if (associated(self%ix_es2_d)) call dev_free(self%ix_es2_d)
+   nullify(self%ix_s2_d, self%ix_bs2_d, self%ix_es2_d) ; self%fs_odd = .false.
    nullify(self%ix_c_d, self%ix_s_d, self%ix_b_d, self%ix_bs_d, self%ix_eb_d, self%ix_ee_d, self%ix_es_d, self%dense_s_d)
    if (allocated(self%ix_row)) deallocate(self%ix_row, self%ix_n)
    self%ix_b = .false. ; self%ix_nb = 0_I4P ; self%ix_e = .false. ; self%ix_ne = 0_I4P
@@ -1258,8 +1267,8 @@ contains
    if (self%form == FORM_BUTCHER) then
       if (self%step_open .and. self%k_last >= 1_I4P .and. first_row_explicit(self)) then ! begun again
          self%reuse1 = .true.                    ! (rejected): stage 1's residual is still R(q^n) (an explicit row)
-      elseif (self%fsal_ready) then ! the last stage's residual of the accepted step is R(q^n) at t^n
-         call selah_copy(bx, self%regs(:,:,:,:,:,self%nstages+1), self%regs(:,:,:,:,:,2), mask, mask_comp)
+      elseif (self%fsal_ready) then ! the last stage's residual of the accepted step is R(q^n) at t^n: its register
+         self%fs_odd = .not. self%fs_odd ! becomes stage 1's, no copy (#15 2.3)
          self%reuse1 = .true.
       endif
    endif
@@ -1312,13 +1321,17 @@ contains
    if (present(decay) .and. self%dk) error stop 'selah stepper: decay= is the explicit Runge–Kutta schemes'''
    if (present(decay)) then
       call check_decay(self, present(mask))
+      call fsal_identity(self, bx, mask, mask_comp)
       if (.not. self%on_q(k)) &
          call stage_state_exp_box(bx, k-1_I4P, dt, self%at_d(:,k), self%bt%c(k), q, self%regs(:,:,:,:,:,2:), decay, &
                                   self%regs(:,:,:,:,:,1))
    elseif ((self%form == FORM_BUTCHER .or. self%ls) .and. self%dk) then
       if (.not. self%on_q(k)) call dirk_stage_state(self, k, bx, dt, q, mask, mask_comp)
    elseif (self%form == FORM_BUTCHER .and. .not. self%on_q(k)) then
-      if (listed_row(self, k)) then ! row k of A has a zero: its nonzero terms only (#15 2.2)
+      if (self%fs_odd) then ! the FSAL parity odd: the row's list through the swapped registers (#15 2.3)
+         call selah_stage_state(bx, self%ix_n(k), dt, self%ix_c_d(:,k), q, self%regs(:,:,:,:,:,2:), &
+                                self%regs(:,:,:,:,:,1), mask, mask_comp, masked_q=self%masked_q, slot=self%ix_s2_d(:,k))
+      elseif (listed_row(self, k)) then ! row k of A has a zero: its nonzero terms only (#15 2.2)
          call selah_stage_state(bx, self%ix_n(k), dt, self%ix_c_d(:,k), q, self%regs(:,:,:,:,:,2:), &
                                 self%regs(:,:,:,:,:,1), mask, mask_comp, masked_q=self%masked_q, slot=self%ix_s_d(:,k))
       else
@@ -1472,9 +1485,13 @@ contains
    if (present(decay)) then
       call check_decay(self, present(mask))
       if (present(dq)) error stop 'selah stepper: the step residual dq is not computed with decay'
+      call fsal_identity(self, bx, mask, mask_comp)
       call step_update_exp_box(bx, self%nstages, dt, self%b_d, self%regs(:,:,:,:,:,2:), decay, q)
    elseif (self%form == FORM_BUTCHER) then
-      if (self%ix_b) then ! b has a zero: its nonzero terms only (#15 2.2)
+      if (self%fs_odd) then ! the FSAL parity odd (#15 2.3)
+         call selah_step_update(bx, self%ix_nb, dt, self%ix_b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp, &
+                                slot=self%ix_bs2_d)
+      elseif (self%ix_b) then ! b has a zero: its nonzero terms only (#15 2.2)
          call selah_step_update(bx, self%ix_nb, dt, self%ix_b_d, self%regs(:,:,:,:,:,2:), q, dq, mask, mask_comp, &
                                 slot=self%ix_bs_d)
       else
@@ -1812,6 +1829,10 @@ contains
       call rkc_estimate(self, bx, dt, q, mask, mask_comp)
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,1), q, atol, rtol, emax, esum, ncells, &
                                 mask, mask_comp)
+   elseif (self%fs_odd .and. allocated(self%bt%b_hat)) then ! the FSAL parity odd (#15 2.3)
+      e = merge(2_I4P, 1_I4P, is_second(second))
+      call selah_step_error(bx, self%ix_ne(e), dt, self%ix_eb_d(:,e), self%ix_ee_d(:,e), self%regs(:,:,:,:,:,2:), q, &
+                            atol, rtol, emax, esum, ncells, mask, mask_comp, slot=self%ix_es2_d(:,e))
    elseif (self%ix_e(merge(2_I4P, 1_I4P, is_second(second)))) then ! the terms with b_k or the error weight nonzero
       e = merge(2_I4P, 1_I4P, is_second(second))                     ! (#15 2.2)
       call selah_step_error(bx, self%ix_ne(e), dt, self%ix_eb_d(:,e), self%ix_ee_d(:,e), self%regs(:,:,:,:,:,2:), q, &
@@ -1894,6 +1915,10 @@ contains
       call rkc_estimate(self, bx, dt, q, mask, mask_comp)
       call selah_step_error_acc(bx, self%regs(:,:,:,:,:,4), self%regs(:,:,:,:,:,1), q, self%atol_d, self%rtol_d, emax, &
                                 esum, ncells, mask, mask_comp)
+   elseif (self%fs_odd .and. allocated(self%bt%b_hat)) then ! the FSAL parity odd (#15 2.3)
+      e = merge(2_I4P, 1_I4P, is_second(second))
+      call selah_step_error(bx, self%ix_ne(e), dt, self%ix_eb_d(:,e), self%ix_ee_d(:,e), self%regs(:,:,:,:,:,2:), q, &
+                            self%atol_d, self%rtol_d, emax, esum, ncells, mask, mask_comp, slot=self%ix_es2_d(:,e))
    elseif (self%ix_e(merge(2_I4P, 1_I4P, is_second(second)))) then ! as step_error_r5 (#15 2.2)
       e = merge(2_I4P, 1_I4P, is_second(second))
       call selah_step_error(bx, self%ix_ne(e), dt, self%ix_eb_d(:,e), self%ix_ee_d(:,e), self%regs(:,:,:,:,:,2:), q, &
@@ -1941,6 +1966,7 @@ contains
       self%cons_h = constraints
       c = constraints ; call dev_memcpy_to_device(dst=self%cons_d, src=c)
    endif
+   call fsal_identity(self, bx) ! the constraint kernel has no slot lists (#15 2.3)
    call step_constraint_box(bx, self%nk, dt, self%b_d, self%regs(:,:,:,:,:,2:), q, self%cons_d, ratio)
    endsubroutine step_constraint_r5
 
@@ -2443,7 +2469,38 @@ contains
    call dev_assign_to_device(dst=self%ix_b_d, src=b) ; call dev_assign_to_device(dst=self%ix_bs_d, src=bs)
    call dev_assign_to_device(dst=self%ix_eb_d, src=eb) ; call dev_assign_to_device(dst=self%ix_ee_d, src=ee)
    call dev_assign_to_device(dst=self%ix_es_d, src=es) ; call dev_assign_to_device(dst=self%dense_s_d, src=bs)
+   ! the same lists with registers 1 and s swapped: the FSAL parity odd (#15 2.3)
+   where (sl == 1_I4P) ; sl = -1_I4P ; elsewhere (sl == s) ; sl = 1_I4P ; endwhere
+   where (sl == -1_I4P) sl = s
+   where (bs == 1_I4P) ; bs = -1_I4P ; elsewhere (bs == s) ; bs = 1_I4P ; endwhere
+   where (bs == -1_I4P) bs = s
+   where (es == 1_I4P) ; es = -1_I4P ; elsewhere (es == s) ; es = 1_I4P ; endwhere
+   where (es == -1_I4P) es = s
+   call dev_assign_to_device(dst=self%ix_s2_d, src=sl) ; call dev_assign_to_device(dst=self%ix_bs2_d, src=bs)
+   call dev_assign_to_device(dst=self%ix_es2_d, src=es)
    endsubroutine build_term_lists
+
+   subroutine fsal_identity(self, bx, mask, mask_comp)
+   !< The FSAL parity back to even for a kernel without slot lists (decay=, step_constraint; #15 2.3): before the last
+   !< stage's residual exists, logical residual 1 is copied from register s+1 into register 2 (the copy 2.3 removed);
+   !< after it, registers 2 and s+1 are swapped through the stage-state register, free once the stages are done.
+   class(stepper), intent(inout)        :: self      !< Stepper.
+   type(box),      intent(in)           :: bx        !< Box.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   integer(I4P)                         :: s1        !< Register s + 1.
+
+   if (.not. self%fs_odd) return
+   s1 = self%nstages + 1_I4P
+   if (self%k_last >= self%nstages) then
+      call selah_copy(bx, self%regs(:,:,:,:,:,2), self%regs(:,:,:,:,:,1), mask, mask_comp)
+      call selah_copy(bx, self%regs(:,:,:,:,:,s1), self%regs(:,:,:,:,:,2), mask, mask_comp)
+      call selah_copy(bx, self%regs(:,:,:,:,:,1), self%regs(:,:,:,:,:,s1), mask, mask_comp)
+   else
+      call selah_copy(bx, self%regs(:,:,:,:,:,s1), self%regs(:,:,:,:,:,2), mask, mask_comp)
+   endif
+   self%fs_odd = .false.
+   endsubroutine fsal_identity
 
    pure function listed_row(self, k) result(yes)
    !< Stage k's state goes through the list of its row (#15 2.2).
@@ -2470,11 +2527,11 @@ contains
    integer(I4P)                         :: sl(size(w)) !< Their registers.
    integer(I4P)                         :: j, m      !< Counters.
 
-   if (associated(self%dense_s_d) .and. any(w == 0._R_P)) then
+   if (associated(self%dense_s_d) .and. (any(w == 0._R_P) .or. self%fs_odd)) then
       wc = 0._R_P ; sl = 1_I4P ; m = 0_I4P
       do j=1, size(w, kind=I4P)
          if (w(j) /= 0._R_P) then
-            m = m + 1_I4P ; wc(m) = w(j) ; sl(m) = j
+            m = m + 1_I4P ; wc(m) = w(j) ; sl(m) = fs_slot(self, j) ! the register of residual j (#15 2.3)
          endif
       enddo
       call dev_memcpy_to_device(dst=self%dense_d, src=wc) ; call dev_memcpy_to_device(dst=self%dense_s_d, src=sl)
@@ -2873,9 +2930,15 @@ contains
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: the look-ahead state is the Butcher form''s'
    if (self%dk) error stop 'selah stepper: the look-ahead state is the explicit schemes'' (a DIRK stage is solved)'
    if (k /= self%k_active) error stop 'selah stepper: lookahead(k) inside the window of stage k, after its residual'
-   if (k < self%nstages) then
+   if (k < self%nstages .and. self%fs_odd) then ! the FSAL parity odd: the lists of 2.2 (#15 2.3)
+      call selah_stage_state(bx, self%ix_n(k+1), dt, self%ix_c_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, &
+                             mask_comp, masked_q=self%masked_q, slot=self%ix_s2_d(:,k+1))
+   elseif (k < self%nstages) then
       call selah_stage_state(bx, k, dt, self%at_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
                              masked_q=self%masked_q)
+   elseif (self%fs_odd) then
+      call selah_stage_state(bx, self%ix_nb, dt, self%ix_b_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
+                             masked_q=self%masked_q, slot=self%ix_bs2_d)
    else
       call selah_stage_state(bx, k, dt, self%b_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
                              masked_q=self%masked_q)
@@ -3182,10 +3245,22 @@ contains
    integer(I4P),   intent(in) :: i    !< Row.
    integer(I4P)               :: slot !< Register slot.
 
-   slot = i + 1_I4P
+   slot = fs_slot(self, i) + 1_I4P
    if (self%im) slot = 2_I4P * i
    if (self%ls) slot = 3_I4P + 2_I4P * modulo(i - 1_I4P, self%ls_r - 1_I4P) ! the ring of the low-storage form
    endfunction kslot_e
+
+   pure function fs_slot(self, j) result(slot)
+   !< The register (counted from 2) of logical residual j: j, or with the FSAL parity odd s for 1 and 1 for s (#15 2.3).
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: j    !< Logical residual.
+   integer(I4P)               :: slot !< Register, counted from 2.
+
+   slot = j
+   if (.not. self%fs_odd) return
+   if (j == 1_I4P) slot = self%nstages
+   if (j == self%nstages) slot = 1_I4P
+   endfunction fs_slot
 
    pure function kslot_i(self, i) result(slot)
    !< The register of row i's implicit stage derivative: K_i of a DIRK (slot i + 1), K^I_i of a pair (slot 2i + 1).

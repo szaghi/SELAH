@@ -14,6 +14,11 @@ program selah_test_fsal
 !<+ **Invalidation.** After an accepted fsal step, invalidate_residuals() (the caller changed q): stage 1 is evaluated
 !<  again; after a rejected one, the same. A caller that writes the residual anyway gets bitwise the same step.
 !<+ **The other forms.** stage_needs_residual is true for every stage of the two-register and 2N forms.
+!<+ **Re-indexed, not copied (#15 2.3).** An accepted fsal step swaps the roles of registers 2 and s+1 instead of
+!<  copying. dopri-54 and calvo-65 with fsal=.true. against the same scheme without, whose caller copies the last
+!<  stage's residual (register s+1, kept by rhs_register at stage s) into stage 1's register, as the stepper did
+!<  before: 12 steps, every third rejected once (step_error, begun again with dt/2), dense_output (dopri-54) and
+!<  hermite_output after each accepted step: the solution, the outputs and the error estimates bitwise equal.
 use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -38,6 +43,8 @@ do s=1, size(PAIRS)
 enddo
 call invalidation
 call other_forms
+call reindexed(SCHEME_DOPRI_54, .true.)
+call reindexed(SCHEME_CALVO_65, .false.) ! no continuous extension: hermite_output only
 
 if (failures > 0) error stop 'selah_test_fsal: failed'
 print '(A)', 'selah_test_fsal: ok'
@@ -208,6 +215,84 @@ contains
    call check(all([(st%stage_needs_residual(k), k=1, st%stages())]), '2N form: every stage evaluated')
    call st%destroy
    endsubroutine other_forms
+
+   subroutine reindexed(name, dense)
+   !< The re-indexed fsal against the copy it replaced (#15 2.3), with rejections and dense outputs: bitwise.
+   character(*), intent(in) :: name
+   logical,      intent(in) :: dense !< The scheme has a continuous extension (dense_output).
+   integer(I4P), parameter  :: NSTEPS = 12
+   real(R_P),    parameter  :: DT = 0.01_R_P
+   type(stepper)            :: sa, sb
+   type(box)                :: bx
+   real(R_P), pointer       :: ua(:)=>null(), ub(:)=>null(), oa(:)=>null(), ob(:)=>null(), last(:)=>null()
+   real(R_P)                :: t, h, ea(2), eb(2)
+   integer(I8P)             :: nca, ncb
+   integer(I4P)             :: n, att, na, nb
+   logical                  :: same
+
+   last => null() ! (its initialisation implies save: the run before left it on a freed register)
+   call new_field(ua) ; call new_field(ub) ; call new_field(oa) ; call new_field(ob)
+   bx = box_interior(lb=[0_I4P], ub=[M+1], ngc=1_I4P, components=.false.)
+   call sa%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false., fsal=.true.)
+   call sb%initialize(name, FORM_BUTCHER, lb=[0_I4P], ub=[M+1], components=.false.)
+   t = 0._R_P ; same = .true. ; na = 0 ; nb = 0
+   do n=1, NSTEPS
+      do att=1, merge(2, 1, mod(n, 3) == 0) ! every third step: rejected once, begun again with dt/2
+         h = merge(DT, 0.5_R_P * DT, att == 1)
+         call sa%begin_step(bx, ua) ; call stages(sa, bx, t, h, ua, na, .false.)
+         call sb%begin_step(bx, ub) ; call stages_copy(sb, bx, t, h, ub, nb, last)
+         call sa%step_error(bx, h, ua, 1.e-8_R_P, 1.e-6_R_P, ea(1), ea(2), nca)
+         call sb%step_error(bx, h, ub, 1.e-8_R_P, 1.e-6_R_P, eb(1), eb(2), ncb)
+         same = same .and. all(ea == eb) .and. nca == ncb
+      enddo
+      call sa%finish_step(bx, h, ua) ; call sb%finish_step(bx, h, ub)
+      same = same .and. all(host(ua) == host(ub))
+      if (dense) then
+         call sa%dense_output(0.37_R_P, bx, h, ua, oa) ; call sb%dense_output(0.37_R_P, bx, h, ub, ob)
+         same = same .and. all(host(oa) == host(ob))
+      endif
+      call sa%hermite_output(0.61_R_P, bx, h, ua, oa) ; call sb%hermite_output(0.61_R_P, bx, h, ub, ob)
+      same = same .and. all(host(oa) == host(ob))
+      t = t + h
+   enddo
+   call check(same, name//': re-indexed fsal == the copy it replaced (12 steps, 4 rejections, the dense outputs)')
+   call check(na == nb, name//': both evaluate the same residuals (the copy stands for stage 1)')
+   call sa%destroy ; call sb%destroy
+   call dev_free(ua) ; call dev_free(ub) ; call dev_free(oa) ; call dev_free(ob)
+   endsubroutine reindexed
+
+   subroutine stages_copy(st, bx, t, dt, u, nres, last)
+   !< stages() of a stepper without fsal whose caller does the copy fsal did before #15 2.3: stage 1's residual is the
+   !< last stage's of the step before (its register, kept in last), copied, when the stepper asks for it.
+   type(stepper),      intent(inout) :: st
+   type(box),          intent(in)    :: bx
+   real(R_P),          intent(in)    :: t, dt
+   real(R_P), pointer, intent(inout) :: u(:)
+   integer(I4P),       intent(inout) :: nres
+   real(R_P), pointer, intent(inout) :: last(:)
+   real(R_P), pointer                :: us(:), r(:)
+   integer(I4P)                      :: k
+
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, u)
+      if (st%stage_needs_residual(k)) then
+         call st%rhs_register_view(r)
+         if (k == 1_I4P .and. associated(last)) then
+            call selah_copy(last, r)
+         else
+            if (st%stage_state_is_q(k)) then
+               us => u
+            else
+               call st%stage_state_view(us)
+            endif
+            call riccati_residual(t + st%stage_time(k) * dt, us, r)
+            nres = nres + 1_I4P
+         endif
+         if (k == st%stages()) last => r
+      endif
+      call st%end_stage(k, bx, dt, u)
+   enddo
+   endsubroutine stages_copy
 
    subroutine riccati_residual(tau, us, r)
    !< r = tau us^2 in the interior.

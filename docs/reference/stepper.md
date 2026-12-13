@@ -169,8 +169,14 @@ Two of the Butcher form's stage-1 residuals are known before their stage, and `s
   `dt`: its residual is still in its register. Every scheme whose first row is explicit (not an SDIRK, whose stage 1
   is implicit), no option.
 - **First same as last** (`fsal=.true.`, `first_same_as_last()` schemes: `dopri-54`, `calvo-65`). The last stage's
-  state is $q^{n+1}$ and its time $t^{n+1}$: its residual is the next step's first, and `begin_step` copies it into
-  stage 1's register. Without the option the stepper keeps nothing across steps.
+  state is $q^{n+1}$ and its time $t^{n+1}$: its residual is the next step's first. `begin_step` swaps the roles of
+  stage 1's register and the last stage's instead of copying (#15 2.3): the stage states, the update, the estimates
+  and the dense outputs read their residuals through the lists of the [kernels](./kernels) for the current parity,
+  and `rhs_register()` points where the active stage's residual goes. `decay=` and `step_constraint`, whose kernels
+  have no lists, first put the registers back in order (one copy, or a swap through the stage-state register after
+  the last stage). `selah_test_fsal`: the swapped registers give, bitwise, the step of a caller that copies the last
+  residual into stage 1's register itself, over 12 steps with 4 rejections and the dense outputs. Without the option
+  the stepper keeps nothing across steps.
 - **The RKC2 estimate** (`fsal=.true.` in `FORM_RKC`). The step has $s + 1$ stages, the last evaluating $F(Y_s)$ on
   $q^{n+1}$ for the estimate; its register becomes the next step's $F(Y_0)$, by index, with no copy. A step begun
   again after a rejection keeps $F(q^n)$ too. `selah_test_rkc`: $1 + \sum_n s_n$ evaluations over a run whose $s$

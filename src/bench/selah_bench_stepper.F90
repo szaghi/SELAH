@@ -60,7 +60,7 @@ program selah_bench_stepper
 !<| SELAH stepper, rkc2-16 in FORM_RKC (#14 3.2): Y_0 kept (2), each of the 16 stages one pass of selah_rkc_stage (r, F(Y_0), Y_0, Y_{j-1}, Y_{j-2} read, Y_j written: 6) | 98 |
 !<| newton_krylov, one GMRES(16) cycle per Krylov iteration (#11 4.3): iteration j the caller's R = -lambda U (3), U + eps z (3), J z (4), the fused sums (2j + 1), the subtraction (j + 2), the scaling (2): 15 + 3j, 40.5 on average; with the cycle's start and update, 42 | 42 |
 !<| SELAH stepper lssp-5 in FORM_LINEAR_SSP_2R (#15 1.1): the start u(1) = alpha_1 q in one pass (#15 2.1: 2; before, the copy and u(1) = 0 q + alpha_1 u(1): 5), per stage q = q + theta dt R (3), stages 1-3 u(1) = u(1) + alpha_{k+1} q (3), stage 5 q = u(1) + alpha_5 q (3) | 29 |
-!<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): register 8 copied into register 2 (2), stage states 1-7 (q and the row's nonzero terms read, the state written: 2, 3, 4, 5, 6, 7, 7; #15 2.2: row 7's a_72 = 0), the update (b's 5 nonzero terms and q read, q written: 7) | 43 |
+!<| SELAH stepper dopri-54, fsal=.true., an accepted step (#15 1.1): the roles of registers 2 and 8 swapped, no copy (#15 2.3; before, the copy: 2), stage states 1-7 (q and the row's nonzero terms read, the state written: 2, 3, 4, 5, 6, 7, 7; #15 2.2: row 7's a_72 = 0), the update (b's 5 nonzero terms and q read, q written: 7) | 41 |
 !<| SELAH stepper ab-3 dense_output at theta = 1/2 (#15 1.1): q copied into u (2), then 3 axpy over the residual levels (3 each) | 11 |
 !<| newton_solver block 5 x 5 per cell, LAYOUT_V_FIRST (#15 1.1): op 25's fields in the components-first layout | 9 |
 !<
@@ -142,7 +142,7 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 7, 7, &
                                                28, 25, 9, 9, 8, 8, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
                                                43, 12, 15, 12, KRYLOV_FIELDS, 83, 89, 99, 105, 25, 58, 83, 98, &
-                                               29, 43, 11, 9]
+                                               29, 41, 11, 9]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -721,7 +721,7 @@ contains
    case(44) ; call drive_err(st3s)
    case(45) ; call drive(strkc, .false.)
    case(46) ; call drive(stls, .false.)
-   case(47) ; call drive(stfs, .false.) ! an accepted step of an FSAL scheme: register 8 copied into register 2 first
+   case(47) ; call drive(stfs, .false.) ! an accepted step of an FSAL scheme: registers 2 and 8 swap roles (#15 2.3)
    case(48) ; call stab%dense_output(0.5_R8P, bx, DT, q_d, u_d) ! after op 14's steps (the first pass runs op 14 first)
    case(49) ; dmax = nwb%update(bxf, DT, dqf, rf, yf, jac=jacf)
    endselect
