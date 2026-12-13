@@ -60,7 +60,7 @@ The kernels' loops carry FUNDAL's portable directives (`fundal.H`); the build's 
 | host, serial | every mode without `-fopenmp` or `-acc` | [Where it runs](#where-it-runs) |
 | host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 62 with 4 threads, on the development machine and in CI's matrix ([6](#where-it-runs)) |
 | GPU, OpenACC | the library `static-nvf-oac`; the tests `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | the tests: NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)); the library: [Tutorial 9](/tutorial/09-gpu#running-it)'s program on the RTX 4070 |
-| GPU, OpenMP offload | the kernels carry the directives (FUNDAL's `DEV_OMP` macros) | **not built or tested**: no fobos mode defines `DEV_OMP` |
+| GPU, OpenMP offload | the tests `tests-nvf-omp` (`-mp=gpu -DDEV_OMP -DCOMPILER_NVF`; FUNDAL's `DEV_OMP` macros) | NVIDIA A30, 58/58 (job 1373130, 2026-12-13), and GeForce RTX 4070, 58/58 with `OMP_TARGET_OFFLOAD=MANDATORY` ([C5 Device](/verification/contracts/device)); since FUNDAL#13 and GIDEON#3 |
 
 In a device build every array a kernel receives must be device memory, the coefficient arrays included, and
 contiguous. The stepper allocates its registers through FUNDAL, so they are device memory.
@@ -181,6 +181,7 @@ text:
 | `tests-nvf` | Tests, nvfortran, optimised, CPU (fortran-toolchains matrix: family nvf) |
 | `tests-nvf-debug` | Tests, nvfortran, all checks on |
 | `tests-nvf-oac` | Tests, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac); the host-array kernel tests excluded |
+| `tests-nvf-omp` | Tests, nvfortran, OpenMP offload to the GPU (`$GPU_CC`; medooza: --varset iac): ADAM's DEV_OMP path (#15 1.3) |
 | `tests-intel` | Tests, ifx, optimised (fortran-toolchains matrix: family intel) |
 | `tests-intel-debug` | Tests, ifx, all checks on |
 | `bench-nvf-oac` | Benchmark, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac): SELAH vs ADAM's FNL kernels |

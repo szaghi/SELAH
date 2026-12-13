@@ -40,7 +40,7 @@ modes = static-gnu shared-gnu static-gideon-gnu
         static-nvf shared-nvf static-nvf-oac static-gideon-nvf-oac
         static-intel shared-intel
         tests-gnu tests-gnu-debug tests-gnu-coverage tests-gnu-omp
-        tests-nvf tests-nvf-debug tests-nvf-oac
+        tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-omp
         tests-intel tests-intel-debug
         bench-nvf-oac bench-gnu bench-gnu-omp bench-nvf-omp bench-stepper-nvf-oac bench-stepper-gnu
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
@@ -188,6 +188,18 @@ exclude   = src/tests/selah_test_kernels.F90 src/tests/selah_test_kernels_adam.F
             src/tests/selah_vv_controller.F90
 cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel
 lflags    = -acc -gpu=$GPU_CC
+
+[tests-nvf-omp]
+help      = Tests, nvfortran, OpenMP offload to the GPU ($GPU_CC; medooza: --varset iac): ADAM's DEV_OMP path (#15 1.3)
+template  = template-tests template-nvf template-release
+preproc   = -DFUNDAL_NO_MPI -DDEV_OMP -DCOMPILER_NVF
+# the programs of tests-nvf-oac's exclude, for the same reason (host arrays passed to the kernels or the stepper)
+exclude   = src/tests/selah_test_kernels.F90 src/tests/selah_test_kernels_adam.F90 src/tests/selah_vv_ssp_tvd.F90
+            src/tests/selah_vv_splitting_energy.F90 src/tests/selah_vv_forms.F90 src/tests/selah_test_golden.F90
+            src/tests/selah_test_forest.F90 src/tests/selah_vv_leapfrog.F90 src/tests/selah_vv_internal.F90
+            src/tests/selah_vv_controller.F90
+cflags    = -c -mp=gpu -gpu=$GPU_CC -Minfo=mp
+lflags    = -mp=gpu -gpu=$GPU_CC
 
 [tests-intel]
 help      = Tests, ifx, optimised (fortran-toolchains matrix: family intel)

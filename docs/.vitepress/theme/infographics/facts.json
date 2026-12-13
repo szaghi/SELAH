@@ -11,6 +11,7 @@
   "tests-nvf": 68,
   "tests-nvf-debug": 68,
   "tests-nvf-oac": 58,
+  "tests-nvf-omp": 58,
   "tests-intel": 68,
   "tests-intel-debug": 68,
   "tests-gnu-r4": 64,
@@ -1934,8 +1935,9 @@
   "columns": [
    {"key": "r8", "label": "Host, R8P", "backend": "host", "require": [], "forbid": ["_R_P_IS_R4P", "DEV_OAC", "-fopenmp|-qopenmp|-mp\\b"]},
    {"key": "r4", "label": "Host, R4P", "backend": "host", "require": ["_R_P_IS_R4P"], "forbid": ["DEV_OAC", "-fopenmp|-qopenmp|-mp\\b"]},
-   {"key": "omp", "label": "Host, OpenMP", "backend": "host OpenMP", "require": ["-fopenmp|-qopenmp|-mp\\b"], "forbid": ["DEV_OAC", "_R_P_IS_R4P"]},
-   {"key": "gpu", "label": "GPU, OpenACC", "backend": "GPU OpenACC", "require": ["DEV_OAC"], "forbid": []}
+   {"key": "omp", "label": "Host, OpenMP", "backend": "host OpenMP", "require": ["-fopenmp|-qopenmp|-mp\\b"], "forbid": ["DEV_OAC", "_R_P_IS_R4P", "DEV_OMP"]},
+   {"key": "gpu", "label": "GPU, OpenACC", "backend": "GPU OpenACC", "require": ["DEV_OAC"], "forbid": []},
+   {"key": "gpu-omp", "label": "GPU, OpenMP offload", "backend": "GPU OpenMP offload", "require": ["DEV_OMP"], "forbid": []}
   ],
   "toolchains": [
    {
@@ -1983,7 +1985,8 @@
        "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine: 68/68 with 4 threads"}]
       }
      ],
-     "gpu": []
+     "gpu": [],
+     "gpu-omp": []
     }
    },
    {
@@ -2073,6 +2076,22 @@
         {"page": "docs/guide/installation.md", "text": "R8P 58/58 and R4P 56/56"}
        ]
       }
+     ],
+     "gpu-omp": [
+      {
+       "state": "ok",
+       "mode": "tests-nvf-omp",
+       "passed": 58,
+       "of": 58,
+       "gpu": "A30",
+       "where": "medooza job 1373130",
+       "date": "2026-12-13",
+       "cite": [
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373130 (2026-12-13) | OpenMP offload (`tests-nvf-omp`, #15 1.3)"},
+        {"page": "docs/verification/contracts/device.md", "text": "first ran in job 1373130\non 2026-12-13: 58/58"},
+        {"page": "docs/guide/installation.md", "text": "NVIDIA A30, 58/58 (job 1373130, 2026-12-13)"}
+       ]
+      }
      ]
     }
    },
@@ -2110,7 +2129,8 @@
       }
      ],
      "omp": [],
-     "gpu": []
+     "gpu": [],
+     "gpu-omp": []
     }
    }
   ]
