@@ -523,6 +523,9 @@ contains
    integer(I4P)                :: i        !< Cell.
 
    !$acc serial DEVICEVAR(u, r) copyout(fb)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, r) map(from: fb)
+#endif
    u(0) = 1._R_P ; u(n+1) = u(n)
    do i=1, n
       call gideon_fv_face_c2(u(i-1:i), fl)
@@ -532,6 +535,9 @@ contains
    call gideon_fv_face_c2(u(n:n+1), fr)
    call gideon_fv_face_c2(u(0:1), fl)
    fb = kap * (fr - fl)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine flux_form
 

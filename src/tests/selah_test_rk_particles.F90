@@ -179,11 +179,17 @@ contains
    real(R_P), intent(inout) :: rp(1:,1:), ry(1:)
 
    !$acc serial DEVICEVAR(q, rp, ry)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(q, rp, ry)
+#endif
    rp(1,1) = q(3,1)
    rp(2,1) = q(4,1)
    rp(3,1) = q(4,1) * w2
    rp(4,1) = e0 - q(3,1) * w2
    ry(1) = 0._R_P
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine lorentz
 

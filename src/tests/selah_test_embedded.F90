@@ -457,7 +457,13 @@ contains
       r(j) = tau * us(j)**2
    enddo
    !$acc serial DEVICEVAR(r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(r)
+#endif
    r(0) = nan ; r(M+1) = nan
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine riccati_residual
 

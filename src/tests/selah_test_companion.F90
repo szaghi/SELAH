@@ -100,11 +100,23 @@ contains
    ! a sum in a fixed order (#9): one thread on the device and none on the host, since a parallel reduction combines
    ! its partial sums in an unspecified order, and the field must stay bitwise the one state
    !$acc serial loop DEVICEVAR(w, z) reduction(+:acc)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(w, z) map(tofrom: acc)
+#endif
    do i=1, n
       acc = acc + z(3,i) * w(1,i)**2
    enddo
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc serial DEVICEVAR(y, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, r)
+#endif
    r(1) = -y(1) + acc / n
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine field_residual
 
@@ -150,11 +162,23 @@ contains
    ! a sum in a fixed order (#9): one thread on the device and none on the host, since a parallel reduction combines
    ! its partial sums in an unspecified order, and the field must stay bitwise the one state
    !$acc serial loop DEVICEVAR(w, z) reduction(+:acc)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(w, z) map(tofrom: acc)
+#endif
    do i=1, n
       acc = acc + z(i,3) * w(i,1)**2
    enddo
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc serial DEVICEVAR(y, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, r)
+#endif
    r(1) = -y(1) + acc / n
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine field_residual_t
 
@@ -238,11 +262,23 @@ contains
    acc = 0._R_P
    ! a sum in a fixed order (#9), as field_residual's
    !$acc serial loop DEVICEVAR(u, w) reduction(+:acc)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, w) map(tofrom: acc)
+#endif
    do i=1, n
       acc = acc + w(1+2*n+i) * u(1+i)**2
    enddo
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc serial DEVICEVAR(u, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, r)
+#endif
    r(1) = -u(1) + acc / n
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    !$acc parallel loop independent DEVICEVAR(u, w, r)
    !$omp OMPLOOP DEVICEPTR(u, w, r)

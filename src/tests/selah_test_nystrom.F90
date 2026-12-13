@@ -424,7 +424,13 @@ contains
    real(R_P), intent(inout) :: f(1:,1:,1:,1:,1:)
 
    !$acc serial DEVICEVAR(y, f)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, f)
+#endif
    f(1,1,1,1,1) = -y(1,1,1,1,1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine minus
 
@@ -434,7 +440,13 @@ contains
    real(R_P), intent(inout) :: y(1:,1:,1:,1:,1:)
 
    !$acc serial DEVICEVAR(x, y)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(x, y)
+#endif
    y(1,1,1,1,1) = a * x(1,1,1,1,1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine scale_to
 
@@ -527,12 +539,18 @@ contains
    real(R_P)                :: r3
 
    !$acc serial DEVICEVAR(y, f)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, f)
+#endif
    if (kepler) then
       r3 = sqrt(y(1,1,1,1,1)**2 + y(2,1,1,1,1)**2)**3
       f(1,1,1,1,1) = -y(1,1,1,1,1) / r3 ; f(2,1,1,1,1) = -y(2,1,1,1,1) / r3
    else
       f(1,1,1,1,1) = -y(1,1,1,1,1) ; f(2,1,1,1,1) = -y(2,1,1,1,1)
    endif
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine force
 
@@ -543,9 +561,15 @@ contains
    real(R_P)                :: r3
 
    !$acc serial DEVICEVAR(y, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, r)
+#endif
    r3 = sqrt(y(1,1,1,1,1)**2 + y(2,1,1,1,1)**2)**3
    r(1,1,1,1,1) = y(3,1,1,1,1) ; r(2,1,1,1,1) = y(4,1,1,1,1)
    r(3,1,1,1,1) = -y(1,1,1,1,1) / r3 ; r(4,1,1,1,1) = -y(2,1,1,1,1) / r3
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine first_order
 endprogram selah_test_nystrom

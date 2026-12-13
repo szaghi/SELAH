@@ -270,8 +270,14 @@ contains
    real(R_P), intent(inout) :: ru(1:), rp(1:)
 
    !$acc serial DEVICEVAR(u, p, ru, rp)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, p, ru, rp)
+#endif
    ru(1) = -p(1) + j
    rp(1) = sig * u(1) - lam * p(1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine pml_residual
 

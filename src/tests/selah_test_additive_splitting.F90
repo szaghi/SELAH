@@ -220,8 +220,14 @@ contains
    real(R_P), intent(in)    :: f
 
    !$acc serial DEVICEVAR(u, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, r)
+#endif
    r(1) = u(2) + f
    r(2) = -u(1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine rotation_residual
 
@@ -316,7 +322,13 @@ contains
    real(R_P), intent(inout) :: r(1:)
 
    !$acc serial DEVICEVAR(u, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, r)
+#endif
    r(1) = a * u(1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine growth_residual
 

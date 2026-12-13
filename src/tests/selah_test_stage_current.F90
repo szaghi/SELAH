@@ -198,8 +198,14 @@ contains
    real(R_P), intent(inout) :: r(1:,1:)
 
    !$acc serial DEVICEVAR(u, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, r)
+#endif
    r(1,1) = u(2,1)
    r(2,1) = -u(1,1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine oscillator
 
@@ -209,7 +215,13 @@ contains
    real(R_P), intent(inout) :: r(1:,1:,1:,1:,1:)
 
    !$acc serial DEVICEVAR(j, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(j, r)
+#endif
    r(1,1,1,1,1) = -j(1,1,1,1,1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine minus
 

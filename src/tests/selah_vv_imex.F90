@@ -441,6 +441,9 @@ contains
    real(R_P),    intent(inout) :: r(:,:,:,:,:) !< Residual.
 
    !$acc serial DEVICEVAR(y, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, r)
+#endif
    if (prob == 1_I4P) then
       r(1,1,1,1,1) = -2._R_P * y(1,1,1,1,1)
       r(2,1,1,1,1) = y(1,1,1,1,1) - y(2,1,1,1,1) - y(2,1,1,1,1)**2
@@ -448,6 +451,9 @@ contains
       r(1,1,1,1,1) = y(2,1,1,1,1)
       r(2,1,1,1,1) = 0._R_P
    endif
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine residual2_ex
 
@@ -459,6 +465,9 @@ contains
    real(R_P),    intent(inout) :: r(:,:,:,:,:) !< Residual.
 
    !$acc serial DEVICEVAR(y, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, r)
+#endif
    if (prob == 1_I4P) then
       r(1,1,1,1,1) = (y(2,1,1,1,1)**2 - y(1,1,1,1,1)) / eps
       r(2,1,1,1,1) = 0._R_P
@@ -466,6 +475,9 @@ contains
       r(1,1,1,1,1) = 0._R_P
       r(2,1,1,1,1) = ((1._R_P - y(1,1,1,1,1)**2) * y(2,1,1,1,1) - y(1,1,1,1,1)) / eps
    endif
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine residual2_im
 
@@ -477,6 +489,9 @@ contains
    real(R_P),    intent(inout) :: jac(:,:,:,:,:,:) !< Jacobian.
 
    !$acc serial DEVICEVAR(y, jac)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(y, jac)
+#endif
    if (prob == 1_I4P) then
       jac(1,1,1,1,1,1) = -1._R_P / eps ; jac(1,1,1,1,1,2) = 2._R_P * y(2,1,1,1,1) / eps
       jac(2,1,1,1,1,1) = 0._R_P        ; jac(2,1,1,1,1,2) = 0._R_P
@@ -485,6 +500,9 @@ contains
       jac(2,1,1,1,1,1) = (-2._R_P * y(1,1,1,1,1) * y(2,1,1,1,1) - 1._R_P) / eps
       jac(2,1,1,1,1,2) = (1._R_P - y(1,1,1,1,1)**2) / eps
    endif
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine jacobian2
 

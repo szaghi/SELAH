@@ -431,7 +431,13 @@ contains
    integer(I4P), intent(in)    :: nx
 
    !$acc serial DEVICEVAR(u)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u)
+#endif
    u(1,0,1,1,1) = u(1,nx,1,1,1) ; u(1,nx+1,1,1,1) = u(1,1,1,1,1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine fill_periodic
 

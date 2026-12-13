@@ -204,12 +204,18 @@ contains
    integer,   intent(in)    :: problem
 
    !$acc serial DEVICEVAR(us, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(us, r)
+#endif
    r(1) = us(2)
    if (problem == P_OSC) then
       r(2) = -us(1)
    else
       r(2) = -9.81_R_P
    endif
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine residual
 endprogram selah_test_events

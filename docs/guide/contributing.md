@@ -39,6 +39,10 @@ is welcome. The project follows a KISS (Keep It Simple and Stupid) philosophy.
 - No trailing whitespace; blank lines must contain no spaces
 - Use `>, <, ==` instead of `.gt., .lt., .eq.`
 - Avoid Windows-style CRLF line endings
+- **Every device kernel has an OpenMP twin**, the tests' own too: an `!$acc parallel loop` is followed by its
+  `!$omp OMPLOOP`, and an `!$acc serial` region by an `!$omp target DEVICEPTR(...)` inside `#if defined DEV_OMP`
+  (the host builds have no target region), with a scalar the region writes mapped `tofrom`. In every file of
+  `src/tests`, `grep -c '!\$acc \(serial\|parallel\)'` equals `grep -c '!\$omp \(target\|OMPLOOP\)'` (#15 1.3).
 
 ### Recommended git whitespace settings
 

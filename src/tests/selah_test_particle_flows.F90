@@ -285,7 +285,13 @@ contains
    real(R_P), intent(inout) :: r(1:)
 
    !$acc serial DEVICEVAR(u, r)
+#if defined DEV_OMP
+   !$omp target DEVICEPTR(u, r)
+#endif
    r(1) = -rate * u(1)
+#if defined DEV_OMP
+   !$omp end target
+#endif
    !$acc end serial
    endsubroutine accretion
 
