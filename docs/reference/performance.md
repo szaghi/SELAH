@@ -370,3 +370,44 @@ contiguous index; the reduction loops keep `collapse(5)`.
 
 The jobs and the vectorisation reports are in `notes/gpu-audit-2026-12.md`. The device builds compile the same sources
 as before.
+
+## The caller's queue
+
+#15's 4.3, on the A30 (gnode19). Launched on the caller's queue (`initialize(queue=)`), the step's kernels stop waiting
+for each other:
+
+| SSP(5,4) Butcher step | Synchronous [ms] | Queue 1 [ms] | Ratio | Job |
+|---|---|---|---|---|
+| NB = 2 (launch-bound) | 0.066 | 0.036 | 0.548 | 1373074 |
+| NB = 256 | 2.683 | 2.653 | 0.989 | 1373073 |
+
+Without a queue the change costs nothing. At NB = 256, none of the 49 operations of `selah_bench_stepper` is more
+than 3 % slower than in the tree before the change (job 1373072 against 1373073).
+
+## The audit's result
+
+#15's G5: the final tree against the audit base on one A30 (gnode20). The jobs were 1373086 (base) and 1373087
+(final) for `selah_bench_stepper`, and 1373088 and 1373089 for `selah_bench_kernels`, at NB = 256. 18 operations got
+faster. None of the others moved by more than 3 %, ADAM's ops 1–11 included (0.994 to 1.000), and no kernel of
+`selah_bench_kernels` moved by more than 3 %.
+
+| Operation | Accesses, base → final | Base [ms] | Final [ms] | Final / base |
+|---|---|---|---|---|
+| SELAH stepper dopri-54 step_error, scalar tol | 8 -> 7 | 1.435 | 0.925 | 0.645 |
+| SELAH stepper dopri-54 step_error, tol per comp | 8 -> 7 | 1.439 | 0.928 | 0.645 |
+| SELAH stepper ssp-43 two-register + estimate | 28 -> 26 | 1.839 | 1.677 | 0.912 |
+| SELAH stepper dopri-853 step_error (first) | 13 -> 9 | 1.411 | 0.953 | 0.675 |
+| SELAH stepper dopri-853 step_error, second | 13 -> 9 | 1.410 | 0.952 | 0.675 |
+| SELAH stepper dopri-54 dense_output | 9 -> 8 | 0.716 | 0.532 | 0.743 |
+| SELAH stepper dopri-54 hermite_output | 9 -> 8 | 0.715 | 0.532 | 0.744 |
+| newton_solver block 5x5 update | 9 -> 9 | 1.171 | 0.953 | 0.814 |
+| nordsieck Adams 12, a step | 58 -> 58 | 7.317 | 3.145 | 0.430 |
+| nordsieck Adams 5, a step | 30 -> 30 | 2.456 | 1.636 | 0.666 |
+| SELAH stepper alexander-3, 2 Newton 5x5 / stage | 89 -> 83 | 10.155 | 8.342 | 0.821 |
+| kernels alexander-3, the same by hand | 89 -> 89 | 10.150 | 8.795 | 0.867 |
+| SELAH stepper kc-ark-3, 2 Newton 5x5 / stage | 105 -> 99 | 10.975 | 9.197 | 0.838 |
+| kernels kc-ark-3, the same by hand | 105 -> 105 | 10.972 | 9.649 | 0.879 |
+| SELAH stepper lssp-5 linear SSP 2R | 32 -> 29 | 1.950 | 1.762 | 0.904 |
+| SELAH stepper dopri-54 step, fsal=.true. | 46 -> 41 | 4.246 | 3.247 | 0.765 |
+| SELAH stepper ab-3 dense_output | 11 -> 5 | 0.699 | 0.380 | 0.544 |
+| newton_solver block 5x5 update, V_FIRST | 9 -> 9 | 1.662 | 1.171 | 0.705 |

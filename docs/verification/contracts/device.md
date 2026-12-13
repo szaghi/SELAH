@@ -87,13 +87,17 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1372735 (2026-12-11) | the same, single precision (`tests-nvf-oac-r4`) | 54/54: 47 passed, 7 expected failures |
 | 1372750 (2026-12-11) | the IMEX multistep schemes (#14 2.6, its night's step 06): `selah_test_imex_lmm` on the device | 57/57: 50 passed, 7 expected failures |
 | 1372751 (2026-12-11) | the same, single precision (`tests-nvf-oac-r4`) | 55/55: 48 passed, 7 expected failures |
+| 1373090 (2026-12-13) | the GPU/HPC audit (#15, its night's step 25): kernels on the caller's queue, `selah_test_host_instance` | 58/58: 51 passed, 7 expected failures |
+| 1373091 (2026-12-13) | the same, single precision (`tests-nvf-oac-r4`) | 56/56: 49 passed, 7 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
 same code the same day. Its verification (#14 3.4) ran in jobs 1372734 and 1372735 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 56/56 and, in single precision, 54/54. The IMEX multistep schemes (#14 2.6) ran in
 jobs 1372750 and 1372751 (NVIDIA A30,
-driver 575.51.03) on 2026-12-11: 57/57 and, in single precision, 55/55.
+driver 575.51.03) on 2026-12-11: 57/57 and, in single precision, 55/55. The audit of #15 (the caller's queue, the host
+stepper) ran in jobs 1373090 and 1373091 (NVIDIA A30, driver 545.23.08) on 2026-12-13: 58/58 and, in single
+precision, 56/56.
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

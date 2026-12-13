@@ -165,3 +165,45 @@ The 4.1 gate asked for 1.2 at 8 threads with both compilers. At one thread the s
 gfortran, and 4.7 and 2.4 with nvfortran. `tests-gnu-omp` with 4 threads passes 67/67. The golden file gives 22568
 of 22624 values bitwise, worst 7.8e-16; the base gives 22568 to 22596 from run to run, because of the OpenMP
 reductions.
+
+## 4.3 The caller's queue
+
+`initialize(queue=)` (D7 = A): every library kernel that takes a box carries `async(bx%queue)`, and the stepper gives
+its queue to every call's box (`box_of`). A kernel with a reduction waits for its queue before the host reads the
+value. An upload waits too, and so do destroy and reallocations. OpenMP offload stays synchronous.
+
+| Run (A30, gnode19) | Job | Result |
+|---|---|---|
+| tests-nvf-oac / -r4, final tree | 1373076 / 1373077 | 57/57, 55/55; both queue checks bitwise |
+| bench NB = 256, snapshot 22 vs 4.3 | 1373072 / 1373073 | 0 of 49 operations past 3 %; op 50 (op 3 on queue 1) 0.989 of op 3 |
+| bench NB = 2, 4.3 | 1373074 | op 3 0.066 ms, on queue 1 0.036 ms: 0.548 (bound 0.9) |
+| bench NB = 2, snapshot 22 | 1373075 | op 3 0.068 ms (the synchronous step unchanged) |
+
+The tutorial's program (chapter 9) with `queue=1_I4P` and `async(1)` on its two loops prints 5.581E-07 on the RTX
+4070, the same as without the queue.
+
+## 5.1 A stepper on the host in a device build
+
+`initialize(on_device=.false.)` (D6 = A) gives the stepper host memory through `selah_mem` and runs its kernels on
+the host: `if(bx%on_device)`, set by `box_of`.
+
+| Run | Job | Result |
+|---|---|---|
+| tests-nvf-oac / -r4 | 1373082 / 1373083 | 58/58, 56/56; host instance 6743 (R8P) and 6812 (R4P) of 6912 values bitwise to the device instance, all within 1000 eps |
+| nsys, `host 3` / `host 300` | 1373084 / 1373085 | the same 11 host-to-device copies (0.012 MB) and 1 cuMemAlloc in both runs (the runtime's start); no CUDA kernel |
+
+The nsys summaries are in `gpu-audit-bench/1373084-host-instance-nsys.log` and `1373085-host-instance-nsys.log`.
+
+## G5 The final tree against the audit base
+
+Jobs 1373086 (base 01c) / 1373087 (final, snapshot 25's code) for `selah_bench_stepper`, and 1373088 / 1373089 for
+`selah_bench_kernels`, all on gnode20 at NB = 256. The comparisons are `gpu-audit-bench/g5-stepper.cmp` and
+`g5-kernels.cmp`.
+
+- 18 stepper operations are faster: dopri-54 step_error 0.645, dopri-853 step_error 0.675, dense/hermite output
+  0.743, ssp-43 two-register + estimate 0.912, Newton 5×5 0.814 (V_FIRST 0.705), Nordsieck Adams-12 0.430 and
+  Adams-5 0.666, alexander-3 0.821, kc-ark-3 0.838 (by hand 0.867/0.879: the Newton kernels), lssp-5 0.904,
+  dopri-54 fsal step 0.765, ab-3 dense_output 0.544.
+- No operation is slower than 3 %. ADAM's operations 1-11 are within 0.994-1.000, and every kernel of
+  `selah_bench_kernels` is within 3 %.
+- Targets missed: 2.4 (0.544, bound 0.5), 3.1 (D5's 469 GB/s; op 25 at 0.814 of the base) and 3.3 (not kept).

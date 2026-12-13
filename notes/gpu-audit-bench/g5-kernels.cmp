@@ -1,0 +1,5 @@
+| LAYOUT_V_FIRST p(8, np) | 20 -> 20 | 1.344 | 1.344 | 1.000 |
+| LAYOUT_V_LAST p(np, 8) | 20 -> 20 | 0.824 | 0.825 | 1.001 |
+| LAYOUT_V_LAST | 12 -> 12 | 16.891 | 16.860 | 0.998 |
+| LAYOUT_V_FIRST | 12 -> 12 | 17.335 | 17.293 | 0.998 |
+0 operation(s) past 3%

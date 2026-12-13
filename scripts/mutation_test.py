@@ -173,7 +173,7 @@ MUTANTS = [
     ('lookahead-row', L + 'selah_stepper.F90', 'call selah_stage_state(bx, k, dt, self%at_d(:,k+1)', 'self%at_d(:,k+1)',
      'self%at_d(:,k)'),
     ('companion-filter', L + 'selah_stepper.F90', 'if (field%form == FORM_LEAPFROG) then ! the field',
-     ', &\n                           nu=field%lf%nu, alpha=field%lf%alpha)', ')'),
+     'nu=field%lf%nu, alpha=field%lf%alpha, queue=field%queue, &', 'queue=field%queue, &'),  # #15 4.3: queue=
     ('companion-stages-on-q', L + 'selah_stepper.F90', 'stages_on_q=any(field%on_q)',
      'stages_on_q=any(field%on_q) .and. field%form == FORM_BUTCHER', 'stages_on_q=.false.'),
     # v0.3.0: the additive splitting (SELAH #4), the mask policy, the forward-Euler fractions (SELAH #5)
@@ -202,15 +202,16 @@ MUTANTS = [
      '10._R_P * h0'),
     ('tol-array-layout', L + 'selah_kernel_step_error_proc.INC', 'vl = merge(1_I4P, 0_I4P',
      'vl = merge(1_I4P, 0_I4P, component_dim(bx) == 5_I4P)', 'vl = 0_I4P'),
-    ('fsal-copy-slot', L + 'selah_stepper.F90', 'elseif (self%fsal_ready) then',
-     'self%regs(:,:,:,:,:,self%nstages+1), self%regs', 'self%regs(:,:,:,:,:,self%nstages), self%regs'),
+    ('fsal-copy-slot', L + 'selah_stepper.F90', 'pure function fs_slot(',  # #15 2.3: re-indexed, no copy
+     'if (j == 1_I4P) slot = self%nstages', 'if (j == 1_I4P) slot = self%nstages - 1_I4P'),
     ('reuse-on-rejection', L + 'selah_stepper.F90',
      'if (self%step_open .and. self%k_last >= 1_I4P .and. first_row_explicit(self)) then',
      'self%reuse1 = .true.', 'self%reuse1 = .false.'),
     ('initial-difference-sign', L + 'selah_stepper.F90', 'c = [-1._R_P / h0, 1._R_P / h0]', '-1._R_P / h0',
      '1._R_P / h0'),
-    ('initial-norms-register', L + 'selah_stepper.F90', 'c = 1._R_P ; call dev_assign_to_device(dst=c1_d, src=c)',
-     'self%regs(:,:,:,:,:,2:2), q, atol, rtol, parts(3)', 'self%regs(:,:,:,:,:,1:1), q, atol, rtol, parts(3)'),
+    ('initial-norms-register', L + 'selah_stepper.F90',  # #15 3.4: the weights resident
+     '! the weights 0 (is_w_d(1)) and 1 (is_w_d(3)), resident since initialize (#15 3.4)',
+     'self%regs(:,:,:,:,:,2:2), q, atol, &', 'self%regs(:,:,:,:,:,1:1), q, atol, &'),
     # #11 phase 2: the generated tableaux, the SSP schemes typed by hand, the low-storage estimate, the second estimate
     ('bs32-bhat', L + 'selah_schemes_pairs.F90', "case('bs-32')", 'bt%b_hat(1) = 7._R_P/24._R_P',
      'bt%b_hat(1) = 7._R_P/25._R_P'),
@@ -230,8 +231,10 @@ MUTANTS = [
      'max(abs(q0(i1,i2,i3,i4,i5)), abs(q(i1,i2,i3,i4,i5)))', 'abs(q(i1,i2,i3,i4,i5))'),
     ('reject-step-copy', L + 'selah_stepper.F90', 'subroutine reject_step_r5(',
      'call selah_copy(bx, self%regs(:,:,:,:,:,1), q, mask, mask_comp)', 'continue'),
-    ('second-estimate-weights', L + 'selah_stepper.F90', 'elseif (is_second(second)) then',
-     'self%b_d, self%be2_d', 'self%b_d, self%be_d'),
+    ('second-estimate-weights', L + 'selah_stepper.F90',  # #15 2.2: dopri-853's estimates go through the lists
+     'elseif (self%ix_e(merge(2_I4P, 1_I4P, is_second(second)))) then',
+     'e = merge(2_I4P, 1_I4P, is_second(second))                     ! (#15 2.2)',
+     'e = merge(1_I4P, 1_I4P, is_second(second))                     ! (#15 2.2)'),
     ('dop853-weight', L + 'selah_step_control.F90', 'elemental function dop853_error(', 'esum + 0.01_R_P * esum2',
      'esum + 0.1_R_P * esum2'),
     # #11 phases 3 and 4: dense output, events, the implicit-stage solvers, the constraints
@@ -262,13 +265,13 @@ MUTANTS = [
     ('constraint-ratio', L + 'selah_kernels_constraint.F90', 'if (c > 0_I4P) then', 'r = qq / (qq - u)',
      'r = qq / (qq + u)'),
     # #11 phase 5: the Nordsieck form
-    ('nordsieck-pascal', L + 'selah_nordsieck.F90', 'subroutine k_predict(', 'do j=nq - 1, k, -1',
-     'do j=nq - 1, k + 1, -1'),
+    ('nordsieck-pascal', L + 'selah_nordsieck.F90', 'subroutine k_predict(', 'if (nq >= 3) a2 = a2 + a3',
+     'if (nq >= 3) a2 = a2 - a3'),  # #15 3.2: the Pascal columns in scalars
     ('nordsieck-correct', L + 'selah_nordsieck.F90', 'subroutine k_correct(', 'regs(i1,i2,i3,i4,i5,j) + l(j) * d',
      'regs(i1,i2,i3,i4,i5,j) - l(j) * d'),
     ('nordsieck-rescale', L + 'selah_nordsieck.F90', 'subroutine k_rescale(', 'f = f * eta', 'f = eta'),
-    ('nordsieck-retract', L + 'selah_nordsieck.F90', 'subroutine k_retract(', 'a(j) = a(j) - a(j+1)',
-     'a(j) = a(j) + a(j+1)'),
+    ('nordsieck-retract', L + 'selah_nordsieck.F90', 'subroutine k_retract(', 'if (nq >= 2) a1 = a1 - a2',
+     'if (nq >= 2) a1 = a1 + a2'),  # #15 3.2: the Pascal columns in scalars
     ('nordsieck-adams-l', L + 'selah_nordsieck.F90', 'pure function l_vector(', 'l(j+1) = p(j) / real(j + 1, R_P)',
      'l(j+1) = p(j) / real(j + 2, R_P)'),
     ('nordsieck-bdf-l', L + 'selah_nordsieck.F90', 'pure function l_vector(', 'p(j) = p(j) + p(j-1) / real(i, R_P)',
@@ -335,8 +338,8 @@ MUTANTS = [
     ('dirk-recover', L + 'selah_stepper.F90', 'subroutine dirk_recover(',
      'g = 1._R_P / (dt * self%dk_a(i,i))', 'g = 1._R_P / dt'),
     ('dirk-iteration', L + 'selah_stepper.F90', 'subroutine dirk_stage_state(',
-     'call selah_axpy(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i))',
-     'call selah_axpy(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)-1)'),
+     'call selah_axpy_to(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i))',  # #15 2.1: out of place
+     'call selah_axpy_to(bx, dt * self%dk_a(i,i), self%regs(:,:,:,:,:,kslot_i(self, i)-1)'),
     # the IMEX pairs of #13's phase 3
     ('imex-coefficient', L + 'selah_schemes_imex.F90', "   case('kc-ark-3')",
      'bt%a(3,2) = 0.07241098802369958843819203208518599088698_R_P', 'bt%a(3,2) = 0.9_R_P * (0.07241098802369958843819203208518599088698_R_P)'),

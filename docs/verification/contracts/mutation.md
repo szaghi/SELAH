@@ -128,6 +128,20 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**194 of 194 mutants killed, every mutant run** (2026-12-13, #15's G5: the full run on the code of the audit, two
+runs side by side, `notes/mutation-run-2026-12-13-g5.txt`). Seven mutants no longer matched the code #15 rewrote and
+were retargeted to it:
+
+- `second-estimate-weights` survived. Its dense branch is bypassed since 2.2: dopri-853's estimates go through the
+  lists. Retargeted to the listed branch, it is killed by `selah_test_embedded`.
+- Six were not applied:
+  - `companion-filter`: 4.3's `queue=`; now killed by `selah_test_leapfrog`.
+  - `fsal-copy-slot`: 2.3's re-index, retargeted to `fs_slot`; killed by `selah_test_fsal`.
+  - `initial-norms-register`: 3.4's resident weights; killed by `selah_test_step_control`.
+  - `nordsieck-pascal` and `nordsieck-retract`: 3.2's scalar columns; killed by `selah_test_nordsieck`.
+  - `dirk-iteration`: 2.1's `axpy_to`; killed by the DIRK and IMEX tests and the golden test.
+
+The step-by-step records before it:
 **194 of 194 mutants killed** (2026-12-13, #15's G3: `newton-exact-pivot`, the exact-width Newton kernel swapping no
 row (killed by `selah_test_newton`, whose blocks need pivoting), and `nordsieck-pascal-scalar`, one unrolled Pascal
 update subtracting (killed by `selah_test_nordsieck`, `selah_test_newton_krylov` and the golden test), by `--only`).

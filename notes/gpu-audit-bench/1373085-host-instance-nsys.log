@@ -1,0 +1,69 @@
+Warning: ieee_inexact is signaling
+FORTRAN STOP
+device build
+host instance alone, 300 steps: max |q|  9.99767E-01
+Collecting data...
+Generating '/tmp/nsys-szaghi/nsys-report-3e42.qdstrm'
+Press Ctrl-C to stop symbol files downloading
+[1/8] [0%                          ] host300.nsys-rep[1/8] [0%                          ] host300.nsys-rep[1/8] [1%                          ] host300.nsys-rep[1/8] [2%                          ] host300.nsys-rep[1/8] [5%                          ] host300.nsys-rep[1/8] [12%                         ] host300.nsys-rep[1/8] [13%                         ] host300.nsys-rep[1/8] [14%                         ] host300.nsys-rep[1/8] [==19%                       ] host300.nsys-rep[1/8] [==20%                       ] host300.nsys-rep[1/8] [======34%                   ] host300.nsys-rep[1/8] [======35%                   ] host300.nsys-rep[1/8] [============56%             ] host300.nsys-rep[1/8] [=================72%        ] host300.nsys-rep[1/8] [=======================96%  ] host300.nsys-rep[1/8] [========================98% ] host300.nsys-rep[1/8] [========================100%] host300.nsys-rep[1/8] [========================100%] host300.nsys-rep
+[2/8] [0%                          ] host300.sqlite[2/8] [1%                          ] host300.sqlite[2/8] [2%                          ] host300.sqlite[2/8] [3%                          ] host300.sqlite[2/8] [4%                          ] host300.sqlite[2/8] [5%                          ] host300.sqlite[2/8] [6%                          ] host300.sqlite[2/8] [7%                          ] host300.sqlite[2/8] [8%                          ] host300.sqlite[2/8] [9%                          ] host300.sqlite[2/8] [10%                         ] host300.sqlite[2/8] [11%                         ] host300.sqlite[2/8] [12%                         ] host300.sqlite[2/8] [13%                         ] host300.sqlite[2/8] [14%                         ] host300.sqlite[2/8] [=15%                        ] host300.sqlite[2/8] [=16%                        ] host300.sqlite[2/8] [=17%                        ] host300.sqlite[2/8] [==18%                       ] host300.sqlite[2/8] [==19%                       ] host300.sqlite[2/8] [==20%                       ] host300.sqlite[2/8] [==21%                       ] host300.sqlite[2/8] [===22%                      ] host300.sqlite[2/8] [===23%                      ] host300.sqlite[2/8] [===24%                      ] host300.sqlite[2/8] [====25%                     ] host300.sqlite[2/8] [====26%                     ] host300.sqlite[2/8] [====27%                     ] host300.sqlite[2/8] [====28%                     ] host300.sqlite[2/8] [=====29%                    ] host300.sqlite[2/8] [=====30%                    ] host300.sqlite[2/8] [=====31%                    ] host300.sqlite[2/8] [=====32%                    ] host300.sqlite[2/8] [======33%                   ] host300.sqlite[2/8] [======34%                   ] host300.sqlite[2/8] [======35%                   ] host300.sqlite[2/8] [=======36%                  ] host300.sqlite[2/8] [=======37%                  ] host300.sqlite[2/8] [=======38%                  ] host300.sqlite[2/8] [=======39%                  ] host300.sqlite[2/8] [========40%                 ] host300.sqlite[2/8] [========41%                 ] host300.sqlite[2/8] [========42%                 ] host300.sqlite[2/8] [=========43%                ] host300.sqlite[2/8] [=========44%                ] host300.sqlite[2/8] [=========45%                ] host300.sqlite[2/8] [=========46%                ] host300.sqlite[2/8] [==========47%               ] host300.sqlite[2/8] [==========48%               ] host300.sqlite[2/8] [==========49%               ] host300.sqlite[2/8] [===========50%              ] host300.sqlite[2/8] [===========51%              ] host300.sqlite[2/8] [===========52%              ] host300.sqlite[2/8] [===========53%              ] host300.sqlite[2/8] [============54%             ] host300.sqlite[2/8] [============55%             ] host300.sqlite[2/8] [============56%             ] host300.sqlite[2/8] [============57%             ] host300.sqlite[2/8] [=============58%            ] host300.sqlite[2/8] [=============59%            ] host300.sqlite[2/8] [=============60%            ] host300.sqlite[2/8] [==============61%           ] host300.sqlite[2/8] [==============62%           ] host300.sqlite[2/8] [==============63%           ] host300.sqlite[2/8] [==============64%           ] host300.sqlite[2/8] [===============65%          ] host300.sqlite[2/8] [===============66%          ] host300.sqlite[2/8] [===============67%          ] host300.sqlite[2/8] [================68%         ] host300.sqlite[2/8] [================69%         ] host300.sqlite[2/8] [================70%         ] host300.sqlite[2/8] [================71%         ] host300.sqlite[2/8] [=================72%        ] host300.sqlite[2/8] [=================73%        ] host300.sqlite[2/8] [=================74%        ] host300.sqlite[2/8] [==================75%       ] host300.sqlite[2/8] [==================76%       ] host300.sqlite[2/8] [==================77%       ] host300.sqlite[2/8] [==================78%       ] host300.sqlite[2/8] [===================79%      ] host300.sqlite[2/8] [===================80%      ] host300.sqlite[2/8] [===================81%      ] host300.sqlite[2/8] [===================82%      ] host300.sqlite[2/8] [====================83%     ] host300.sqlite[2/8] [====================84%     ] host300.sqlite[2/8] [====================85%     ] host300.sqlite[2/8] [=====================86%    ] host300.sqlite[2/8] [=====================87%    ] host300.sqlite[2/8] [=====================88%    ] host300.sqlite[2/8] [=====================89%    ] host300.sqlite[2/8] [======================90%   ] host300.sqlite[2/8] [======================91%   ] host300.sqlite[2/8] [======================92%   ] host300.sqlite[2/8] [=======================93%  ] host300.sqlite[2/8] [=======================94%  ] host300.sqlite[2/8] [=======================95%  ] host300.sqlite[2/8] [=======================96%  ] host300.sqlite[2/8] [========================97% ] host300.sqlite[2/8] [========================98% ] host300.sqlite[2/8] [========================99% ] host300.sqlite[2/8] [========================100%] host300.sqlite[2/8] [========================100%] host300.sqlite
+SKIPPED: /ifs/hpc/home/szaghi/selah-tests/1373085/host300.sqlite does not contain NV Tools Extension (NVTX) data.
+SKIPPED: /ifs/hpc/home/szaghi/selah-tests/1373085/host300.sqlite does not contain CUDA kernel data.
+[3/8] Executing 'nvtx_sum' stats report
+[4/8] Executing 'osrt_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)    Min (ns)   Max (ns)     StdDev (ns)        Name     
+ --------  ---------------  ---------  ------------  ------------  --------  -----------  -------------  --------------
+     45.8      746,367,385          8  93,295,923.1  21,515,477.0   939,193  312,290,014  122,277,507.5  sem_wait      
+     34.0      553,945,634         17  32,585,037.3  28,067,425.0    24,198  100,144,961   36,143,846.1  poll          
+     19.7      320,120,819        524     610,917.6      27,475.0     1,038   25,070,355    1,780,087.8  ioctl         
+      0.3        4,927,672         52      94,762.9       5,037.0     1,019    1,374,371      264,963.9  open64        
+      0.1        1,514,970         31      48,870.0       7,482.0     4,179      985,917      175,040.7  mmap64        
+      0.0          747,556         10      74,755.6      15,658.5    10,563      238,222       91,264.7  sem_timedwait 
+      0.0          508,484          5     101,696.8     100,172.0    94,520      110,684        7,366.7  pthread_create
+      0.0          275,841         16      17,240.1       3,663.5     1,468      161,332       39,921.1  mmap          
+      0.0          146,917          5      29,383.4      10,307.0     3,413      113,445       47,261.3  fgets         
+      0.0           95,408         34       2,806.1       2,132.5     1,277       12,128        2,085.6  fopen         
+      0.0           26,558         19       1,397.8       1,324.0     1,020        2,538          445.0  fclose        
+      0.0           21,294          6       3,549.0       3,407.5     1,936        5,440        1,364.9  open          
+      0.0           15,881          5       3,176.2       3,069.0     2,337        4,226          871.1  munmap        
+      0.0           15,258          2       7,629.0       7,629.0     4,608       10,650        4,272.3  fread         
+      0.0           14,925          3       4,975.0       4,142.0     3,365        7,418        2,151.1  pipe2         
+      0.0           13,052          5       2,610.4       3,050.0     1,298        3,691        1,109.0  close         
+      0.0           12,345          8       1,543.1       1,533.5     1,157        1,847          212.3  write         
+      0.0            9,282          2       4,641.0       4,641.0     3,379        5,903        1,784.7  fwrite        
+      0.0            8,936          2       4,468.0       4,468.0     4,214        4,722          359.2  socket        
+      0.0            6,109          4       1,527.3       1,606.0     1,014        1,883          373.4  read          
+      0.0            5,241          1       5,241.0       5,241.0     5,241        5,241            0.0  connect       
+      0.0            1,596          1       1,596.0       1,596.0     1,596        1,596            0.0  bind          
+
+[5/8] Executing 'cuda_api_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)          Name        
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  -----------  --------------------
+     94.9       32,372,947          1  32,372,947.0  32,372,947.0  32,372,947  32,372,947          0.0  cuModuleLoadDataEx  
+      2.0          691,985          1     691,985.0     691,985.0     691,985     691,985          0.0  cuMemAllocHost_v2   
+      1.5          505,540         11      45,958.2       2,781.0       2,351     450,274    134,191.1  cuMemcpyHtoDAsync_v2
+      1.0          325,181          1     325,181.0     325,181.0     325,181     325,181          0.0  cuMemFreeHost       
+      0.3          109,576          1     109,576.0     109,576.0     109,576     109,576          0.0  cuMemAlloc_v2       
+      0.2           84,020          1      84,020.0      84,020.0      84,020      84,020          0.0  cuMemFree_v2        
+      0.1           30,028          1      30,028.0      30,028.0      30,028      30,028          0.0  cuMemGetInfo_v2     
+      0.0            9,181          2       4,590.5       4,590.5       3,613       5,568      1,382.4  cuCtxSynchronize    
+      0.0            1,350          3         450.0         483.0         253         614        182.7  cuCtxSetCurrent     
+
+[6/8] Executing 'cuda_gpu_kern_sum' stats report
+[7/8] Executing 'cuda_gpu_mem_time_sum' stats report
+
+ Time (%)  Total Time (ns)  Count  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)           Operation          
+ --------  ---------------  -----  --------  --------  --------  --------  -----------  ----------------------------
+    100.0           16,768     11   1,524.4   1,440.0     1,376     2,240        252.5  [CUDA memcpy Host-to-Device]
+
+[8/8] Executing 'cuda_gpu_mem_size_sum' stats report
+
+ Total (MB)  Count  Avg (MB)  Med (MB)  Min (MB)  Max (MB)  StdDev (MB)           Operation          
+ ----------  -----  --------  --------  --------  --------  -----------  ----------------------------
+      0.012     11     0.001     0.000     0.000     0.007        0.002  [CUDA memcpy Host-to-Device]
+
+Generated:
+	/ifs/hpc/home/szaghi/selah-tests/1373085/host300.nsys-rep
+	/ifs/hpc/home/szaghi/selah-tests/1373085/host300.sqlite

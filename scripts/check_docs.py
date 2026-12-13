@@ -1745,6 +1745,10 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                      "selah_axpy in one pass; the stepper calls it, the DIRK recipe runs the stages",
     'selah_scale_to': "the out-of-place kernel behind the linear-SSP form's start (#15 2.1), the copy and the "
                       "combination in one pass; the stepper calls it, the catalogue lists the form",
+    'box_on': "the box with a queue or on the host (#15 4.3, 5.1): stepper%initialize's queue= and on_device= set both "
+              "for every call, as the stepper reference and Tutorial 9's try-this show; box_on is the kernels' own way",
+    'box_wait': "a wait on the box's queue (#15 4.3): the caller's own `!$acc wait(queue)` does the same, as the "
+                "stepper reference and Tutorial 9's try-this show",
     'stepper%stage_current_in_place': "stage_current over h's own register (#15 5.2), bitwise its result; Tutorial 13 "
                                       "calls stage_current, and C9's test compares the two at every stage",
     'selah_scheme_name': "FOODIE's scheme names in SELAH's (#10): a migration aid for a program written against "
