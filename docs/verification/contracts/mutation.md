@@ -29,6 +29,7 @@ blind to.
 | axpy-sign, lincomb-beta, stage-state-dt, step-update-dq-zero, shu-osher-2r-swap | a kernel body |
 | lincomb-to-alpha | the out-of-place combination (#15 2.1) with β for α |
 | term-list-negative, fsal-parity-no-flip, axpy-chain-first-slot, fused-start-no-save | #15's phase 2: the nonzero-term lists, the FSAL parity, ab-k's one-pass dense output, the fused two-register start |
+| newton-exact-pivot, nordsieck-pascal-scalar | #15's phase 3: the exact-width Newton kernel's row swap, the Nordsieck form's unrolled Pascal update |
 | williamson-a0-reads | the 2N stage with $A = 0$ reads its register again |
 | mask-sign | the mask's sign convention inverted in one kernel |
 | box-ghost-bound | the box's allocation lower bound off by one |
@@ -127,7 +128,10 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
-**192 of 192 mutants killed** (2026-12-13, #15's G2: the 4 mutants of 2.2-2.5 by `--only`, on the code of the
+**194 of 194 mutants killed** (2026-12-13, #15's G3: `newton-exact-pivot`, the exact-width Newton kernel swapping no
+row (killed by `selah_test_newton`, whose blocks need pivoting), and `nordsieck-pascal-scalar`, one unrolled Pascal
+update subtracting (killed by `selah_test_nordsieck`, `selah_test_newton_krylov` and the golden test), by `--only`).
+Before it, **192 of 192 mutants killed** (2026-12-13, #15's G2: the 4 mutants of 2.2-2.5 by `--only`, on the code of the
 phase: `term-list-negative` (the lists of 2.2 keep only the positive coefficients; killed by 19 programs, the golden
 test among them), `fsal-parity-no-flip` (an accepted FSAL step leaves the parity: `selah_test_fsal`),
 `axpy-chain-first-slot` (ab-k's dense output reads the first level for every term: `selah_test_dense`),

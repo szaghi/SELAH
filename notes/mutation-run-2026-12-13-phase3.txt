@@ -1,0 +1,9 @@
+# #15 G3, 2026-12-13: the 2 mutants of phase 3 by --only (tests-gnu, gfortran 16.2.0). newton-exact-pivot survived the first run
+# (the width test's blocks needed no pivoting); the test then made m(1,1) ~ 0, and the rerun killed it.
+nordsieck-pascal-scalar      killed by selah_test_golden, selah_test_newton_krylov, selah_test_nordsieck
+1 of 2 mutants killed
+survivors: newton-exact-pivot
+rc=1
+newton-exact-pivot           killed by selah_test_newton
+1 of 1 mutants killed
+rc=0

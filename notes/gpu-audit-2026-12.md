@@ -101,3 +101,27 @@ fused-start-no-save (G2): 5 of 5 killed (`notes/mutation-run-2026-12-13-phase2.t
 The G2 gate on snapshot 09 found two tests comparing `step_error`'s esum with `==` across two calls. Under OpenMP the
 order of that reduction changes from call to call. Step 10 compares esum to rounding; emax, the states and the outputs
 stay bitwise.
+
+## Phase 3: the solver kernels (G3)
+
+The base and the tree of 3.1, 3.2 and 3.4 (jobs 1373043 and 1373044, gnode13). `docs/reference/performance.md` has
+the table. ptxinfo on the A30 build (job 1373041):
+
+| Kernel | Stack at the base [B] | Now [B] |
+|---|---|---|
+| Newton block, 5 × 5 (exact width) | 2,176 | 240 |
+| Newton block, widths 1 and 2 / 3 / 4 | 2,176 | 0 / 96 / 160 |
+| Newton block, classes up to 8 / up to 16 | 2,176 | 576 / 2,176 |
+| Nordsieck `k_predict`, `k_retract` | 112 | 0 |
+
+- **3.1** reaches 396 GB/s for the 5 × 5 block (0.817 of the base's time), short of D5's 469 (0.9 of the diagonal
+  update's 521): the row is left wip, and the next option, D5's B, is not bitwise.
+- **3.2** confirms [3]'s attribution: with the columns in registers Adams-12 takes 0.430 of the base's time.
+- **3.3** was not kept. One pass with up to 18 reduction scalars, each sum under a guard on n, ran at about a third of
+  the bandwidth of one reduction per launch: Anderson 1.109, GMRES 1.036, Magnus Krylov 1.156 of the base's time
+  (jobs 1373039 and 1373040). The attempt is in the night's `repro/3.3-fused-dots-attempt.patch`.
+- **3.4** removes the Störmer/Cowell uploads and `initial_step`'s allocations. The Krylov coefficients stay: nvfortran
+  turns a firstprivate array into an `update device` per launch.
+
+Mutants of the phase: newton-exact-pivot and nordsieck-pascal-scalar, both killed
+(`notes/mutation-run-2026-12-13-phase3.txt`).

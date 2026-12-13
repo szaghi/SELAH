@@ -81,6 +81,8 @@ MUTANTS = [
      'slot(m)', 'slot(1)'),
     ('fused-start-no-save', L + 'selah_kernel_shu_osher_2r_stage.INC', 'q0(i1,i2,i3,i4,i5) = q(i1,i2,i3,i4,i5)',
      '= q(i1,i2,i3,i4,i5)', '= q0(i1,i2,i3,i4,i5)'),
+    ('newton-exact-pivot', L + 'selah_kernel_newton_block.INC', 'if (v == piv) then', 'v == piv', 'v == l'),
+    ('nordsieck-pascal-scalar', L + 'selah_nordsieck.F90', 'if (nq >= 2) a1 = a1 + a2', '+ a2', '- a2'),
     ('stage-state-dt', L + 'selah_kernel_stage_state.INC', 'd = d + dt * coef(k)', 'd = d + dt * coef(k)',
      'd = d + coef(k)'),
     ('step-update-dq-zero', L + 'selah_kernel_step_update.INC', 'dq(i1,i2,i3,i4,i5) = d', '= d', '= 0.5_R_P * d'),
