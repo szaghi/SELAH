@@ -1,0 +1,25 @@
+     14 src/lib/selah_kernel_stage_state.INC:9:76: optimized: basic block part vectorized using 16 byte vectors
+     10 src/lib/selah_kernel_stage_state.INC:20:23: optimized: loop vectorized using 16 byte vectors and unroll factor 2
+      8 src/lib/selah_kernel_step_update.INC:8:74: optimized: basic block part vectorized using 16 byte vectors
+      8 src/lib/selah_kernel_stage_state.INC:9:82: optimized: basic block part vectorized using 16 byte vectors
+      6 src/lib/selah_kernel_step_update.INC:8:78: optimized: basic block part vectorized using 16 byte vectors
+      6 src/lib/selah_kernel_step_update.INC:19:23: optimized: loop vectorized using 16 byte vectors and unroll factor 2
+      5 src/lib/selah_kernel_stage_state.INC:9:76: optimized: basic block part vectorized using 8 byte vectors
+      5 src/lib/selah_kernel_stage_state.INC:20:23: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+      4 src/lib/selah_kernel_step_update.INC:8:84: optimized: basic block part vectorized using 16 byte vectors
+      4 src/lib/selah_kernel_step_update.INC:8:80: optimized: basic block part vectorized using 16 byte vectors
+      4 src/lib/selah_kernel_stage_state.INC:9:82: optimized: basic block part vectorized using 8 byte vectors
+      4 src/lib/selah_kernel_axpy.INC:5:52: optimized: basic block part vectorized using 16 byte vectors
+      3 src/lib/selah_kernel_step_update.INC:8:78: optimized: basic block part vectorized using 8 byte vectors
+      3 src/lib/selah_kernel_step_update.INC:8:74: optimized: basic block part vectorized using 8 byte vectors
+      3 src/lib/selah_kernel_step_update.INC:8:72: optimized: basic block part vectorized using 16 byte vectors
+      3 src/lib/selah_kernel_step_update.INC:8:68: optimized: basic block part vectorized using 16 byte vectors
+      3 src/lib/selah_kernel_stage_state.INC:9:70: optimized: basic block part vectorized using 16 byte vectors
+      3 src/lib/selah_kernel_axpy.INC:5:46: optimized: basic block part vectorized using 16 byte vectors
+      2 src/lib/selah_kernel_step_update.INC:8:84: optimized: basic block part vectorized using 8 byte vectors
+      2 src/lib/selah_kernel_step_update.INC:8:80: optimized: basic block part vectorized using 8 byte vectors
+      2 src/lib/selah_kernel_axpy.INC:5:52: optimized: basic block part vectorized using 8 byte vectors
+      1 src/lib/selah_kernel_step_update.INC:8:72: optimized: basic block part vectorized using 8 byte vectors
+      1 src/lib/selah_kernel_step_update.INC:8:68: optimized: basic block part vectorized using 8 byte vectors
+      1 src/lib/selah_kernel_stage_state.INC:9:70: optimized: basic block part vectorized using 8 byte vectors
+      1 src/lib/selah_kernel_axpy.INC:5:46: optimized: basic block part vectorized using 8 byte vectors

@@ -1,0 +1,26 @@
+blocks 64, field    27.3 MB
+STREAM triad:     18.2 GB/s
+pass 1 (SELAH timed first)
+| operation | fields | SELAH [ms] | ADAM [ms] | SELAH/ADAM | SELAH [GB/s] | of triad |
+|---|---|---|---|---|---|---|
+| stage state, stage 5 of 5 | 6 |     1.182 |     1.086 |  1.088 |     53.2 |  2.92 |
+| step update, 5 registers | 7 |     1.354 |     1.343 |  1.008 |     54.2 |  2.98 |
+| copy residual to register | 2 |     0.542 |     0.566 |  0.958 |     38.7 |  2.12 |
+| two-register stage | 4 |     0.901 |     0.906 |  0.994 |     46.6 |  2.56 |
+| stage state, masked | 7 |     0.880 |     1.078 |  0.816 |     83.4 |  4.58 |
+| step update + dq (fused) | 8 |     1.538 | — | — |     54.5 |  2.99 |
+| whole SSP(5,4) step (SELAH 37, ADAM 43 accesses) | 37 |     9.430 |    12.410 |  0.760 |     41.1 |  2.26 |
+| Boris push, 2^22 particles | accesses | time [ms] | GB/s |
+|---|---|---|---|
+| LAYOUT_V_FIRST p(8, np) | 20 |     6.827 |     98.3 |
+| LAYOUT_V_LAST p(np, 8) | 20 |     6.039 |    111.1 |
+push time V_FIRST / V_LAST:  1.130
+| magnus cf4-2 dense 5 x 5, a step | accesses | time [ms] | GB/s |
+|---|---|---|---|
+| LAYOUT_V_LAST | 12 |    89.883 |      1.4 |
+| LAYOUT_V_FIRST | 12 |    90.034 |      1.4 |
+magnus dense time V_FIRST / V_LAST:  1.002
+| host loop (#15 4.1) | collapse(5) [ms] | collapse(4) + simd [ms] | ratio |
+|---|---|---|---|
+| axpy |     0.509 |     0.132 |  3.847 |
+| stage state, 4 registers |     1.365 |     0.498 |  2.740 |

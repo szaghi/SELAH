@@ -12,6 +12,10 @@
 #       < scripts/medooza/selah-tests.slurm                                   # tests-nvf-oac, varset iac
 #   ... SELAH_MODE=bench-nvf-oac,SELAH_RUN_GLOB='selah_bench_*' ...            # the device benchmark
 #   ... SELAH_MODE=tests-nvf-oac-r4 ...                                         # single precision (exe-r4/)
+#   ... SELAH_MODE=bench-gnu-omp,SELAH_TOOLCHAIN=gnu,SELAH_THREADS='1 8',SELAH_ARGS='32 1' ...  # host OpenMP (#15 4.1)
+#
+# SELAH_TOOLCHAIN=gnu sources the gfortran 16.2 + Open MPI 5.0.11 environment instead of nvhpc; SELAH_THREADS runs
+# every program once per OMP_NUM_THREADS value (logs <name>-t<n>.log); SELAH_ARGS are the programs' arguments.
 #
 # Without SELAH_TARBALL the tree is built where it lies, SELAH_SRC (default /home/szaghi/selah). Either way the
 # programs run from their own run directory on /ifs (default /ifs/hpc/home/szaghi/selah-tests/<job id>).
@@ -38,13 +42,19 @@ RUN=${SELAH_RUN:-/ifs/hpc/home/szaghi/selah-tests/$SLURM_JOB_ID}
 if [[ -n $TARBALL ]]; then SRC=${SELAH_SRC:-$RUN/src}; else SRC=${SELAH_SRC:-/home/szaghi/selah}; fi
 export SELAH_SRC="$SRC" # the golden test finds src/tests/golden/ from the run directory
 
-source /ifs/hpc/home/szaghi/nvidia/nvhpc.sh || exit 1
+if [[ ${SELAH_TOOLCHAIN:-nvhpc} == gnu ]]; then
+   source /ifs/hpc/home/szaghi/gnu/gnu.sh || exit 1
+else
+   source /ifs/hpc/home/szaghi/nvidia/nvhpc.sh || exit 1
+fi
+THREADS=${SELAH_THREADS:-}
+ARGS=${SELAH_ARGS:-}
 export PATH=$HOME/.local/bin:$PATH
 mkdir -p "$RUN"
 {
    echo "job $SLURM_JOB_ID on $(hostname), $(date -Is)"
    echo "source $SRC${TARBALL:+ (unpacked from $TARBALL)}, mode $MODE, varset $VARSET"
-   nvfortran --version | sed -n 2p
+   if [[ ${SELAH_TOOLCHAIN:-nvhpc} == gnu ]]; then gfortran --version | sed -n 1p; else nvfortran --version | sed -n 2p; fi
    nvidia-smi --query-gpu=name,driver_version,clocks.max.sm,memory.total --format=csv,noheader
 } | tee "$RUN/env.txt"
 
@@ -67,7 +77,12 @@ for t in "$SRC/$exe_dir"/$RUN_GLOB; do
    name=$(basename "$t")
    if [[ $name == *_xfail_* ]]; then # expected failure: must exit non-zero (scripts/run_tests.sh convention)
       if "$t" > "$name.log" 2>&1; then echo "FAIL  $name (XPASS: exited 0)"; else echo "PASS  $name (XFAIL)"; fi
-   elif "$t" > "$name.log" 2>&1; then
+   elif [[ -n $THREADS ]]; then # once per thread count
+      for n in $THREADS; do
+         if OMP_NUM_THREADS=$n "$t" $ARGS > "$name-t$n.log" 2>&1; then echo "PASS  $name (OMP_NUM_THREADS=$n)"
+         else echo "FAIL  $name (OMP_NUM_THREADS=$n, exit $?)"; fi
+      done
+   elif "$t" $ARGS > "$name.log" 2>&1; then
       echo "PASS  $name"
    else
       echo "FAIL  $name (exit $?)"

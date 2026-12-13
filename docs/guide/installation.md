@@ -185,6 +185,8 @@ text:
 | `tests-intel-debug` | Tests, ifx, all checks on |
 | `bench-nvf-oac` | Benchmark, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac): SELAH vs ADAM's FNL kernels |
 | `bench-gnu` | Benchmark, gfortran, host (a build check: the numbers that matter are the device ones) |
+| `bench-gnu-omp` | Benchmark, gfortran, host OpenMP: the box kernels and the collapse(4) + simd prototypes (#15 4.1) |
+| `bench-nvf-omp` | Benchmark, nvfortran, host OpenMP: the box kernels and the collapse(4) + simd prototypes (#15 4.1) |
 | `bench-stepper-nvf-oac` | Benchmark, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac): whole steps, stepper vs ADAM |
 | `bench-stepper-gnu` | Benchmark of whole steps, gfortran, host (a build check: the numbers that matter are the device ones) |
 | `static-gnu-r4` | Static library, gfortran, optimised, single precision (R_P = R4P) |

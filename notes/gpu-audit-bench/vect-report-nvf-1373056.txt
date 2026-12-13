@@ -1,0 +1,47 @@
+2776:axpy_box_plain:
+2777-    980, include 'selah_kernel_axpy_proc.INC'
+2778-          14, include 'selah_kernel_axpy.INC'
+2779-               10, Loop not vectorized: data dependency
+2780-lincomb_box_masked_first:
+2781-    987, include 'selah_kernel_lincomb_proc.INC'
+2782-          15, include 'selah_kernel_lincomb.INC'
+2783-               10, Loop not vectorized: data dependency
+2784-lincomb_box_masked_last:
+2785-    991, include 'selah_kernel_lincomb_proc.INC'
+2786-          15, include 'selah_kernel_lincomb.INC'
+2787-               10, Loop not vectorized: data dependency
+2788-lincomb_box_plain:
+2789-    996, include 'selah_kernel_lincomb_proc.INC'
+2790-          15, include 'selah_kernel_lincomb.INC'
+--
+2820:stage_state_box_plain:
+2821-   1104, include 'selah_kernel_stage_state_proc.INC'
+2822-          25, include 'selah_kernel_stage_state.INC'
+2823-               20, Generated vector simd code for the loop containing reductions
+2824-stage_state_box_fill_first_ix:
+2825-   1118, include 'selah_kernel_stage_state_proc.INC'
+2826-          25, include 'selah_kernel_stage_state.INC'
+2827-               20, Generated vector simd code for the loop containing reductions
+2828-stage_state_box_fill_last_ix:
+2829-   1122, include 'selah_kernel_stage_state_proc.INC'
+2830-          25, include 'selah_kernel_stage_state.INC'
+2831-               20, Generated vector simd code for the loop containing reductions
+2832-stage_state_box_masked_first_ix:
+2833-   1127, include 'selah_kernel_stage_state_proc.INC'
+2834-          25, include 'selah_kernel_stage_state.INC'
+--
+2864:step_update_box_plain:
+2865-   1179, include 'selah_kernel_step_update_proc.INC'
+2866-          31, include 'selah_kernel_step_update.INC'
+2867-               19, Generated vector simd code for the loop containing reductions
+2868-step_update_box_dq_masked_first_ix:
+2869-   1196, include 'selah_kernel_step_update_proc.INC'
+2870-          31, include 'selah_kernel_step_update.INC'
+2871-               19, Generated vector simd code for the loop containing reductions
+2872-step_update_box_dq_masked_last_ix:
+2873-   1200, include 'selah_kernel_step_update_proc.INC'
+2874-          31, include 'selah_kernel_step_update.INC'
+2875-               19, Generated vector simd code for the loop containing reductions
+2876-step_update_box_dq_plain_ix:
+2877-   1205, include 'selah_kernel_step_update_proc.INC'
+2878-          31, include 'selah_kernel_step_update.INC'

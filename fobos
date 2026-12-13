@@ -42,7 +42,7 @@ modes = static-gnu shared-gnu static-gideon-gnu
         tests-gnu tests-gnu-debug tests-gnu-coverage tests-gnu-omp
         tests-nvf tests-nvf-debug tests-nvf-oac
         tests-intel tests-intel-debug
-        bench-nvf-oac bench-gnu bench-stepper-nvf-oac bench-stepper-gnu
+        bench-nvf-oac bench-gnu bench-gnu-omp bench-nvf-omp bench-stepper-nvf-oac bench-stepper-gnu
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
         tests-gnu-r4 tests-gnu-debug-r4 tests-nvf-r4 tests-nvf-oac-r4 tests-intel-r4
 
@@ -208,6 +208,19 @@ lflags    = -acc -gpu=$GPU_CC
 [bench-gnu]
 help      = Benchmark, gfortran, host (a build check: the numbers that matter are the device ones)
 template  = template-bench template-gnu template-release
+
+# #15 4.1: the kernels' host OpenMP loops, timed and their vectorisation reported (medooza: SELAH_TOOLCHAIN=gnu)
+[bench-gnu-omp]
+help      = Benchmark, gfortran, host OpenMP: the box kernels and the collapse(4) + simd prototypes (#15 4.1)
+template  = template-bench template-gnu template-release
+cflags    = -c -fopenmp -foffload=disable -fopt-info-vec-optimized $STD_GNU
+lflags    = -fopenmp -foffload=disable
+
+[bench-nvf-omp]
+help      = Benchmark, nvfortran, host OpenMP: the box kernels and the collapse(4) + simd prototypes (#15 4.1)
+template  = template-bench template-nvf template-release
+cflags    = -c -mp -Minfo=vect
+lflags    = -mp
 
 # ── benchmark M5: src/bench/selah_bench_stepper.F90 (whole steps through the stepper) into exe-bench/ ──
 [bench-stepper-nvf-oac]

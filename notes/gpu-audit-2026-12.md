@@ -125,3 +125,25 @@ the table. ptxinfo on the A30 build (job 1373041):
 
 Mutants of the phase: newton-exact-pivot and nordsieck-pascal-scalar, both killed
 (`notes/mutation-run-2026-12-13-phase3.txt`).
+
+## 4.1 Host vectorisation of the box kernels
+
+The base's host OpenMP loops are `collapse(5)` (`OMPLOOP` is `parallel do` on the host). medooza gnode15 (Ice Lake
+server), `selah_bench_kernels` at 64 blocks, one pass, OMP_NUM_THREADS 1 and 8. Job 1373055: gfortran 16.2,
+`bench-gnu-omp`. Job 1373056: nvfortran 26.9 `-mp`, `bench-nvf-omp`. Both ran on the node at the same time, so the two
+jobs shared its memory bandwidth; the ratios compare the two loops within one run.
+
+| Kernel, threads | gfortran collapse(5) [ms] | gfortran collapse(4) + simd [ms] | ratio | nvfortran collapse(5) | nvfortran prototype | ratio |
+|---|---|---|---|---|---|---|
+| axpy, 1 | 4.502 | 1.143 | 3.94 | 4.091 | 0.864 | 4.74 |
+| axpy, 8 | 0.538 | 0.126 | 4.29 | 0.509 | 0.132 | 3.85 |
+| stage state, 4 registers, 1 | 10.155 | 3.850 | 2.64 | 9.408 | 3.876 | 2.43 |
+| stage state, 4 registers, 8 | 1.246 | 0.407 | 3.06 | 1.365 | 0.498 | 2.74 |
+
+**The vectorisation reports** (`notes/gpu-audit-bench/vect-report-*.txt`) show the collapse(5) loops not vectorised:
+- gfortran (`-fopt-info-vec-optimized`) reports no vectorised loop in `selah_kernel_axpy.INC`. It vectorises only the
+  registers' inner loop of the stage state and of the update, not the cell loop.
+- nvfortran (`-Minfo=vect`) prints "Loop not vectorized: data dependency" for the axpy.
+
+[1] SELAH-5 holds on SELAH's own kernels. The prototype is at least 1.2 times faster at 8 threads with both compilers
+(at least 2.7 times here), so 4.2 goes ahead.

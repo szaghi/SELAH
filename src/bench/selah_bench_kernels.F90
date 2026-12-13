@@ -26,6 +26,10 @@ program selah_bench_kernels
 !< bounds per dimension. It is here, not in selah_bench_stepper, because its registers (10 fields per layout) do not
 !< fit the A30 beside that program's.
 !<
+!< In a host build (#15 4.1) the axpy and the stage state of 4 registers are also timed as prototypes with
+!< `collapse(4)` and an `!$omp simd` loop over the contiguous index, against the library's `collapse(5)` kernels: run it
+!< with OMP_NUM_THREADS 1 and 8 (bench-gnu-omp, bench-nvf-omp).
+!<
 !< Usage: selah_bench_kernels [NB [PASSES]]
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_assign_to_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -37,6 +41,11 @@ use adam_fnl_rk_kernels
 implicit none
 integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, NS=1, WARM=3, TRIALS=7, LAUNCHES=20
 integer(I4P), parameter :: NP=2_I4P**22, PACC=20 !< Particles of the push, accesses per particle.
+#if defined DEV_OAC || defined DEV_OMP
+integer(I4P), parameter :: NOPS_HOST = 17_I4P !< The operations timed (the host prototypes, 18-21, are not).
+#else
+integer(I4P), parameter :: NOPS_HOST = 21_I4P !< The operations timed, with the host prototypes 18-21 (#15 4.1).
+#endif
 real(R8P),    parameter :: DT=1.e-3_R8P
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), u_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null()
@@ -104,7 +113,7 @@ print '(A,I0,A,F7.1,A)', 'blocks ', nb, ', field ', 8._R8P*NV*(NI+2*NGC)*(NJ+2*N
 print '(A,F8.1,A)', 'STREAM triad: ', triad_gbs, ' GB/s'
 ! an unreported pass of every operation first: on the A30 the first operations timed after the allocations ran up to
 ! 30% slow for a pass (job 1368086 put stage state at 1.31 x ADAM, job 1368088 at 0.97 once warm), whatever the order
-do ierr=1, 17
+do ierr=1, NOPS_HOST
    t_selah = timed(ierr)
 enddo
 do pass=1, passes
@@ -142,6 +151,14 @@ do pass=1, passes
    print '(A,F9.3,A,F8.1,A)', '| LAYOUT_V_FIRST | 12 | ', t_first, ' | ', &
          12._R8P * 8._R8P * cells / (t_first * 1.e-3_R8P) / 1.e9_R8P, ' |'
    print '(A,F6.3)', 'magnus dense time V_FIRST / V_LAST: ', t_first / t_last
+#if !defined DEV_OAC && !defined DEV_OMP
+   print '(A)', '| host loop (#15 4.1) | collapse(5) [ms] | collapse(4) + simd [ms] | ratio |'
+   print '(A)', '|---|---|---|---|'
+   t_selah = timed(18) ; t_adam = timed(19)
+   print '(A,F9.3,A,F9.3,A,F6.3,A)', '| axpy | ', t_selah, ' | ', t_adam, ' | ', t_selah / t_adam, ' |'
+   t_selah = timed(20) ; t_adam = timed(21)
+   print '(A,F9.3,A,F9.3,A,F6.3,A)', '| stage state, 4 registers | ', t_selah, ' | ', t_adam, ' | ', t_selah / t_adam, ' |'
+#endif
 enddo
 
 contains
@@ -186,6 +203,59 @@ contains
    if (ierr /= 0) error stop 'selah_bench_kernels: dev_alloc failed'
    call dev_memcpy_to_device(dst=a_d, src=a)
    endsubroutine particles
+
+#if !defined DEV_OAC && !defined DEV_OMP
+   subroutine axpy_simd(alpha, x, y)
+   !< The prototype of #15 4.1: selah_axpy's loop as collapse(4) + an !$omp simd loop over the contiguous index.
+   real(R8P), intent(in)    :: alpha
+   real(R8P), intent(in)    :: x(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(inout) :: y(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   integer(I4P)             :: b, i, j, k, v
+
+   !$omp parallel do collapse(4)
+   do v=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               !$omp simd
+               do b=1, nb
+                  y(b,i,j,k,v) = y(b,i,j,k,v) + alpha * x(b,i,j,k,v)
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine axpy_simd
+
+   subroutine stage_state_simd(n, dt, coef, q, regs, u)
+   !< The prototype of #15 4.1: selah_stage_state's loop (the private sum, then one store) as collapse(4) + simd.
+   integer(I4P), intent(in)    :: n
+   real(R8P),    intent(in)    :: dt, coef(1:)
+   real(R8P),    intent(in)    :: q(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P),    intent(in)    :: regs(1:,1-NGC:,1-NGC:,1-NGC:,1:,1:)
+   real(R8P),    intent(inout) :: u(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P)                   :: d
+   integer(I4P)                :: b, i, j, k, v, l
+
+   !$omp parallel do collapse(4) private(d, l)
+   do v=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               !$omp simd private(d, l)
+               do b=1, nb
+                  d = 0._R8P
+                  do l=1, n
+                     d = d + dt * coef(l) * regs(b,i,j,k,v,l)
+                  enddo
+                  u(b,i,j,k,v) = q(b,i,j,k,v) + d
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine stage_state_simd
+#endif
 
    subroutine skew_blocks(blk, node, v_first)
    !< The blocks of selah_bench_stepper's op 36, A_vw = (w - v) (1 + node) / 10 in every cell, in either layout.
@@ -289,6 +359,12 @@ contains
    case(15); call selah_push(PUSHER_BORIS, LAYOUT_V_LAST, NP, DT, 1_I4P, 4_I4P, 7_I4P, 8_I4P, pl, el, bl)
    case(16); call magnus_step(mgl, bx, mql)
    case(17); call magnus_step(mgf, bxf, mqf)
+#if !defined DEV_OAC && !defined DEV_OMP
+   case(18); call selah_axpy(bx, 0.5_R8P * DT, r_d, u_d)
+   case(19); call axpy_simd(0.5_R8P * DT, r_d, u_d)
+   case(20); call selah_stage_state(bx, 4_I4P, DT, row_d, q_d, regs_d, u_d)
+   case(21); call stage_state_simd(4_I4P, DT, row_d, q_d, regs_d, u_d)
+#endif
    endselect
    endsubroutine launch
 
