@@ -267,6 +267,18 @@ contains
                       partitions=reshape([1_I4P, 1_I4P, 2_I4P, 2_I4P], [2, 2]))
    call check(.not. st%stage_current_admissible(), 'a splitting: no stage currents')
    call st%destroy
+   all_ok = .true.
+   do k=1, size(DIRK_SCHEMES) ! stage_current refuses an implicit scheme: the query must agree, whatever the tableau
+      call st%initialize(trim(DIRK_SCHEMES(k)), FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
+      all_ok = all_ok .and. .not. st%stage_current_admissible()
+      call st%destroy
+   enddo
+   do k=1, size(IMEX_SCHEMES)
+      call st%initialize(trim(IMEX_SCHEMES(k)), FORM_BUTCHER, lb=[1_I4P], ub=[1_I4P], components=.false.)
+      all_ok = all_ok .and. .not. st%stage_current_admissible()
+      call st%destroy
+   enddo
+   call check(all_ok, 'no diagonally implicit scheme and no IMEX pair admits stage currents (stage_current refuses them)')
    endsubroutine admissibility
    logical function admissible(name)
    !< A scheme that can give stage currents: a(k+1,k) /= 0 for every k and b_s /= 0 (stepper%stage_current_admissible).

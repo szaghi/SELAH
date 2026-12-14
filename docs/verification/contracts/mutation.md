@@ -128,6 +128,10 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**195 of 195 mutants killed** (2026-12-13, before v0.7.0: `admissible-implicit`, `stage_current_admissible()` true
+again for a diagonally implicit scheme or an IMEX pair, which `stage_current` refuses; killed by
+`selah_test_stage_current`, by `--only`, `notes/mutation-run-2026-12-13-admissible.txt`). Before it:
+
 **194 of 194 mutants killed, every mutant run** (2026-12-13, #15's G5: the full run on the code of the audit, two
 runs side by side, `notes/mutation-run-2026-12-13-g5.txt`). Seven mutants no longer matched the code #15 rewrote and
 were retargeted to it:

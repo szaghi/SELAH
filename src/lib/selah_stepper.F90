@@ -3271,14 +3271,15 @@ contains
 
    pure function stage_current_admissible(self) result(yes)
    !< Every a(k+1,k), k < s, and b(s) is non-zero: the stage currents exist (not for a pair whose b(s) = 0, first same
-   !< as last, nor for a tableau with a zero below the diagonal); false for a splitting.
+   !< as last, nor for a tableau with a zero below the diagonal); false for a splitting, and for a diagonally implicit
+   !< scheme or an IMEX pair (stage_current refuses them).
    class(stepper), intent(in) :: self !< Stepper.
    logical                    :: yes  !< Admissible.
    integer(I4P)               :: k    !< Stage.
 
    yes = .false.
    if (self%form == FORM_SPLITTING .or. self%form == FORM_LEAPFROG .or. self%form == FORM_MULTISTEP .or. &
-       self%nstages == 0_I4P) return
+       self%nstages == 0_I4P .or. self%dk) return
    yes = self%bt%b(self%nstages) /= 0._R_P
    do k=1, self%nstages-1
       yes = yes .and. self%bt%a(k+1,k) /= 0._R_P

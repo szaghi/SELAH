@@ -1,0 +1,5 @@
+# 2026-12-13 (night before v0.7.0): the mutant of the stage-current query fix, by --only, mode tests-gnu, gfortran 16.2.0,
+# on the working tree of the fix (snapshot 01-admissible-implicit's code).
+baseline green in /tmp/claude-1000/s/356297300049/scratchpad/n18/mut1
+admissible-implicit          killed by selah_test_stage_current
+1 of 1 mutants killed

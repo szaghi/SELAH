@@ -170,6 +170,8 @@ MUTANTS = [
      'self%ms_c0(o) = 0._R_P'),
     ('stage-current-divisor', L + 'selah_kernel_stage_current.INC', 'y(i1,i2,i3,i4,i5) = d / coef(n)', 'd / coef(n)',
      'd'),
+    ('admissible-implicit', L + 'selah_stepper.F90', 'self%nstages == 0_I4P .or. self%dk) return',
+     ' .or. self%dk) return', ') return'),
     ('lookahead-row', L + 'selah_stepper.F90', 'call selah_stage_state(bx, k, dt, self%at_d(:,k+1)', 'self%at_d(:,k+1)',
      'self%at_d(:,k)'),
     ('companion-filter', L + 'selah_stepper.F90', 'if (field%form == FORM_LEAPFROG) then ! the field',
