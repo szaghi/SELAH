@@ -4,6 +4,127 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.0] — 2026-12-14
+### Added
+- **notes**: SSP coefficient of every tableau from its Butcher arrays
+
+- **notes**: Internal amplification of every explicit scheme, per storage form
+
+- **notes**: Error constants of every tableau and the pairs' B, C, E
+
+- **notes**: Algebraic stability of the implicit schemes
+
+- **notes**: A(alpha) angles of the BDF schemes
+
+- **notes**: Linear order of every tableau
+
+- **step-control**: Controller stability of every pair, predicted and observed
+
+- **lmm**: Milne-Simpson and Nystrom multistep schemes
+
+- **schemes**: Classical explicit tableaux and pairs
+
+- **schemes**: SSP families of order 2 and 3 in low storage
+
+- **schemes**: TR-BDF2, SDIRK(3,4) and implicit SSP DIRKs
+
+- **stepper**: Kennedy-Carpenter-Lewis low-storage pairs
+
+- **stepper**: Ketcheson 3S* schemes up to order 5
+
+- **notes**: Runge-Kutta-Chebyshev coefficients and analysis
+
+- **stepper**: Runge-Kutta-Chebyshev five-register form
+
+- **stepper**: RKC stage count from the caller's spectral radius
+
+- **lmm**: IMEX multistep schemes
+
+- **stepper**: Stage currents in place
+
+- **device**: Kernels on the caller's queue
+
+- **stepper**: A host-executed stepper in a device build
+
+- **schemes**: Ruuth-Spiteri downwind SSP schemes of order 5
+
+- **stepper**: Per-stage downwind residual flag
+
+- **analysis**: SSP coefficient with a downwind residual
+
+
+### Documentation
+- **fonts**: The family's fonts, IBM Plex Sans and IBM Plex Mono, self-hosted
+
+- **og**: The Open Graph card in the family's fonts
+
+- **landing**: The family's common landing elements
+
+- **notes**: Extrapolation and deferred correction design
+
+- **notes**: Fully implicit Runge-Kutta design
+
+- **notes**: Downwind SSP design
+
+- **notes**: Downwind SSP with one evaluation per stage
+
+- **schemes**: Out of the catalogue, the decisions of #14's phase 4
+
+- **performance**: The device layout of particles and per-cell blocks, measured
+
+- **sources**: The IMEX multistep schemes' source
+
+- **api**: The 3S* and IMEX multistep constants on the API landing
+
+- **schemes**: #14's schemes in the catalogues, v16's golden counts
+
+- **notes**: The owner's decisions on 2.4, 3.1 and 3.3 of the audit
+
+- **notes**: The tests-nvf-omp mode, held until its blockers land
+
+- The audit before v0.7.0
+
+
+### Fixed
+- **check_docs**: Self-test fixtures for the Linear-order column and the unscoped landing
+
+- **schemes**: SSPRK(s,2)'s two-register form filled element by element
+
+- **schemes**: SSPRK(s,2)'s two-register form built from local arrays
+
+- **device**: Contiguous solver registers, a stop on a strided front
+
+- **stepper**: The look-ahead state through the stage's term list
+
+- **stepper**: No stage currents for an implicit scheme
+
+- **stepper**: Nest the IMEX start-up guard, .and. need not short-circuit
+
+
+### Performance
+- **bench**: Audit base, the operations the plan measures
+
+- **stepper**: Linear-SSP start and DIRK recovery in one pass
+
+- **kernels**: Butcher sums skip zero coefficients
+
+- **stepper**: FSAL reuse by re-indexing, no copy
+
+- **stepper**: Adams-Bashforth dense output in one pass
+
+- **stepper**: Two-register start fused into the first stage
+
+- **newton**: Block kernels of the block's width
+
+- **nordsieck**: Pascal columns in registers
+
+- **device**: No per-iteration coefficient uploads
+
+- **bench**: Host vectorisation of the box kernels measured
+
+- **kernels**: Host loops vectorise the contiguous index
+
+
 ## [0.6.0] — 2026-12-06
 ### Added
 - **stepper**: Diagonally implicit Runge–Kutta stages
