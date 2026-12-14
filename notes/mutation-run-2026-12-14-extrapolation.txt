@@ -1,0 +1,7 @@
+baseline green in /tmp/claude-1000/s/356297300049/scratchpad/n19/mut18
+extrap-euler-coefficient     killed by selah_test_companion, selah_test_decay, selah_test_dense, selah_test_golden, selah_test_nonautonomous, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_embedded, selah_vv_stability
+extrap-midpoint-coefficient  killed by selah_test_companion, selah_test_decay, selah_test_dense, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_embedded, selah_vv_stability
+idc-coefficient              killed by selah_test_decay, selah_test_golden, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_stability
+extrap-embedded-swapped      killed by selah_test_companion, selah_test_golden, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes, selah_test_stepper, selah_test_stepper_ranks, selah_vv_embedded, selah_vv_stability
+4 of 4 mutants killed
+MUT-RC=0

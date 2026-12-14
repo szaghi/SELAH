@@ -52,6 +52,8 @@ blind to.
 | decay-phi1 | `decay=`'s $\varphi_1$ without its factor $e^{z/2}$, in the step |
 | decay-stage-exponent | `decay=`'s stage state decays over the step, not over $c_k\,\Delta t$ |
 | stage-current-divisor | `stage_current` not divided by $a_{k+1,k}$ |
+| extrap-euler-coefficient, extrap-midpoint-coefficient, idc-coefficient | #18: an entry of `euler-ex-4`'s $A$, of `midpoint-ex-6`'s $b$, of `idc-3`'s $A$, each in the fourth digit |
+| extrap-embedded-swapped | #18: `euler-ex-4`'s $b$ and $\hat b$ swapped (the pair advancing with its lower order) |
 | lookahead-row | `lookahead(k)` with row $k$ of $A$ instead of row $k+1$ |
 | companion-filter | `initialize_companion` does not copy the leapfrog field's filter |
 | companion-stages-on-q | `initialize_companion` does not copy the stages on q |
@@ -127,6 +129,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 ```
 
 ## Results
+
+**204 of 204 mutants killed** (2026-12-14, #18's G1: the four mutants of the extrapolation and deferred-correction
+tableaux by `--only`, `notes/mutation-run-2026-12-14-extrapolation.txt`): `extrap-euler-coefficient` is killed by ten
+programs (`selah_test_schemes`, `selah_test_golden`, `selah_vv_embedded`, `selah_vv_stability` among them),
+`extrap-midpoint-coefficient` by eleven, `idc-coefficient` by six (the IDC schemes are no pair, so not by
+`selah_vv_embedded`), and `extrap-embedded-swapped` by nine, `selah_vv_embedded` and the order checks among them.
+Before it:
 
 **200 of 200 mutants killed** (2026-12-14, #16's G1: the five mutants of the downwind SSP schemes by `--only`,
 `notes/mutation-run-2026-12-14-downwind.txt`): `downwind-flag-inverted` (the flag on the stages of positive weight)

@@ -183,6 +183,20 @@ MUTANTS = [
      'k(n,1:bt%stages) = abs(bt%b)', 'k(n,1:bt%stages) = bt%b'),
     ('downwind-analysis-abs', N + 'analysis.py', 'def downwind_ssp_radius(a, b, tol=NEGATIVE):',
      '[abs(x) for x in b]', 'list(b)'),
+    # #18: the extrapolation and deferred-correction tableaux
+    ('extrap-euler-coefficient', L + 'selah_schemes_pairs.F90', "case('euler-ex-4')", 'bt%a(6,5) = 1._R_P/4._R_P',
+     'bt%a(6,5) = 1._R_P/4.001_R_P'),
+    ('extrap-midpoint-coefficient', L + 'selah_schemes_pairs.F90', "case('midpoint-ex-6')",
+     'bt%b(6) = 27._R_P/40._R_P', 'bt%b(6) = 27._R_P/40.001_R_P'),
+    ('idc-coefficient', L + 'selah_schemes_fixed.F90', "case('idc-3')", 'bt%a(4,3) = -1._R_P/24._R_P',
+     'bt%a(4,3) = -1._R_P/24.001_R_P'),
+    ('extrap-embedded-swapped', L + 'selah_schemes_pairs.F90', "case('euler-ex-4')",
+     'bt%b(2) = 2._R_P\n      bt%b(3) = -9._R_P/2._R_P\n      bt%b(4) = -9._R_P/2._R_P\n      bt%b(5) = 8._R_P/3._R_P\n'
+     '      bt%b(6) = 8._R_P/3._R_P\n      bt%b(7) = 8._R_P/3._R_P\n      bt%b_hat(2) = -2._R_P\n'
+     '      bt%b_hat(3) = 3._R_P/2._R_P\n      bt%b_hat(4) = 3._R_P/2._R_P',
+     'bt%b(2) = -2._R_P\n      bt%b(3) = 3._R_P/2._R_P\n      bt%b(4) = 3._R_P/2._R_P\n      bt%b_hat(2) = 2._R_P\n'
+     '      bt%b_hat(3) = -9._R_P/2._R_P\n      bt%b_hat(4) = -9._R_P/2._R_P\n      bt%b_hat(5) = 8._R_P/3._R_P\n'
+     '      bt%b_hat(6) = 8._R_P/3._R_P\n      bt%b_hat(7) = 8._R_P/3._R_P'),
     ('lookahead-row', L + 'selah_stepper.F90', 'call selah_stage_state(bx, k, dt, self%at_d(:,k+1)', 'self%at_d(:,k+1)',
      'self%at_d(:,k)'),
     ('companion-filter', L + 'selah_stepper.F90', 'if (field%form == FORM_LEAPFROG) then ! the field',

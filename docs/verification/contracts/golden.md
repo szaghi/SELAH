@@ -59,6 +59,22 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-14, v18 (23008 values), optimised builds, the code of #18's G1 (its night's gate on the tree of
+1.4; every build's suite passed, 69/69 in R8P and 65/65 in R4P):
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 23008 / 23008 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 22954 / 23008 (the OpenMP reductions vary from run to run) | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 20147 / 23008 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 16166 / 23008 | $2.2\cdot10^{-14}$ |
+| ifx 2026.2, R4P | 20223 / 23008 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 16386 / 23008 | $7.4\cdot10^{-6}$ |
+
+v18's nine new lines (288 values) are bitwise in 288 of 288 with ifx in both precisions and in 213 of 288 with
+nvfortran in both (each count less v17's, on the same code for v17's lines); each build's worst difference is the one
+it had on v17.
+
 Measured on 2026-12-14, v17 (22720 values), optimised builds, the code of #16's G1 (its night's gate on the G1 tree;
 every build's suite passed, 69/69 in R8P and 65/65 in R4P):
 
