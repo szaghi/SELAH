@@ -733,7 +733,9 @@ contains
       if (ierr /= 0) error stop 'selah stepper: the registers could not be allocated'
       self%owned = .true.
    endif
-   if (self%il .and. len_trim(self%st_scheme) > 0) call imex_lmm_starter_init(self)
+   if (self%il) then ! nested: .and. need not short-circuit, and st_scheme can be unallocated when not il
+      if (len_trim(self%st_scheme) > 0) call imex_lmm_starter_init(self)
+   endif
    endsubroutine initialize
 
    subroutine imex_lmm_starter_init(self)
