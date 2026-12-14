@@ -354,7 +354,8 @@ The coefficient sets come from the papers, checked in 80 digits word by word aga
   SIAM Rev. 45 (2003) 3–49, [doi:10.1137/S00361445024180](https://doi.org/10.1137/S00361445024180); N. J. Higham,
   *The scaling and squaring method for the matrix exponential revisited*, SIAM J. Matrix Anal. Appl. 26 (2005)
   1179–1193, [doi:10.1137/04061101X](https://doi.org/10.1137/04061101X). The dense action's exponential: the diagonal
-  Padé approximant with scaling and squaring.
+  Padé approximant with scaling and squaring; Higham's backward-error thresholds $\theta_m$ of the degrees 3, 5, 7, 9
+  (#12), recomputed in both precisions by `notes/magnus-expm-theta.py`.
 - Y. Saad, *Analysis of some Krylov subspace approximations to the matrix exponential operator*, SIAM J. Numer. Anal.
   29 (1992) 209–228, [doi:10.1137/0729014](https://doi.org/10.1137/0729014). The Krylov action and its a-posteriori
   error estimate.
