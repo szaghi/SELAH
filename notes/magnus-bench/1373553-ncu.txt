@@ -1,0 +1,21 @@
+==PROF== Disconnected from process 2181716
+[2181716] selah_bench_stepper@127.0.0.1
+  selah_magnus_dense_last_6 (8192, 1, 1)x(128, 1, 1), Context 1, Stream 13, Device 0, CC 8.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ ----------- -------------
+    Metric Name                                                  Metric Unit  Metric Value
+    ------------------------------------------------------------ ----------- -------------
+    dram__bytes_read.sum                                               Gbyte          1.87
+    dram__bytes_write.sum                                              Gbyte          4.38
+    lts__t_bytes.sum                                                   Gbyte         22.80
+    sm__inst_executed_pipe_fp64.avg.pct_of_peak_sustained_active           %          7.15
+    sm__pipe_fp64_cycles_active.avg.pct_of_peak_sustained_active           %          7.15
+    smsp__inst_executed.sum                                             inst 1,065,943,040
+    smsp__inst_executed_op_local_ld.sum                                 inst   105,283,584
+    smsp__inst_executed_op_local_st.sum                                 inst    30,113,792
+    smsp__sass_thread_inst_executed_op_dadd_pred_on.sum                 inst   220,200,960
+    smsp__sass_thread_inst_executed_op_dfma_pred_on.sum                 inst 2,516,582,400
+    smsp__sass_thread_inst_executed_op_dmul_pred_on.sum                 inst   284,164,096
+    ------------------------------------------------------------ ----------- -------------
+

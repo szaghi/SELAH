@@ -219,11 +219,16 @@ caller's work and left out:
 |---|---|---|---|
 | `magnus_stepper` `cf4-2`, the dense action, $5 \times 5$ blocks: the blocks at 2 nodes and $q$ read, $q$ written | 12 | 17.149 | 29 |
 | `magnus_stepper` `cf4-2`, the Krylov action, a step: a pointwise rotation, $h\lambda$ up to 1.94, 13 iterations per exponential | 787 | 85.624 | 385 |
+| the dense action at $h = 2.6$ (op 51, #12): the exponentials' norms 2.50 and 4.00, two squarings each (job 1373540) | 12 | 19.781 | 25 |
 
-- **The dense action is bound by its arithmetic, not by memory.** Each cell makes two exponentials of a $5 \times 5$
-  block (the Padé approximant: seven products, an elimination, the squarings) in work arrays of $16 \times 16$ private
-  to the thread, whatever the block's size: 17 ms a step, six times an `ssp-54` step's 2.7 ms. The arrays sized to
-  the block, or one cell per thread block, are the way to speed it; not done here.
+- **The dense action is bound by the latency of its local memory** (#12 1.1, `notes/magnus-dense-gpu.md`). Each cell
+  makes two exponentials of a $5 \times 5$ block (the Padé approximant of degree 8: five products, an elimination, the
+  squarings) in six work arrays of $16 \times 16$ private to the thread, whatever the block's size: a 12,544-byte stack
+  frame and 159 registers (ptxinfo). Nsight Compute on the A30 (jobs 1373541–1373553): the occupancy is 18.75 %,
+  limited by the registers; 63 % of the stall cycles wait on local-memory loads; the issue slots are 21.5 % busy, the
+  FP64 pipe 7.1 % (0.32 TFLOP/s), DRAM 39 % (the frames, 13 GB over $2^{20}$ threads, are written back past the L2).
+  Neither the arithmetic nor the field traffic binds it. Op 36 took 17.167 ms again in job 1373540 (17.149 here), six
+  times an `ssp-54` step's 2.7 ms.
 - **The Krylov action costs a stepper step per iteration.** 26 iterations a step at 3.3 ms each, 385 GB/s: every
   iteration streams the basis for its inner products and its subtraction (the sums one launch each, with their
   reduction), so the cost grows as $i^2$ within a sub-step, and a smaller tolerance or a shorter step pays in

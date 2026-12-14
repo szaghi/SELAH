@@ -64,6 +64,7 @@ program selah_bench_stepper
 !<| SELAH stepper ab-3 dense_output at theta = 1/2 (#15 1.1): one kernel since #15 2.4 (q and the 3 residual levels read, u written; before, the copy and 3 axpy: 11) | 5 |
 !<| newton_solver block 5 x 5 per cell, LAYOUT_V_FIRST (#15 1.1): op 25's fields in the components-first layout | 9 |
 !<| SELAH stepper SSP(5,4) Butcher, its box on OpenACC queue 1 (#15 4.3): op 3, the launches asynchronous | 27 |
+!<| magnus_stepper cf4-2, the dense action, 5 x 5 blocks, step 2.6 (#12 1.1): op 36's blocks and fields, the exponentials' norms 2.50 and 4.00 | 12 |
 !<
 !< Timing as in selah_bench_kernels: an unreported pass of every operation, then PASSES passes with the order of each
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
@@ -80,9 +81,12 @@ use selah
 use adam_fnl_rk_kernels
 use adam_flume_rk_residual
 implicit none
-integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=50
+integer(I4P), parameter :: NV=5, NI=16, NJ=16, NK=16, NGC=3, WARM=3, TRIALS=7, LAUNCHES=20, NOPS=51
 real(R8P),    parameter :: DT=1.e-3_R8P
 real(R8P),    parameter :: HK = 0.02_R8P     !< Op 37's step: h max(lambda) = 1.94.
+! #12 1.1: op 51 is op 36 on the same blocks with the step HM: its exponentials' X = h (a_j1 A_1 + a_j2 A_2) have
+! ||X||_1 = 0.961 h and 1.539 h (A_k = (w - v) (1 + k) / 10, cf4-2's a), 2.50 and 4.00 at HM, 0.96e-3 and 1.54e-3 at op 36's DT
+real(R8P),    parameter :: HM = 2.6_R8P
 ! op 37's accesses per step, from its Krylov iterations (K per exponential, one sub-step each, measured at the start:
 ! 13 with 256 blocks, lambda up to 97; 11 with 2, lambda up to 51): the norm (1); per exponential v_1 = q / beta (2),
 ! iteration i: the caller's rotation (2), the i + 1 sums (2 i + 2), the subtraction (i + 2), the normalisation (2):
@@ -140,11 +144,12 @@ character(*), parameter :: OP_NAME(NOPS) = [character(48) :: &
                            'SELAH stepper dopri-54 step, fsal=.true.',       &
                            'SELAH stepper ab-3 dense_output',                &
                            'newton_solver block 5x5 update, V_FIRST',        &
-                           'SELAH stepper SSP(5,4) Butcher, queue 1']
+                           'SELAH stepper SSP(5,4) Butcher, queue 1',        &
+                           'magnus cf4-2 dense 5 x 5, norm 4, a step']
 integer(I4P), parameter :: OP_FIELDS(NOPS) = [47, 53, 27, 28, 26, 77, 39, 28, 2, 2, 26, 5, 5, 5, 15, 7, 7, &
                                                26, 25, 9, 9, 8, 8, 8, 9, 8, 43, 42, 58, 30, 5, 26, &
                                                43, 12, 15, 12, KRYLOV_FIELDS, 83, 89, 99, 105, 25, 58, 83, 98, &
-                                               29, 41, 5, 9, 27]
+                                               29, 41, 5, 9, 27, 12]
 integer(I4P), parameter :: NK_CYCLE = 16_I4P !< GMRES's cycle in op 27.
 integer(I4P)            :: nb
 real(R8P), pointer      :: q_d(:,:,:,:,:)=>null(), r_d(:,:,:,:,:)=>null(), dq_d(:,:,:,:,:)=>null()
@@ -359,6 +364,7 @@ do pass=1, passes
    call pair_out('stepper / kernels, kc-ark-3 + Newton', 40, 41)
    call pair_out('Newton block 5x5, V_FIRST / V_LAST', 49, 25)
    call pair_out('SSP(5,4) Butcher on queue 1 / synchronous', 50, 3)
+   call pair_out('magnus dense, norm 4 / norm 1e-3', 51, 36)
    ! equal simulated time, dt proportional to the SSP coefficient: steps per unit time scale as 1/C
    ratio = (t(7) / bt104%ssp_coefficient) / (t(3) / bt54%ssp_coefficient)
    print '(A,F6.3,A,F6.3,A,F6.3)', 'equal simulated time, SSP(10,4) Ketcheson / SSP(5,4) Butcher: integrator ', ratio, &
@@ -689,6 +695,11 @@ contains
    case(35) ; call stormer_step(cw4)
    case(36) ! the nodes (the blocks as the first step left them: the caller's work), then every exponential per cell
       call mgd%begin_step(bx, DT, mqd_d)
+      do while (mgd%request() /= MAGNUS_DONE)
+         call mgd%advance(bx)
+      enddo
+   case(51) ! op 36 at the step HM: the exponentials' norms 2.50 and 4.00 (two squarings at degree 8)
+      call mgd%begin_step(bx, HM, mqd_d)
       do while (mgd%request() /= MAGNUS_DONE)
          call mgd%advance(bx)
       enddo
