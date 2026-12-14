@@ -408,6 +408,36 @@ class Figures:
                    'Sweep step 0.05 C (0.05 for the schemes that are not SSP): a threshold is the first swept '
                    '$\\nu$ at which the total variation grew by more than 1000 ε.')
 
+    # ------------------------------------------------------------------------------- P1 TVD with downwinding (#16)
+    def downwind_tv(self) -> None:
+        if not self.has('downwind-tv.dat'):
+            return
+        data = defaultdict(list)
+        nu = {}
+        for r in self.rows('downwind-tv.dat'):
+            data[(r[0], r[2])].append((int(r[3]), ffloat(r[4])))
+            if r[2] == 'Ftilde-onset':
+                nu[r[0]] = ffloat(r[1])
+        names = sorted({k[0] for k in data})
+        fig, axs = plt.subplots(1, len(names), figsize=(4.0 * len(names), 3.6), sharey=True)
+        for ax, n in zip(np.atleast_1d(axs), names, strict=True):
+            for key, lab, ls in (('Ftilde', r'$\tilde F$ on its stages, $\nu = C$', '-'),
+                                 ('Ftilde-onset', rf'$\tilde F$, $\nu = {nu.get(n, 0):.2f}\,C$ (onset)', '--'),
+                                 ('F', r'$F$ on every stage, $\nu = C$', ':')):
+                if (n, key) not in data:
+                    continue
+                pts = np.array(data[(n, key)])
+                ax.plot(pts[:, 0], pts[:, 1], ls, lw=1.2, label=lab)
+            ax.set_yscale('symlog', linthresh=1e-14)
+            ax.set_xscale('log')
+            ax.axhline(0.0, color='0.3', lw=0.6)
+            ax.set_xlabel('step')
+            ax.set_title(n, fontsize=10)
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=7, loc='lower left')
+        np.atleast_1d(axs)[0].set_ylabel('one step: (TV$_n$ - TV$_{n-1}$) / TV$_0$')
+        self.save(fig, 'downwind-tv')
+
     # ------------------------------------------------------------------------------------------ P3 energy
     def splitting_energy(self) -> None:
         names = ['strang', 'yoshida-4', 'blanes-moan-s6', 'rk4', 'ssp-54']
@@ -1173,6 +1203,7 @@ def main() -> int:
         'error-constants': f.error_constants,
         'controller': f.controller,
         'ssp-tvd': f.ssp_tvd,
+        'downwind-tv': f.downwind_tv,
         'splitting-energy': f.splitting_energy,
         'telescoping': f.telescoping,
         'forms': f.forms,

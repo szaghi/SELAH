@@ -196,21 +196,15 @@ is negative (their whole column of $A$ is $\le 0$), write $\tilde F$ instead of 
 nothing else changes: the Butcher form's $s + 1$ registers, its kernels, the stage window. Building $\tilde F$ is
 yours, as $F$ is.
 
-```fortran
-call st%initialize(SCHEME_SSP_DOWNWIND_85, FORM_BUTCHER, lb=lbound(q), ub=ubound(q))
-! ... every step:
-call st%begin_step(bx, q)
-do k=1, st%stages()
-   call st%begin_stage(k, bx, dt, q)
-   if (st%stage_residual_is_downwind(k)) then
-      call residual_downwind(st%stage_state(), st%rhs_register())   ! F~: the upwinding reversed
-   else
-      call residual(st%stage_state(), st%rhs_register())            ! F
-   endif
-   call st%end_stage(k, bx, dt, q)
-enddo
-call st%finish_step(bx, dt, q)
-```
+<<< @/examples/snippets/downwind-stages.F90{fortran}
+
+The three schemes, their flags and their coefficient with $\tilde F$, then SSP(8,5) on the advection of a square wave
+and a bump at $\Delta t = C\,\Delta x$, with $\tilde F$ on its fifth stage and with $F$ on every stage
+(`docs/examples/src/downwind.F90`):
+
+<<< @/examples/snippets/downwind-query.F90{fortran}
+
+<<< @/examples/output/downwind.txt{text}
 
 These schemes run in the Butcher form only, and `initialize` stops on a downwind tableau with a column of both signs
 (`one_sign_columns`, the condition of Ruuth & Spiteri 2004, Eq. (2.3)). Writing $F$ where $\tilde F$ is asked keeps

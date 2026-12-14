@@ -1726,16 +1726,8 @@ EXAMPLES_SRC = 'docs/examples/src'  # the example programs (--examples)
 EXAMPLE_TYPES = {'selah_stepper.F90': 'stepper', 'selah_additive_splitting.F90': 'additive_splitting'}
 # what no example program needs to use, with the reason: an exported name, or `type%binding`
 EXAMPLES_EXEMPT: dict[str, str] = {
-    'SCHEME_SSP_DOWNWIND_75': "#16 1.1: the downwind schemes enter as tableaux; the example that runs them, with the "
-                              "stepper's downwind flag, comes with 1.4",
-    'SCHEME_SSP_DOWNWIND_85': '#16 1.1: as SCHEME_SSP_DOWNWIND_75',
-    'SCHEME_SSP_DOWNWIND_95': '#16 1.1: as SCHEME_SSP_DOWNWIND_75',
-    'one_sign_columns': "#16 1.2: initialize's check of a downwind tableau, which the stepper reference documents; the "
-                        'example of 1.4 runs the schemes through the stepper',
-    'stepper%stage_residual_is_downwind': '#16 1.2: the downwind stage flag; the example that calls it comes with 1.4',
-    'downwind_ssp_coefficient': "#16 1.3: the stepper calls it for a downwind scheme's ssp_coefficient(); the example of "
-                                '1.4 prints that',
-    'stepper%requires_downwind': '#16 1.3: whether the scheme needs F~; the example that calls it comes with 1.4',
+    'downwind_ssp_coefficient': "#16 1.3: the stepper calls it for a downwind scheme's ssp_coefficient(), which the "
+                                "downwind example prints",
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
            '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
     'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "

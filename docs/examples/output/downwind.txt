@@ -1,0 +1,9 @@
+$ downwind
+ssp-downwind-75  requires_downwind() T;  stage_residual_is_downwind(k) F F T F F F F
+                 ssp_coefficient() = 1.178508348;  one sign per column: T
+ssp-downwind-85  requires_downwind() T;  stage_residual_is_downwind(k) F F F F T F F F
+                 ssp_coefficient() = 1.875684962;  one sign per column: T
+ssp-downwind-95  requires_downwind() T;  stage_residual_is_downwind(k) F F F F T F F F F
+                 ssp_coefficient() = 2.695788289;  one sign per column: T
+dt = C dx, F~ on its stages:  largest one-step TV growth / TV0 = 1.48E-16
+dt = C dx, F on every stage:  largest one-step TV growth / TV0 = 5.16E-03

@@ -7,11 +7,11 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 44 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 45 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
 <li><a href="#accuracy">Accuracy <span>17</span></a></li>
-<li><a href="#properties">Properties <span>8</span></a></li>
+<li><a href="#properties">Properties <span>9</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
 <li><a href="#cookbook">Cookbook <span>4</span></a></li>
@@ -78,6 +78,8 @@ Strong stability, energy, conservation and exact decay: what a scheme keeps over
 <video class="dark-only" controls loop muted playsinline preload="none" poster="/verification/casts/ssp-tvd-dark.png" aria-label="SSP(5,4) at the SSP limit and above its threshold"><source src="/verification/casts/ssp-tvd-dark.webm" type="video/webm"><source src="/verification/casts/ssp-tvd-dark.mp4" type="video/mp4"></video>
 <figcaption><a href="../verification/properties/ssp-tvd#results"><strong>P1 Strong stability (TVD)</strong><span>SSP(5,4) at the SSP limit and above its threshold</span></a></figcaption>
 </figure>
+
+[![TV per step with downwinding](/verification/downwind-tv.png)<strong>P1 Strong stability (TVD) · With a downwind residual</strong><span>Each step's change of the total variation, relative to $TV_0$ (log steps, symmetric log values).</span>](/verification/properties/ssp-tvd#with-a-downwind-residual)
 
 [![Energy error](/verification/splitting-energy.png)<strong>P3 Splitting energy</strong><span>The largest energy error in each of 400 windows of the run (every step counted).</span>](/verification/properties/splitting-energy#results)
 
