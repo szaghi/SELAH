@@ -63,8 +63,12 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
   from their papers (issue #11), the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher,
   Ruuth's SSP(5,3), Jiang and Shu's fourth-order scheme, Kraaijevanger's SSP(4,3) with the embedded estimate of Conde,
   Fekete and Shadid in three registers, fixed-step schemes of orders 7 to 10, embedded pairs from 3(2) to 9(8), and
-  two pairs with two error estimates; Ruuth and Spiteri's downwind-biased SSP(7,5), SSP(8,5) and SSP(9,5), SSP of
-  order 5 with a downwind residual (issue #16). Each is in the coefficient form its source publishes, the other forms
+  two pairs with two error estimates; from issue #14, Heun's third- and Ralston's second-order schemes, Wang and
+  Spiteri's, Ketcheson's SSP families in two registers whatever the stages, Ruuth's SSP(6,3), the low-storage pairs of
+  Kennedy, Carpenter and Lewis and the minimum-storage (3S*) schemes of Ketcheson, Parsani, Deconinck, Ranocha and
+  Dalcin, and the Runge–Kutta–Chebyshev families for moderately stiff terms; Ruuth and Spiteri's downwind-biased
+  SSP(7,5), SSP(8,5) and SSP(9,5), SSP of order 5 with a downwind residual (issue #16). Every tableau carries its
+  analysis: SSP coefficient, internal amplification, error constants, linear order, controller stability. Each is in the coefficient form its source publishes, the other forms
   derived from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
 - **Fifty-three diagonally implicit Runge–Kutta schemes**: backward Euler, the implicit midpoint and the trapezoidal
@@ -84,8 +88,9 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 - **Linear multistep schemes**: Adams–Bashforth 1–16, the eight SSP linear multistep schemes (five of them for a
   varying step), three multistep-multistage SSP schemes, and the implicit Adams–Moulton 0–15, Adams–Bashforth–Moulton
   1–16 and BDF 1–6, run by fixed-point stages with your residual, or by your own Newton solve through
-  `stage_gamma` ([Schemes: linear multistep schemes](/reference/schemes#linear-multistep-schemes)). With them SELAH
-  has every one of FOODIE's 86 schemes ([Porting from FOODIE](/cookbook/foodie)).
+  `stage_gamma` ([Schemes: linear multistep schemes](/reference/schemes#linear-multistep-schemes)); the IMEX multistep
+  schemes `sbdf-1` to `sbdf-4`, `cnab`, `mcnab` and `cnlf` ([Schemes: IMEX multistep](/reference/schemes#imex-multistep)).
+  With them SELAH has every one of FOODIE's 86 schemes ([Porting from FOODIE](/cookbook/foodie)).
 - **Second-order systems** $y'' = f(t, y)$: the Runge–Kutta–Nyström schemes `rkn-4`, `rkn-64` and `rkn-1210` in
   `nystrom_stepper`, and the Störmer (explicit; Verlet's) and Cowell (implicit; Numerov's) multistep schemes in
   `stormer_stepper` ([Schemes: the Nyström form](/reference/schemes#the-nystrom-form)).
@@ -108,8 +113,10 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 - **Particles**: Boris, relativistic Boris, Vay and Higuera–Cary pushers, and charge-conserving stage currents
   ([Particles](/reference/particles#two-level-pushers)).
 - **Double or single precision**, chosen at build time ([Precision](/reference/precision)).
-- **CPU and GPU**: one kernel source for the host and OpenACC, measured against ADAM's kernels on an A30
-  ([Performance](/reference/performance#results)).
+- **CPU and GPU**: one kernel source for the host, OpenACC and OpenMP offload (nvfortran), measured against ADAM's
+  kernels on an A30 ([Performance](/reference/performance#results)); the step's kernels on your OpenACC queue
+  (`queue=`), or a stepper on the host in a device build (`on_device=.false.`)
+  ([Stepper: on the caller's queue](/reference/stepper#on-the-caller-s-queue)).
 
 Every public name, by what you want to do: the [feature map](/reference/).
 

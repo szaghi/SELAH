@@ -35,7 +35,7 @@
 </tr>
 <tr>
 <td><b>🔬 Verification you can read</b><br><sub>Sixty-nine programs (62 tests and 7 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 22720 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 200 of 200 mutants. Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
-<td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision; built with FoBiS or fpm. One kernel source for the host, OpenMP and OpenACC through FUNDAL: the OpenACC build passes on an NVIDIA A30 and an RTX 4070. <a href="https://szaghi.github.io/SELAH/guide/installation#where-it-runs">Where it runs</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/device">Device</a></sub></td>
+<td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision; built with FoBiS or fpm. One kernel source for the host, OpenMP, OpenACC and OpenMP offload through FUNDAL: the OpenACC and the OpenMP-offload builds pass on an NVIDIA A30 and an RTX 4070; the step's kernels can join your OpenACC queue, or stay on the host in a device build. <a href="https://szaghi.github.io/SELAH/guide/installation#where-it-runs">Where it runs</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/device">Device</a></sub></td>
 </tr>
 </table>
 </div>
