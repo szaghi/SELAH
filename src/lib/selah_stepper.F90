@@ -49,10 +49,13 @@ module selah_stepper
 !< **Forward-Euler steps.** `ssp_coefficient()` is the SSP coefficient C of the scheme, from its Shu–Osher form (0 for a
 !< scheme that is not SSP, and for a splitting); for a downwind scheme (`requires_downwind()`, "Downwind stages" below)
 !< the one with F~ on its stages of negative weight, computed from its tableau (selah_tableaux
-!< `downwind_ssp_coefficient`), its forward-Euler fractions 0. `stage_euler_fraction(k)` is the largest forward-Euler step, as a
+!< `downwind_ssp_coefficient`), its fractions 1/C (below). `stage_euler_fraction(k)` is the largest forward-Euler step, as a
 !< fraction of dt, that the residual of stage k enters in the Shu–Osher form: f_k = max_i beta_ik / alpha_ik
 !< (selah_tableaux `euler_step_fractions`; max_k f_k = 1/C). A limiter that makes the state of stage k plus
-!< f_k dt times its residual admissible (positive, bounded) keeps every later stage and the step admissible. For a
+!< f_k dt times its residual admissible (positive, bounded) keeps every later stage and the step admissible. A downwind
+!< scheme has no stored Shu-Osher form: its fractions are those of the canonical form at r = C (beta = |K| (I + C|K|)^-1,
+!< alpha = C beta, nonnegative there by the definition of C), every ratio beta/alpha = 1/C, so f_k = 1/C on every stage
+!< whose residual enters the step, the step on a stage of F~ being u - f_k dt F~(u) (#16 follow-up). For a
 !< splitting, flow k is a forward-Euler step of fraction c_k on its partition (0 for a backward flow).
 !<
 !< **Mask policy.** With `mask` present, the kernels update the active cells only. With `masked_q=.true.` at
@@ -1235,8 +1238,10 @@ contains
    elseif (self%form == FORM_LEAPFROG) then ! the start-up's stages (a leapfrog stage is no Euler step: 0)
       so = shu_osher(SCHEME_SSP_22)
       self%ef = euler_step_fractions(so)
-   elseif (self%bt%downwind) then ! #16: C with F~ on the stages of negative weight; no forward-Euler fractions
-      self%cssp = downwind_ssp_coefficient(self%bt)
+   elseif (self%bt%downwind) then ! #16: C with F~ on the stages of negative weight; the fractions of its canonical
+      self%cssp = downwind_ssp_coefficient(self%bt)    ! Shu-Osher form at r = C (beta = |K| (I + C|K|)^-1, alpha =
+      if (self%cssp > 0._R_P) self%ef = merge(1._R_P / self%cssp, 0._R_P, & ! C beta): 1/C for every stage it uses
+                                              any(self%bt%a /= 0._R_P, dim=1) .or. self%bt%b /= 0._R_P)
    elseif (.not. self%dk) then ! a DIRK's stage is no forward-Euler step: 0
       so = shu_osher(self%scheme)
       if (so%stages == self%nstages) then

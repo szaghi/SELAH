@@ -213,7 +213,11 @@ the order (the tableau is of order 5 either way) but loses the strong stability.
 `requires_downwind()` is true for these schemes, and `ssp_coefficient()` is then the SSP coefficient with $\tilde F$
 ($C = 1.1785$, $1.8757$, $2.6958$; [P2](/verification/properties/ssp-coefficients#the-downwind-ssp-schemes)):
 the forward-Euler step of $F$ and the backward one of $\tilde F$ that bound $\Delta t \le C\,\Delta t_{FE}$ are
-both yours. `stage_euler_fraction(k)` is 0 for them.
+both yours. `stage_euler_fraction(k)` is $1/C$ on every stage. These schemes store no Shu–Osher form. At $r = C$
+their canonical one, $\beta = |K|(I + C|K|)^{-1}$, $\alpha = C\beta$, is nonnegative (that is what $C$ means), and
+every ratio $\beta_{ik}/\alpha_{ik}$ is $1/C$. A limiter then makes $Y_k + (\Delta t/C)\,F(Y_k)$ admissible on a
+stage of $F$, and $Y_k - (\Delta t/C)\,\tilde F(Y_k)$ on a stage of $\tilde F$
+([Limiters](#limiters-and-forward-euler-steps)).
 
 ## Residuals already in their register
 
@@ -394,6 +398,7 @@ enddo
 | `euler`, `ssp-22`, `ssp-33` | 1 every stage | 1 |
 | `ssp-54` | 0.3918, 0.6631, 0.6631, 0.6631, 0.5844 | 1.508 |
 | `ssp-104` | 1/6 every stage | 6 |
+| `ssp-downwind-75`, `-85`, `-95` | $1/C$ every stage (0.8485, 0.5331, 0.3709), the step $Y_k - f_k \Delta t\,\tilde F(Y_k)$ on a stage of $\tilde F$ | 1.179, 1.876, 2.696 with $\tilde F$ |
 | `rk4`, `lsrk-33`, `lsrk-54` | 0 (not SSP: no positivity guarantee) | 0 |
 
 Taking $\Delta t$ for every stage is exact for euler, ssp-22 and ssp-33, and over-limits ssp-54 and ssp-104: it

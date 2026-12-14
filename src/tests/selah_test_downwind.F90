@@ -9,7 +9,9 @@ program selah_test_downwind
 !< stage of every other explicit scheme of the catalogue, of a diagonally implicit scheme, an IMEX pair and a splitting,
 !< and outside the stages. `one_sign_columns`, the check initialize applies to a downwind scheme, accepts the three
 !< tableaux and refuses them once a column has both signs, or a non-zero column has b_k = 0.
-!< `ssp_coefficient()` of the three is the printed C with F~ (#16 1.3), `requires_downwind()` true for them only.
+!< `ssp_coefficient()` of the three is the printed C with F~ (#16 1.3), `requires_downwind()` true for them only, and
+!< `stage_euler_fraction(k)` 1/C on every stage: each stage's residual is used, and the canonical Shu-Osher form at r = C
+!< has every ratio beta/alpha = 1/C.
 !<
 !< The verification (#16 1.4), on the host or the device, as notes/downwind-proto.F90 on the library:
 !<+ TVD: u_t + u_x = 0, 200 periodic cells, a square wave and a negative bump (total variation 3); F_j = -(u_j -
@@ -69,6 +71,11 @@ do s=1, size(DOWNWIND)
               trim(DOWNWIND(s))//': ssp_coefficient() is the printed C with F~ (|K|, Kraaijevanger)')
    call check(abs(downwind_ssp_coefficient(st%bt) - st%ssp_coefficient()) <= 0._R_P, &
               trim(DOWNWIND(s))//': the stepper reports downwind_ssp_coefficient of its tableau')
+   ok = .true.
+   do k=1, st%stages()
+      ok = ok .and. abs(st%stage_euler_fraction(k) * st%ssp_coefficient() - 1._R_P) <= 4._R_P * epsilon(1._R_P)
+   enddo
+   call check(ok, trim(DOWNWIND(s))//': stage_euler_fraction(k) = 1/C on every stage (the canonical form at r = C)')
    call st%destroy
 enddo
 
