@@ -109,6 +109,8 @@ public :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R
 public :: SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, SCHEME_RDPK_32_3S
 public :: SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S
 public :: SCHEME_SSP_DOWNWIND_75, SCHEME_SSP_DOWNWIND_85, SCHEME_SSP_DOWNWIND_95
+public :: SCHEME_EULER_EX_3, SCHEME_EULER_EX_4, SCHEME_EULER_EX_5, SCHEME_EULER_EX_6, SCHEME_MIDPOINT_EX_4
+public :: SCHEME_MIDPOINT_EX_6, SCHEME_MIDPOINT_EX_8, SCHEME_IDC_3, SCHEME_IDC_4
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RKC_MAX_STAGES, rkc_name, rkc_kind_of, rkc_stages_of, rkc, rkc_stages
 public :: RK_SCHEMES
@@ -228,9 +230,18 @@ character(*), parameter :: SCHEME_RDPK_54_3S      = 'rdpk-54-3s'      !< #14: Ra
 character(*), parameter :: SCHEME_SSP_DOWNWIND_75 = 'ssp-downwind-75' !< #16: Ruuth & Spiteri (2004), downwind-biased SSP(7,5): 7 stages, order 5.
 character(*), parameter :: SCHEME_SSP_DOWNWIND_85 = 'ssp-downwind-85' !< #16: Ruuth & Spiteri (2004), downwind-biased SSP(8,5): 8 stages, order 5.
 character(*), parameter :: SCHEME_SSP_DOWNWIND_95 = 'ssp-downwind-95' !< #16: Ruuth & Spiteri (2004), downwind-biased SSP(9,5): 9 stages, order 5.
+character(*), parameter :: SCHEME_EULER_EX_3      = 'euler-ex-3'      !< #18: Euler extrapolation (harmonic sequence 1, 2, 3): 4 stages, order 3(2).
+character(*), parameter :: SCHEME_EULER_EX_4      = 'euler-ex-4'      !< #18: Euler extrapolation (1, 2, 3, 4): 7 stages, order 4(3).
+character(*), parameter :: SCHEME_EULER_EX_5      = 'euler-ex-5'      !< #18: Euler extrapolation (1, .., 5): 11 stages, order 5(4).
+character(*), parameter :: SCHEME_EULER_EX_6      = 'euler-ex-6'      !< #18: Euler extrapolation (1, .., 6): 16 stages, order 6(5).
+character(*), parameter :: SCHEME_MIDPOINT_EX_4   = 'midpoint-ex-4'   !< #18: Gragg midpoint extrapolation (2, 4): 5 stages, order 4(2).
+character(*), parameter :: SCHEME_MIDPOINT_EX_6   = 'midpoint-ex-6'   !< #18: Gragg midpoint extrapolation (2, 4, 6): 10 stages, order 6(4).
+character(*), parameter :: SCHEME_MIDPOINT_EX_8   = 'midpoint-ex-8'   !< #18: Gragg midpoint extrapolation (2, .., 8): 17 stages, order 8(6).
+character(*), parameter :: SCHEME_IDC_3           = 'idc-3'           !< #18: integral deferred correction, 2 substeps, 2 corrections: 6 stages, order 3.
+character(*), parameter :: SCHEME_IDC_4           = 'idc-4'           !< #18: integral deferred correction, 3 substeps, 3 corrections: 12 stages, order 4.
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
 integer(I4P), parameter :: RKC_MAX_STAGES = 16_I4P  !< The largest stage count of the Runge-Kutta-Chebyshev family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(106) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(115) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -285,7 +296,11 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(106) = [character(SCHEME_NAM
                                                            SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, &
                                                            SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S, &
                                                            SCHEME_SSP_DOWNWIND_75, SCHEME_SSP_DOWNWIND_85, &
-                                                           SCHEME_SSP_DOWNWIND_95] !< Every RK scheme.
+                                                           SCHEME_SSP_DOWNWIND_95, &
+                                                           SCHEME_EULER_EX_3, SCHEME_EULER_EX_4, SCHEME_EULER_EX_5, &
+                                                           SCHEME_EULER_EX_6, SCHEME_MIDPOINT_EX_4, &
+                                                           SCHEME_MIDPOINT_EX_6, SCHEME_MIDPOINT_EX_8, SCHEME_IDC_3, &
+                                                           SCHEME_IDC_4] !< Every RK scheme.
 ! Ketcheson's SSPRK(s,2), 3 <= s <= 16 (#14 2.2): every one runs in two registers (FORM_SHU_OSHER_2R)
 character(SCHEME_NAME_LEN), parameter :: SSPRK2_SCHEMES(14) = [character(SCHEME_NAME_LEN) :: &
                                                                 SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, &
@@ -441,7 +456,16 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_RDPK_54_3S), &
                                                              len(SCHEME_SSP_DOWNWIND_75), &
                                                              len(SCHEME_SSP_DOWNWIND_85), &
-                                                             len(SCHEME_SSP_DOWNWIND_95)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_SSP_DOWNWIND_95), &
+                                                             len(SCHEME_EULER_EX_3), &
+                                                             len(SCHEME_EULER_EX_4), &
+                                                             len(SCHEME_EULER_EX_5), &
+                                                             len(SCHEME_EULER_EX_6), &
+                                                             len(SCHEME_MIDPOINT_EX_4), &
+                                                             len(SCHEME_MIDPOINT_EX_6), &
+                                                             len(SCHEME_MIDPOINT_EX_8), &
+                                                             len(SCHEME_IDC_3), &
+                                                             len(SCHEME_IDC_4)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

@@ -1000,6 +1000,95 @@ contains
       bt%c(8) = 0.714018453449236_R_P
       bt%c(9) = 0.914556436630286_R_P
       bt%downwind = .true.
+   case('idc-3')
+      ! A. Christlieb, B. Ong & J.-M. Qiu (2010), Math. Comp. 79, 761-783; Dutt, Greengard & Rokhlin (2000), BIT 40,
+      ! 241-266; Ketcheson & bin Waheed (2014)
+      bt = zero_tableau(6_I4P, 3_I4P)
+      bt%a(2,1) = 1._R_P/2._R_P
+      bt%a(3,1) = 1._R_P/2._R_P
+      bt%a(3,2) = 1._R_P/2._R_P
+      bt%a(4,1) = 5._R_P/24._R_P
+      bt%a(4,2) = 1._R_P/3._R_P
+      bt%a(4,3) = -1._R_P/24._R_P
+      bt%a(5,1) = 1._R_P/6._R_P
+      bt%a(5,2) = 1._R_P/6._R_P
+      bt%a(5,3) = 1._R_P/6._R_P
+      bt%a(5,4) = 1._R_P/2._R_P
+      bt%a(6,1) = 5._R_P/24._R_P
+      bt%a(6,4) = 1._R_P/3._R_P
+      bt%a(6,5) = -1._R_P/24._R_P
+      bt%b(1) = 1._R_P/6._R_P
+      bt%b(4) = 1._R_P/6._R_P
+      bt%b(5) = 1._R_P/6._R_P
+      bt%b(6) = 1._R_P/2._R_P
+      bt%c(2) = 1._R_P/2._R_P
+      bt%c(3) = 1._R_P
+      bt%c(4) = 1._R_P/2._R_P
+      bt%c(5) = 1._R_P
+      bt%c(6) = 1._R_P/2._R_P
+   case('idc-4')
+      ! A. Christlieb, B. Ong & J.-M. Qiu (2010), Math. Comp. 79, 761-783; Dutt, Greengard & Rokhlin (2000), BIT 40,
+      ! 241-266; Ketcheson & bin Waheed (2014)
+      bt = zero_tableau(12_I4P, 4_I4P)
+      bt%a(2,1) = 1._R_P/3._R_P
+      bt%a(3,1) = 1._R_P/3._R_P
+      bt%a(3,2) = 1._R_P/3._R_P
+      bt%a(4,1) = 1._R_P/3._R_P
+      bt%a(4,2) = 1._R_P/3._R_P
+      bt%a(4,3) = 1._R_P/3._R_P
+      bt%a(5,1) = 1._R_P/8._R_P
+      bt%a(5,2) = 19._R_P/72._R_P
+      bt%a(5,3) = -5._R_P/72._R_P
+      bt%a(5,4) = 1._R_P/72._R_P
+      bt%a(6,1) = 1._R_P/9._R_P
+      bt%a(6,2) = 1._R_P/9._R_P
+      bt%a(6,3) = 1._R_P/9._R_P
+      bt%a(6,5) = 1._R_P/3._R_P
+      bt%a(7,1) = 1._R_P/8._R_P
+      bt%a(7,2) = 1._R_P/24._R_P
+      bt%a(7,3) = 1._R_P/24._R_P
+      bt%a(7,4) = 1._R_P/8._R_P
+      bt%a(7,5) = 1._R_P/3._R_P
+      bt%a(7,6) = 1._R_P/3._R_P
+      bt%a(8,1) = 1._R_P/8._R_P
+      bt%a(8,5) = 19._R_P/72._R_P
+      bt%a(8,6) = -5._R_P/72._R_P
+      bt%a(8,7) = 1._R_P/72._R_P
+      bt%a(9,1) = 1._R_P/9._R_P
+      bt%a(9,5) = 1._R_P/9._R_P
+      bt%a(9,6) = 1._R_P/9._R_P
+      bt%a(9,8) = 1._R_P/3._R_P
+      bt%a(10,1) = 1._R_P/8._R_P
+      bt%a(10,5) = 1._R_P/24._R_P
+      bt%a(10,6) = 1._R_P/24._R_P
+      bt%a(10,7) = 1._R_P/8._R_P
+      bt%a(10,8) = 1._R_P/3._R_P
+      bt%a(10,9) = 1._R_P/3._R_P
+      bt%a(11,1) = 1._R_P/8._R_P
+      bt%a(11,8) = 19._R_P/72._R_P
+      bt%a(11,9) = -5._R_P/72._R_P
+      bt%a(11,10) = 1._R_P/72._R_P
+      bt%a(12,1) = 1._R_P/9._R_P
+      bt%a(12,8) = 1._R_P/9._R_P
+      bt%a(12,9) = 1._R_P/9._R_P
+      bt%a(12,11) = 1._R_P/3._R_P
+      bt%b(1) = 1._R_P/8._R_P
+      bt%b(8) = 1._R_P/24._R_P
+      bt%b(9) = 1._R_P/24._R_P
+      bt%b(10) = 1._R_P/8._R_P
+      bt%b(11) = 1._R_P/3._R_P
+      bt%b(12) = 1._R_P/3._R_P
+      bt%c(2) = 1._R_P/3._R_P
+      bt%c(3) = 2._R_P/3._R_P
+      bt%c(4) = 1._R_P
+      bt%c(5) = 1._R_P/3._R_P
+      bt%c(6) = 2._R_P/3._R_P
+      bt%c(7) = 1._R_P
+      bt%c(8) = 1._R_P/3._R_P
+      bt%c(9) = 2._R_P/3._R_P
+      bt%c(10) = 1._R_P
+      bt%c(11) = 1._R_P/3._R_P
+      bt%c(12) = 2._R_P/3._R_P
    endselect
    endfunction butcher_fixed
 

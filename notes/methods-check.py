@@ -58,7 +58,9 @@ FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6', '
          # #14, phase 2 (step 2.4): the 3S* schemes without an estimate
          'pkd-53-3s', 'pkd-94-3s', 'pkd-105-3s',
          # #16, step 1.1: Ruuth & Spiteri's downwind-biased SSP schemes of order 5
-         'ssp-downwind-75', 'ssp-downwind-85', 'ssp-downwind-95']
+         'ssp-downwind-75', 'ssp-downwind-85', 'ssp-downwind-95',
+         # #18, step 1.1: integral deferred correction (notes/extrapolation-check.py)
+         'idc-3', 'idc-4']
 PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54b', 'dopri-65', 'tsit-pap-64',
          'verner-65a', 'verner-65r', 'tsit-pap-75', 'verner-76e', 'verner-76r', 'sharp-smart-76', 'fehlberg-78',
          'verner-78a', 'tsit-pap-86', 'dopri-87', 'verner-87e', 'verner-87r', 'enright-ver-87',
@@ -68,7 +70,9 @@ PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54
          # #14, phase 2 (step 2.3): the Kennedy-Carpenter-Lewis low-storage pairs
          'kcl-32-2r', 'kcl-43-2r', 'kcl-54-2r', 'kcl-43-3r', 'kcl-54-3r',
          # #14, phase 2 (step 2.4): the 3S* pairs
-         'ketcheson-43-3s', 'rdpk-32-3s', 'rdpk-43-3s', 'rdpk-54-3s']
+         'ketcheson-43-3s', 'rdpk-32-3s', 'rdpk-43-3s', 'rdpk-54-3s',
+         # #18, step 1.1: Euler and midpoint extrapolation, the lower chains' combination the estimate
+         'euler-ex-3', 'euler-ex-4', 'euler-ex-5', 'euler-ex-6', 'midpoint-ex-4', 'midpoint-ex-6', 'midpoint-ex-8']
 
 
 # ------------------------------------------------------------------------------------------------ numbers

@@ -11,4 +11,4 @@ midpoint-ex-8        8     17  yes     4.3136  0.2537      3.3948               
 idc-3                3      6  yes     2.8356  0.4726      2.3516                 33    7               29    4
 idc-4                4     12  yes     4.0535  0.3378      0.0000                102   13               50    4
 idc-5                5     20  no      5.6067  0.2803      0.0000                250   21               77    4
-written to notes/methods/extrapolation/; check: python3 -I notes/methods-check.py extrapolation/<name>
+written to notes/methods/ (the library's: euler-ex-3, euler-ex-4, euler-ex-5, euler-ex-6, idc-3, idc-4, midpoint-ex-4, midpoint-ex-6, midpoint-ex-8) and notes/methods/extrapolation/ (the others)

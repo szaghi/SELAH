@@ -114,6 +114,15 @@ read these coefficients.
 | `ssp-downwind-75` | 7 | 5 | 0 ([with $\tilde F$](#downwind-ssp)) | $2.71\cdot10^{-3}$ | Butcher | — | Ruuth & Spiteri (2004) |
 | `ssp-downwind-85` | 8 | 5 | 0 ([with $\tilde F$](#downwind-ssp)) | $1.39\cdot10^{-3}$ | Butcher | — | Ruuth & Spiteri (2004) |
 | `ssp-downwind-95` | 9 | 5 | 0 ([with $\tilde F$](#downwind-ssp)) | $3.33\cdot10^{-4}$ | Butcher | — | Ruuth & Spiteri (2004) |
+| `euler-ex-3` | 4 | 3(2) | 0 | $4.61\cdot10^{-2}$ | Butcher | — | Hairer, Nørsett & Wanner (1993), Euler extrapolation |
+| `euler-ex-4` | 7 | 4(3) | 0 | $1.01\cdot10^{-2}$ | Butcher | — | Hairer, Nørsett & Wanner (1993), Euler extrapolation |
+| `euler-ex-5` | 11 | 5(4) | 0 | $1.85\cdot10^{-3}$ | Butcher | — | Hairer, Nørsett & Wanner (1993), Euler extrapolation |
+| `euler-ex-6` | 16 | 6(5) | 0 | $2.92\cdot10^{-4}$ | Butcher | — | Hairer, Nørsett & Wanner (1993), Euler extrapolation |
+| `midpoint-ex-4` | 5 | 4(2) | 0 | $1.16\cdot10^{-2}$ | Butcher | — | Gragg (1965), midpoint extrapolation |
+| `midpoint-ex-6` | 10 | 6(4) | 0 | $6.22\cdot10^{-4}$ | Butcher | — | Gragg (1965), midpoint extrapolation |
+| `midpoint-ex-8` | 17 | 8(6) | 0 | $3.03\cdot10^{-5}$ | Butcher | — | Gragg (1965), midpoint extrapolation |
+| `idc-3` | 6 | 3 | 0 | $1.56\cdot10^{-2}$ | Butcher | — | Christlieb, Ong & Qiu (2010), IDC |
+| `idc-4` | 12 | 4 | 0 | $1.58\cdot10^{-3}$ | Butcher | — | Christlieb, Ong & Qiu (2010), IDC |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -148,7 +157,10 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 `SCHEME_KCL_54_2R`, `SCHEME_KCL_43_3R`, `SCHEME_KCL_54_3R` ([below](#kcl-pairs)), and the 3S* schemes
 `SCHEME_KETCHESON_43_3S`, `SCHEME_PKD_53_3S`, `SCHEME_PKD_94_3S`, `SCHEME_PKD_105_3S`, `SCHEME_RDPK_32_3S`,
 `SCHEME_RDPK_43_3S`, `SCHEME_RDPK_54_3S` ([below](#ketcheson-3s)), and Ruuth & Spiteri's downwind-biased
-`SCHEME_SSP_DOWNWIND_75`, `SCHEME_SSP_DOWNWIND_85`, `SCHEME_SSP_DOWNWIND_95` ([below](#downwind-ssp), #16);
+`SCHEME_SSP_DOWNWIND_75`, `SCHEME_SSP_DOWNWIND_85`, `SCHEME_SSP_DOWNWIND_95` ([below](#downwind-ssp), #16), and
+the extrapolation and deferred-correction schemes `SCHEME_EULER_EX_3`, `SCHEME_EULER_EX_4`, `SCHEME_EULER_EX_5`,
+`SCHEME_EULER_EX_6`, `SCHEME_MIDPOINT_EX_4`, `SCHEME_MIDPOINT_EX_6`, `SCHEME_MIDPOINT_EX_8`, `SCHEME_IDC_3`,
+`SCHEME_IDC_4` ([below](#extrapolation), #18);
 `RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
@@ -499,6 +511,36 @@ residual register ([Stepper: downwind stages](/reference/stepper#downwind-stages
 is $C$ with $\tilde F$, computed from the tableau (`downwind_ssp_coefficient`; the main table's column, the radius
 of the arrays themselves, is 0), and `requires_downwind()` is true; the [picker](/#pick-a-scheme) offers them only
 to a caller who can write $\tilde F$. Below order 5 downwinding gains nothing (Ruuth & Spiteri 2004, Thms. 3.1, 3.4–3.6, 3.9).
+
+### Extrapolation and deferred correction {#extrapolation}
+
+Extrapolation and deferred correction compute every value as $u^n$ plus $\Delta t$ times a combination of the
+residuals they evaluate, so they are explicit Runge–Kutta methods (Ketcheson & bin Waheed 2014) and run in the Butcher
+form like any tableau ($s + 1$ registers). `notes/extrapolation-check.py` builds each one as the method it is, in exact
+rationals: the chains of substeps, the extrapolation weights, the correction sweeps (issue #18, from the design of
+#14 4.3, `notes/extrapolation.md`).
+
+| Name | Stages | Order | Real-axis bound | per stage | Source |
+|---|---|---|---|---|---|
+| `euler-ex-3` | 4 | 3(2) | 2.513 | 0.628 | Euler extrapolation, chains of 1, 2, 3 steps (Hairer, Nørsett & Wanner I, II.9) |
+| `euler-ex-4` | 7 | 4(3) | 2.785 | 0.398 | chains of 1 … 4 steps |
+| `euler-ex-5` | 11 | 5(4) | 3.217 | 0.292 | chains of 1 … 5 steps |
+| `euler-ex-6` | 16 | 6(5) | 3.553 | 0.222 | chains of 1 … 6 steps |
+| `midpoint-ex-4` | 5 | 4(2) | 2.785 | 0.557 | Gragg's midpoint rule, chains of 2, 4 steps (Gragg 1965) |
+| `midpoint-ex-6` | 10 | 6(4) | 3.553 | 0.355 | chains of 2, 4, 6 steps |
+| `midpoint-ex-8` | 17 | 8(6) | 4.314 | 0.254 | chains of 2 … 8 steps |
+| `idc-3` | 6 | 3 | 2.836 | 0.473 | integral deferred correction, 2 substeps, 2 corrections (Christlieb, Ong & Qiu 2010) |
+| `idc-4` | 12 | 4 | 4.054 | 0.338 | 3 substeps, 3 corrections |
+
+Each extrapolation carries the extrapolant of its first chains as `b_hat`, one order lower for Euler chains and two
+for midpoint chains (whose error expands in even powers): they are pairs, and run under the step-size controllers.
+The IDC schemes have no estimate. Every weight vector has negative entries, so none is SSP. Against the catalogue's
+fixed tableaux they spend more residuals per order (order 6: 16 stages in Euler extrapolation, 10 in midpoint
+extrapolation, 7 in `butcher-6`; order 8: 17 against `cooper-verner-8`'s 11). What they bring is the structure: an
+estimate of every lower order and independent chains. Not in: `euler-ex-2` and `midpoint-ex-2`, which are both `runge-2` (the explicit midpoint rule)
+again under new names, and `idc-5` (20 stages, above the cap); their tableaux stay in
+`notes/methods/extrapolation/`. A form that runs the chains as chains (4 registers, about $3s$ accesses against the
+Butcher form's $s^2/2$) waits on the work-precision benchmark of #18.
 
 ### Every tableau
 
@@ -1074,9 +1116,10 @@ Hamiltonian system), ill-posed on a dissipative one, where the fourth-order sche
 
 ## Out of the catalogue
 
-Two families change SELAH's stage contract and are not in the catalogue yet. Each has a design note with a CPU
-prototype (#14, phase 4); the owner decided each one (#14, D7–D9, 2026-12-12), and each is planned in a follow-up
-issue. The third, the downwind-biased SSP schemes (D8), is [in the catalogue](#downwind-ssp) (#16).
+One family changes SELAH's stage contract and is not in the catalogue yet. It has a design note with a CPU prototype
+(#14, phase 4); the owner decided it (#14, D7, 2026-12-12), and it is planned in a follow-up issue (#17). The two other
+families of that phase are in the catalogue: the downwind-biased SSP schemes (D8, [above](#downwind-ssp), #16) and
+extrapolation and deferred correction as tableaux (D9, [above](#extrapolation), #18).
 
 - **Fully implicit Runge–Kutta** (Gauss, Radau IIA, Lobatto IIIC). The $s$ stages are one coupled system, solved
   together each iteration: the stepper will expose all $s$ stage states at once ($3s$ registers, 9 for Radau IIA(3)),
@@ -1084,11 +1127,6 @@ issue. The third, the downwind-biased SSP schemes (D8), is [in the catalogue](#d
   $m \times m$ block for Radau IIA(3), and the caller's solver always allowed. In the prototype the transformed solve
   gives the iterates of the coupled $sm \times sm$ block to $6.7\cdot10^{-16}$ with about half its registers
   (`notes/fully-implicit.md`; D7 = B).
-- **Extrapolation and deferred correction.** Euler and midpoint extrapolation and integral deferred correction are
-  Runge–Kutta methods; up to order 6 (Euler), 8 (midpoint) and 4 (IDC) their tableaux fit within 17 stages and the
-  current contract, with an embedded estimate from the lower chains. They enter as tableaux; a form that runs the
-  chains concurrently waits for a benchmark against `butcher-6` and `cooper-verner-8` (`notes/extrapolation.md`;
-  D9 = A).
 
 Out of scope by design: schemes above about 17 stages (RKC above $s = 16$, extrapolation above order 6 with Euler
 chains, IDC of order 5), ROCK2/ROCK4 (#14, D6), and anything that estimates a spectral radius on the device (#14, D2).

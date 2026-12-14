@@ -108,6 +108,15 @@ rdpk-54-3s         explicit json      10  0.0                    -
 ssp-downwind-75    explicit json       7  0.0                    -
 ssp-downwind-85    explicit json       8  0.0                    -
 ssp-downwind-95    explicit json       9  0.0                    -
+euler-ex-3         explicit json       4  0.0                    -
+euler-ex-4         explicit json       7  0.0                    -
+euler-ex-5         explicit json      11  0.0                    -
+euler-ex-6         explicit json      16  0.0                    -
+midpoint-ex-4      explicit json       5  0.0                    -
+midpoint-ex-6      explicit json      10  0.0                    -
+midpoint-ex-8      explicit json      17  0.0                    -
+idc-3              explicit json       6  0.0                    -
+idc-4              explicit json      12  0.0                    -
 alexander-2        dirk     json       2  2.4142135623731        -
 alexander-3        dirk     json       3  0.0                    -
 backward-euler     dirk     json       1  unbounded (>= 1e30)    -
@@ -215,7 +224,7 @@ stated sspirk-143: 26.9642400437689  ok
 stated sspirk-153: 28.9666295470958  ok
 stated sspirk-163: 30.9687194226713  ok
 published ssp-63: 3.51839230899685, computed 3.51839230899688 within 1e-9  ok
-json and library dump agree on 88 tableaux: worst relative difference 5.45e-14  ok
+json and library dump agree on 97 tableaux: worst relative difference 5.45e-14  ok
 stored form of euler: 1.0, Butcher C equal  ok
 stored form of ssp-22: 1.0, Butcher C equal  ok
 stored form of ssp-33: 1.0, Butcher C equal  ok
@@ -380,6 +389,15 @@ rdpk-54-3s         butcher              79.4807   -7.9505  -1.8148i        4.74e
 ssp-downwind-75    butcher               4.0920    0.3647  -3.5411i        2.44e-07  62.0328
 ssp-downwind-85    butcher               3.7208   -5.6228  +0.0000i        2.22e-07  44.6999
 ssp-downwind-95    butcher               2.9234   -5.0414  -3.3918i        1.74e-07  51.4541
+euler-ex-3         butcher               5.0760   -1.0763  +2.2985i        3.03e-07  43.6756
+euler-ex-4         butcher              17.7864   -0.1731  +2.9150i        1.06e-06  252.2343
+euler-ex-5         butcher              69.8574    0.3957  +3.3828i        4.16e-06  1398.1948
+euler-ex-6         butcher              98.0877   -0.4668  -2.9442i        5.85e-06  2907.4899
+midpoint-ex-4      butcher               5.5045   -2.7483  -0.6535i        3.28e-07  23.5651
+midpoint-ex-6      butcher              17.2155   -3.5534  -0.0000i        1.03e-06  100.3349
+midpoint-ex-8      butcher              57.1883   -4.3136  +0.0000i        3.41e-06  451.0194
+idc-3              butcher               2.1938   -2.7135  +0.8885i        1.31e-07  19.4804
+idc-4              butcher               3.8109    0.0209  +3.6006i        2.27e-07  65.6047
 
 # Error constants: A^(q) = ||tau^(q)||_2 over the trees of order q, tau(t) = (b^T phi(t) - 1/gamma(t))/sigma(t); index = s (A^(p+1))^(1/p)
 scheme             kind       s   p      A^(p+1)    max|tau|     A^(p+2)      index
@@ -489,6 +507,15 @@ rdpk-54-3s         explicit  10   5    5.0975e-5   2.5418e-5    1.862e-4     1.3
 ssp-downwind-75    explicit   7   5    2.7098e-3   1.5595e-3   3.3397e-3     2.1463
 ssp-downwind-85    explicit   8   5    1.3936e-3   6.1458e-4   1.9933e-3     2.1474
 ssp-downwind-95    explicit   9   5    3.3268e-4   1.7009e-4   6.1487e-4      1.814
+euler-ex-3         explicit   4   3    4.6064e-2   4.1667e-2   5.0379e-2     1.4339
+euler-ex-4         explicit   7   4    1.0084e-2   8.3333e-3   1.4641e-2     2.2182
+euler-ex-5         explicit  11   5    1.8498e-3   1.3889e-3   3.2826e-3     3.1248
+euler-ex-6         explicit  16   6    2.9194e-4   1.9841e-4   6.1439e-4      4.121
+midpoint-ex-4      explicit   5   4    1.1593e-2   8.3333e-3   1.5072e-2     1.6407
+midpoint-ex-6      explicit  10   6    6.2151e-4   1.9841e-4   1.1909e-3     2.9213
+midpoint-ex-8      explicit  17   8    3.0266e-5   6.2004e-6   7.8227e-5     4.6299
+idc-3              explicit   6   3    1.5625e-2   1.5625e-2   2.3606e-2        1.5
+idc-4              explicit  12   4    1.5813e-3   9.2593e-4    2.872e-3      2.393
 alexander-2        dirk       2   2    4.1685e-2    4.044e-2   5.7896e-2    0.40834
 alexander-3        dirk       3   3    2.9704e-2   2.5897e-2   6.5347e-2     0.9291
 backward-euler     dirk       1   1       5.0e-1      5.0e-1   8.9753e-1        0.5
@@ -594,6 +621,13 @@ ketcheson-43-3s      4     3     6.378e-2    1.1979    1.1591   0.08657
 rdpk-32-3s           3     2    3.0852e-3    3.6777   0.96008    3.2183
 rdpk-43-3s           4     3    3.8865e-3    1.0383    1.0123    0.1303
 rdpk-54-3s           5     4    1.8217e-4   0.81673   0.70248   0.27982
+euler-ex-3           3     2     1.718e-1   0.81349   0.67761   0.26813
+euler-ex-4           4     3    4.6064e-2    1.0937   0.98911   0.21892
+euler-ex-5           5     4    1.0084e-2    1.4519    1.3731   0.18343
+euler-ex-6           6     5    1.8498e-3    1.7746    1.7122   0.15783
+midpoint-ex-4        4     2     1.718e-1   0.81349   0.81349       0.0
+midpoint-ex-6        6     4    1.1593e-2    1.3001    1.3001 1.2883e-60
+midpoint-ex-8        8     6    6.2151e-4    1.9161    1.9161 1.2294e-59
 hw-sdirk-43          4     3    1.2469e-2    1.3135    1.4258   0.20081
 kc-esdirk-3          3     2    8.7829e-3    3.0583    1.6412    4.1708
 kc-esdirk-4          4     3    8.2432e-4    5.4791    1.3806    4.1264
@@ -654,6 +688,13 @@ ketcheson-43-3s      -4.6484    9.791    8.783   4      1.1189     0.5158     1.
 rdpk-32-3s           -4.9283    5.542    4.738   3      1.1260     0.6197     1.1570     0.8815
 rdpk-43-3s           -9.4689   18.205   19.619   4      2.6618     2.0552     1.3026     1.1615
 rdpk-54-3s           -8.2319   14.661   14.233   5      1.0419     0.4072     1.2085     0.6876
+euler-ex-3           -2.5127    4.131    3.000   3      1.1735     0.7749     1.1438     0.9581
+euler-ex-4           -2.7853    4.199    4.000   4      1.0246     0.7696     1.0747     0.9016
+euler-ex-5           -3.2170    6.021    5.000   5      1.0973     0.7613     1.1084     0.9264
+euler-ex-6           -3.5534    6.383    6.000   6      1.0314     0.7683     1.0778     0.9037
+midpoint-ex-4        -2.7853    4.199    0.707   3      1.4711     1.0662     1.2481     1.1675
+midpoint-ex-6        -3.5534    6.383    3.548   5      1.2518     0.8660     1.1647     1.0190
+midpoint-ex-8        -4.3136    8.512    5.830   7      1.1761     0.8123     1.1355     0.9740
 not modelled: dopri-853 (its estimate combines two (DOP853)); bs-54 (two estimates, both must pass)
 elementary controller against Higham & Hall (1990) mu_pi: higham-hall-54 0.9253 (0.925), higham-hall-54s 0.7309 (0.731) within 5e-4  ok
 
@@ -765,6 +806,15 @@ rdpk-54-3s         explicit     5            5
 ssp-downwind-75    explicit     5            5
 ssp-downwind-85    explicit     5            5
 ssp-downwind-95    explicit     5            5
+euler-ex-3         explicit     3            3
+euler-ex-4         explicit     4            4
+euler-ex-5         explicit     5            5
+euler-ex-6         explicit     6            6
+midpoint-ex-4      explicit     4            4
+midpoint-ex-6      explicit     6            6
+midpoint-ex-8      explicit     8            8
+idc-3              explicit     3            3
+idc-4              explicit     4            4
 alexander-2        dirk         2            2
 alexander-3        dirk         3            3
 backward-euler     dirk         1            1
@@ -952,5 +1002,5 @@ pr-ssp3-332        imex      True       -0.129103  no
 pr-ssp3-433        imex      True       -0.154973  no
 backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
 
-159 tableaux, 64 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, pkd-53-3s, ralston-2, rdpk-32-3s, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, sspirk-102, sspirk-103, sspirk-112, sspirk-113, sspirk-122, sspirk-123, sspirk-132, sspirk-133, sspirk-142, sspirk-143, sspirk-152, sspirk-153, sspirk-162, sspirk-163, sspirk-22, sspirk-23, sspirk-32, sspirk-33, sspirk-42, sspirk-43, sspirk-52, sspirk-53, sspirk-62, sspirk-63, sspirk-72, sspirk-73, sspirk-82, sspirk-83, sspirk-92, sspirk-93, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, tr-bdf2, trapezoid
+168 tableaux, 64 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, pkd-53-3s, ralston-2, rdpk-32-3s, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, sspirk-102, sspirk-103, sspirk-112, sspirk-113, sspirk-122, sspirk-123, sspirk-132, sspirk-133, sspirk-142, sspirk-143, sspirk-152, sspirk-153, sspirk-162, sspirk-163, sspirk-22, sspirk-23, sspirk-32, sspirk-33, sspirk-42, sspirk-43, sspirk-52, sspirk-53, sspirk-62, sspirk-63, sspirk-72, sspirk-73, sspirk-82, sspirk-83, sspirk-92, sspirk-93, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, tr-bdf2, trapezoid
 all checks ok

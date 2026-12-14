@@ -106,3 +106,12 @@ rdpk-54-3s                    -              -              -
 ssp-downwind-75               -              -              -
 ssp-downwind-85               -              -              -
 ssp-downwind-95               -              -              -
+euler-ex-3                    -              -              -
+euler-ex-4                    -              -              -
+euler-ex-5                    -              -              -
+euler-ex-6                    -              -              -
+midpoint-ex-4                 -              -              -
+midpoint-ex-6                 -              -              -
+midpoint-ex-8                 -              -              -
+idc-3                         -              -              -
+idc-4                         -              -              -

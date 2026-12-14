@@ -38,6 +38,10 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     `tsit-pap-86`, `dopri-87`, `verner-87e`, `verner-87r`, `enright-ver-87`, `fehlberg-89`, `verner-89`,
     `tsitouras-98`, `verner-98e`, `verner-98r`, `sharp-98`, `feagin-108`; `dopri-853` and `bs-54` carry a second
     error estimate.
+  - *Extrapolation and deferred correction, as tableaux*: Euler extrapolation `euler-ex-3`, `euler-ex-4`, `euler-ex-5`,
+    `euler-ex-6` and Gragg's midpoint extrapolation `midpoint-ex-4`, `midpoint-ex-6`, `midpoint-ex-8`, pairs whose
+    estimate is the extrapolant of the lower chains, and integral deferred correction `idc-3`, `idc-4`
+    ([Schemes: extrapolation](/reference/schemes#extrapolation)).
 - **[Splitting](/reference/schemes#splitting-schemes)**: for an operator that splits in two parts, each sub-flow in
   turn.
   - *Palindromic compositions, through the stepper*: `strang`, `yoshida-4`, `blanes-moan-s6`, `blanes-moan-s10`.

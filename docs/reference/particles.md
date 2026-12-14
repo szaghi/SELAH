@@ -71,7 +71,7 @@ A caller short of memory deposits $H$ straight into `jall(..., k)` and calls `st
 (#15 5.2): $J_k$ then replaces $H$ in that register, with no scratch array, bitwise `stage_current`'s result.
 
 Then $\sum_{r\le k} a_{k+1,r} J_r = H$ at every stage and $\sum_k b_k J_k = H(q^n \to q^{n+1})$ at the step. It
-needs an explicit scheme with $a_{k+1,k} \ne 0$ and $b_s \ne 0$ (`stage_current_admissible()`): 73 of the 106
+needs an explicit scheme with $a_{k+1,k} \ne 0$ and $b_s \ne 0$ (`stage_current_admissible()`): 75 of the 115
 explicit Runge–Kutta schemes; not the first-same-as-last pairs (`dopri-54`, `calvo-65`, $b_s = 0$) nor a tableau with a
 zero below its diagonal, and never a DIRK or an IMEX pair. The individual
 $J_k$ are not physical currents: the inversion amplifies them (up to 25 times for ssp-104); only their weighted sums

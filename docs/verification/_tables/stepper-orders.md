@@ -242,3 +242,21 @@
 | `ssp-downwind-85` | Butcher, stages on q | 5 | 5.000 | 5.000 | 5.000 | 6.04e-12 |
 | `ssp-downwind-95` | Butcher | 5 | 5.001 | 5.001 | 5.000 | 1.62e-12 |
 | `ssp-downwind-95` | Butcher, stages on q | 5 | 5.001 | 5.001 | 5.000 | 1.62e-12 |
+| `euler-ex-3` | Butcher | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `euler-ex-3` | Butcher, stages on q | 3 | 2.999 | 3.000 | 3.000 | 1.20e-07 |
+| `euler-ex-4` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `euler-ex-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `euler-ex-5` | Butcher | 5 | 5.000 | 4.999 | 5.000 | 1.92e-11 |
+| `euler-ex-5` | Butcher, stages on q | 5 | 5.000 | 4.999 | 5.000 | 1.92e-11 |
+| `euler-ex-6` | Butcher | 6 | 6.000 | 6.000 | 5.859 | 7.42e-14 |
+| `euler-ex-6` | Butcher, stages on q | 6 | 6.000 | 6.000 | 5.859 | 7.42e-14 |
+| `midpoint-ex-4` | Butcher | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `midpoint-ex-4` | Butcher, stages on q | 4 | 4.000 | 3.999 | 4.000 | 4.71e-09 |
+| `midpoint-ex-6` | Butcher | 6 | 6.000 | 5.999 | 5.996 | 6.76e-14 |
+| `midpoint-ex-6` | Butcher, stages on q | 6 | 6.000 | 5.999 | 5.996 | 6.76e-14 |
+| `midpoint-ex-8` | Butcher | 8 | 7.971 | 4.878 | 0.354 | 9.99e-16 |
+| `midpoint-ex-8` | Butcher, stages on q | 8 | 7.971 | 4.878 | 0.354 | 9.99e-16 |
+| `idc-3` | Butcher | 3 | 3.003 | 3.001 | 3.000 | 4.50e-08 |
+| `idc-3` | Butcher, stages on q | 3 | 3.003 | 3.001 | 3.000 | 4.50e-08 |
+| `idc-4` | Butcher | 4 | 4.027 | 4.008 | 4.002 | 3.49e-10 |
+| `idc-4` | Butcher, stages on q | 4 | 4.027 | 4.008 | 4.002 | 3.49e-10 |

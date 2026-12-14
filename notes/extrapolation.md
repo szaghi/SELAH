@@ -1,4 +1,4 @@
-# Extrapolation and deferred correction (#14, step 4.3: a design)
+# Extrapolation and deferred correction (#14, step 4.3: the design; in the library since #18)
 
 ## The question
 
@@ -12,9 +12,12 @@ independent chains as chains, with less memory traffic and the chains concurrent
 
 `notes/extrapolation-check.py` builds each scheme in exact rational arithmetic, as the method it is (chains of Euler or
 midpoint substeps, the extrapolation weights, the deferred-correction sweeps), and writes it as
-`notes/methods/extrapolation/<name>.json`. The subfolder keeps them out of the library: `methods-check.py --module`
-reads only the top folder. `python3 -I notes/methods-check.py extrapolation/<name>` checks each against every order
-condition: all 12 hold exactly, to their order, and miss the next.
+a JSON file. The nine that #18 took into the library (D9 = A: `euler-ex-3` to `-6`, `midpoint-ex-4`, `-6`, `-8`,
+`idc-3`, `idc-4`) are written to `notes/methods/<name>.json`, from where `methods-check.py --module` generates them
+into `selah_schemes_fixed` and `selah_schemes_pairs`; the other three (`euler-ex-2` and `midpoint-ex-2`, both
+`runge-2` again, and `idc-5`, above the cap) stay in `notes/methods/extrapolation/`, which `--module` does not read.
+`python3 -I notes/methods-check.py <name>` (or `extrapolation/<name>`) checks each against every order condition: all
+12 hold exactly, to their order, and miss the next.
 
 - **Euler extrapolation of order $p$** (`euler-ex-<p>`, Hairer, Nørsett & Wanner I, II.9): chain $j = 1..p$ takes
   $n_j = j$ forward-Euler steps of $\Delta t/n_j$; the step is $\sum_j \gamma_j T_j$,
@@ -24,7 +27,8 @@ condition: all 12 hold exactly, to their order, and miss the next.
 - **Deferred correction of order $p$** (`idc-<p>`, Christlieb, Ong & Qiu 2010, the explicit SDC of Dutt, Greengard &
   Rokhlin 2000 on equispaced nodes): $p - 1$ substeps, a forward-Euler prediction and $p - 1$ Euler corrections of the
   error equation, the previous sweep's residuals integrated by their interpolant: $s = p(p-1)$.
-- **Embedded estimates for free.** The extrapolant of the first $p - 1$ chains has order $p - 1$: each extrapolation
+- **Embedded estimates for free.** The extrapolant of all chains but the last has order $p - 1$ for Euler chains and
+  $p - 2$ for midpoint chains (whose error expands in even powers): each extrapolation
   tableau carries it as $\hat b$ (checked at its order too). Every order below is available the same way, which is
   what variable-order extrapolation codes use.
 
@@ -73,6 +77,6 @@ where a box is too small to occupy the device (latency-bound), a regime the benc
   times less traffic above 10 stages; a new form with its tests, golden lines and bench.
 - **C** Neither: the catalogue's fixed tableaux are cheaper per step at every order here.
 
-Recommended: **A** now, with B a follow-up only after A's schemes are measured in the bench against `butcher-6` and
+The owner chose **A** (#14 D9, 2026-12-12); #18 implements it. Recommended then: **A** now, with B a follow-up only after A's schemes are measured in the bench against `butcher-6` and
 `cooper-verner-8` at equal accuracy: the case for B rests on the traffic ratio (2.5 for `euler-ex-6`), the case against
 it on the residual count (2.3 times `butcher-6`'s at order 6).

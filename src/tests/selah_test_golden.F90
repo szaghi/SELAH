@@ -95,6 +95,7 @@ character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v17.t
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 integer,      parameter   :: RK_V14=103 !< The explicit Runge–Kutta schemes up to v14: RK_SCHEMES(1:103).
+integer,      parameter   :: RK_V17=106 !< The explicit Runge–Kutta schemes up to v17: RK_SCHEMES(1:106).
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -318,7 +319,7 @@ contains
                   imex_lmm_run(trim(IMEX_LMM_SCHEMES(s)), .false.))
    enddo
    ! v17: the downwind SSP schemes of #16, after RK_SCHEMES' first 103, in every form each has
-   do s=RK_V14+1, size(RK_SCHEMES)
+   do s=RK_V14+1, RK_V17 ! the schemes after v17's (#18) join v18
       do f=1, size(FORMS_V14)
          if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))) < 0) cycle
          call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS_V14(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))))

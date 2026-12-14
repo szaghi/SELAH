@@ -136,5 +136,14 @@
 | `ssp-downwind-75` | Butcher | 3.12e-16 | 8.01e-04 |
 | `ssp-downwind-85` | Butcher | 6.21e-16 | 3.43e-04 |
 | `ssp-downwind-95` | Butcher | 2.36e-16 | 3.05e-04 |
+| `euler-ex-3` | Butcher | 2.36e-16 | 0.0311 |
+| `euler-ex-4` | Butcher | 4.37e-16 | 0.03224 |
+| `euler-ex-5` | Butcher | 5.00e-16 | 0.002689 |
+| `euler-ex-6` | Butcher | 5.00e-16 | 0.00116 |
+| `midpoint-ex-4` | Butcher | 4.20e-16 | 0.02453 |
+| `midpoint-ex-6` | Butcher | 1.60e-16 | 7.20e-04 |
+| `midpoint-ex-8` | Butcher | 4.13e-16 | 5.67e-04 |
+| `idc-3` | Butcher | 4.91e-16 | 0.03302 |
+| `idc-4` | Butcher | 8.78e-16 | 0.001184 |
 
 Largest over 4 steps of inflow/outflow advection. The weights of euler, ssp-22 and ssp-104 (Ketcheson's $b_k = 1/10$) are uniform: for them the two columns agree, as they must.

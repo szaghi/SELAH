@@ -106,3 +106,12 @@ rdpk-54-3s           5    no          11      butcher
 ssp-downwind-75      5    no           8      butcher
 ssp-downwind-85      5    no           9      butcher
 ssp-downwind-95      5    no          10      butcher
+euler-ex-3           3    no           5      butcher
+euler-ex-4           4    no           8      butcher
+euler-ex-5           5    no          12      butcher
+euler-ex-6           6    no          17      butcher
+midpoint-ex-4        4    no           6      butcher
+midpoint-ex-6        6    no          11      butcher
+midpoint-ex-8        8    no          18      butcher
+idc-3                3    no           7      butcher
+idc-4                4    no          13      butcher

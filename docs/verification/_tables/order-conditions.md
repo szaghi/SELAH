@@ -108,5 +108,14 @@
 | `ssp-downwind-75` | 5 | 9.99e-16 | 0.002154 |
 | `ssp-downwind-85` | 5 | 6.37e-16 | 0.001631 |
 | `ssp-downwind-95` | 5 | 1.57e-15 | 6.72e-04 |
+| `euler-ex-3` | 3 | 9.25e-17 | 0.04167 |
+| `euler-ex-4` | 4 | 4.44e-16 | 0.008333 |
+| `euler-ex-5` | 5 | 6.66e-16 | 0.001389 |
+| `euler-ex-6` | 6 | 6.40e-15 | 1.98e-04 |
+| `midpoint-ex-4` | 4 | 5.55e-17 | 0.008333 |
+| `midpoint-ex-6` | 6 | 1.46e-16 | 6.61e-04 |
+| `midpoint-ex-8` | 8 | 9.46e-17 | 5.79e-05 |
+| `idc-3` | 3 | 2.78e-17 | 0.01563 |
+| `idc-4` | 4 | 4.16e-17 | 0.003704 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

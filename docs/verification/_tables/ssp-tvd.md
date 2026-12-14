@@ -108,6 +108,15 @@
 | `ssp-downwind-75` | — (not SSP) | 1.150 | — |
 | `ssp-downwind-85` | — (not SSP) | 1.850 | — |
 | `ssp-downwind-95` | — (not SSP) | -1.000 | — |
+| `euler-ex-3` | — (not SSP) | 1.050 | — |
+| `euler-ex-4` | — (not SSP) | 1.050 | — |
+| `euler-ex-5` | — (not SSP) | 1.050 | — |
+| `euler-ex-6` | — (not SSP) | 1.050 | — |
+| `midpoint-ex-4` | — (not SSP) | 1.050 | — |
+| `midpoint-ex-6` | — (not SSP) | 1.050 | — |
+| `midpoint-ex-8` | — (not SSP) | 1.050 | — |
+| `idc-3` | — (not SSP) | 0.050 | — |
+| `idc-4` | — (not SSP) | 0.200 | — |
 | `lmm-ssp-32` | 0.5000 | 0.525 | 1.050 |
 | `lmm-ssp-43` | 0.3333 | 0.417 | 1.250 |
 | `lmm-ssp-53` | 0.5000 | 0.550 | 1.100 |

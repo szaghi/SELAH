@@ -185,6 +185,26 @@ the publisher's wall), Söderlind's 4(3) pair (no publication prints it) and a s
 - S. J. Ruuth, R. J. Spiteri, *Two barriers on strong-stability-preserving time discretization methods*, J. Sci.
   Comput. 17 (2002) 211–220: no explicit SSP Runge–Kutta scheme of order 5 with nonnegative coefficients (Thm. 4.1).
 
+### Extrapolation and deferred correction (issue #18)
+
+- D. I. Ketcheson, U. bin Waheed, *A comparison of high-order explicit Runge–Kutta, extrapolation, and deferred
+  correction methods in serial and parallel*, Commun. Appl. Math. Comput. Sci. 9 (2014) 175–200,
+  [doi:10.2140/camcos.2014.9.175](https://doi.org/10.2140/camcos.2014.9.175). Extrapolation and deferred correction
+  written as explicit Runge–Kutta methods, the view in which `euler-ex-*`, `midpoint-ex-*` and `idc-*` are tableaux.
+- E. Hairer, S. P. Nørsett, G. Wanner, *Solving Ordinary Differential Equations I*, 2nd ed., Springer, 1993, II.9.
+  Euler extrapolation on the harmonic sequence, `euler-ex-3`, `euler-ex-4`, `euler-ex-5`, `euler-ex-6`, the
+  extrapolant of the first $p - 1$ chains the embedded estimate.
+- W. B. Gragg, *On extrapolation algorithms for ordinary initial value problems*, SIAM J. Numer. Anal. 2 (1965)
+  384–403, [doi:10.1137/0702030](https://doi.org/10.1137/0702030). The explicit midpoint rule's error expansion in
+  even powers: `midpoint-ex-4`, `midpoint-ex-6`, `midpoint-ex-8` (the sequence 2, 4, 6, 8, no smoothing step).
+- A. Christlieb, B. Ong, J.-M. Qiu, *Integral deferred correction methods constructed with high order Runge–Kutta
+  integrators*, Math. Comp. 79 (2010) 761–783,
+  [doi:10.1090/S0025-5718-09-02276-5](https://doi.org/10.1090/S0025-5718-09-02276-5); A. Dutt, L. Greengard,
+  V. Rokhlin, *Spectral deferred correction methods for ordinary differential equations*, BIT 40 (2000) 241–266,
+  [doi:10.1023/A:1022338906936](https://doi.org/10.1023/A:1022338906936). `idc-3`, `idc-4`: a forward-Euler prediction
+  on $p - 1$ equispaced substeps and $p - 1$ Euler corrections of the error equation. The tableaux, built in exact
+  rationals: `notes/extrapolation-check.py`, `notes/extrapolation.md`.
+
 ### Linear multistep schemes
 
 - F. Bashforth, J. C. Adams, *An Attempt to Test the Theories of Capillary Action*, Cambridge University Press (1883).

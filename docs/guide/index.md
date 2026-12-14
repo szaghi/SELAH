@@ -57,7 +57,7 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 
 ## What it has
 
-- **106 explicit Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
+- **115 explicit Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
   LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4), LSRK(14,4) with optimised stability regions, and the embedded pairs
   Heun–Euler 2(1), Cash–Karp 5(4), Dormand–Prince 5(4), Calvo 6(5) and Feagin 10(8) (these ten ported from FOODIE);
   from their papers (issue #11), the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher,
@@ -67,7 +67,9 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
   Spiteri's, Ketcheson's SSP families in two registers whatever the stages, Ruuth's SSP(6,3), the low-storage pairs of
   Kennedy, Carpenter and Lewis and the minimum-storage (3S*) schemes of Ketcheson, Parsani, Deconinck, Ranocha and
   Dalcin, and the Runge–Kutta–Chebyshev families for moderately stiff terms; Ruuth and Spiteri's downwind-biased
-  SSP(7,5), SSP(8,5) and SSP(9,5), SSP of order 5 with a downwind residual (issue #16). Every tableau carries its
+  SSP(7,5), SSP(8,5) and SSP(9,5), SSP of order 5 with a downwind residual (issue #16); Euler and midpoint
+  extrapolation and integral deferred correction as tableaux, the extrapolations with the estimate of their lower
+  chains (issue #18). Every tableau carries its
   analysis: SSP coefficient, internal amplification, error constants, linear order, controller stability. Each is in the coefficient form its source publishes, the other forms
   derived from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
