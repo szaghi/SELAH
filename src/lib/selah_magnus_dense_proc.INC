@@ -10,7 +10,8 @@
    real(R_P)                   :: mx_x(MX_MAX,MX_MAX), mx_f(MX_MAX,MX_MAX), mx_x2(MX_MAX,MX_MAX) !< exp's work.
    real(R_P)                   :: mx_x4(MX_MAX,MX_MAX), mx_x6(MX_MAX,MX_MAX), mx_v(MX_MAX,MX_MAX) !< exp's work.
    real(R_P)                   :: mx_nrm, mx_t, mx_p   !< Norm, sum, multiplier.
-   integer                     :: mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv !< Order, squarings, counters, pivot.
+   real(R_P)                   :: mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9 !< The degree's coefficients.
+   integer                     :: mx_n, mx_s, mx_m, mx_i, mx_j, mx_l, mx_piv !< Order, squarings, degree, counters, pivot.
    integer(I4P)                :: j, k, v, w           !< Exponential, node, components.
    integer(I4P)                :: loa, lob, loc, lod, hia, hib, hic, hid !< The cells' range.
    integer(I4P)                :: ia, ib, ic, id       !< Cell counters.

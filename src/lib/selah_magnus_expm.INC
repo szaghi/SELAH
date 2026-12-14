@@ -1,10 +1,12 @@
    ! The exponential of a small dense matrix for SELAH (selah_magnus): mx_f(1:mx_n,1:mx_n) = exp(mx_x(1:mx_n,1:mx_n)), by
-   ! the diagonal Pade approximant of degree 8, r(X) = p(X) / p(-X), with scaling and squaring (||X/2^s||_1 <= 1, where
-   ! the approximant's relative error bound (8!)^2 / (16! 17!) ~ 2e-19 is below double precision's unit roundoff). For a
-   ! skew-symmetric X, r(X)^T = p(-X) / p(X) = r(X)^-1: the result is orthogonal in exact arithmetic, and the squarings
-   ! keep it so. The including procedure declares, as locals (device-private in a kernel): mx_n, mx_x, mx_f, mx_x2,
-   ! mx_x4, mx_x6, mx_v (all mx_* arrays MX_MAX x MX_MAX), mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p; mx_x is
-   ! overwritten. Every loop is sequential (one cell's matrix per thread).
+   ! the diagonal Pade approximant r_m(X) = p_m(X) / p_m(-X) of degree m = 3, 5, 7 or 9 with scaling and squaring
+   ! (#12 2.1, notes/magnus-expm.md): m the smallest with ||X||_1 <= theta_m, Higham's (2005) backward-error threshold for
+   ! the working precision (MX_THETA*), else m = 9 and X / 2^s with ||X / 2^s||_1 <= theta_9; below theta_m, r_m(X) =
+   ! exp(X + dX) with ||dX|| <= u ||X||. For a skew-symmetric X, r_m(X)^T = p_m(-X) / p_m(X) = r_m(X)^-1 at every degree:
+   ! the result is orthogonal in exact arithmetic, and the squarings keep it so. The including procedure declares, as
+   ! locals (device-private in a kernel): mx_n, mx_x, mx_f, mx_x2, mx_x4, mx_x6, mx_v (all mx_* arrays MX_MAX x MX_MAX),
+   ! mx_s, mx_m, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p, mx_b2 .. mx_b9; mx_x is overwritten. Every loop is
+   ! sequential (one cell's matrix per thread).
    mx_nrm = 0._R_P
    !$acc loop seq
    do mx_j=1, mx_n
@@ -15,21 +17,38 @@
       enddo
       mx_nrm = max(mx_nrm, mx_t)
    enddo
+   if (mx_nrm <= MX_THETA3) then                   ! the degree from the norm
+      mx_m = 3
+      mx_b2 = MX_P3(2) ; mx_b3 = MX_P3(3)
+   elseif (mx_nrm <= MX_THETA5) then
+      mx_m = 5
+      mx_b2 = MX_P5(2) ; mx_b3 = MX_P5(3) ; mx_b4 = MX_P5(4) ; mx_b5 = MX_P5(5)
+   elseif (mx_nrm <= MX_THETA7) then
+      mx_m = 7
+      mx_b2 = MX_P7(2) ; mx_b3 = MX_P7(3) ; mx_b4 = MX_P7(4) ; mx_b5 = MX_P7(5) ; mx_b6 = MX_P7(6) ; mx_b7 = MX_P7(7)
+   else
+      mx_m = 9
+      mx_b2 = MX_P9(2) ; mx_b3 = MX_P9(3) ; mx_b4 = MX_P9(4) ; mx_b5 = MX_P9(5) ; mx_b6 = MX_P9(6) ; mx_b7 = MX_P9(7)
+      mx_b8 = MX_P9(8) ; mx_b9 = MX_P9(9)
+   endif
    mx_s = 0
    mx_t = 1._R_P
-   do while (mx_nrm > 1._R_P)                      ! X / 2^s, the powers of two exact
+   do while (mx_nrm > MX_THETA9)                   ! X / 2^s, the powers of two exact
       mx_nrm = 0.5_R_P * mx_nrm
       mx_t = 0.5_R_P * mx_t
       mx_s = mx_s + 1
    enddo
-   !$acc loop seq
-   do mx_j=1, mx_n
+   if (mx_s > 0) then
       !$acc loop seq
-      do mx_i=1, mx_n
-         mx_x(mx_i,mx_j) = mx_t * mx_x(mx_i,mx_j)
+      do mx_j=1, mx_n
+         !$acc loop seq
+         do mx_i=1, mx_n
+            mx_x(mx_i,mx_j) = mx_t * mx_x(mx_i,mx_j)
+         enddo
       enddo
-   enddo
-   ! X2 = X X; the even part V = c0 I + c2 X2 + c4 X4 + c6 X6 + c8 X8 and the odd one W = c1 I + c3 X2 + c5 X4 + c7 X6
+   endif
+   ! X2 = X X; the even part V = I + b2 X2 + b4 X4 + b6 X6 + b8 X8 and the odd one W = b1 I + b3 X2 + b5 X4 + b7 X6 + b9 X8,
+   ! up to the degree's terms (b1 = 1/2 at every degree)
    !$acc loop seq
    do mx_j=1, mx_n
       !$acc loop seq
@@ -40,58 +59,65 @@
             mx_t = mx_t + mx_x(mx_i,mx_l) * mx_x(mx_l,mx_j)
          enddo
          mx_x2(mx_i,mx_j) = mx_t
-         mx_v(mx_i,mx_j) = MX_C2 * mx_t
-         mx_f(mx_i,mx_j) = MX_C3 * mx_t
+         mx_v(mx_i,mx_j) = mx_b2 * mx_t
+         mx_f(mx_i,mx_j) = mx_b3 * mx_t
       enddo
       mx_v(mx_j,mx_j) = mx_v(mx_j,mx_j) + 1._R_P
-      mx_f(mx_j,mx_j) = mx_f(mx_j,mx_j) + MX_C1
+      mx_f(mx_j,mx_j) = mx_f(mx_j,mx_j) + 0.5_R_P
    enddo
-   !$acc loop seq
-   do mx_j=1, mx_n                                  ! X4 = X2 X2
+   if (mx_m >= 5) then
       !$acc loop seq
-      do mx_i=1, mx_n
-         mx_t = 0._R_P
+      do mx_j=1, mx_n                               ! X4 = X2 X2
          !$acc loop seq
-         do mx_l=1, mx_n
-            mx_t = mx_t + mx_x2(mx_i,mx_l) * mx_x2(mx_l,mx_j)
+         do mx_i=1, mx_n
+            mx_t = 0._R_P
+            !$acc loop seq
+            do mx_l=1, mx_n
+               mx_t = mx_t + mx_x2(mx_i,mx_l) * mx_x2(mx_l,mx_j)
+            enddo
+            mx_x4(mx_i,mx_j) = mx_t
+            mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + mx_b4 * mx_t
+            mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + mx_b5 * mx_t
          enddo
-         mx_x4(mx_i,mx_j) = mx_t
-         mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + MX_C4 * mx_t
-         mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + MX_C5 * mx_t
       enddo
-   enddo
-   !$acc loop seq
-   do mx_j=1, mx_n                                  ! X6 = X4 X2
+   endif
+   if (mx_m >= 7) then
       !$acc loop seq
-      do mx_i=1, mx_n
-         mx_t = 0._R_P
+      do mx_j=1, mx_n                               ! X6 = X4 X2
          !$acc loop seq
-         do mx_l=1, mx_n
-            mx_t = mx_t + mx_x4(mx_i,mx_l) * mx_x2(mx_l,mx_j)
+         do mx_i=1, mx_n
+            mx_t = 0._R_P
+            !$acc loop seq
+            do mx_l=1, mx_n
+               mx_t = mx_t + mx_x4(mx_i,mx_l) * mx_x2(mx_l,mx_j)
+            enddo
+            mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + mx_b6 * mx_t
+            mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + mx_b7 * mx_t
          enddo
-         mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + MX_C6 * mx_t
-         mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + MX_C7 * mx_t
       enddo
-   enddo
-   !$acc loop seq
-   do mx_j=1, mx_n                                  ! X8 = X4 X4, into X6
+   endif
+   if (mx_m >= 9) then
       !$acc loop seq
-      do mx_i=1, mx_n
-         mx_t = 0._R_P
+      do mx_j=1, mx_n                               ! X8 = X4 X4, into X6
          !$acc loop seq
-         do mx_l=1, mx_n
-            mx_t = mx_t + mx_x4(mx_i,mx_l) * mx_x4(mx_l,mx_j)
+         do mx_i=1, mx_n
+            mx_t = 0._R_P
+            !$acc loop seq
+            do mx_l=1, mx_n
+               mx_t = mx_t + mx_x4(mx_i,mx_l) * mx_x4(mx_l,mx_j)
+            enddo
+            mx_x6(mx_i,mx_j) = mx_t
          enddo
-         mx_x6(mx_i,mx_j) = mx_t
       enddo
-   enddo
-   !$acc loop seq
-   do mx_j=1, mx_n
       !$acc loop seq
-      do mx_i=1, mx_n
-         mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + MX_C8 * mx_x6(mx_i,mx_j)
+      do mx_j=1, mx_n
+         !$acc loop seq
+         do mx_i=1, mx_n
+            mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + mx_b8 * mx_x6(mx_i,mx_j)
+            mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + mx_b9 * mx_x6(mx_i,mx_j)
+         enddo
       enddo
-   enddo
+   endif
    ! U = X W into X2; then N = V + U into F and D = V - U into V
    !$acc loop seq
    do mx_j=1, mx_n

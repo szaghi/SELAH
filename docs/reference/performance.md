@@ -229,6 +229,11 @@ caller's work and left out:
   FP64 pipe 7.1 % (0.32 TFLOP/s), DRAM 39 % (the frames, 13 GB over $2^{20}$ threads, are written back past the L2).
   Neither the arithmetic nor the field traffic binds it. Op 36 took 17.167 ms again in job 1373540 (17.149 here), six
   times an `ssp-54` step's 2.7 ms.
+- **The degree from the norm** (#12 2.1, jobs 1373563 base and 1373564, gnode01, started together, the median of three
+  passes). Op 36's blocks ($\lVert X\rVert_1 \approx 10^{-3}$) take degree 3, two products instead of five: 17.176 ms
+  to 10.337 ms (0.602). Op 51's ($\lVert X\rVert_1$ = 2.50, 4.00) take degree 9 with one squaring instead of degree 8
+  with two: 19.786 ms to 18.135 ms (0.917). Every other operation within 0.7 %. The stack frame is unchanged
+  (12,544 B; 204 registers), so the kernel stays bound by its local memory.
 - **The Krylov action costs a stepper step per iteration.** 26 iterations a step at 3.3 ms each, 385 GB/s: every
   iteration streams the basis for its inner products and its subtraction (the sums one launch each, with their
   reduction), so the cost grows as $i^2$ within a sub-step, and a smaller tolerance or a shorter step pays in

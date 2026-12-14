@@ -11,6 +11,10 @@ program selah_test_magnus
 !<  (cos, sin) within 64 and 2000 eps, the norm within 16 eps; the non-normal block [[-1, 3], [0, -2]] as its closed
 !<  form within 64 eps; a 16 x 16 skew-symmetric block (MAGNUS_MAX_BLOCK) against a Taylor series with scaling and
 !<  squaring computed here, within 1e3 eps, the norm within 64 eps.
+!<+ **The degrees** (#12 2.1). The Pade degree follows the block's norm (3, 5, 7, 9 below Higham's theta_m, then 9 with
+!<  scaling): a 5 x 5 block of each norm 0.99 theta_m and of 1.01 theta_9 (cf4-2's two exponentials of A/2 on a
+!<  constant A), a general one and a skew-symmetric one, against a Taylor series of exp(A) in QP (R8P where the compiler
+!<  has no quad kind): within 64 eps(R_P) relative, the skew one's norm within 16 eps.
 !<+ **A commuting A(t).** A rotation at the rate 1 + t^2: each scheme's step is the rotation by its Gauss quadrature
 !<  of the angle, within 64 eps, with the dense action and with the caller's (MAGNUS_CALLER: K nodes, then J actions,
 !<  in order, the caller rotating by h sum_k a_jk w(t_k)).
@@ -29,7 +33,7 @@ use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_de
 use fundal, only : dev_init
 #endif
 use selah
-use selah_test_tools, only : check, failures
+use selah_test_tools, only : check, failures, QP
 use gideon, only : gideon_fd_d1_c2
 implicit none
 real(R_P), parameter :: EPS = epsilon(1._R_P)
@@ -39,6 +43,7 @@ call dev_init(require_device=.true.)
 #endif
 call catalogue
 call exponentials
+call degrees
 call commuting
 call the_box
 #if !defined _R_P_IS_R4P
@@ -135,6 +140,71 @@ contains
    call dev_memcpy_from_device(dst=hq, src=q) ; y = hq(:,1,1,1,1)
    call mg%destroy ; call dev_free(q)
    endfunction one_step
+
+   subroutine degrees
+   !< One step of cf4-2 on 5 x 5 constant blocks with ||A/2||_1 just below each theta_m and just above theta_9.
+   integer(I4P), parameter :: N5 = 5_I4P
+   real(R_P),    parameter :: TH8(4) = [1.495585217958292e-2_R_P, 2.539398330063230e-1_R_P, &
+                                        9.504178996162932e-1_R_P, 2.097847961257068_R_P] ! Higham's theta_3,5,7,9, R8P
+   real(R_P),    parameter :: TH4(4) = [4.258730034898e-1_R_P, 1.880152698534_R_P, 3.925724846433_R_P, &
+                                        6.249156334514_R_P]                               ! and R4P
+   real(R_P)               :: th(4)  ! not merge(TH8, TH4, ...) in the parameter: nvfortran 26.9's fort1 crashes on it
+   real(R_P)               :: g(N5,N5), k(N5,N5), a(N5,N5), y0(N5), y(N5), yr(N5), target
+   integer(I4P)            :: i, j, m, kind
+   character(64)           :: tag
+
+   do j=1, N5
+      do i=1, N5
+         g(i,j) = sin(real(2 * i + 5 * j, R_P))                ! a general block
+         k(i,j) = merge(0._R_P, sin(real(3 * min(i, j) + 7 * max(i, j), R_P)), i == j)
+         if (i > j) k(i,j) = -k(i,j)                           ! a skew-symmetric one
+      enddo
+   enddo
+   th = TH8
+   if (R_P /= R8P) th = TH4
+   y0 = [(cos(real(i, R_P)), i=1, N5)] ; y0 = y0 / norm2(y0)
+   do kind=1, 2
+      do m=1, 5
+         target = merge(0.99_R_P * th(min(m, 4_I4P)), 1.01_R_P * th(4), m <= 4)
+         if (kind == 1) then
+            a = g
+         else
+            a = k
+         endif
+         a = 2._R_P * target * a / maxval(sum(abs(a), dim=1))  ! ||A/2||_1 = target
+         y = one_step(N5, a, y0)
+         yr = real(matmul(taylor_exp_qp(real(a, QP)), real(y0, QP)), R_P)
+         write(tag, '(A,F9.5)') merge('general', 'skew   ', kind == 1)//' block, ||A/2||_1 =', target
+         call check(norm2(y - yr) <= 64._R_P * epsilon(1._R_P) * norm2(yr), 'Magnus: degree selection, '//trim(tag)// &
+                    ', exp within 64 eps')
+         if (kind == 2) call check(abs(norm2(y) - 1._R_P) <= 16._R_P * epsilon(1._R_P), &
+                                   'Magnus: degree selection, '//trim(tag)//', the norm within 16 eps')
+      enddo
+   enddo
+   endsubroutine degrees
+
+   function taylor_exp_qp(b) result(e)
+   !< exp(b) in QP by a Taylor series of 40 terms on b / 2^s (||b / 2^s||_1 <= 1/2), squared s times.
+   real(QP), intent(in) :: b(:,:)                       !< Matrix.
+   real(QP)             :: e(size(b, 1),size(b, 1))     !< exp(b).
+   real(QP)             :: x(size(b, 1),size(b, 1)), t(size(b, 1),size(b, 1))
+   integer(I4P)         :: s, m, i
+
+   s = 0_I4P ; x = b
+   do while (maxval(sum(abs(x), dim=1)) > 0.5_QP)
+      x = 0.5_QP * x ; s = s + 1_I4P
+   enddo
+   e = 0._QP ; t = 0._QP
+   do i=1, size(b, 1)
+      e(i,i) = 1._QP ; t(i,i) = 1._QP
+   enddo
+   do m=1, 40
+      t = matmul(t, x) / m ; e = e + t
+   enddo
+   do m=1, s
+      e = matmul(e, e)
+   enddo
+   endfunction taylor_exp_qp
 
    function taylor_exp(b) result(e)
    !< exp(b) by a Taylor series of 30 terms on b / 2^s (||b / 2^s||_1 <= 1/2), squared s times.

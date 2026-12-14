@@ -54,8 +54,10 @@ $10^4$ steps of 0.05, `cf4-2` and `rk4` through the stepper, the residual $R = A
 
 <<< @/examples/output/magnus-norm.txt{text}
 
-The dense action computes each exponential by the diagonal Padé approximant of degree 8 with scaling and squaring,
-which is orthogonal for a skew-symmetric block: the probability is kept to rounding ($1.4\cdot 10^{-14}$ after $10^4$
+The dense action computes each exponential by the diagonal Padé approximant of degree 3, 5, 7 or 9, the smallest whose
+backward-error threshold $\theta_m$ (Higham 2005) holds the block's norm, then degree 9 with scaling and squaring
+(#12, `notes/magnus-expm.md`). A short step's small blocks take degree 3: two matrix products instead of the five of
+degree 9. Every degree is orthogonal for a skew-symmetric block: the probability is kept to rounding ($1.4\cdot 10^{-14}$ after $10^4$
 steps), where `rk4`'s drifts by $1.5\cdot 10^{-7}$ ([A10](/verification/accuracy/magnus): within 1.5 ε per step for
 every scheme).
 

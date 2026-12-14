@@ -667,8 +667,9 @@ ranks: what needs a global sum is asked of the caller.
 - `MAGNUS_ACTION` (the caller's action): exponential $j$ = `exponential()` applied to `q` in place, $J$ times in order.
 
 **The registers.** Dense: `ncomp` $\times K$ of the field's size (the blocks at the nodes); every exponential of a cell is
-made and applied in one kernel (the diagonal Padé approximant of degree 8 with scaling and squaring: orthogonal for a
-skew-symmetric block, so the norm is kept to rounding). Krylov: $m + 1$ (the basis). The caller's action: none.
+made and applied in one kernel (the diagonal Padé approximant of degree 3, 5, 7 or 9 from the block's 1-norm, by
+Higham's backward-error thresholds for the working precision, then degree 9 with scaling and squaring; every degree
+orthogonal for a skew-symmetric block, so the norm is kept to rounding; #12, `notes/magnus-expm.md`). Krylov: $m + 1$ (the basis). The caller's action: none.
 
 **The Krylov action.** Exponential $j$'s operator $M_j = \sum_k a_{jk} A(t^n + c_k h)$ builds the Arnoldi basis
 $V_i$ and $H_i$ from $v_1 = q/\lVert q\rVert$, one `MAGNUS_APPLY` and one `MAGNUS_REDUCE` per iteration (classical
@@ -677,7 +678,7 @@ tenth of its norm). After each iteration Saad's estimate $h\,h_{i+1,i}\,\lvert[e
 $\lVert q\rVert$) is compared with `tol` $\tau$, $\tau$ the part of the exponential still to do: below it, $q \leftarrow
 \lVert q\rVert V_i e^{\tau h H_i} e_1$ and the exponential is done; at $i = m$ the same space serves a shorter sub-step
 ($\tau$ halved until the estimate passes), and the next sub-step restarts from the new $q$. The small exponential is
-the dense action's Padé approximant, on the host. With `skew=.true.` the skew-tridiagonal (Lanczos) structure is
+the dense action's Padé approximant, its degree from the norm too, on the host. With `skew=.true.` the skew-tridiagonal (Lanczos) structure is
 imposed on $H_i$, so $e^{\tau h H_i}$ is orthogonal and $\lVert q\rVert$ is carried exactly, to the orthogonality of the
 basis. `selah_test_magnus`: a 1-D advection of 64 cells, `cf4-2`, 100 steps, within $4.8\cdot 10^{-13}$ of the dense
 64 × 64 exponentials (`notes/magnus-reference.py`, 30 digits), the norm within $1.9\cdot 10^{-15}$, 8.8 iterations per

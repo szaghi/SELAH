@@ -34,7 +34,8 @@ module selah_magnus
 !<
 !< Three actions of the exponential (D2 of #6: D, then C, and A): MAGNUS_DENSE, a block of ncomp x ncomp per cell
 !< (ncomp <= 16, as `newton_solver`'s blocks): every exponential of a cell is made and applied in one kernel, by the
-!< diagonal Pade approximant of degree 8 with scaling and squaring (selah_magnus_expm.INC), orthogonal for a
+!< diagonal Pade approximant of degree 3, 5, 7 or 9 from the block's norm (Higham's backward-error thresholds, #12) with
+!< scaling and squaring (selah_magnus_expm.INC), orthogonal for a
 !< skew-symmetric block, so the 2-norm of a skew-symmetric system is kept to rounding; MAGNUS_KRYLOV, for an operator
 !< that couples the cells: Arnoldi on the exponential's operator M_j, classical Gram-Schmidt with one fused reduction
 !< per iteration (a second pass when the new vector keeps less than a tenth of its norm, as `newton_krylov`), exp(tau h
@@ -43,7 +44,7 @@ module selah_magnus
 !< Lanczos structure is imposed on H_m (exp(tau h H_m) orthogonal: the norm kept to the basis' orthogonality); and
 !< MAGNUS_CALLER, the caller's own. No global sum is done: the library is per box and per rank. Fields of rank 5 (lower ranks through their rank-5 view); every array device
 !< resident in a device build.
-use penf, only : I4P
+use penf, only : I4P, R8P
 use selah_kind_parameters, only : R_P
 use selah_box, only : box, LAYOUT_V_LAST, box_wait, box_wait_all, box_device_only
 use fundal, only : dev_alloc, dev_free, dev_assign_to_device, dev_memcpy_to_device
@@ -69,11 +70,21 @@ integer(I4P), parameter :: MAGNUS_ACTION    = 4_I4P  !< The caller applies expon
 ! the Krylov action's states (what the pending request is for)
 integer(I4P), parameter :: K_IDLE = 0_I4P, K_NORM = 1_I4P, K_APPLY = 2_I4P, K_CGS1 = 3_I4P, K_CGS2 = 4_I4P
 
-! the Pade approximant of degree 8: c_i = (16 - i)! 8! / (16! i! (8 - i)!)
+! the diagonal Pade approximants of degree m = 3, 5, 7, 9 (#12 2.1): b_j = (2m - j)! m! / ((2m)! j! (m - j)!), b_0 = 1
+! and b_1 = 1/2 for every m; the degree is the smallest whose backward-error threshold theta_m (Higham 2005, recomputed
+! for the unit roundoff of R8P and of R4P by notes/magnus-expm-theta.py) holds ||X||_1, else 9 with X scaled to theta_9
 integer,   parameter :: MX_MAX = 16
-real(R_P), parameter :: MX_C1 = 0.5_R_P, MX_C2 = 7._R_P / 60._R_P, MX_C3 = 1._R_P / 60._R_P, &
-                        MX_C4 = 1._R_P / 624._R_P, MX_C5 = 1._R_P / 9360._R_P, MX_C6 = 1._R_P / 205920._R_P, &
-                        MX_C7 = 1._R_P / 7207200._R_P, MX_C8 = 1._R_P / 518918400._R_P
+real(R_P), parameter :: MX_THETA3 = merge(1.495585217958292e-2_R_P, 4.258730034898e-1_R_P, R_P == R8P)
+real(R_P), parameter :: MX_THETA5 = merge(2.539398330063230e-1_R_P, 1.880152698534_R_P, R_P == R8P)
+real(R_P), parameter :: MX_THETA7 = merge(9.504178996162932e-1_R_P, 3.925724846433_R_P, R_P == R8P)
+real(R_P), parameter :: MX_THETA9 = merge(2.097847961257068_R_P, 6.249156334514_R_P, R_P == R8P)
+real(R_P), parameter :: MX_P3(2:3) = [1._R_P / 10._R_P, 1._R_P / 120._R_P]
+real(R_P), parameter :: MX_P5(2:5) = [1._R_P / 9._R_P, 1._R_P / 72._R_P, 1._R_P / 1008._R_P, 1._R_P / 30240._R_P]
+real(R_P), parameter :: MX_P7(2:7) = [3._R_P / 26._R_P, 5._R_P / 312._R_P, 5._R_P / 3432._R_P, 1._R_P / 11440._R_P, &
+                                      1._R_P / 308880._R_P, 1._R_P / 17297280._R_P]
+real(R_P), parameter :: MX_P9(2:9) = [2._R_P / 17._R_P, 7._R_P / 408._R_P, 7._R_P / 4080._R_P, 1._R_P / 8160._R_P, &
+                                      1._R_P / 159120._R_P, 1._R_P / 4455360._R_P, 1._R_P / 196035840._R_P, &
+                                      1._R_P / 17643225600._R_P]
 
 type :: magnus_scheme
    !< A commutator-free Magnus scheme.
@@ -682,7 +693,8 @@ contains
    real(R_P)                 :: mx_x(MX_MAX,MX_MAX), mx_f(MX_MAX,MX_MAX), mx_x2(MX_MAX,MX_MAX)
    real(R_P)                 :: mx_x4(MX_MAX,MX_MAX), mx_x6(MX_MAX,MX_MAX), mx_v(MX_MAX,MX_MAX)
    real(R_P)                 :: mx_nrm, mx_t, mx_p
-   integer                   :: mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv
+   real(R_P)                 :: mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9
+   integer                   :: mx_n, mx_s, mx_m, mx_i, mx_j, mx_l, mx_piv
 
    mx_n = n ; mx_x = 0._R_P ; mx_x(1:n,1:n) = x_in(1:n,1:n)
 #include "selah_magnus_expm.INC"
