@@ -79,7 +79,9 @@ program selah_test_golden
 !< v17 (2026-12-14, #16 G1): v16's 707 lines unchanged and first, then the downwind SSP schemes of #16 (RK_SCHEMES
 !< after the first 103) as v14's explicit schemes, in every form each has (the Butcher form): a regression of their
 !< tableaux, with the caller's residual on every stage (the golden problem has no upwinding to reverse).
-!< The golden file is src/tests/golden/selah_golden_v17.txt (R8P) or selah_golden_r4_v17.txt (R4P), looked up from the
+!< v18 (2026-12-14, #18 1.3): v17's 710 lines unchanged and first, then the extrapolation and deferred-correction
+!< schemes of #18 (RK_SCHEMES after the first 106) as v14's explicit schemes, in every form each has (the Butcher form).
+!< The golden file is src/tests/golden/selah_golden_v18.txt (R8P) or selah_golden_r4_v18.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -90,8 +92,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v17.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v17.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v18.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v18.txt'
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 integer,      parameter   :: RK_V14=103 !< The explicit Runge–Kutta schemes up to v14: RK_SCHEMES(1:103).
@@ -320,6 +322,13 @@ contains
    enddo
    ! v17: the downwind SSP schemes of #16, after RK_SCHEMES' first 103, in every form each has
    do s=RK_V14+1, RK_V17 ! the schemes after v17's (#18) join v18
+      do f=1, size(FORMS_V14)
+         if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))) < 0) cycle
+         call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS_V14(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))))
+      enddo
+   enddo
+   ! v18: the extrapolation and deferred-correction schemes of #18, after RK_SCHEMES' first 106, in every form each has
+   do s=RK_V17+1, size(RK_SCHEMES)
       do f=1, size(FORMS_V14)
          if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))) < 0) cycle
          call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS_V14(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))))

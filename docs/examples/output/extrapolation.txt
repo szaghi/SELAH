@@ -1,0 +1,22 @@
+$ extrapolation
+scheme           stages  order  embedded  registers
+euler-ex-3            4      3         2          5
+euler-ex-4            7      4         3          8
+euler-ex-5           11      5         4         12
+euler-ex-6           16      6         5         17
+midpoint-ex-4         5      4         2          6
+midpoint-ex-6        10      6         4         11
+midpoint-ex-8        17      8         6         18
+idc-3                 6      3         0          7
+idc-4                12      4         0         13
+the pairs under CONTROL_PI, tol = 1.0E-08:
+  euler-ex-3       accepted 629, rejected  1, residuals 2520, error 9.22E-09
+  euler-ex-4       accepted 118, rejected  0, residuals  826, error 2.70E-09
+  euler-ex-5       accepted  40, rejected  0, residuals  440, error 2.23E-09
+  euler-ex-6       accepted  20, rejected  0, residuals  320, error 2.28E-09
+  midpoint-ex-4    accepted 630, rejected  1, residuals 3155, error 6.82E-12
+  midpoint-ex-6    accepted  43, rejected  0, residuals  430, error 5.04E-11
+  midpoint-ex-8    accepted  15, rejected  0, residuals  255, error 1.17E-10
+the IDC schemes at dt = 1/8 and 1/16 (no estimate):
+  idc-3            errors  1.18E-03  1.53E-04, observed order  2.94
+  idc-4            errors  4.48E-05  3.02E-06, observed order  3.89

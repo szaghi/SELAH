@@ -86,6 +86,9 @@ decision and the next step from your norm of the error. A rejected step costs no
   OpenMP, and in the order of the OpenMP or OpenACC reduction otherwise: equal to rounding, not bit for bit. A loop
   that must take the same decisions on every build uses `emax`.
 
-`selah_vv_embedded` runs this loop with FOODIE's rule on the Riccati equation for the four pairs whose error R8P can
-resolve: the global error at $t = 1$ follows the tolerance, with slopes 0.85 to 1.02 over tolerances $10^{-4}$ to
-$10^{-10}$. `selah_test_step_control` runs it with each controller ([Step control: verification](/reference/step-control#verification)).
+`selah_vv_embedded` runs this loop with FOODIE's rule on the Riccati equation for the pairs whose error R8P can
+resolve: the global error at $t = 1$ follows the tolerance as $\mathrm{tol}^{p/(\hat p + 1)}$ over tolerances $10^{-4}$
+to $10^{-10}$, slopes 0.85 to 1.02 for `heun-euler-21`, `cash-karp-54`, `dopri-54`, `calvo-65` and Euler
+extrapolation ($\hat p = p - 1$), and 1.40, 1.17, 1.11 for `midpoint-ex-4`, `-6`, `-8`, whose estimates are two
+orders down ($\hat p = p - 2$: 4/3, 6/5, 8/7 expected). Error per step on a pair whose estimate is two orders below
+its solution makes the global error fall faster than the tolerance. `selah_test_step_control` runs it with each controller ([Step control: verification](/reference/step-control#verification)).

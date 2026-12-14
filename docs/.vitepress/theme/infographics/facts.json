@@ -2067,12 +2067,12 @@
  ],
  "mutants": {"count": 200, "killed": 200, "date": "2026-12-14", "onPreviousRelease": 141},
  "golden": {
-  "file": "selah_golden_v17.txt",
-  "version": 17,
-  "cases": 710,
-  "values": 22720,
+  "file": "selah_golden_v18.txt",
+  "version": 18,
+  "cases": 719,
+  "values": 23008,
   "kinds": {
-   "rk": 210,
+   "rk": 219,
    "split": 4,
    "box": 28,
    "flat": 9,

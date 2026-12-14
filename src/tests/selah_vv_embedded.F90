@@ -8,9 +8,16 @@ program selah_vv_embedded
 !< a step, stepper%step_error with atol = tol and rtol = 0, the norm emax (the largest scaled error); the step accepted
 !< (finish_step) when emax <= 1, else done again with embedded_step_size(dt, emax, 1, p_hat), the last step clipped to
 !< end at t = 1. With error-per-step control and the higher-order weights advancing, the global error scales as
-!< tol^(p/(p_hat+1)) = tol for each pair: the slope of log(error) against log(tol), fitted over tol = 1e-4 ... 1e-10,
-!< must be within 0.2 of 1, for heun-euler-21, cash-karp-54, dopri-54 and calvo-65 (feagin-108 reaches the R8P floor
-!< first, and is skipped). R8P builds; the R4P build checks that the loop runs and ends at t = 1.
+!< tol^(p/(p_hat+1)) for each pair: the slope of log(error) against log(tol), fitted over tol = 1e-4 ... 1e-10,
+!< must be within 0.2 of p/(p_hat+1), for heun-euler-21, cash-karp-54, dopri-54 and calvo-65 (slope 1; feagin-108
+!< reaches the R8P floor first, and is skipped) and the extrapolation pairs of #18: euler-ex-3 .. -6 (p_hat = p - 1,
+!< slope 1) and midpoint-ex-4, -6, -8 (p_hat = p - 2: the midpoint chains' error expands in even powers, slope 4/3,
+!< 6/5, 8/7). The estimate's local order (#18 1.3): one step from t = 1/2 of h = 0.4 / 2^k, k = 0 .. 4, the largest
+!< |b - b_hat| partial (step_error with atol = 1, rtol = 0). The order of a halving approaches p_hat + 1 as O(h) (the
+!< chains' weights are large: euler-ex-6's halvings give 7.27, 6.72, 6.40, 6.21) and the higher orders reach the
+!< rounding first, so the order is extrapolated from the last two halvings whose estimates stay above 1e-13,
+!< 2 o(h/2) - o(h): within 0.15 of p_hat + 1 for the seven extrapolation pairs. R8P builds; the R4P build checks that the loop
+!< runs and ends at t = 1.
 !< Report mode (SELAH_VV_DIR): embedded-tolerance.dat (pair, tol, global error, accepted and rejected steps).
 use penf, only : I4P, I8P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
@@ -22,9 +29,14 @@ use selah_test_tools, only : check, failures
 use selah_vv_cases, only : vv_report, vv_open
 implicit none
 integer(I4P), parameter :: M = 8, NT = 7
-character(SCHEME_NAME_LEN), parameter :: PAIRS(4) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
-                                                     SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65]
-real(R8P)    :: tol(NT), err(NT), slope
+character(SCHEME_NAME_LEN), parameter :: PAIRS(11) = [character(SCHEME_NAME_LEN) :: SCHEME_HEUN_EULER_21, &
+                                                      SCHEME_CASH_KARP_54, SCHEME_DOPRI_54, SCHEME_CALVO_65, &
+                                                      SCHEME_EULER_EX_3, SCHEME_EULER_EX_4, SCHEME_EULER_EX_5, &
+                                                      SCHEME_EULER_EX_6, SCHEME_MIDPOINT_EX_4, SCHEME_MIDPOINT_EX_6, &
+                                                      SCHEME_MIDPOINT_EX_8]
+integer(I4P), parameter :: NH = 5 !< The steps of the estimate's local order.
+type(butcher_tableau) :: btp
+real(R8P)    :: tol(NT), err(NT), slope, expect, est(NH), hs(NH), o1, o2
 integer(I4P) :: s, i, nacc(NT), nrej(NT), ur
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -44,11 +56,34 @@ do s=1, size(PAIRS)
 #if defined _R_P_IS_R4P
    call check(all(nacc > 0), trim(PAIRS(s))//': the adaptive loop ends at t = 1')
 #else
+   btp = butcher(trim(PAIRS(s)))
+   expect = real(btp%order, R8P) / real(btp%embedded_order + 1, R8P)
    slope = fit_slope(log(tol), log(err))
-   print '(A,F7.3)', '        '//trim(PAIRS(s))//': slope of log(error) against log(tol)', slope
-   call check(abs(slope - 1._R8P) <= 0.2_R8P, trim(PAIRS(s))//': the global error scales with tol (slope 1 +- 0.2)')
+   print '(A,F7.3,A,F7.3)', '        '//trim(PAIRS(s))//': slope of log(error) against log(tol)', slope, &
+         ', p/(p_hat+1) =', expect
+   call check(abs(slope - expect) <= 0.2_R8P, trim(PAIRS(s))//': the global error scales as tol^(p/(p_hat+1)) (+- 0.2)')
 #endif
 enddo
+#if !defined _R_P_IS_R4P
+do s=5, size(PAIRS) ! the estimate's local order, the extrapolation pairs (#18)
+   btp = butcher(trim(PAIRS(s)))
+   do i=1, NH
+      hs(i) = 0.4_R8P / 2._R8P**(i - 1)
+      est(i) = estimate(trim(PAIRS(s)), real(hs(i), R_P))
+   enddo
+   i = NH
+   do while (i > 3 .and. est(i) < 1.e-13_R8P)
+      i = i - 1
+   enddo
+   o2 = log(est(i - 1_I4P) / est(i)) / log(2._R8P)         ! the last halving's order
+   o1 = log(est(i - 2_I4P) / est(i - 1_I4P)) / log(2._R8P) ! the one before
+   slope = 2._R8P * o2 - o1
+   print '(A,5ES10.2,A,2F7.3,A,F7.3)', '        '//trim(PAIRS(s))//': estimate at h = 0.4/2^k:', est, &
+         ', the last halvings', o1, o2, ', extrapolated', slope
+   call check(abs(slope - real(btp%embedded_order + 1, R8P)) <= 0.15_R8P, &
+              trim(PAIRS(s))//': the estimate b - b_hat is of local order p_hat + 1 (+- 0.15)')
+enddo
+#endif
 if (vv_report()) close(ur)
 
 if (failures > 0) error stop 'selah_vv_embedded: failed'
@@ -107,6 +142,41 @@ contains
    call st%destroy
    call dev_free(u)
    endfunction adaptive
+
+   function estimate(name, dt) result(e)
+   !< One step from t = 1/2 of the Riccati equation: the largest |b - b_hat| partial over the cells (atol = 1).
+   character(*), intent(in)  :: name
+   real(R_P),    intent(in)  :: dt
+   real(R8P)                 :: e
+   type(stepper)             :: st
+   type(box)                 :: bx
+   real(R_P), pointer        :: u(:)=>null(), us(:), r(:)
+   real(R_P)                 :: u0(M), emax, esum
+   integer(I8P)              :: ncells
+   integer(I4P)              :: k, j, ierr
+
+   u0 = [(0.25_R_P + 0.0625_R_P * (j - 1), j=1, M)]
+   call dev_alloc(fptr_dev=u, ubounds=[M], lbounds=[1_I4P], ierr=ierr)
+   call dev_memcpy_to_device(dst=u, src=u0)
+   bx = box_interior(lb=[1_I4P], ub=[M], ngc=0_I4P, components=.false.)
+   call st%initialize(name, FORM_BUTCHER, lb=[1_I4P], ub=[M], components=.false.)
+   call st%begin_step(bx, u)
+   do k=1, st%stages()
+      call st%begin_stage(k, bx, dt, u)
+      if (st%stage_state_is_q(k)) then
+         us => u
+      else
+         call st%stage_state_view(us)
+      endif
+      call st%rhs_register_view(r)
+      call riccati_residual(0.5_R_P + st%stage_time(k) * dt, us, r)
+      call st%end_stage(k, bx, dt, u)
+   enddo
+   call st%step_error(bx, dt, u, 1._R_P, 0._R_P, emax, esum, ncells)
+   e = real(emax, R8P)
+   call st%destroy
+   call dev_free(u)
+   endfunction estimate
 
    subroutine riccati_residual(tau, us, r)
    !< r = tau us².

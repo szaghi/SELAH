@@ -542,6 +542,13 @@ again under new names, and `idc-5` (20 stages, above the cap); their tableaux st
 `notes/methods/extrapolation/`. A form that runs the chains as chains (4 registers, about $3s$ accesses against the
 Butcher form's $s^2/2$) waits on the work-precision benchmark of #18.
 
+The nine, then each extrapolation pair under the PI controller and each IDC scheme at two fixed steps, on
+$u' = t u^2$ (`docs/examples/src/extrapolation.F90`):
+
+<<< @/examples/snippets/extrapolation-pairs.F90{fortran}
+
+<<< @/examples/output/extrapolation.txt{text}
+
 ### Every tableau
 
 Printed from the library itself (`docs/examples/src/tableaux.F90`, regenerated with the documentation):
