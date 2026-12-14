@@ -18,15 +18,15 @@ exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each 
 since v4 the Runge–Kutta schemes ported from FOODIE (#10), then the multistep schemes (v5, v6), the tableaux of #11
 (v7), the Nordsieck form (v8), the second-order systems (v9), the Magnus schemes (v10), the diagonally implicit
 schemes (v11), the IMEX pairs (v12), the low-storage IMEX form with the schemes added after v12 (v13), and the schemes
-of #14's phase 2 with the KCL and 3S* forms (v14), the Runge–Kutta–Chebyshev schemes of its phase 3 (v15), and its IMEX multistep schemes (v16).
+of #14's phase 2 with the KCL and 3S* forms (v14), the Runge–Kutta–Chebyshev schemes of its phase 3 (v15), and its IMEX multistep schemes (v16), and the downwind SSP schemes of #16 (v17).
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 707: v2's 41, v3's 76, v4's 43, then those of v5 to v16 (the Findings say what each adds); by kind `rk` 207, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 106. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Cases | 710: v2's 41, v3's 76, v4's 43, then those of v5 to v17 (the Findings say what each adds); by kind `rk` 210, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 106. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v16.txt` (R8P) and `selah_golden_r4_v16.txt` (R4P), 22624 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v15's 693 lines are v16's first 693, byte for byte, as v14's 633 are v15's first 633, byte for byte, as v13's 474 are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v15.txt`, `selah_golden_r4_v15.txt`, 22176 values; v14's, 20256; v13's, 15168; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v17.txt` (R8P) and `selah_golden_r4_v17.txt` (R4P), 22720 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v16's 707 lines are v17's first 707, byte for byte, as v15's 693 are v16's first 693, byte for byte, as v14's 633 are v15's first 633, byte for byte, as v13's 474 are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v16.txt`, `selah_golden_r4_v16.txt`, 22624 values; v15's, 22176; v14's, 20256; v13's, 15168; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
 | Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v17) and a new default path in the test |
 
@@ -53,11 +53,26 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v16.txt   # only for a deliberate change, new file
-./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v16.txt   # its R4P twin, from a tests-*-r4 build
+./exe/selah_test_golden write src/tests/golden/selah_golden_v17.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v17.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
+
+Measured on 2026-12-14, v17 (22720 values), optimised builds, the code of #16's G1 (its night's gate on the G1 tree;
+every build's suite passed, 69/69 in R8P and 65/65 in R4P):
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 22720 / 22720 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 22665 / 22720 (the OpenMP reductions vary from run to run) | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 19859 / 22720 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 15953 / 22720 | $2.2\cdot10^{-14}$ |
+| ifx 2026.2, R4P | 19935 / 22720 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 16173 / 22720 | $7.4\cdot10^{-6}$ |
+
+v17's three new lines (96 values) are bitwise in 96 of 96 with ifx in both precisions and in 94 of 96 (R8P) and 87 of
+96 (R4P) with nvfortran; every worst value is v16's.
 
 Measured on 2026-12-13, v16 (22624 values), optimised builds, the code of #15 (its G5 matrix on 9784c93; every build's
 suite passed, 68/68 in R8P and 64/64 in R4P):
@@ -303,5 +318,9 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
   `cnab`, `mcnab`, `cnlf`) as v12's two `imex` cases over 6 steps, the start-up pair's included, by the caller's solve
   and by the fixed-point stages (14 cases): 707 lines. v15's 693 lines are v16's first 693 byte for byte, in both
   precisions.
+- **v17 (2026-12-14, #16 G1).** New cases, not new results: the three downwind SSP schemes (`ssp-downwind-75`,
+  `-85`, `-95`) as v14's explicit schemes, in the one form each has (the Butcher form): 710 lines. The golden problem
+  has no upwinding to reverse, so the caller's residual is written on every stage: a regression of the tableaux.
+  v16's 707 lines are v17's first 707 byte for byte, in both precisions.
 
   It is the cheapest net, and the least explanatory one: the case pages say *what* broke.

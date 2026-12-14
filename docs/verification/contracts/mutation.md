@@ -128,6 +128,15 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**200 of 200 mutants killed** (2026-12-14, #16's G1: the five mutants of the downwind SSP schemes by `--only`,
+`notes/mutation-run-2026-12-14-downwind.txt`): `downwind-flag-inverted` (the flag on the stages of positive weight)
+and `downwind-sign-test-dropped` (`one_sign_columns` blind to a column of both signs), `downwind-radius-abs` (the
+radius of $K$ instead of $|K|$, its last row signed) are killed by `selah_test_downwind`; `downwind-coefficient`
+(SSP(8,5)'s $b_5$ at 10 digits) by `selah_test_downwind`, `selah_test_schemes`, `selah_test_decay`,
+`selah_test_nonautonomous` and `selah_test_rk_particles`; `downwind-analysis-abs` (`notes/analysis.py`'s radius of a
+signed weight row) by `notes/analysis-check.py`. A coefficient perturbed in its last printed digit, as #16's plan
+asked, would not be seen by any check: the 15 digits are the tableau's own precision. Before it:
+
 **195 of 195 mutants killed** (2026-12-13, before v0.7.0: `admissible-implicit`, `stage_current_admissible()` true
 again for a diagonally implicit scheme or an IMEX pair, which `stage_current` refuses; killed by
 `selah_test_stage_current`, by `--only`, `notes/mutation-run-2026-12-13-admissible.txt`). Before it:

@@ -1930,14 +1930,14 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 195, "killed": 195, "date": "2026-12-13", "onPreviousRelease": 132},
+ "mutants": {"count": 200, "killed": 200, "date": "2026-12-14", "onPreviousRelease": 132},
  "golden": {
-  "file": "selah_golden_v16.txt",
-  "version": 16,
-  "cases": 707,
-  "values": 22624,
+  "file": "selah_golden_v17.txt",
+  "version": 17,
+  "cases": 710,
+  "values": 22720,
   "kinds": {
-   "rk": 207,
+   "rk": 210,
    "split": 4,
    "box": 28,
    "flat": 9,
@@ -2000,9 +2000,9 @@
        "passed": 69,
        "of": 69,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine"},
         {"page": "docs/guide/installation.md", "text": "`69/69 passed`"}
        ]
       }
@@ -2014,9 +2014,9 @@
        "passed": 65,
        "of": 65,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine"},
         {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
        ]
       }
@@ -2028,9 +2028,9 @@
        "passed": 69,
        "of": 69,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine: 69/69 with 4 threads"}]
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine: 69/69 with 4 threads"}]
       }
      ],
      "gpu": [],
@@ -2049,9 +2049,9 @@
        "passed": 69,
        "of": 69,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine"},
         {"page": "docs/guide/installation.md", "text": "`69/69 passed`"}
        ]
       }
@@ -2063,9 +2063,9 @@
        "passed": 65,
        "of": 65,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine"},
         {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
        ]
       }
@@ -2078,13 +2078,13 @@
        "passed": 59,
        "of": 59,
        "gpu": "A30",
-       "where": "medooza job 1373514",
-       "date": "2026-12-13",
+       "where": "medooza job 1373529",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1373514 (2026-12-13) | the downwind stage flag (#16 1.2"},
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373529, 1373531 (2026-12-14) | the downwind verification"},
         {
          "page": "docs/verification/contracts/device.md",
-         "text": "ran in jobs 1373514, 1373515 and 1373516 (NVIDIA A30, driver 575.51.03) on 2026-12-13: 59/59"
+         "text": "ran on the NVIDIA A30 in jobs 1373529 (OpenACC) and 1373531 (OpenMP offload) on 2026-12-14: 59/59 each"
         }
        ]
       },
@@ -2094,11 +2094,11 @@
        "passed": 57,
        "of": 57,
        "gpu": "A30",
-       "where": "medooza job 1373515",
-       "date": "2026-12-13",
+       "where": "medooza job 1373532",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1373515 (2026-12-13) | the same, single precision"},
-        {"page": "docs/verification/contracts/device.md", "text": "(NVIDIA A30, driver 575.51.03) on 2026-12-13: 59/59,\n57/57"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373532 (2026-12-14) | the same, single precision"},
+        {"page": "docs/verification/contracts/device.md", "text": "in single precision job 1373532 (NVIDIA A30) passed 57/57"}
        ]
       },
       {
@@ -2108,11 +2108,11 @@
        "of": 59,
        "gpu": "RTX 4070",
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-13, the development machine (`--varset wsl`, driver 610.88), the full matrix of #16's step 1.2"
+         "text": "**RTX 4070:** 2026-12-14, the development machine (`--varset wsl`, driver 610.88), the full matrix of #16's G1"
         },
         {"page": "docs/guide/installation.md", "text": "R8P 59/59 and R4P 57/57"}
        ]
@@ -2124,11 +2124,11 @@
        "of": 57,
        "gpu": "RTX 4070",
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-13, the development machine (`--varset wsl`, driver 610.88), the full matrix of #16's step 1.2"
+         "text": "**RTX 4070:** 2026-12-14, the development machine (`--varset wsl`, driver 610.88), the full matrix of #16's G1"
         },
         {"page": "docs/guide/installation.md", "text": "R8P 59/59 and R4P 57/57"}
        ]
@@ -2141,11 +2141,11 @@
        "passed": 59,
        "of": 59,
        "gpu": "A30",
-       "where": "medooza job 1373516",
-       "date": "2026-12-13",
+       "where": "medooza job 1373531",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1373516 (2026-12-13) | the same, OpenMP offload"},
-        {"page": "docs/guide/installation.md", "text": "NVIDIA A30, 59/59 (job 1373516, 2026-12-13)"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373529, 1373531 (2026-12-14) | the downwind verification"},
+        {"page": "docs/guide/installation.md", "text": "NVIDIA A30, 59/59 (job 1373531, 2026-12-14)"}
        ]
       }
      ]
@@ -2163,9 +2163,9 @@
        "passed": 69,
        "of": 69,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine"},
         {"page": "docs/guide/installation.md", "text": "`69/69 passed`"}
        ]
       }
@@ -2177,9 +2177,9 @@
        "passed": 65,
        "of": 65,
        "where": "development machine",
-       "date": "2026-12-13",
+       "date": "2026-12-14",
        "cite": [
-        {"page": "docs/guide/installation.md", "text": "2026-12-13, on the development machine"},
+        {"page": "docs/guide/installation.md", "text": "2026-12-14, on the development machine"},
         {"page": "docs/guide/installation.md", "text": "`65/65 passed`"}
        ]
       }

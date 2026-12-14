@@ -14,10 +14,11 @@ program selah_test_downwind
 !< The verification (#16 1.4), on the host or the device, as notes/downwind-proto.F90 on the library:
 !<+ TVD: u_t + u_x = 0, 200 periodic cells, a square wave and a negative bump (total variation 3); F_j = -(u_j -
 !<  u_{j-1})/h (forward Euler TVD for dt <= h), F~_j = -(u_{j+1} - u_j)/h (u - dt F~ TVD for dt <= h), both from
-!<  GIDEON's first-order face value (the upwind cell's for F, the downwind cell's for F~), F~ written on
-!<  the stages `stage_residual_is_downwind(k)` names. In 400 steps at dt = C h no step raises the total variation by
-!<  more than 1e-12 times its start (TVD, step by step); with F written on every stage instead (the caller's mistake the contract warns of) it grows at
-!<  C h, by more than 1e-8 times its start, for SSP(7,5) and SSP(8,5) (SSP(9,5)'s does not on this problem); the onset of growth with F~ is swept (f C h, f = 1.01 .. 2) and printed.
+!<  GIDEON's first-order face value (the upwind cell's for F, the downwind cell's for F~), F~ written on the stages
+!<  `stage_residual_is_downwind(k)` names. In 400 steps at dt = C h no step raises the total variation by more than
+!<  1e-12 times its start (TVD, step by step); with F written on every stage instead (the caller's mistake the
+!<  contract warns of) it grows at C h, by more than 1e-8 times its start, for SSP(7,5) and SSP(8,5) (SSP(9,5)'s does
+!<  not on this problem); the onset of growth with F~ is swept (f C h, f = 1.01 .. 2) and printed.
 !<+ Order: y' = y (1 - y), y(0) = 1/2, to t = 2 (F~ = F: no upwinding), 4 to 64 steps against the exact solution: the
 !<  order of the last halving whose error stays above 1e-12 within 0.1 of 5 (R8P; in R4P every error is at the
 !<  rounding, 6e-8, from 4 steps on: printed, not checked).

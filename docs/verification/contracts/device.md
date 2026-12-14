@@ -108,9 +108,9 @@ precision, 56/56. The OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu 
 on 2026-12-13: 58/58, as on the RTX 4070 with `OMP_TARGET_OFFLOAD=MANDATORY`. With `selah_test_downwind` (#16 1.2)
 the three builds ran in jobs 1373514, 1373515 and 1373516 (NVIDIA A30, driver 575.51.03) on 2026-12-13: 59/59,
 57/57 and 59/59. Its verification (#16 1.4, the advection and logistic runs through dev_alloc'd fields and device
-kernels) ran in jobs 1373529 (OpenACC) and 1373531 (OpenMP offload) on 2026-12-14: 59/59 each, the checksums after
+kernels) ran on the NVIDIA A30 in jobs 1373529 (OpenACC) and 1373531 (OpenMP offload) on 2026-12-14: 59/59 each, the checksums after
 400 steps at $C$ and the logistic errors within $2.2\cdot10^{-14}$ of the host's, the two device builds bitwise
-alike. A section passed to GIDEON's `acc routine seq` inside the device loop failed in single precision
+alike; in single precision job 1373532 (NVIDIA A30) passed 57/57. A section passed to GIDEON's `acc routine seq` inside the device loop failed in single precision
 (misaligned address, job 1373525): the kernel fills a private window element by element (B3 of the
 [compiler-bug tracker](https://github.com/szaghi/SELAH/issues/1)).
 

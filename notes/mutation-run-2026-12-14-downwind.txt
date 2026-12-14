@@ -1,0 +1,9 @@
+# 2026-12-14 (#16 G1): the five mutants of the downwind SSP schemes, by --only, mode tests-gnu, gfortran 16.2.0, on the
+# tree of #16's step 1.4 (a scratch copy, the golden v17 in it).
+baseline green in /tmp/claude-1000/s/356297300049/scratchpad/n18/mutG1
+downwind-flag-inverted       killed by selah_test_downwind
+downwind-sign-test-dropped   killed by selah_test_downwind
+downwind-coefficient         killed by selah_test_decay, selah_test_downwind, selah_test_nonautonomous, selah_test_rk_particles, selah_test_schemes
+downwind-radius-abs          killed by selah_test_downwind
+downwind-analysis-abs        killed by analysis-check.py
+5 of 5 mutants killed
