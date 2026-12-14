@@ -76,7 +76,7 @@ $B(z) = \sum_w |\theta_w(z)|\,\sigma_w(z)$, in units of $\varepsilon\lvert u\rve
 the terms the write combines: a Butcher stage state $u + \Delta t\sum_j a_{ij}R_j$ with large coefficients that
 cancel rounds far more than $\varepsilon\lvert Y_i\rvert$ (41 times more for `lsrk-144`). `selah_vv_internal` takes one step of the
 stepper itself at each scheme's $z^*$, on $u' = \lambda u$ as a real $2 \times 2$ system, from 4096 random values, and
-measures its error against the same form stepped exactly (QP, the same coefficients): at all 116 points the measured
+measures its error against the same form stepped exactly (QP, the same coefficients): at all 140 points the measured
 error lies between $0.039\,B$ and $1.23\,B$ in R8P ($0.040\,B$ to $1.42\,B$ in R4P), and the two rank the points
 alike (Spearman 0.95). The gate: $B/30 \le$ error $\le 2B$ at every point, Spearman $\ge 0.8$. The low end is the
 Butcher form of Ketcheson's SSPRK(s,2) (#14): its rows sum up to $s - 1$ equal terms, whose roundings partly cancel
@@ -94,8 +94,13 @@ $1.23\,B$ and the gate $B/10$.
   (measured $6.8\cdot10^4$), 28 times less. `ssp-104`'s Shu–Osher coefficients amplify 2.4 where its Butcher arrays
   amplify 4.2 (its Ketcheson 2R form is not modelled; its Butcher row stands for it).
 - **The R4P floor.** The column *R4P floor per step* is the amplification times R4P's unit roundoff; $B(z^*)$ times it
-  is the worst step's rounding. Thirteen scheme–form pairs have $B > 1678$, a rounding of $10^{-4}$ per step or more in
-  R4P at their stability limit ([Precision](/reference/precision#what-single-precision-changes)).
+  is the worst step's rounding. Fourteen scheme–form pairs have $B > 1678$, a rounding of $10^{-4}$ per step or more in
+  R4P at their stability limit ([Precision](/reference/precision#what-single-precision-changes)); `euler-ex-6` (#18) is
+  the latest, $B = 2.9\cdot10^3$.
+- **Extrapolation in the Butcher form** (#18). Its chains' combination, weights of both signs and up to 26 in magnitude (`euler-ex-6`), amplifies
+  the rounding of the stage states: $\max|\theta_w|$ grows from 5.1 (`euler-ex-3`) to 98 (`euler-ex-6`) and from 5.5
+  to 57 (`midpoint-ex-4` to `-8`); `idc-3` and `idc-4` stay at 2.2 and 3.8. A chain form, which would write each
+  chain's state once per substep, is not modelled.
 
 ## The library's bounds
 

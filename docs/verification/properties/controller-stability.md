@@ -51,8 +51,9 @@ controller: below 1 (blue) the step settles at the boundary, above 1 (red) it os
 
 <!--@include: ../_tables/controller.md-->
 
-130 of 130 non-marginal predictions observed in R8P and in R4P (2 marginal: `heun-euler-21` with `elementary`, 1.000;
-`verner-87e` with `h211b`, 0.993).
+210 of 210 non-marginal predictions observed in R8P and in R4P, 54 pairs with 4 controllers each (6 marginal:
+`heun-euler-21` with `elementary`, 1.000; `verner-87e` with `h211b`, 0.993; `zonneveld-43` with `h211b`, 1.008;
+`higham-hall-54` with `h211b`, 1.020; `kcl-54-2r` with `pi42`, 1.001; `midpoint-ex-6` with `pi42`, 1.019).
 
 ## Findings
 
@@ -64,6 +65,9 @@ controller: below 1 (blue) the step settles at the boundary, above 1 (red) it os
 - **Three pairs oscillate with every controller**, or nearly: `tsit-pap-86` (its error polynomial nearly vanishes at
   $z^*$, $b = 39$: radius 1.05 to 4.34), `enright-ver-87` ($b < 0$: the estimate shrinks as the step grows, radius 1.20
   to 1.59) and `ssp-43` (1.05 with `pi`, its best). On a stiff problem, choose another pair for them.
+- **The extrapolation pairs (#18) settle with `pi`**: `euler-ex-3` to `-6` at 0.76 to 0.77, `midpoint-ex-6` and
+  `-8` at 0.87 and 0.81. With `elementary` and `h211b` they oscillate (1.02 to 1.25). `midpoint-ex-4`, whose estimate
+  is two orders below its solution, oscillates with every controller (1.07 to 1.47).
 - **The analysis is local.** From a cold start ($\Delta t^*/10$, $y = 1$), `verner-89` with `elementary` (radius 0.95,
   but $a = 19.8$, $b = 20.8$: $\lvert R\rvert$ reaches 5.3 at $1.1\,z^*$) falls into a limit cycle instead of the fixed point.
 - **A forced problem is not the model.** On $y' = -L(y - \cos t) - \sin t$ the error of the smooth solution adds to the

@@ -68,8 +68,14 @@ Bounds: within $10^{-13}$ of the printed 15 digits in R8P, $10^{-5}$ in R4P (`se
 bisection does not count a violation below $16\,\varepsilon$, relative to the largest entry: the rounding of an entry
 that vanishes at the optimum. The radius overshoots in proportion to that tolerance ($64\,\varepsilon$ gives
 $1.7\cdot10^{-13}$ on SSP(9,5)), and $4\,\varepsilon$ reads the rounding as a violation ($C$ smaller by
-$10^{-7}$). `stage_euler_fraction(k)` is 0 for these schemes: the per-stage decomposition with backward steps is not
-offered to a limiter.
+$10^{-7}$). `stage_euler_fraction(k)` is $1/C$ on every stage of these schemes: their canonical Shu–Osher form at
+$r = C$, $\beta = |K|(I + C|K|)^{-1}$, $\alpha = C\beta$, is nonnegative by the definition of $C$, and every ratio
+$\beta_{ik}/\alpha_{ik}$ is $1/C$ (on a stage of $\tilde F$ the step is backward, $Y_k - f_k\Delta t\,\tilde F(Y_k)$).
+
+The extrapolation and deferred-correction schemes of #18 have negative weights, so their radius is 0. None meets the
+downwind condition either: `one_sign_columns` refuses each, for a column of both signs (`euler-ex-4` to `-6`,
+`midpoint-ex-6`, `-8`, `idc-3`, `idc-4`) or a nonzero column with $b_k = 0$ (column 1 of `euler-ex-3` and
+`midpoint-ex-4`).
 
 ## Program
 
@@ -96,6 +102,7 @@ admissible at stage $k$ ([reference](/reference/stepper#limiters-and-forward-eul
 | $\max_k f_k = 1/C$ | 100 ε |
 | 0 for rk4, lsrk-33, lsrk-54; a planted form with a negative coefficient, or $\beta_{ik} > 0$ with $\alpha_{ik} = 0$ | exact |
 | a stage entering two steps (planted: ratios 1 and 1/2) takes the larger | exact |
+| $f_k = 1/C$ on every stage of the downwind schemes (`selah_test_downwind`) | 4 ε |
 | the decay $u_i' = -\lambda_i u_i$, $\lambda_i \Delta t$ = 0.5, 2, 5, 20, the residual of stage $k$ scaled by $\min(1, 1/(\lambda \tau_k))$: every stage state $\ge 0$ with $\tau_k = f_k \Delta t$; some $< -0.1$ with $f_k \Delta t/2$; $\ge 0$ with $\Delta t$ | 100 ε |
 
 Five mutants of the fractions (α/β for β/α; $f_k = 1$, ADAM's choice; the last row dropped; the last ratio instead of
