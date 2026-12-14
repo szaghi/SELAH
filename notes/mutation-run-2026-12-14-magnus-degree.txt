@@ -1,0 +1,10 @@
+baseline green in /tmp/claude-1000/s/356297300049/scratchpad/n19/mut12
+pade-coefficient             killed by selah_test_magnus
+pade-numerator               killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+pade-scaling                 killed by selah_test_magnus
+pade-squaring                killed by selah_test_magnus
+pade-degree-threshold        killed by selah_test_magnus
+pade-degree-coefficient      killed by selah_test_golden, selah_test_magnus, selah_vv_magnus
+magnus-exponential-order     killed by selah_test_golden, selah_vv_magnus
+7 of 7 mutants killed
+MUT-RC=0

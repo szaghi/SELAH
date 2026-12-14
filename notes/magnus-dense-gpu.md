@@ -132,3 +132,36 @@ code makes five ($X^2$, $X^4$, $X^6$, $X^8$, $U$), plus the elimination and the 
   $n \le 8$, six $8 \times 8$ matrices are 3 KB, a quarter of today's; at $n \le 4$ the work fits in registers. B
   (cooperative) is the fallback if the frame stays in local memory.
 - **D3** (the targets): op 36 at 17.167 ms and op 51 at 19.781 ms are the bases.
+
+## Phase 2: the kernel (#12 2.1-2.3)
+
+The decisions D1-D3, taken on the owner's behalf as the plan recommended (the profile above supports D2 = A: the
+stack frame is the binding resource): D1 = B (the degree from the norm), D2 = A then B, D3 = A (op 36 <= 4.0 ms, op
+51 <= 0.5 of its 1.1 time). Each candidate against the base (the tree of #18 1.4, the library as at 1.1) in two jobs
+started together on gnode01, the median of three passes (`notes/magnus-bench/`, `cmp-2.*.txt`):
+
+| Step | Jobs (base, candidate) | Op 36 [ms] | Op 51 [ms] | Others | Dense kernel (ptxinfo, n <= 8 / 16) |
+|---|---|---|---|---|---|
+| 1.1 (base) | 1373540 | 17.167 | 19.781 | | 12,544 B stack, 159 registers |
+| 2.1 degree from the norm | 1373563, 1373564 | 17.176 -> 10.337 (0.602) | 19.786 -> 18.135 (0.917) | worst 1.007 | 12,544 B, 204 registers |
+| 2.2 work sized per class, X^8 unstored | 1373565, 1373566 | 17.165 -> 10.238 (0.596) | 19.808 -> 17.369 (0.877) | worst 1.012 | 2,688 B / 10,496 B (n <= 4: 704 B, 0 spills), 192-195 registers |
+| 2.3 cooperative (not adopted) | 1373567, 1373568 | 17.167 -> 42.765 (2.491) | 19.795 -> 52.774 (2.666) | worst 0.999 | 0 B stack, 161 registers |
+
+- **2.1** takes op 36 from five products to two (degree 3 at $\|X\|_1 \approx 10^{-3}$): 0.602 of the base. The plan's
+  gate was 0.6: missed by 0.002, inside the run-to-run noise (0.5 %, #15's audit). Op 51 takes degree 9 with one
+  squaring: 0.917 (gate: within 10 %).
+- **2.2** cuts the frame to a fifth for the 5 x 5 blocks (class 8: 2,688 B, gate <= 3,136) and to 704 B with no spill
+  for n <= 4, the golden values unchanged bit for bit against 2.1 (22762 of 23008, the order of the arithmetic kept);
+  but op 36 moves only from 10.34 to 10.24 ms. The frame was not the whole bound: the registers (192-195 a thread)
+  still hold the occupancy near 3 blocks of 128 threads an SM, and each thread's chain of dependent loads remains.
+- **2.3** (D2 = B): one gang of 32 lanes per cell, the matrix entries across the lanes, the work gang-private
+  (`notes/magnus-dense-coop/`, the include files as measured; not built). It passed `selah_test_magnus` on the RTX
+  4070 (every degree and block-class check, 34 cooperative launches), but on the A30 it is 2.5 times slower than the
+  base and 4.2 times slower than 2.2: 25 of 32 lanes busy at most, a synchronisation after every matrix step, and
+  the scalar steps (the norm, the degree, the pivot search) gang-redundant. On the RTX it was 4 times slower than 2.2
+  too.
+- **D3 is not met.** The dense action stands at 10.24 ms (0.596 of the base) against the 4.0 ms target. What is left
+  for the owner: accept it; option C of D2 (batched over cells, each matrix operation a kernel over the cells, which
+  the plan estimated at about 6 ms of traffic before any arithmetic for n = 5); or a hand-written CUDA kernel with
+  the matrices in shared memory and a register limit for that kernel alone (`-gpu=maxregcount` applies to the whole
+  compilation, every other kernel of the library included).

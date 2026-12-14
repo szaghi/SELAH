@@ -234,6 +234,16 @@ caller's work and left out:
   to 10.337 ms (0.602). Op 51's ($\lVert X\rVert_1$ = 2.50, 4.00) take degree 9 with one squaring instead of degree 8
   with two: 19.786 ms to 18.135 ms (0.917). Every other operation within 0.7 %. The stack frame is unchanged
   (12,544 B; 204 registers), so the kernel stays bound by its local memory.
+- **The work sized to the block** (#12 2.2, jobs 1373565 base and 1373566): $X^8$'s entries go straight into $V$ and
+  $W$ (five work matrices, not six), and the kernel is instantiated for blocks of at most 4, 8 and 16. The 5 × 5
+  blocks' frame falls from 12,544 B to 2,688 B (704 B with no spill at $n \le 4$), the arithmetic unchanged (the golden
+  values bit for bit against 2.1), but op 36 moves only to 10.238 ms (0.596 of the base) and op 51 to 17.369 ms
+  (0.877): 192 to 195 registers a thread still hold the occupancy down.
+- **A cooperative kernel, not adopted** (#12 2.3, jobs 1373567 and 1373568): a gang of 32 lanes per cell, the
+  matrices' entries across the lanes. It is correct (every Magnus check on the RTX 4070) but 2.5 times slower than
+  the base on the A30 (op 36 42.8 ms): a synchronisation after every matrix step and the scalar steps gang-redundant
+  (`notes/magnus-dense-gpu.md`, its source in `notes/magnus-dense-coop/`). The 4.0 ms of #12's D3 is not reached;
+  the next form is the owner's decision.
 - **The Krylov action costs a stepper step per iteration.** 26 iterations a step at 3.3 ms each, 385 GB/s: every
   iteration streams the basis for its inner products and its subtraction (the sums one launch each, with their
   reduction), so the cost grows as $i^2$ within a sub-step, and a smaller tolerance or a shorter step pays in

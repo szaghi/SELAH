@@ -4,7 +4,7 @@
    ! the working precision (MX_THETA*), else m = 9 and X / 2^s with ||X / 2^s||_1 <= theta_9; below theta_m, r_m(X) =
    ! exp(X + dX) with ||dX|| <= u ||X||. For a skew-symmetric X, r_m(X)^T = p_m(-X) / p_m(X) = r_m(X)^-1 at every degree:
    ! the result is orthogonal in exact arithmetic, and the squarings keep it so. The including procedure declares, as
-   ! locals (device-private in a kernel): mx_n, mx_x, mx_f, mx_x2, mx_x4, mx_x6, mx_v (all mx_* arrays MX_MAX x MX_MAX),
+   ! locals (device-private in a kernel): mx_n, mx_x, mx_f, mx_x2, mx_x4, mx_v (all mx_* arrays at least mx_n x mx_n),
    ! mx_s, mx_m, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p, mx_b2 .. mx_b9; mx_x is overwritten. Every loop is
    ! sequential (one cell's matrix per thread).
    mx_nrm = 0._R_P
@@ -98,7 +98,7 @@
    endif
    if (mx_m >= 9) then
       !$acc loop seq
-      do mx_j=1, mx_n                               ! X8 = X4 X4, into X6
+      do mx_j=1, mx_n                               ! X8 = X4 X4, each entry into V and W (no storage: #12 2.2)
          !$acc loop seq
          do mx_i=1, mx_n
             mx_t = 0._R_P
@@ -106,15 +106,8 @@
             do mx_l=1, mx_n
                mx_t = mx_t + mx_x4(mx_i,mx_l) * mx_x4(mx_l,mx_j)
             enddo
-            mx_x6(mx_i,mx_j) = mx_t
-         enddo
-      enddo
-      !$acc loop seq
-      do mx_j=1, mx_n
-         !$acc loop seq
-         do mx_i=1, mx_n
-            mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + mx_b8 * mx_x6(mx_i,mx_j)
-            mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + mx_b9 * mx_x6(mx_i,mx_j)
+            mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) + mx_b8 * mx_t
+            mx_f(mx_i,mx_j) = mx_f(mx_i,mx_j) + mx_b9 * mx_t
          enddo
       enddo
    endif

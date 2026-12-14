@@ -1,0 +1,30 @@
+ptxas info    : Compile time = 1.404 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_4_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_4_6_gpu
+    704 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 195 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 552.763 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_8_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_8_6_gpu
+    2688 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 195 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 555.349 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_6_gpu
+    10496 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 195 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 530.552 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_4_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_4_6_gpu
+    704 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 192 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 515.416 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_8_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_8_6_gpu
+    2688 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 192 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 512.468 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_6_gpu
+    10496 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 192 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]

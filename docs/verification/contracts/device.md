@@ -208,6 +208,12 @@ night's last tree on gnode02 (NVIDIA A30, driver 560.28.03) on 2026-12-04, the t
 precision, 48/48; the RTX 4070 passed 50/50 and 48/48 on the same tree the same day. The Krylov case agrees with the host to
 $10^{-16}$ (the device's sums in another order).
 
+#12 (2.1, 2.2) changed the dense action's kernel: the Padé degree from the block's norm, and the work arrays sized to
+the block's class, a kernel each for blocks of at most 4, 8 and 16 in each layout. `selah_test_magnus` checks every
+degree near its threshold and a block at each class's bounds (4, 5, 8, 9, 16). The RTX 4070 passed it, with
+`selah_vv_magnus`, on the tree of 2.2, and the A30 ran the whole device suite of that tree on gnode01 on 2026-12-14:
+jobs 1373579 (59/59) and 1373580 (single precision, 57/57).
+
 #13 added `selah_test_dirk` and `selah_vv_dirk`: the diagonally implicit stages (the stage state $E_i$, its copy, the
 recovered derivative, the fixed-point iterations' axpy), `newton_solver` in each implicit stage, the embedded
 estimates and the Prothero–Robinson errors, all on the device. Jobs 1371794 and 1371795 ran the night's tree

@@ -81,7 +81,8 @@ blind to.
 | second-estimate-weights | `step_error(second=.true.)` with the first estimate's weights |
 | dop853-weight | `dop853_error` with 0.1 instead of 0.01 |
 | magnus-coefficient, magnus-node, magnus-cf8-coefficient | a coefficient of `cf4-2` and of `cf8-11`, a node of `cf4-2`, each cut to a few digits |
-| pade-coefficient, pade-numerator, pade-scaling, pade-squaring | the Padé approximant: a coefficient, the numerator's sign, the scaling factor, one squaring dropped |
+| pade-coefficient, pade-numerator, pade-scaling, pade-squaring | the Padé approximant: a coefficient of degree 9, the numerator's sign, the scaling factor, one squaring dropped |
+| pade-degree-threshold, pade-degree-coefficient | #12 2.1, the degree from the norm: degree 5 used up to $\theta_7$; a coefficient of degree 5 |
 | magnus-exponential-order | the dense kernel applies the exponentials last first |
 | krylov-subtract, krylov-estimate, krylov-skew, krylov-substep | the Krylov action: the Gram–Schmidt sign, an error estimate of 0, the skew structure's sign, a sub-step counted twice |
 | dirk-coefficient, dirk-diagonal | a coefficient of `hw-sdirk-43` (one unit in a denominator), the diagonal of `alexander-3` cut to 10 digits |
@@ -129,6 +130,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 ```
 
 ## Results
+
+**206 of 206 mutants killed** (2026-12-14, #12's 2.2: the two mutants of the Padé degree and the retargeted
+`pade-coefficient` and `pade-scaling` (the degree-8 constants and the scaling to 1 are gone), with `pade-numerator`,
+`pade-squaring` and `magnus-exponential-order`, by `--only` on the code of 2.2,
+`notes/mutation-run-2026-12-14-magnus-degree.txt`: 7 of 7. `pade-degree-threshold` (degree 5 up to $\theta_7$) is
+killed by `selah_test_magnus`'s block at $0.99\,\theta_7$, `pade-degree-coefficient` by `selah_test_magnus`,
+`selah_vv_magnus` and the golden file). Before it:
 
 **204 of 204 mutants killed** (2026-12-14, #18's G1: the four mutants of the extrapolation and deferred-correction
 tableaux by `--only`, `notes/mutation-run-2026-12-14-extrapolation.txt`): `extrap-euler-coefficient` is killed by ten

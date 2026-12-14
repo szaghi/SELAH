@@ -1,14 +1,15 @@
-   ! The body of a dense per-cell Magnus step of SELAH (selah_magnus), once per layout: MG_CELL(v) names the element of
-   ! component v of the cell (ia, ib, ic, id), MG_LAST is defined when the components are the last dimension.
+   ! The body of a dense per-cell Magnus step of SELAH (selah_magnus), once per layout and block class: MG_CELL(v) names
+   ! the element of component v of the cell (ia, ib, ic, id), MG_LAST is defined when the components are the last
+   ! dimension, MX_DIM is the class's largest block (4, 8, 16: #12 2.2, the thread's work sized to the block).
    type(box),    intent(in)    :: bx                   !< Box.
    integer(I4P), intent(in)    :: nj, nk, ncol         !< Exponentials, nodes, columns per node.
    real(R_P),    intent(in)    :: h                    !< Step.
    real(R_P),    intent(in)    :: a(1:,1:)             !< a(j, k) (device).
    real(R_P),    intent(in)    :: blk(SELAH_BOUNDS,1:) !< The blocks at the nodes.
    real(R_P),    intent(inout) :: q(SELAH_BOUNDS)      !< State.
-   real(R_P)                   :: y(MX_MAX), z(MX_MAX) !< The cell's state, its product.
-   real(R_P)                   :: mx_x(MX_MAX,MX_MAX), mx_f(MX_MAX,MX_MAX), mx_x2(MX_MAX,MX_MAX) !< exp's work.
-   real(R_P)                   :: mx_x4(MX_MAX,MX_MAX), mx_x6(MX_MAX,MX_MAX), mx_v(MX_MAX,MX_MAX) !< exp's work.
+   real(R_P)                   :: y(MX_DIM), z(MX_DIM) !< The cell's state, its product.
+   real(R_P)                   :: mx_x(MX_DIM,MX_DIM), mx_f(MX_DIM,MX_DIM), mx_x2(MX_DIM,MX_DIM) !< exp's work.
+   real(R_P)                   :: mx_x4(MX_DIM,MX_DIM), mx_v(MX_DIM,MX_DIM) !< exp's work.
    real(R_P)                   :: mx_nrm, mx_t, mx_p   !< Norm, sum, multiplier.
    real(R_P)                   :: mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9 !< The degree's coefficients.
    integer                     :: mx_n, mx_s, mx_m, mx_i, mx_j, mx_l, mx_piv !< Order, squarings, degree, counters, pivot.

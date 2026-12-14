@@ -1,0 +1,10 @@
+ptxas info    : Compile time = 1.532 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_6_gpu
+    12544 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 204 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 551.091 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_6_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_6_gpu
+    12544 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 200 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]

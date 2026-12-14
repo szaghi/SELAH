@@ -691,7 +691,7 @@ contains
    real(R_P),    intent(in)  :: x_in(:,:)   !< Matrix.
    real(R_P),    intent(out) :: f(:,:)      !< exp.
    real(R_P)                 :: mx_x(MX_MAX,MX_MAX), mx_f(MX_MAX,MX_MAX), mx_x2(MX_MAX,MX_MAX)
-   real(R_P)                 :: mx_x4(MX_MAX,MX_MAX), mx_x6(MX_MAX,MX_MAX), mx_v(MX_MAX,MX_MAX)
+   real(R_P)                 :: mx_x4(MX_MAX,MX_MAX), mx_v(MX_MAX,MX_MAX)
    real(R_P)                 :: mx_nrm, mx_t, mx_p
    real(R_P)                 :: mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9
    integer                   :: mx_n, mx_s, mx_m, mx_i, mx_j, mx_l, mx_piv
@@ -837,10 +837,23 @@ contains
    type(box),             intent(in)    :: bx   !< Box.
 
    call box_device_only(bx, 'selah_magnus')
+   ! the kernel of the block's class (#12 2.2): the thread's work arrays sized to 4, 8 or 16
    if (bx%layout == LAYOUT_V_LAST .and. bx%rank == 5_I4P) then
-      call dense_last(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      if (box_components(bx) <= 4_I4P) then
+         call dense_last_4(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      elseif (box_components(bx) <= 8_I4P) then
+         call dense_last_8(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      else
+         call dense_last(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      endif
    else
-      call dense_first(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      if (box_components(bx) <= 4_I4P) then
+         call dense_first_4(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      elseif (box_components(bx) <= 8_I4P) then
+         call dense_first_8(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      else
+         call dense_first(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+      endif
    endif
    endsubroutine dense_step
 
@@ -857,18 +870,63 @@ contains
    endfunction box_components
 
    subroutine dense_first(bx, nj, nk, ncol, h, a, blk, q)
-   !< The dense step, the components first (v, i, j, k, b): the cells are (i, j, k, b).
+   !< The dense step, the components first (v, i, j, k, b): the cells are (i, j, k, b); blocks up to 16.
 #define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM MX_MAX
 #include "selah_magnus_dense_proc.INC"
+#undef MX_DIM
 #undef MG_CELL
    endsubroutine dense_first
 
+   subroutine dense_first_8(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step, the components first (v, i, j, k, b): the cells are (i, j, k, b); blocks up to 8.
+#define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM 8
+#include "selah_magnus_dense_proc.INC"
+#undef MX_DIM
+#undef MG_CELL
+   endsubroutine dense_first_8
+
+   subroutine dense_first_4(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step, the components first (v, i, j, k, b): the cells are (i, j, k, b); blocks up to 4.
+#define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM 4
+#include "selah_magnus_dense_proc.INC"
+#undef MX_DIM
+#undef MG_CELL
+   endsubroutine dense_first_4
+
    subroutine dense_last(bx, nj, nk, ncol, h, a, blk, q)
-   !< The dense step, the components last (b, i, j, k, v): the cells are (b, i, j, k).
+   !< The dense step, the components last (b, i, j, k, v): the cells are (b, i, j, k); blocks up to 16.
 #define MG_CELL(v) ia,ib,ic,id,v
 #define MG_LAST
+#define MX_DIM MX_MAX
 #include "selah_magnus_dense_proc.INC"
+#undef MX_DIM
 #undef MG_LAST
 #undef MG_CELL
    endsubroutine dense_last
+
+   subroutine dense_last_8(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step, the components last (b, i, j, k, v): the cells are (b, i, j, k); blocks up to 8.
+#define MG_CELL(v) ia,ib,ic,id,v
+#define MG_LAST
+#define MX_DIM 8
+#include "selah_magnus_dense_proc.INC"
+#undef MX_DIM
+#undef MG_LAST
+#undef MG_CELL
+   endsubroutine dense_last_8
+
+   subroutine dense_last_4(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step, the components last (b, i, j, k, v): the cells are (b, i, j, k); blocks up to 4.
+#define MG_CELL(v) ia,ib,ic,id,v
+#define MG_LAST
+#define MX_DIM 4
+#include "selah_magnus_dense_proc.INC"
+#undef MX_DIM
+#undef MG_LAST
+#undef MG_CELL
+   endsubroutine dense_last_4
+
 endmodule selah_magnus

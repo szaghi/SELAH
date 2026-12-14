@@ -15,6 +15,9 @@ program selah_test_magnus
 !<  scaling): a 5 x 5 block of each norm 0.99 theta_m and of 1.01 theta_9 (cf4-2's two exponentials of A/2 on a
 !<  constant A), a general one and a skew-symmetric one, against a Taylor series of exp(A) in QP (R8P where the compiler
 !<  has no quad kind): within 64 eps(R_P) relative, the skew one's norm within 16 eps.
+!<+ **The block classes** (#12 2.2). The kernel's work arrays are sized to 4, 8 or 16 by the block's size: a general and
+!<  a skew-symmetric block of each size at a class's bounds (4, 5, 8, 9, 16), ||A||_1 = 3 (degree 9, one squaring of
+!<  each A/2), against the QP Taylor series: within 1e3 eps(R_P) relative, the skew one's norm within 64 eps.
 !<+ **A commuting A(t).** A rotation at the rate 1 + t^2: each scheme's step is the rotation by its Gauss quadrature
 !<  of the angle, within 64 eps, with the dense action and with the caller's (MAGNUS_CALLER: K nodes, then J actions,
 !<  in order, the caller rotating by h sum_k a_jk w(t_k)).
@@ -44,6 +47,7 @@ call dev_init(require_device=.true.)
 call catalogue
 call exponentials
 call degrees
+call classes
 call commuting
 call the_box
 #if !defined _R_P_IS_R4P
@@ -182,6 +186,41 @@ contains
       enddo
    enddo
    endsubroutine degrees
+
+   subroutine classes
+   !< One step of cf4-2 on constant blocks of the sizes at the classes' bounds.
+   integer(I4P), parameter :: SIZES(5) = [4_I4P, 5_I4P, 8_I4P, 9_I4P, 16_I4P]
+   real(R_P), allocatable  :: a(:,:), y0(:), y(:), yr(:)
+   integer(I4P)            :: c, n, i, j, kind
+   character(64)           :: tag
+
+   do c=1, size(SIZES)
+      n = SIZES(c)
+      allocate(a(n,n), y0(n), y(n), yr(n))
+      y0 = [(cos(real(i, R_P)), i=1, n)] ; y0 = y0 / norm2(y0)
+      do kind=1, 2
+         do j=1, n
+            do i=1, n
+               if (kind == 1) then
+                  a(i,j) = sin(real(2 * i + 5 * j, R_P))
+               else
+                  a(i,j) = merge(0._R_P, sin(real(3 * min(i, j) + 7 * max(i, j), R_P)), i == j)
+                  if (i > j) a(i,j) = -a(i,j)
+               endif
+            enddo
+         enddo
+         a = 3._R_P * a / maxval(sum(abs(a), dim=1))
+         y = one_step(n, a, y0)
+         yr = real(matmul(taylor_exp_qp(real(a, QP)), real(y0, QP)), R_P)
+         write(tag, '(A,I0,A,I0)') merge('general', 'skew   ', kind == 1)//' block ', n, ' x ', n
+         call check(norm2(y - yr) <= 1.e3_R_P * epsilon(1._R_P) * norm2(yr), 'Magnus: block class, '//trim(tag)// &
+                    ', exp within 1e3 eps')
+         if (kind == 2) call check(abs(norm2(y) - 1._R_P) <= 64._R_P * epsilon(1._R_P), &
+                                   'Magnus: block class, '//trim(tag)//', the norm within 64 eps')
+      enddo
+      deallocate(a, y0, y, yr)
+   enddo
+   endsubroutine classes
 
    function taylor_exp_qp(b) result(e)
    !< exp(b) in QP by a Taylor series of 40 terms on b / 2^s (||b / 2^s||_1 <= 1/2), squared s times.
