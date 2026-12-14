@@ -31,6 +31,7 @@ public :: butcher_from_shu_osher_2r
 public :: butcher_from_williamson_2n
 public :: shu_osher_from_2r
 public :: is_explicit
+public :: one_sign_columns
 public :: is_additive
 public :: imex_low_storage_depth
 public :: ssp_coefficient
@@ -55,6 +56,7 @@ type :: butcher_tableau
    real(R_P), allocatable :: b_dense(:,:)            !< Continuous extension: b_i(theta) = sum_j b_dense(i,j) theta^j [s, m].
    integer(I4P)           :: dense_order = 0_I4P     !< Order of the continuous extension, 0 when there is none.
    real(R_P)              :: ssp_coefficient = 0._R_P !< SSP coefficient, 0 when the scheme is not SSP.
+   logical                :: downwind = .false.      !< The stages with b_k < 0 evaluate the downwind residual (#16).
    ! an additive (IMEX) pair (#13): a, b, c, b_hat above are its explicit tableau, these its implicit one (a DIRK on the
    ! same stages); unallocated for every other scheme
    real(R_P), allocatable :: a_im(:,:)               !< Implicit matrix [s, s], lower triangular with its diagonal.
@@ -221,6 +223,27 @@ contains
       endif
    enddo
    endfunction is_explicit
+
+   pure function one_sign_columns(bt) result(yes)
+   !< True when every column k of the explicit tableau, a(k+1:s,k) and b(k), has one sign (zeros allowed): what a
+   !< downwind scheme needs (#16), each stage evaluating F where its column is >= 0 and F~ where it is <= 0 (Ruuth &
+   !< Spiteri 2004, Eq. (2.3)). A column whose b(k) is zero must be zero.
+   type(butcher_tableau), intent(in) :: bt  !< Butcher tableau.
+   logical                           :: yes !< One sign per column.
+   integer(I4P)                      :: k   !< Column.
+   real(R_P)                         :: sg  !< The sign of the column, that of b(k).
+
+   yes = .true.
+   do k=1, bt%stages
+      sg = sign(1._R_P, bt%b(k))
+      if (bt%b(k) == 0._R_P) then
+         if (any(bt%a(k+1:bt%stages,k) /= 0._R_P)) yes = .false.
+      elseif (any(sg * bt%a(k+1:bt%stages,k) < 0._R_P)) then
+         yes = .false.
+      endif
+      if (.not. yes) return
+   enddo
+   endfunction one_sign_columns
 
    pure function imex_low_storage_depth(bt) result(r)
    !< The low-storage depth of an additive pair (Cavaglieri & Bewley 2015, [rR]): the smallest r >= 2 with

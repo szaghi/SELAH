@@ -1723,6 +1723,9 @@ EXAMPLES_EXEMPT: dict[str, str] = {
                               "stepper's downwind flag, comes with 1.4",
     'SCHEME_SSP_DOWNWIND_85': '#16 1.1: as SCHEME_SSP_DOWNWIND_75',
     'SCHEME_SSP_DOWNWIND_95': '#16 1.1: as SCHEME_SSP_DOWNWIND_75',
+    'one_sign_columns': "#16 1.2: initialize's check of a downwind tableau, which the stepper reference documents; the "
+                        'example of 1.4 runs the schemes through the stepper',
+    'stepper%stage_residual_is_downwind': '#16 1.2: the downwind stage flag; the example that calls it comes with 1.4',
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
            '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
     'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "

@@ -33,18 +33,18 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-13, on the development machine: the full matrix of #15's step 5.1 (the
-   program `selah_test_host_instance` added), `68/68 passed` and `64/64 passed`.
+1. **gfortran, host R8P and R4P:** 2026-12-13, on the development machine: the full matrix of #16's step 1.2 (the
+   program `selah_test_downwind` added), `69/69 passed` and `65/65 passed`.
 2. **nvfortran and ifx, host R8P and R4P:** 2026-12-13, on the development machine, the same gate and tree:
-   `tests-nvf` and `tests-intel` printed `68/68 passed`, `tests-nvf-r4` and `tests-intel-r4` `64/64 passed`. CI's
+   `tests-nvf` and `tests-intel` printed `69/69 passed`, `tests-nvf-r4` and `tests-intel-r4` `65/65 passed`. CI's
    `Matrix` workflow runs the three compilers in both precisions on every push; it passed on e74c257 (run
    47635097269).
-3. **A30, R8P:** 2026-12-13, medooza job 1373090 (the code of #15's step 5.1): 51 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
-4. **A30, R4P:** 2026-12-13, medooza job 1373091 (the same code): 49 passed, 7 expected failures
+3. **A30, R8P:** 2026-12-13, medooza job 1373514 (the code of #16's step 1.2): 52 passed, 7 expected failures ([C5 Device](/verification/contracts/device)).
+4. **A30, R4P:** 2026-12-13, medooza job 1373515 (the same code): 50 passed, 7 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. **RTX 4070:** 2026-12-13, the development machine (`--varset wsl`, driver 610.88), the full matrix of #15's step 5.1:
-   R8P 58/58 and R4P 56/56 ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-12-13, on the development machine: 68/68 with 4 threads. Up to v0.3.0
+5. **RTX 4070:** 2026-12-13, the development machine (`--varset wsl`, driver 610.88), the full matrix of #16's step 1.2:
+   R8P 59/59 and R4P 57/57 ([C5 Device](/verification/contracts/device)).
+6. **gfortran, host OpenMP:** 2026-12-13, on the development machine: 69/69 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many
@@ -60,7 +60,7 @@ The kernels' loops carry FUNDAL's portable directives (`fundal.H`); the build's 
 | host, serial | every mode without `-fopenmp` or `-acc` | [Where it runs](#where-it-runs) |
 | host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 62 with 4 threads, on the development machine and in CI's matrix ([6](#where-it-runs)) |
 | GPU, OpenACC | the library `static-nvf-oac`; the tests `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | the tests: NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)); the library: [Tutorial 9](/tutorial/09-gpu#running-it)'s program on the RTX 4070 |
-| GPU, OpenMP offload | the tests `tests-nvf-omp` (`-mp=gpu -DDEV_OMP -DCOMPILER_NVF`; FUNDAL's `DEV_OMP` macros) | NVIDIA A30, 58/58 (job 1373130, 2026-12-13), and GeForce RTX 4070, 58/58 with `OMP_TARGET_OFFLOAD=MANDATORY` ([C5 Device](/verification/contracts/device)); since FUNDAL#13 and GIDEON#3 |
+| GPU, OpenMP offload | the tests `tests-nvf-omp` (`-mp=gpu -DDEV_OMP -DCOMPILER_NVF`; FUNDAL's `DEV_OMP` macros) | NVIDIA A30, 59/59 (job 1373516, 2026-12-13), and GeForce RTX 4070, 58/58 with `OMP_TARGET_OFFLOAD=MANDATORY` ([C5 Device](/verification/contracts/device)); since FUNDAL#13 and GIDEON#3 |
 
 In a device build every array a kernel receives must be device memory, the coefficient arrays included, and
 contiguous. The stepper allocates its registers through FUNDAL, so they are device memory.

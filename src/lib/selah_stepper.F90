@@ -173,6 +173,15 @@ module selah_stepper
 !< ask `stage_state_is_q(k)` fails at once instead of reading a stale register. Default `.false.`: every stage of the
 !< Butcher form has its register (v0.1.0 behaviour).
 !<
+!< **Downwind stages** (#16). In a downwind-biased SSP scheme (`ssp-downwind-75`, `-85`, `-95`: Ruuth & Spiteri 2004)
+!< each stage evaluates either the residual F or its downwind counterpart F~, the same derivative with the upwinding
+!< reversed (for which u - dt F~(u) is contractive up to the forward-Euler step), never both. On the stages where
+!< `stage_residual_is_downwind(k)` is true, those whose weight b_k is negative (their whole column of A is <= 0), the
+!< caller writes F~ instead of F into the same rhs_register(); nothing else changes (registers, kernels, the Butcher
+!< form's s + 1 registers). The query is false on every stage of every other scheme. Such a scheme runs in the Butcher
+!< form only, and initialize stops on one whose tableau has a column of both signs (one_sign_columns).
+!< A caller that writes F where F~ is asked keeps the order but loses the strong stability.
+!<
 !< **Residuals already in their register.** `stage_needs_residual(k)` is false when the residual of stage k is in its
 !< register before the stage: the caller skips its evaluation (writing it anyway gives the same result). Two cases, both
 !< stage 1 of the Butcher form: a step begun again without finish_step (a rejected step: q is still q^n, and stage 1,
@@ -474,6 +483,7 @@ type :: stepper
       procedure, pass(self) :: stage_state_is_q
       procedure, pass(self) :: stage_needs_residual
       procedure, pass(self) :: stage_needs_explicit_residual
+      procedure, pass(self) :: stage_residual_is_downwind
       procedure, pass(self) :: first_same_as_last
       procedure, pass(self) :: invalidate_residuals
       procedure, pass(self) :: rkc_set_stages
@@ -560,6 +570,11 @@ contains
    nreg = registers_needed(self%scheme, self%form)
    if (nreg < 0) error stop 'selah stepper: scheme "'//self%scheme//'" has no form "'//self%form//'"'
    self%bt = butcher(self%scheme)
+   if (self%bt%downwind) then ! #16: the stages with b_k < 0 evaluate F~, so each column must have one sign
+      if (self%form /= FORM_BUTCHER) error stop 'selah stepper: a downwind scheme runs in the Butcher form only'
+      if (.not. one_sign_columns(self%bt)) &
+         error stop 'selah stepper: a downwind scheme needs one sign in every column of its tableau'
+   endif
    select case(self%form)
    case(FORM_BUTCHER)
       self%nstages = self%bt%stages
@@ -3846,6 +3861,20 @@ contains
       yes = self%stage_needs_residual(k)
    endif
    endfunction stage_needs_explicit_residual
+
+   pure function stage_residual_is_downwind(self, k) result(yes)
+   !< A downwind-biased SSP scheme (see "Downwind stages" above): the caller writes the downwind residual F~ of stage k,
+   !< instead of F, into rhs_register(). True on the stages whose weight b_k is negative; false on every stage of every
+   !< other scheme, and outside the stages.
+   class(stepper), intent(in) :: self !< Stepper.
+   integer(I4P),   intent(in) :: k    !< Stage.
+   logical                    :: yes  !< Stage k evaluates F~.
+
+   yes = .false.
+   if (.not. self%bt%downwind .or. self%form /= FORM_BUTCHER) return
+   if (k < 1_I4P .or. k > self%bt%stages) return
+   yes = self%bt%b(k) < 0._R_P
+   endfunction stage_residual_is_downwind
 
    pure function first_same_as_last(self) result(yes)
    !< The scheme is first-same-as-last: explicit, a(s,1:s-1) = b(1:s-1), b_s = 0 and c_s = 1 (dopri-54, calvo-65).

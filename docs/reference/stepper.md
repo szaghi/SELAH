@@ -81,6 +81,7 @@ fixed-point stages.
 | `stage_state_is_q(k)` | the state of stage `k` is `q` itself: evaluate its residual on `q` | true for every stage of the forms that keep the state in `q` (`state_aliases_q()`); in the Butcher form, the zero rows of A with `stages_on_q`; in the multistep form, stage 1 |
 | `stage_needs_residual(k)` | the residual of stage `k` must be evaluated: false when it is already in its register | stage 1 of the Butcher form: a step begun again, and with `fsal` the step after an accepted one ([residuals already in their register](#residuals-already-in-their-register)), writing it anyway gives the same step; and every implicit stage you solve (`iterations=0`): its derivative is recovered ([implicit Runge–Kutta stages](#implicit-runge–kutta-stages)) |
 | `stage_needs_explicit_residual(k)` | an [IMEX pair](#imex-stages): the explicit residual $R^{\mathrm E}$ of stage `k` must be written into `rhs_register()` (`stage_needs_residual(k)` then says it of $R^{\mathrm I}$) | for any other scheme, `stage_needs_residual(k)` |
+| `stage_residual_is_downwind(k)` | a [downwind scheme](#downwind-stages): write the downwind residual $\tilde F$ of stage `k`, not $F$, into `rhs_register()` | true on the stages with $b_k < 0$ (stage 3 of `ssp-downwind-75`, 5 of `-85` and `-95`); false on every stage of every other scheme |
 | `first_same_as_last()` | the scheme's last stage is the next step's first: explicit, $a_{s,:} = b$, $c_s = 1$ | `dopri-54`, `calvo-65` |
 | `invalidate_residuals()` | forget the residuals kept for the next step | after changing `q` between steps, or abandoning a step |
 | `rkc_set_stages(s)` | the RKC form with `s` stages from the next step on: the typed coefficients of `rkc<kind>-<s>` replace the current ones, the 5 registers and a kept $F(q^n)$ stay | the RKC form, $2 \le s \le$ `RKC_MAX_STAGES`, between steps; `s` from `rkc_stages(kind, rho dt)` ([Diffusion with RKC](/cookbook/diffusion-rkc)) |
@@ -183,6 +184,36 @@ During such a stage `stage_state()` is null, so a caller that does not ask `stag
 instead of reading a stale register. The caller then writes the ghost cells of `q` at stage 1 (contract clause 3),
 which the plain Butcher form leaves alone. The solution is bitwise that of the plain Butcher form. On the A30 the option
 takes 6% off the integrator's SSP(5,4) step ([Performance](./performance)).
+
+## Downwind stages
+
+In Ruuth & Spiteri's downwind-biased SSP schemes (`ssp-downwind-75`, `ssp-downwind-85`, `ssp-downwind-95`,
+[Schemes](/reference/schemes#downwind-ssp)) each stage evaluates either your residual $F$ or its downwind counterpart
+$\tilde F$: the same derivative with the upwinding reversed, for which $u - \Delta t\,\tilde F(u)$ is contractive
+up to the forward-Euler step. On the stages where `stage_residual_is_downwind(k)` is true, those whose weight $b_k$
+is negative (their whole column of $A$ is $\le 0$), write $\tilde F$ instead of $F$ into the same `rhs_register()`;
+nothing else changes: the Butcher form's $s + 1$ registers, its kernels, the stage window. Building $\tilde F$ is
+yours, as $F$ is.
+
+```fortran
+call st%initialize(SCHEME_SSP_DOWNWIND_85, FORM_BUTCHER, lb=lbound(q), ub=ubound(q))
+! ... every step:
+call st%begin_step(bx, q)
+do k=1, st%stages()
+   call st%begin_stage(k, bx, dt, q)
+   if (st%stage_residual_is_downwind(k)) then
+      call residual_downwind(st%stage_state(), st%rhs_register())   ! F~: the upwinding reversed
+   else
+      call residual(st%stage_state(), st%rhs_register())            ! F
+   endif
+   call st%end_stage(k, bx, dt, q)
+enddo
+call st%finish_step(bx, dt, q)
+```
+
+These schemes run in the Butcher form only, and `initialize` stops on a downwind tableau with a column of both signs
+(`one_sign_columns`, the condition of Ruuth & Spiteri 2004, Eq. (2.3)). Writing $F$ where $\tilde F$ is asked keeps
+the order (the tableau is of order 5 either way) but loses the strong stability.
 
 ## Residuals already in their register
 

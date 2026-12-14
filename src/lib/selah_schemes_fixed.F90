@@ -895,6 +895,7 @@ contains
       bt%c(5) = 0.857189930139831_R_P
       bt%c(6) = 0.836612750697063_R_P
       bt%c(7) = 0.329688422821471_R_P
+      bt%downwind = .true.
    case('ssp-downwind-85')
       ! S. J. Ruuth, R. J. Spiteri (2004), High-order strong-stability-preserving Runge-Kutta methods with
       ! downwind-biased spatial discretizations, SIAM J. Numer. Anal. 42(3), 974-996, Table 2
@@ -941,6 +942,7 @@ contains
       bt%c(6) = 0.900193043158385_R_P
       bt%c(7) = 0.855954112771929_R_P
       bt%c(8) = 0.3894571465092_R_P
+      bt%downwind = .true.
    case('ssp-downwind-95')
       ! S. J. Ruuth, R. J. Spiteri (2004), High-order strong-stability-preserving Runge-Kutta methods with
       ! downwind-biased spatial discretizations, SIAM J. Numer. Anal. 42(3), 974-996, Table 3
@@ -997,6 +999,7 @@ contains
       bt%c(7) = 0.760367996678285_R_P
       bt%c(8) = 0.714018453449236_R_P
       bt%c(9) = 0.914556436630286_R_P
+      bt%downwind = .true.
    endselect
    endfunction butcher_fixed
 

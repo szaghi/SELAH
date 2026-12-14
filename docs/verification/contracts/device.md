@@ -91,6 +91,9 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373091 (2026-12-13) | the same, single precision (`tests-nvf-oac-r4`) | 56/56: 49 passed, 7 expected failures |
 | 1373130 (2026-12-13) | OpenMP offload (`tests-nvf-omp`, #15 1.3): every device program through FUNDAL's `DEV_OMP` macros, with FUNDAL#13 and GIDEON#3 fetched | 58/58: 51 passed, 7 expected failures |
 | 1373131, 1373132 (2026-12-13) | OpenACC in double and single precision with the same FUNDAL, GIDEON and PENF | 58/58 and 56/56 |
+| 1373514 (2026-12-13) | the downwind stage flag (#16 1.2, its night's step 03): `selah_test_downwind` | 59/59: 52 passed, 7 expected failures |
+| 1373515 (2026-12-13) | the same, single precision (`tests-nvf-oac-r4`) | 57/57: 50 passed, 7 expected failures |
+| 1373516 (2026-12-13) | the same, OpenMP offload (`tests-nvf-omp`); job 1373509 before it failed `selah_test_downwind`, which did not start the device (`dev_init`) | 59/59: 52 passed, 7 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
@@ -100,7 +103,9 @@ jobs 1372750 and 1372751 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 57/57 and, in single precision, 55/55. The audit of #15 (the caller's queue, the host
 stepper) ran in jobs 1373090 and 1373091 (NVIDIA A30, driver 545.23.08) on 2026-12-13: 58/58 and, in single
 precision, 56/56. The OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu -DDEV_OMP`) first ran in job 1373130
-on 2026-12-13: 58/58, as on the RTX 4070 with `OMP_TARGET_OFFLOAD=MANDATORY`.
+on 2026-12-13: 58/58, as on the RTX 4070 with `OMP_TARGET_OFFLOAD=MANDATORY`. With `selah_test_downwind` (#16 1.2)
+the three builds ran in jobs 1373514, 1373515 and 1373516 (NVIDIA A30, driver 575.51.03) on 2026-12-13: 59/59,
+57/57 and 59/59.
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

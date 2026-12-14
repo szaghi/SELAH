@@ -306,6 +306,8 @@ def fortran(data: dict) -> str:
     for i in range(s):
         if tb.c[i] != 0:
             out.append(f'      bt%c({i + 1}) = {literal(tb.c[i])}')
+    if 'downwind' in data:  # #16: the stages with b_k < 0 evaluate the downwind residual
+        out.append('      bt%downwind = .true.')
     return '\n'.join(out)
 
 
