@@ -36,9 +36,11 @@ Each scheme at 40 and 80 steps over $t \in [0, 10]$, against `cf4-3opt` at 5120:
 
 <<< @/examples/output/magnus-two-level.txt{text}
 
-The error falls 16 times per halving at order 4, 64 at order 6 and 13 at order 8 from 40 to 80 steps (it reaches the
-reference's round-off there). `cf4-3opt` and `cf4-4` are 30 to 40 times more accurate than `cf4-2` for one or two
-more exponentials; `cf8-11` reaches $5\cdot 10^{-14}$ in 80 steps of 11 exponentials. `cf4-4`'s exponentials all
+The error falls 16 times per halving at order 4, 64 at order 6 and 3 at order 8 from 40 to 80 steps: there `cf8-11`
+reaches the floor of its 880 exponentials, $2\cdot 10^{-13}$, each approximant within the unit roundoff of the exact
+exponential (the degree from the norm, #12; degree 8 everywhere had stayed near $10^{-19}$ on these small blocks and
+reached $5\cdot 10^{-14}$). `cf4-3opt` and `cf4-4` are 30 to 40 times more accurate than `cf4-2` for one or two
+more exponentials. `cf4-4`'s exponentials all
 advance forward in time ($a_j > 0$, Blanes, Casas & Thalhammer 2017): the one for a dissipative operator; the schemes
 of order 6 and 8 each have one running backwards, harmless here, where $A$ is skew-symmetric.
 
@@ -57,8 +59,8 @@ $10^4$ steps of 0.05, `cf4-2` and `rk4` through the stepper, the residual $R = A
 The dense action computes each exponential by the diagonal Padé approximant of degree 3, 5, 7 or 9, the smallest whose
 backward-error threshold $\theta_m$ (Higham 2005) holds the block's norm, then degree 9 with scaling and squaring
 (#12, `notes/magnus-expm.md`). A short step's small blocks take degree 3: two matrix products instead of the five of
-degree 9. Every degree is orthogonal for a skew-symmetric block: the probability is kept to rounding ($1.4\cdot 10^{-14}$ after $10^4$
-steps), where `rk4`'s drifts by $1.5\cdot 10^{-7}$ ([A10](/verification/accuracy/magnus): within 1.5 ε per step for
+degree 9. Every degree is orthogonal for a skew-symmetric block: the probability is kept to rounding ($2.1\cdot 10^{-14}$ after $10^4$
+steps), where `rk4`'s drifts by $1.5\cdot 10^{-7}$ ([A10](/verification/accuracy/magnus): within 2.5 ε per step for
 every scheme).
 
 ## A coupled operator: the Krylov action

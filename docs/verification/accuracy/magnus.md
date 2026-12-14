@@ -43,8 +43,9 @@ scripts/run_vv.sh --only selah_vv_magnus   # magnus-orders.dat, then the table a
 
 <!--@include: ../_tables/magnus-orders.md-->
 
-**The norm.** Over 1000 steps of 0.05, every scheme keeps $\lVert y\rVert$ within 2 ε per step of its start (the
-largest drift $1.9\cdot 10^{-14}$, `cf6-5opt`), on both systems. Over the same run ADAM's CFM-4 drifts by $7\cdot 10^{-3}$ and
+**The norm.** Over 1000 steps of 0.05, every scheme keeps $\lVert y\rVert$ within 2.5 ε per step of its start (the
+largest drift $1.3\cdot 10^{-14}$, `cf4-4`; the most per step, 2.5 ε, `cf6-5b` on the two-level system, since #12's
+degree selection: within 2 ε before), on both systems. Over the same run ADAM's CFM-4 drifts by $7\cdot 10^{-3}$ and
 `rk4` by $4\cdot 10^{-6}$: a Runge–Kutta polynomial is not orthogonal, the Padé approximant of a skew-symmetric block
 is ([Cookbook: Magnus schemes](/cookbook/magnus)).
 

@@ -12,6 +12,6 @@ $ cookbook_magnus two-level
     cf6-5b    6         5         3       80        2.93E-11
   cf6-5opt    6         5         4       40        2.90E-10
   cf6-5opt    6         5         4       80        4.54E-12
-    cf8-11    8        11         4       40        6.30E-13
-    cf8-11    8        11         4       80        4.82E-14
+    cf8-11    8        11         4       40        6.71E-13
+    cf8-11    8        11         4       80        2.11E-13
  upper-level population at t = 10:   0.275872
