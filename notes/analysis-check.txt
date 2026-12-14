@@ -105,6 +105,9 @@ pkd-105-3s         explicit json      10  0.0                    -
 rdpk-32-3s         explicit json       5  1.21380765002411e-1    -
 rdpk-43-3s         explicit json       9  0.0                    -
 rdpk-54-3s         explicit json      10  0.0                    -
+ssp-downwind-75    explicit json       7  0.0                    -
+ssp-downwind-85    explicit json       8  0.0                    -
+ssp-downwind-95    explicit json       9  0.0                    -
 alexander-2        dirk     json       2  2.4142135623731        -
 alexander-3        dirk     json       3  0.0                    -
 backward-euler     dirk     json       1  unbounded (>= 1e30)    -
@@ -212,7 +215,7 @@ stated sspirk-143: 26.9642400437689  ok
 stated sspirk-153: 28.9666295470958  ok
 stated sspirk-163: 30.9687194226713  ok
 published ssp-63: 3.51839230899685, computed 3.51839230899688 within 1e-9  ok
-json and library dump agree on 85 tableaux: worst relative difference 5.45e-14  ok
+json and library dump agree on 88 tableaux: worst relative difference 5.45e-14  ok
 stored form of euler: 1.0, Butcher C equal  ok
 stored form of ssp-22: 1.0, Butcher C equal  ok
 stored form of ssp-33: 1.0, Butcher C equal  ok
@@ -368,6 +371,9 @@ pkd-105-3s         butcher              79.4807   -7.9505  +1.8149i        4.74e
 rdpk-32-3s         butcher               3.2244   -4.5074  +2.6920i        1.92e-07  30.3475
 rdpk-43-3s         butcher               3.9936   -9.4689  -0.0000i        2.38e-07  925.1197
 rdpk-54-3s         butcher              79.4807   -7.9505  -1.8148i        4.74e-06  383.6387
+ssp-downwind-75    butcher               4.0920    0.3647  -3.5411i        2.44e-07  62.0328
+ssp-downwind-85    butcher               3.7208   -5.6228  +0.0000i        2.22e-07  44.6999
+ssp-downwind-95    butcher               2.9234   -5.0414  -3.3918i        1.74e-07  51.4541
 
 # Error constants: A^(q) = ||tau^(q)||_2 over the trees of order q, tau(t) = (b^T phi(t) - 1/gamma(t))/sigma(t); index = s (A^(p+1))^(1/p)
 scheme             kind       s   p      A^(p+1)    max|tau|     A^(p+2)      index
@@ -474,6 +480,9 @@ pkd-105-3s         explicit  10   5    5.0975e-5   2.5418e-5    1.862e-4     1.3
 rdpk-32-3s         explicit   5   3     9.929e-3    9.929e-3    1.154e-2     1.0747
 rdpk-43-3s         explicit   9   4     5.064e-4    5.064e-4   1.9322e-3     1.3501
 rdpk-54-3s         explicit  10   5    5.0975e-5   2.5418e-5    1.862e-4     1.3851
+ssp-downwind-75    explicit   7   5    2.7098e-3   1.5595e-3   3.3397e-3     2.1463
+ssp-downwind-85    explicit   8   5    1.3936e-3   6.1458e-4   1.9933e-3     2.1474
+ssp-downwind-95    explicit   9   5    3.3268e-4   1.7009e-4   6.1487e-4      1.814
 alexander-2        dirk       2   2    4.1685e-2    4.044e-2   5.7896e-2    0.40834
 alexander-3        dirk       3   3    2.9704e-2   2.5897e-2   6.5347e-2     0.9291
 backward-euler     dirk       1   1       5.0e-1      5.0e-1   8.9753e-1        0.5
@@ -747,6 +756,9 @@ pkd-105-3s         explicit     5            5
 rdpk-32-3s         explicit     3            3
 rdpk-43-3s         explicit     4            4
 rdpk-54-3s         explicit     5            5
+ssp-downwind-75    explicit     5            5
+ssp-downwind-85    explicit     5            5
+ssp-downwind-95    explicit     5            5
 alexander-2        dirk         2            2
 alexander-3        dirk         3            3
 backward-euler     dirk         1            1
@@ -934,5 +946,5 @@ pr-ssp3-332        imex      True       -0.129103  no
 pr-ssp3-433        imex      True       -0.154973  no
 backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
 
-156 tableaux, 64 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, pkd-53-3s, ralston-2, rdpk-32-3s, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, sspirk-102, sspirk-103, sspirk-112, sspirk-113, sspirk-122, sspirk-123, sspirk-132, sspirk-133, sspirk-142, sspirk-143, sspirk-152, sspirk-153, sspirk-162, sspirk-163, sspirk-22, sspirk-23, sspirk-32, sspirk-33, sspirk-42, sspirk-43, sspirk-52, sspirk-53, sspirk-62, sspirk-63, sspirk-72, sspirk-73, sspirk-82, sspirk-83, sspirk-92, sspirk-93, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, tr-bdf2, trapezoid
+159 tableaux, 64 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, pkd-53-3s, ralston-2, rdpk-32-3s, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, sspirk-102, sspirk-103, sspirk-112, sspirk-113, sspirk-122, sspirk-123, sspirk-132, sspirk-133, sspirk-142, sspirk-143, sspirk-152, sspirk-153, sspirk-162, sspirk-163, sspirk-22, sspirk-23, sspirk-32, sspirk-33, sspirk-42, sspirk-43, sspirk-52, sspirk-53, sspirk-62, sspirk-63, sspirk-72, sspirk-73, sspirk-82, sspirk-83, sspirk-92, sspirk-93, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, tr-bdf2, trapezoid
 all checks ok

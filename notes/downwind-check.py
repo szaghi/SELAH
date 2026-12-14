@@ -14,7 +14,8 @@ of evaluations. The script
   of F~ stages, SLSQP over (a, b, r) from random tableaux with those column signs, which are feasible at r = 0; a
   local optimizer, so each C is a lower bound;
 - checks the search against Ruuth & Spiteri's theorems ((3,3): no gain from F~; (4,4): no scheme) and against their
-  published SSP(7,5), SSP(8,5), SSP(9,5) (Tables 1-3, typed in PUBLISHED), whose C it recomputes;
+  published SSP(7,5), SSP(8,5), SSP(9,5) (Tables 1-3, read from notes/methods/ssp-downwind-<s>5.json into
+  PUBLISHED), whose C it recomputes;
 - writes every scheme (derived dw-s-p, published rs-s-p) to notes/downwind-schemes.txt for notes/downwind-proto.F90.
 
 Usage:
@@ -24,6 +25,7 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from multiprocessing import Pool
@@ -232,49 +234,25 @@ def optimize(s: int, p: int, max_down: int, starts: tuple[int, int], workers: in
     return (c, a, b, signs), first
 
 
-# Ruuth & Spiteri (2004), Tables 1-3: Butcher tableaux of SSP(7,5), SSP(8,5), SSP(9,5) as printed (15 digits),
-# rows a(i, 1..i-1) for i = 2..s, then b, and the printed CFL coefficient.
-PUBLISHED = {
-    7: ("""0.392382208054010
-0.310348765296963 0.523846724909595
-0.114817342432177 0.248293597111781 0
-0.136041285050893 0.163250087363657 0 0.557898557725281
-0.135252145083336 0.207274083097540 -0.180995372278096 0.326486467604174 0.348595427190109
-0.082675687408986 0.146472328858960 -0.160507707995237 0.161924299217425 0.028864227879979 0.070259587451358""",
-        "0.110184169931401 0.122082833871843 -0.117309105328437 0.169714358772186 0.143346980044187 "
-        "0.348926696469455 0.223054066239366", 1.178508348471858),
-    8: ("""0.276409720937984
-0.149896412080489 0.289119929124728
-0.057048148321026 0.110034365535150 0.202903911101136
-0.169059298369086 0.326081269617717 0.450795162456598 0
-0.061792381825461 0.119185034557281 0.199236908877949 0.521072746262762 -0.001094028365068
-0.111048724765050 0.214190579933444 0.116299126401843 0.223170535417453 -0.037093067908355 0.228338214162494
-0.071096701602448 0.137131189752988 0.154859800527808 0.043090968302309 -0.163751550364691 0.044088771531945 \
-0.102941265156393""",
-        "0.107263534301213 0.148908166410810 0.105268730914375 0.124847526215373 -0.068303238298102 "
-        "0.127738462988848 0.298251879839231 0.156024937628252", 1.875684961641323),
-    9: ("""0.234806766829933
-0.110753442788106 0.174968893063956
-0.050146926953296 0.079222388746543 0.167958236726863
-0.143763164125647 0.227117830897242 0.240798769812556 0
-0.045536733856107 0.071939180543530 0.143881583463234 0.298694357327376 -0.013308014505658
-0.058996301344129 0.093202678681501 0.109350748582257 0.227009258480886 -0.010114159945349 0.281923169534861
-0.114111232336224 0.180273547308430 0.132484700103381 0.107410821979346 -0.129172321959971 0.133393675559324 \
-0.175516798122502
-0.096188287148324 0.151958780732981 0.111675915818310 0.090540280530361 -0.108883798219725 0.112442122530629 \
-0.147949153045843 0.312685695043563""",
-        "0.088934582057735 0.102812792947845 0.111137942621198 0.158704526123705 -0.060510182639384 "
-        "0.197095410661808 0.071489672566698 0.151091084299943 0.179244171360452", 2.695788289294857),
-}
+# Ruuth & Spiteri (2004), Tables 1-3: Butcher tableaux of SSP(7,5), SSP(8,5), SSP(9,5) as printed (15 digits), read
+# from the catalogue's files notes/methods/ssp-downwind-<s>5.json (#16 1.1): s -> (a, b, the printed C).
+def _published() -> dict[int, tuple[list[list[str]], list[str], float]]:
+    out = {}
+    for s in (7, 8, 9):
+        d = json.loads((HERE / 'methods' / f'ssp-downwind-{s}5.json').read_text())
+        out[s] = (d['a'][1:], d['b'], float(d['downwind']['ssp_coefficient']))
+    return out
+
+
+PUBLISHED = _published()
 
 
 def published(s: int) -> tuple[np.ndarray, np.ndarray, float]:
     rows, bline, c = PUBLISHED[s]
     a = np.zeros((s, s))
-    for i, line in enumerate(rows.split('\n'), start=1):
-        vals = [float(v) for v in line.split()]
-        a[i, :len(vals)] = vals
-    return a, np.array([float(v) for v in bline.split()]), c
+    for i, vals in enumerate(rows, start=1):
+        a[i, :len(vals)] = [float(v) for v in vals]
+    return a, np.array([float(v) for v in bline]), c
 
 
 def record(name: str, s: int, p: int, c: float, sch) -> list[str]:

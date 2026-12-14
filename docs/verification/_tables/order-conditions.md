@@ -105,5 +105,8 @@
 | `rdpk-32-3s` | 3 | 8.33e-17 | 0.009929 |
 | `rdpk-43-3s` | 4 | 3.72e-17 | 5.06e-04 |
 | `rdpk-54-3s` | 5 | 4.16e-17 | 9.65e-05 |
+| `ssp-downwind-75` | 5 | 9.99e-16 | 0.002154 |
+| `ssp-downwind-85` | 5 | 6.37e-16 | 0.001631 |
+| `ssp-downwind-95` | 5 | 1.57e-15 | 6.72e-04 |
 
 Residuals in quadruple precision (R8P with nvfortran). Exact zero shows as 0.

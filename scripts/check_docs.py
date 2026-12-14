@@ -1719,6 +1719,10 @@ EXAMPLES_SRC = 'docs/examples/src'  # the example programs (--examples)
 EXAMPLE_TYPES = {'selah_stepper.F90': 'stepper', 'selah_additive_splitting.F90': 'additive_splitting'}
 # what no example program needs to use, with the reason: an exported name, or `type%binding`
 EXAMPLES_EXEMPT: dict[str, str] = {
+    'SCHEME_SSP_DOWNWIND_75': "#16 1.1: the downwind schemes enter as tableaux; the example that runs them, with the "
+                              "stepper's downwind flag, comes with 1.4",
+    'SCHEME_SSP_DOWNWIND_85': '#16 1.1: as SCHEME_SSP_DOWNWIND_75',
+    'SCHEME_SSP_DOWNWIND_95': '#16 1.1: as SCHEME_SSP_DOWNWIND_75',
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
            '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
     'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "

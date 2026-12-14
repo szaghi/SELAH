@@ -56,7 +56,9 @@ FIXED = ['runge-2', 'heun-2', 'kutta-3', 'ralston-4', 'shanks-4', 'butcher-6', '
          # #14, phase 2 (step 2.1)
          'heun-3', 'ralston-2', 'wang-spiteri-21', 'wang-spiteri-32', 'wang-spiteri-33', 'wang-spiteri-53',
          # #14, phase 2 (step 2.4): the 3S* schemes without an estimate
-         'pkd-53-3s', 'pkd-94-3s', 'pkd-105-3s']
+         'pkd-53-3s', 'pkd-94-3s', 'pkd-105-3s',
+         # #16, step 1.1: Ruuth & Spiteri's downwind-biased SSP schemes of order 5
+         'ssp-downwind-75', 'ssp-downwind-85', 'ssp-downwind-95']
 PAIRS = ['bs-32', 'fehlberg-45', 'tsitouras-54', 'stepanov-54', 'pp-54a', 'pp-54b', 'dopri-65', 'tsit-pap-64',
          'verner-65a', 'verner-65r', 'tsit-pap-75', 'verner-76e', 'verner-76r', 'sharp-smart-76', 'fehlberg-78',
          'verner-78a', 'tsit-pap-86', 'dopri-87', 'verner-87e', 'verner-87r', 'enright-ver-87',

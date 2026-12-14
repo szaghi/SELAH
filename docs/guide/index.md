@@ -57,14 +57,15 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 
 ## What it has
 
-- **103 explicit Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
+- **106 explicit Runge–Kutta schemes**: euler, SSP(2,2), SSP(3,3), SSP(5,4), SSP(10,4), rk4, LSRK(3,3), LSRK(5,4),
   LSRK(6,4), LSRK(7,4), LSRK(12,4), LSRK(13,4), LSRK(14,4) with optimised stability regions, and the embedded pairs
   Heun–Euler 2(1), Cash–Karp 5(4), Dormand–Prince 5(4), Calvo 6(5) and Feagin 10(8) (these ten ported from FOODIE);
   from their papers (issue #11), the classical fixed-step schemes of Runge, Heun, Kutta, Ralston, Shanks and Butcher,
   Ruuth's SSP(5,3), Jiang and Shu's fourth-order scheme, Kraaijevanger's SSP(4,3) with the embedded estimate of Conde,
   Fekete and Shadid in three registers, fixed-step schemes of orders 7 to 10, embedded pairs from 3(2) to 9(8), and
-  two pairs with two error estimates. Each is in the coefficient form its source publishes, the other forms derived
-  from it
+  two pairs with two error estimates; Ruuth and Spiteri's downwind-biased SSP(7,5), SSP(8,5) and SSP(9,5), SSP of
+  order 5 with a downwind residual (issue #16). Each is in the coefficient form its source publishes, the other forms
+  derived from it
   ([Schemes](/reference/schemes#runge–kutta-schemes)).
 - **Fifty-three diagonally implicit Runge–Kutta schemes**: backward Euler, the implicit midpoint and the trapezoidal
   rules; the SDIRKs of Alexander, Crouzeix, Hairer and Wanner, Kennedy and Carpenter, and Nørsett's fourth-order one;

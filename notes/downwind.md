@@ -42,7 +42,8 @@ downwinded, had $C = 2.760644$ for 14 evaluations, $C/14 = 0.197$, against SSP(8
 Ruuth & Spiteri (2002, J. Sci. Comput. 17:211–220) and (2004, SIAM J. Numer. Anal. 42:974–996), from the owner's
 copies (2026-12-12). Gottlieb & Shu (1998), whose four-stage fourth-order scheme needs two extra $\tilde F$
 evaluations ($C = 0.936$, six evaluations), was not consulted. The coefficients of SSP(7,5), SSP(8,5) and SSP(9,5) are
-typed in `notes/downwind-check.py` (`PUBLISHED`) from the paper's Tables 1–3, 15 digits as printed.
+typed from the paper's Tables 1–3, 15 digits as printed, in the catalogue's files
+`notes/methods/ssp-downwind-{75,85,95}.json` (#16), which `notes/downwind-check.py` reads (`PUBLISHED`).
 
 ## How the schemes are computed
 

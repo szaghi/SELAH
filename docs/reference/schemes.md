@@ -111,6 +111,9 @@ read these coefficients.
 | `kcl-54-2r` | 9 | 5(4) | 0 | $1.01\cdot10^{-3}$ | Butcher | KCL 2R+ | Kennedy, Carpenter & Lewis (2000) |
 | `kcl-43-3r` | 5 | 4(3) | 0 | $3.86\cdot10^{-3}$ | Butcher | KCL 3R+ | Kennedy, Carpenter & Lewis (2000) |
 | `kcl-54-3r` | 8 | 5(4) | 0 | $8.31\cdot10^{-4}$ | Butcher | KCL 3R+ | Kennedy, Carpenter & Lewis (2000) |
+| `ssp-downwind-75` | 7 | 5 | 0 ([with $\tilde F$](#downwind-ssp)) | $2.71\cdot10^{-3}$ | Butcher | — | Ruuth & Spiteri (2004) |
+| `ssp-downwind-85` | 8 | 5 | 0 ([with $\tilde F$](#downwind-ssp)) | $1.39\cdot10^{-3}$ | Butcher | — | Ruuth & Spiteri (2004) |
+| `ssp-downwind-95` | 9 | 5 | 0 ([with $\tilde F$](#downwind-ssp)) | $3.33\cdot10^{-4}$ | Butcher | — | Ruuth & Spiteri (2004) |
 
 <SelahIcon name="ssp" :size="40" label="strong stability preserving" float />
 
@@ -144,7 +147,9 @@ fixed-step `SCHEME_SHANKS_7`, `SCHEME_SHANKS_7B`, `SCHEME_SHANKS_8`, `SCHEME_COO
 ([below](#ssp-families)), and Kennedy, Carpenter & Lewis's low-storage pairs `SCHEME_KCL_32_2R`, `SCHEME_KCL_43_2R`,
 `SCHEME_KCL_54_2R`, `SCHEME_KCL_43_3R`, `SCHEME_KCL_54_3R` ([below](#kcl-pairs)), and the 3S* schemes
 `SCHEME_KETCHESON_43_3S`, `SCHEME_PKD_53_3S`, `SCHEME_PKD_94_3S`, `SCHEME_PKD_105_3S`, `SCHEME_RDPK_32_3S`,
-`SCHEME_RDPK_43_3S`, `SCHEME_RDPK_54_3S` ([below](#ketcheson-3s)); `RK_SCHEMES` lists them all. The order of a pair is
+`SCHEME_RDPK_43_3S`, `SCHEME_RDPK_54_3S` ([below](#ketcheson-3s)), and Ruuth & Spiteri's downwind-biased
+`SCHEME_SSP_DOWNWIND_75`, `SCHEME_SSP_DOWNWIND_85`, `SCHEME_SSP_DOWNWIND_95` ([below](#downwind-ssp), #16);
+`RK_SCHEMES` lists them all. The order of a pair is
 that of its advancing weights, the embedded one in parentheses: `dopri-54` advances at order 5 (FOODIE names it
 order 4). The entries of `RK_SCHEMES` are
 fixed-length strings padded with blanks: `trim` them before passing them on. An unknown name gives a tableau of 0
@@ -471,6 +476,25 @@ internal amplification, error constants, linear order, controller stability).
 
 Not in, for want of a source to read: Sharp & Smart's 3(2) pair, Söderlind's 4(3) pair and a six-stage fifth-order
 scheme of Butcher ([Sources](/guide/sources#the-classical-tableaux-and-pairs-of-issue-14)).
+
+### Downwind-biased SSP schemes {#downwind-ssp}
+
+No explicit Runge–Kutta scheme of order 5 is SSP with nonnegative coefficients (Ruuth & Spiteri 2002). With a downwind
+residual $\tilde F$, the caller's derivative with the upwinding reversed (for which $u - \Delta t\,\tilde F(u)$ is
+contractive up to $\Delta t_{FE}$), it is: Ruuth & Spiteri (2004) give SSP(7,5), SSP(8,5) and SSP(9,5), in which each
+stage evaluates either $F$ or $\tilde F$, never both. The column of a $\tilde F$ stage is $\le 0$, its weight
+$b_k < 0$; every other column is $\ge 0$ (issue #16).
+
+| Name | Stages | Order | $C$ with $\tilde F$ | $C/s$ | $\tilde F$ stage | Source |
+|---|---|---|---|---|---|---|
+| `ssp-downwind-75` | 7 | 5 | 1.178508348 | 0.168 | 3 | Ruuth & Spiteri (2004), Table 1 |
+| `ssp-downwind-85` | 8 | 5 | 1.875684962 | 0.234 | 5 | Ruuth & Spiteri (2004), Table 2 |
+| `ssp-downwind-95` | 9 | 5 | 2.695788289 | 0.300 | 5 | Ruuth & Spiteri (2004), Table 3 |
+
+Typed from the paper's 15 decimals (`notes/methods/ssp-downwind-*.json`) and checked by `notes/methods-check.py`: order
+5 within $1.6\cdot10^{-15}$, an order-6 condition missed by 0.08 to 0.79. `notes/downwind-check.py` recomputes the
+three $C$ to $10^{-13}$ and reaches the same methods by its own search (`notes/downwind.md`). They run in the Butcher
+form ($s + 1$ registers). Below order 5 downwinding gains nothing (Ruuth & Spiteri 2004, Thms. 3.1, 3.4–3.6, 3.9).
 
 ### Every tableau
 
@@ -1046,9 +1070,9 @@ Hamiltonian system), ill-posed on a dissipative one, where the fourth-order sche
 
 ## Out of the catalogue
 
-Three families change SELAH's stage contract and are not in the catalogue yet. Each has a design note with a CPU
+Two families change SELAH's stage contract and are not in the catalogue yet. Each has a design note with a CPU
 prototype (#14, phase 4); the owner decided each one (#14, D7–D9, 2026-12-12), and each is planned in a follow-up
-issue.
+issue. The third, the downwind-biased SSP schemes (D8), is [in the catalogue](#downwind-ssp) (#16).
 
 - **Fully implicit Runge–Kutta** (Gauss, Radau IIA, Lobatto IIIC). The $s$ stages are one coupled system, solved
   together each iteration: the stepper will expose all $s$ stage states at once ($3s$ registers, 9 for Radau IIA(3)),
@@ -1056,11 +1080,6 @@ issue.
   $m \times m$ block for Radau IIA(3), and the caller's solver always allowed. In the prototype the transformed solve
   gives the iterates of the coupled $sm \times sm$ block to $6.7\cdot10^{-16}$ with about half its registers
   (`notes/fully-implicit.md`; D7 = B).
-- **Downwind-biased SSP schemes.** A negative coefficient multiplies a downwind residual $\tilde F$ that the caller
-  computes with the upwinding reversed; with it explicit SSP schemes pass order 4. Each stage evaluates either $F$ or
-  $\tilde F$, so the contract change is a per-stage flag on an ordinary explicit tableau, and the schemes are Ruuth &
-  Spiteri's SSP(7,5), SSP(8,5) and SSP(9,5) ($C = 1.1785$, $1.8757$, $2.6958$; $C/s$ up to 0.300). Below order 5
-  downwinding gains nothing (`notes/downwind.md`; D8 = A).
 - **Extrapolation and deferred correction.** Euler and midpoint extrapolation and integral deferred correction are
   Runge–Kutta methods; up to order 6 (Euler), 8 (midpoint) and 4 (IDC) their tableaux fit within 17 stages and the
   current contract, with an embedded estimate from the lower chains. They enter as tableaux; a form that runs the

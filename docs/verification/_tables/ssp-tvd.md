@@ -105,6 +105,9 @@
 | `rdpk-32-3s` | — (not SSP) | -1.000 | — |
 | `rdpk-43-3s` | — (not SSP) | -1.000 | — |
 | `rdpk-54-3s` | — (not SSP) | -1.000 | — |
+| `ssp-downwind-75` | — (not SSP) | 1.150 | — |
+| `ssp-downwind-85` | — (not SSP) | 1.850 | — |
+| `ssp-downwind-95` | — (not SSP) | -1.000 | — |
 | `lmm-ssp-32` | 0.5000 | 0.525 | 1.050 |
 | `lmm-ssp-43` | 0.3333 | 0.417 | 1.250 |
 | `lmm-ssp-53` | 0.5000 | 0.550 | 1.100 |

@@ -108,6 +108,7 @@ public :: SCHEME_SSPRK_142, SCHEME_SSPRK_152, SCHEME_SSPRK_162, SCHEME_SSPRK_93,
 public :: SCHEME_KCL_32_2R, SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, SCHEME_KCL_54_3R
 public :: SCHEME_KETCHESON_43_3S, SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, SCHEME_RDPK_32_3S
 public :: SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S
+public :: SCHEME_SSP_DOWNWIND_75, SCHEME_SSP_DOWNWIND_85, SCHEME_SSP_DOWNWIND_95
 public :: LSSP_MAX_STAGES, lssp_name, lssp_stages, lssp_order_s, lssp_alpha
 public :: RKC_MAX_STAGES, rkc_name, rkc_kind_of, rkc_stages_of, rkc, rkc_stages
 public :: RK_SCHEMES
@@ -224,9 +225,12 @@ character(*), parameter :: SCHEME_PKD_105_3S      = 'pkd-105-3s'      !< #14: Pa
 character(*), parameter :: SCHEME_RDPK_32_3S      = 'rdpk-32-3s'      !< #14: Ranocha, Dalcin, Parsani & Ketcheson (2022), RK3(2)5[3S*+]: 5 stages, order 3(2).
 character(*), parameter :: SCHEME_RDPK_43_3S      = 'rdpk-43-3s'      !< #14: Ranocha, Dalcin, Parsani & Ketcheson (2022), RK4(3)9[3S*+]: 9 stages, order 4(3).
 character(*), parameter :: SCHEME_RDPK_54_3S      = 'rdpk-54-3s'      !< #14: Ranocha, Dalcin, Parsani & Ketcheson (2022), RK5(4)10[3S*+]: 10 stages, order 5(4).
+character(*), parameter :: SCHEME_SSP_DOWNWIND_75 = 'ssp-downwind-75' !< #16: Ruuth & Spiteri (2004), downwind-biased SSP(7,5): 7 stages, order 5.
+character(*), parameter :: SCHEME_SSP_DOWNWIND_85 = 'ssp-downwind-85' !< #16: Ruuth & Spiteri (2004), downwind-biased SSP(8,5): 8 stages, order 5.
+character(*), parameter :: SCHEME_SSP_DOWNWIND_95 = 'ssp-downwind-95' !< #16: Ruuth & Spiteri (2004), downwind-biased SSP(9,5): 9 stages, order 5.
 integer(I4P), parameter :: LSSP_MAX_STAGES = 20_I4P !< The largest stage count of the linear-SSP family.
 integer(I4P), parameter :: RKC_MAX_STAGES = 16_I4P  !< The largest stage count of the Runge-Kutta-Chebyshev family.
-character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(103) = [character(SCHEME_NAME_LEN) :: &
+character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(106) = [character(SCHEME_NAME_LEN) :: &
                                                            SCHEME_EULER, SCHEME_SSP_22, &
                                                            SCHEME_SSP_33, SCHEME_SSP_54, &
                                                            SCHEME_SSP_104, SCHEME_RK4, &
@@ -279,7 +283,9 @@ character(SCHEME_NAME_LEN), parameter :: RK_SCHEMES(103) = [character(SCHEME_NAM
                                                            SCHEME_KCL_43_2R, SCHEME_KCL_54_2R, SCHEME_KCL_43_3R, &
                                                            SCHEME_KCL_54_3R, SCHEME_KETCHESON_43_3S, &
                                                            SCHEME_PKD_53_3S, SCHEME_PKD_94_3S, SCHEME_PKD_105_3S, &
-                                                           SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S] !< Every RK scheme.
+                                                           SCHEME_RDPK_32_3S, SCHEME_RDPK_43_3S, SCHEME_RDPK_54_3S, &
+                                                           SCHEME_SSP_DOWNWIND_75, SCHEME_SSP_DOWNWIND_85, &
+                                                           SCHEME_SSP_DOWNWIND_95] !< Every RK scheme.
 ! Ketcheson's SSPRK(s,2), 3 <= s <= 16 (#14 2.2): every one runs in two registers (FORM_SHU_OSHER_2R)
 character(SCHEME_NAME_LEN), parameter :: SSPRK2_SCHEMES(14) = [character(SCHEME_NAME_LEN) :: &
                                                                 SCHEME_SSPRK_32, SCHEME_SSPRK_42, SCHEME_SSPRK_52, &
@@ -432,7 +438,10 @@ integer, parameter :: NAME_LEN_CHECK = 1/merge(1, 0, maxval([len(SCHEME_EULER), 
                                                              len(SCHEME_PKD_105_3S), &
                                                              len(SCHEME_RDPK_32_3S), &
                                                              len(SCHEME_RDPK_43_3S), &
-                                                             len(SCHEME_RDPK_54_3S)]) < SCHEME_NAME_LEN)
+                                                             len(SCHEME_RDPK_54_3S), &
+                                                             len(SCHEME_SSP_DOWNWIND_75), &
+                                                             len(SCHEME_SSP_DOWNWIND_85), &
+                                                             len(SCHEME_SSP_DOWNWIND_95)]) < SCHEME_NAME_LEN)
                                                              !< Stops the build if a name does not fit the lists.
 
 contains

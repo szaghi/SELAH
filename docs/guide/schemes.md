@@ -18,6 +18,9 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     `ssprk-93`, `ssprk-163` (two registers whatever the stages), `ssp-43` with an embedded estimate, and the [linear-SSP
     family](/reference/schemes#the-linear-ssp-family) `lssp-<s>`, `lssp-<s>-1` (their order holds on linear problems
     only): the stage is a convex combination of forward-Euler steps.
+  - *SSP of order 5, with a downwind residual*: Ruuth & Spiteri's `ssp-downwind-75`, `ssp-downwind-85`,
+    `ssp-downwind-95`, whose stages with a negative weight evaluate $\tilde F$, your derivative with the upwinding
+    reversed ([Schemes: downwind](/reference/schemes#downwind-ssp)).
   - *Low storage*: `lsrk-33`, `lsrk-54`, `lsrk-64`, `lsrk-74`, `lsrk-124`, `lsrk-134`, `lsrk-144`, two registers
     whatever the stage count (Williamson 2N); the longer ones trade stages for a wider stability region. The pairs of
     Kennedy, Carpenter and Lewis, `kcl-32-2r`, `kcl-43-2r`, `kcl-54-2r` and `kcl-43-3r`, `kcl-54-3r`, adapt their

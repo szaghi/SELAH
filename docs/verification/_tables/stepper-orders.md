@@ -236,3 +236,9 @@
 | `rdpk-43-3s` | Butcher, stages on q | 4 | 3.999 | 4.001 | 4.000 | 2.86e-10 |
 | `rdpk-54-3s` | Butcher | 5 | 5.023 | 5.006 | 4.997 | 7.67e-14 |
 | `rdpk-54-3s` | Butcher, stages on q | 5 | 5.023 | 5.006 | 4.997 | 7.67e-14 |
+| `ssp-downwind-75` | Butcher | 5 | 5.000 | 4.999 | 5.000 | 1.51e-11 |
+| `ssp-downwind-75` | Butcher, stages on q | 5 | 5.000 | 4.999 | 5.000 | 1.51e-11 |
+| `ssp-downwind-85` | Butcher | 5 | 5.000 | 5.000 | 5.000 | 6.04e-12 |
+| `ssp-downwind-85` | Butcher, stages on q | 5 | 5.000 | 5.000 | 5.000 | 6.04e-12 |
+| `ssp-downwind-95` | Butcher | 5 | 5.001 | 5.001 | 5.000 | 1.62e-12 |
+| `ssp-downwind-95` | Butcher, stages on q | 5 | 5.001 | 5.001 | 5.000 | 1.62e-12 |

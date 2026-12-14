@@ -175,6 +175,16 @@ Not in, for want of a source to read: the 3(2) pair of Sharp & Smart (SIAM J. Sc
 the publisher's wall), Söderlind's 4(3) pair (no publication prints it) and a six-stage fifth-order scheme of Butcher
 (his 1964 paper has none; two different tableaux circulate under his name, uncited).
 
+### Downwind-biased SSP schemes (issue #16)
+
+- S. J. Ruuth, R. J. Spiteri, *High-order strong-stability-preserving Runge–Kutta methods with downwind-biased spatial
+  discretizations*, SIAM J. Numer. Anal. 42 (2004) 974–996, Tables 1–3 (the owner's copy), 15 decimals as printed.
+  `ssp-downwind-75`, `ssp-downwind-85`, `ssp-downwind-95`: their SSP(7,5), SSP(8,5) and SSP(9,5), whose stages with
+  $b_k < 0$ evaluate the downwind residual $\tilde F$ (Eq. (2.3)); the theorems that rule out a gain below order 5
+  (Thms. 3.1, 3.4–3.6, 3.9). The design and its checks: `notes/downwind.md`, `notes/downwind-check.py`.
+- S. J. Ruuth, R. J. Spiteri, *Two barriers on strong-stability-preserving time discretization methods*, J. Sci.
+  Comput. 17 (2002) 211–220: no explicit SSP Runge–Kutta scheme of order 5 with nonnegative coefficients (Thm. 4.1).
+
 ### Linear multistep schemes
 
 - F. Bashforth, J. C. Adams, *An Attempt to Test the Theories of Capillary Action*, Cambridge University Press (1883).

@@ -133,5 +133,8 @@
 | `rdpk-32-3s` | Butcher | 2.46e-16 | 0.001804 |
 | `rdpk-43-3s` | Butcher | 7.29e-16 | 5.50e-04 |
 | `rdpk-54-3s` | Butcher | 3.33e-16 | 3.56e-04 |
+| `ssp-downwind-75` | Butcher | 3.12e-16 | 8.01e-04 |
+| `ssp-downwind-85` | Butcher | 6.21e-16 | 3.43e-04 |
+| `ssp-downwind-95` | Butcher | 2.36e-16 | 3.05e-04 |
 
 Largest over 4 steps of inflow/outflow advection. The weights of euler, ssp-22 and ssp-104 (Ketcheson's $b_k = 1/10$) are uniform: for them the two columns agree, as they must.

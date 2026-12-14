@@ -22,7 +22,7 @@ oscillation of the coupled system) stable?
 <<< @/examples/output/particles-route.txt{text}
 
 - `stage_current_admissible()` is true where every $a_{k+1,k}$ and $b_s$ is non-zero, the `stage currents` column above: 73 of
-  the 103 explicit schemes, not `dopri-54` or `calvo-65` ($b_s = 0$). There `lookahead` and `stage_current` (or
+  the 106 explicit schemes, not `dopri-54` or `calvo-65` ($b_s = 0$). There `lookahead` and `stage_current` (or
   `stage_current_in_place`, which overwrites the deposit with $J_k$ and needs no scratch field) keep
   Gauss's law at every stage (Tutorial 13 shows the calls); a DIRK or an IMEX pair takes neither.
 - `euler` and `ssp-22` have no imaginary-axis interval: their gyration grows at any step. Take `dt` below

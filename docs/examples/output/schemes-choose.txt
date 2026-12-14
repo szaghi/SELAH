@@ -103,3 +103,6 @@ pkd-105-3s           5    no          11      butcher
 rdpk-32-3s           3    no           6      butcher
 rdpk-43-3s           4    no          10      butcher
 rdpk-54-3s           5    no          11      butcher
+ssp-downwind-75      5    no           8      butcher
+ssp-downwind-85      5    no           9      butcher
+ssp-downwind-95      5    no          10      butcher

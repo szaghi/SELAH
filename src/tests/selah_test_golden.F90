@@ -91,6 +91,7 @@ character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v16.txt'
 character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v16.txt'
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
+integer,      parameter   :: RK_V14=103 !< The explicit Runge–Kutta schemes up to v14: RK_SCHEMES(1:103).
 character(64)             :: labels(MAXREC) ! fixed capacity: growing a character array by concatenation lost every
 real(R_P)                 :: values(N,MAXREC) ! element but the last with nvfortran 26.9
 integer                   :: nrec = 0
@@ -282,7 +283,7 @@ contains
    ! v14: the schemes of #14's phase 2 after v13's (a file is never edited): the explicit ones after RK_SCHEMES' first
    ! 63 in every form each has (the KCL and 3S* forms included), the DIRKs after DIRK_SCHEMES' first 21, then the
    ! Nystrom and the Milne-Simpson schemes as v5's and v6's multistep cases
-   do s=RK_V13+1, size(RK_SCHEMES)
+   do s=RK_V13+1, RK_V14 ! the schemes after v14's (#16) join v17
       do f=1, size(FORMS_V14)
          if (registers_needed(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))) < 0) cycle
          call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS_V14(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))))
