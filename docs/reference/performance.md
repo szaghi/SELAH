@@ -237,6 +237,36 @@ caller's work and left out:
 - **Nothing else moved.** Every existing operation within 1.65 % of the base (`newton_solver`'s $5 \times 5$ blocks,
   1.0165; Adams 12, 1.0102; every other within 1 %).
 
+## Extrapolation against the classical tableaux
+
+#18 1.4. Job 1373562 (gnode01, the A30, `selah_bench_stepper 256 3 wp`, `notes/extrapolation-bench/`): the logistic
+equation $u' = \lambda u(1 - u)$ on the benchmark's field, $\lambda$ from 5 to 9.3 per value, $u(0) = 1/2$, to $t = 1$
+(exact solution known), in the Butcher form. Per scheme: the time of a step, the integrator alone and with the
+residual (2 accesses a stage), the median of three passes; the step count $n^*$ that meets each accuracy (log-log
+between the counts $2^{m/4}$ that bracket it) and the time to it, $n^*$ steps with the residual.
+
+| Scheme | Stages | Accesses | Step, integrator [ms] | Step, with residual [ms] | $10^{-6}$: $n^*$, ms | $10^{-9}$: $n^*$, ms | $10^{-12}$: $n^*$, ms |
+|---|---|---|---|---|---|---|---|
+| `euler-ex-6` | 16 | 82 | 6.531 | 9.311 | 7.7, 71.5 | 21.8, 203.1 | 66.5, 619.3 |
+| `midpoint-ex-6` | 10 | 40 | 3.719 | 5.441 | 7.6, 41.3 | 21.6, 117.7 | 66.1, 359.6 |
+| `butcher-6` | 7 | 38 | 3.201 | 4.428 | 9.3, 41.2 | 26.8, 118.8 | 82.2, 364.1 |
+| `midpoint-ex-8` | 17 | 74 | 6.390 | 9.371 | 5.0, 46.5 | 10.6, 99.2 | 23.8, 223.0 |
+| `cooper-verner-8` | 11 | 66 | 5.186 | 7.122 | 6.2, 44.0 | 13.7, 97.7 | 31.4, 223.5 |
+
+- **Midpoint extrapolation matches the classical tableau of its order.** `midpoint-ex-6` reaches each accuracy in the
+  time of `butcher-6` (within 1.3 %), `midpoint-ex-8` in that of `cooper-verner-8` at $10^{-9}$ and $10^{-12}$ (within
+  1.5 %; 6 % slower at $10^{-6}$): more stages per step, fewer steps. Euler extrapolation takes 1.7 times `butcher-6`'s time: its order-6 chains need 16 stages for the
+  step count of midpoint's 10.
+- **The Butcher form streams the chains' sparse rows.** The stage sums skip zero coefficients (#15 2.2), so
+  `euler-ex-6` makes 82 accesses a step, not the 168 of a full lower triangle that `notes/extrapolation.md` assumed:
+  its estimate of 14 ms becomes 6.8 ms at the same rates, and the step takes 6.53 ms (4 % below). Every scheme above
+  runs at 450 to 530 GB/s of interior traffic, the rate of the stepper's other Butcher steps.
+- **What a chain form could still gain.** The note's chain form, 68 accesses for `euler-ex-6` and 65 for
+  `midpoint-ex-8` at the fused kernels' 808 GB/s, estimates about 3.5 ms for the integrator's step, half of the
+  measured Butcher step. With the residual unchanged, `midpoint-ex-8` would reach $10^{-12}$ in about 154 ms against
+  `cooper-verner-8`'s 224 ms. It is an estimate, not a measurement; whether to build the form (#14 D9 option B) is the
+  owner's decision ([Schemes: extrapolation](/reference/schemes#extrapolation)).
+
 ## The DIRK stages
 
 #13's G2. Jobs 1371796 (the base, `50fae7a`, after v0.5.1) and 1371797 (the tree of #13's phase 2, `1cba78bf5183`),

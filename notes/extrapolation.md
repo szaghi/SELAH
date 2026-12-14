@@ -80,3 +80,20 @@ where a box is too small to occupy the device (latency-bound), a regime the benc
 The owner chose **A** (#14 D9, 2026-12-12); #18 implements it. Recommended then: **A** now, with B a follow-up only after A's schemes are measured in the bench against `butcher-6` and
 `cooper-verner-8` at equal accuracy: the case for B rests on the traffic ratio (2.5 for `euler-ex-6`), the case against
 it on the residual count (2.3 times `butcher-6`'s at order 6).
+
+## The measurement (#18 1.4)
+
+Job 1373562 on the A30 (`docs/reference/performance.md`, *Extrapolation against the classical tableaux*), the logistic
+equation to $t = 1$ at accuracies $10^{-6}$, $10^{-9}$, $10^{-12}$, the Butcher form:
+
+- `midpoint-ex-6` takes the time of `butcher-6` to each accuracy (117.7 against 118.8 ms at $10^{-9}$), `midpoint-ex-8`
+  that of `cooper-verner-8` (99.2 against 97.7 ms; 223.0 against 223.5 ms at $10^{-12}$); `euler-ex-6` 1.7 times
+  `butcher-6`'s.
+- The traffic estimate above was too high: the stage sums skip zero coefficients (#15 2.2, after this note), and the
+  chains' rows are sparse. `euler-ex-6` makes 82 accesses a step, not 168, and its step takes 6.53 ms, against 6.8 ms
+  re-estimated from the same rates (the 14 ms above assumed the full triangle). `midpoint-ex-8` makes 74, not 187.
+- **The verdict on a chain form.** It would cut the extrapolations' integrator step from 6.4–6.5 ms to an estimated
+  3.5 ms (68 or 65 accesses at the fused kernels' rate): `midpoint-ex-8` would then reach $10^{-12}$ in about 154 ms,
+  0.69 times `cooper-verner-8`. In the Butcher form the extrapolations already match the classical tableaux of their
+  order, so the form is a speed-up of about 1.5 at the highest accuracies, not a necessity. Recorded for the owner
+  (#14 D9 option B, a follow-up issue if wanted).

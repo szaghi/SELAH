@@ -70,7 +70,16 @@ program selah_bench_stepper
 !< pair alternated; each operation 3 warm-up launches and the median of 7 trials of 20 launches, `!$acc wait` before
 !< the clock is read (system_clock, never cpu_time).
 !<
-!< Usage: selah_bench_stepper [NB [PASSES]]
+!< Work-precision mode (#18 1.4): `selah_bench_stepper NB PASSES wp` runs only the comparison of euler-ex-6,
+!< midpoint-ex-6, midpoint-ex-8, butcher-6 and cooper-verner-8 (Butcher form) on the logistic equation
+!< u' = lambda u (1 - u), u(0) = 1/2, lambda = 5 + 5 mod(b + i + j + k + v, 7) / 7 per value, to t = 1 (exact
+!< u = 1 / (1 + exp(-lambda))): per scheme the smallest step count n of the grid round(2^(m/4)) whose largest error is
+!< at most 1e-6, 1e-9, 1e-12 and n*, the step count at which the error meets it exactly (log-log interpolation between
+!< the grid's bracketing counts), the time of a step with the residual (median of 7 trials of 20 steps, the median over
+!< PASSES passes) and the time to each accuracy, n* times it; and the time of a step without the residual (the
+!< integrator alone, as the other operations), against notes/extrapolation.md's estimate for euler-ex-6 (14 ms).
+!<
+!< Usage: selah_bench_stepper [NB [PASSES [wp]]]
 use, intrinsic :: iso_c_binding, only : c_loc, c_f_pointer
 use fundal, only : dev_alloc, dev_assign_to_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -216,6 +225,13 @@ call dev_init(require_device=.true.)
 bt54 = butcher(SCHEME_SSP_54) ; bt104 = butcher(SCHEME_SSP_104)
 bx = box_interior(LAYOUT_V_LAST, NV, NI, NJ, NK, NGC, nb)
 cells = real(NI, R8P) * NJ * NK * nb * NV ! updated values per field
+if (command_argument_count() > 2) then
+   call get_command_argument(3, arg)
+   if (trim(arg) == 'wp') then
+      call work_precision
+      stop
+   endif
+endif
 call field(q_d, 1._R8P) ; call field(r_d, 0.5_R8P) ; call field(dq_d, 0._R8P) ; call field(u_d, 0._R8P)
 call registers(q_rk_d, bt54%stages) ; call registers(reg54_d, bt54%stages + 1_I4P)
 call registers(reg104_d, bt104%stages + 1_I4P) ; call registers(reg2_d, 2_I4P)
@@ -543,6 +559,197 @@ contains
       enddo
    enddo
    endsubroutine skew_blocks
+
+   subroutine work_precision
+   !< #18 1.4: the work-precision comparison (see the header).
+   integer(I4P), parameter :: NSCH = 5, NTGT = 3
+   character(SCHEME_NAME_LEN), parameter :: WP_SCHEMES(NSCH) = [character(SCHEME_NAME_LEN) :: SCHEME_EULER_EX_6, &
+                                                               SCHEME_MIDPOINT_EX_6, SCHEME_MIDPOINT_EX_8, &
+                                                               SCHEME_BUTCHER_6, SCHEME_COOPER_VERNER_8]
+   real(R8P),    parameter :: TARGETS(NTGT) = [1.e-6_R8P, 1.e-9_R8P, 1.e-12_R8P]
+   real(R8P), pointer      :: regwp_d(:,:,:,:,:,:)=>null(), rw(:,:,:,:,:,:)=>null()
+   type(stepper)           :: sw
+   real(R8P)               :: tfull(passes), tint(passes), tf, ti, err, errn(NTGT), nstar(NTGT), eprev
+   integer(I4P)            :: s, m, n, ntg(NTGT), g, p, nprev
+
+   call field(q_d, 0.5_R8P)
+   call registers(regwp_d, 18_I4P) ! midpoint-ex-8's 17 stages and q's register
+   print '(A,I0,A,F7.1,A)', 'work-precision (#18 1.4): blocks ', nb, ', field ', &
+         8._R8P*NV*(NI+2*NGC)*(NJ+2*NGC)*(NK+2*NGC)*nb/1.e6_R8P, ' MB'
+   print '(A)', '| scheme | stages | step, integrator [ms] | step, with residual [ms] | ' // &
+                'n, n* (1e-6) | time [ms] | n, n* (1e-9) | time [ms] | n, n* (1e-12) | time [ms] |'
+   print '(A)', '|---|---|---|---|---|---|---|---|---|---|'
+   do s=1, NSCH
+      rw(lbound(regwp_d,1):,lbound(regwp_d,2):,lbound(regwp_d,3):,lbound(regwp_d,4):,lbound(regwp_d,5):,1:) => &
+         regwp_d(:,:,:,:,:,1:registers_needed(trim(WP_SCHEMES(s)), FORM_BUTCHER))
+      call sw%initialize(trim(WP_SCHEMES(s)), FORM_BUTCHER, lb=lbound(q_d), ub=ubound(q_d), registers=rw)
+      ntg = 0 ; errn = 0._R8P ; nprev = 0 ; eprev = huge(1._R8P) ; nstar = 0._R8P
+      do m=0, 48 ! the step counts round(2^(m/4)), up to 4096
+         n = nint(2._R8P**(m / 4._R8P), I4P)
+         if (n == nprev) cycle
+         err = logistic_error(sw, n)
+         do g=1, NTGT
+            if (ntg(g) == 0 .and. err <= TARGETS(g)) then
+               ntg(g) = n ; errn(g) = err
+               if (nprev > 0 .and. eprev < huge(1._R8P) .and. eprev > err) then ! log-log between the bracket
+                  nstar(g) = nprev * exp(log(real(n, R8P) / nprev) * log(eprev / TARGETS(g)) / log(eprev / err))
+               else
+                  nstar(g) = n
+               endif
+            endif
+         enddo
+         nprev = n ; eprev = err
+         if (all(ntg > 0)) exit
+      enddo
+      do p=1, passes
+         tfull(p) = step_time(sw, .true.) ; tint(p) = step_time(sw, .false.)
+      enddo
+      tf = median(tfull) ; ti = median(tint)
+      print '(A,I0,A,F9.3,A,F9.3,3(A,I0,A,F7.1,A,F10.2),A)', '| '//trim(WP_SCHEMES(s))//' | ', sw%stages(), ' | ', ti, &
+            ' | ', tf, (' | ', ntg(g), ', ', nstar(g), ' | ', nstar(g) * tf, g=1, NTGT), ' |'
+      call sw%destroy
+   enddo
+   endsubroutine work_precision
+
+   function logistic_error(sw, n) result(err)
+   !< n steps of 1/n from u = 1/2 to t = 1 of the logistic equation; the largest error against the exact solution.
+   type(stepper), intent(inout) :: sw
+   integer(I4P),  intent(in)    :: n
+   real(R8P)                    :: err, h
+   integer(I4P)                 :: step
+
+   call set_field(q_d, 0.5_R8P)
+   h = 1._R8P / n
+   do step=1, n
+      call logistic_step(sw, h)
+   enddo
+   err = logistic_max_error(q_d)
+   endfunction logistic_error
+
+   subroutine logistic_step(sw, h)
+   !< One step of the logistic equation through the stepper, the residual evaluated at every stage.
+   type(stepper), intent(inout) :: sw
+   real(R8P),     intent(in)    :: h
+   real(R8P), pointer           :: y(:,:,:,:,:)
+   integer(I4P)                 :: k
+
+   call sw%begin_step(bx, q_d)
+   do k=1, sw%stages()
+      call sw%begin_stage(k, bx, h, q_d)
+      if (sw%stage_state_is_q(k)) then
+         y => q_d
+      else
+         y => sw%stage_state()
+      endif
+      call logistic(y, sw%rhs_register())
+      call sw%end_stage(k, bx, h, q_d)
+   enddo
+   call sw%finish_step(bx, h, q_d)
+   endsubroutine logistic_step
+
+   function step_time(sw, with_residual) result(ms)
+   !< A step's time [ms]: 3 warm-up steps, the median of 7 trials of 20 steps (dt = 1/64), `!$acc wait` before the clock.
+   type(stepper), intent(inout) :: sw
+   logical,       intent(in)    :: with_residual
+   real(R8P)                    :: ms, tt(TRIALS)
+   integer(I8P)                 :: c0, c1, rate
+   integer(I4P)                 :: k, l
+
+   call set_field(q_d, 0.5_R8P)
+   do l=1, WARM
+      call wp_one(sw, with_residual)
+   enddo
+   !$acc wait
+   do k=1, TRIALS
+      call system_clock(c0, rate)
+      do l=1, LAUNCHES
+         call wp_one(sw, with_residual)
+      enddo
+      !$acc wait
+      call system_clock(c1)
+      tt(k) = real(c1 - c0, R8P) / real(rate, R8P) / LAUNCHES * 1.e3_R8P
+   enddo
+   ms = median(tt)
+   endfunction step_time
+
+   subroutine wp_one(sw, with_residual)
+   !< One step of step_time: with the logistic residual at dt = 1/64, or the integrator alone (the residual left in its
+   !< register, as the other operations).
+   type(stepper), intent(inout) :: sw
+   logical,       intent(in)    :: with_residual
+   integer(I4P)                 :: k
+
+   if (with_residual) then
+      call logistic_step(sw, 1._R8P / 64._R8P)
+   else
+      call sw%begin_step(bx, q_d)
+      do k=1, sw%stages()
+         call sw%begin_stage(k, bx, DT, q_d) ; call sw%end_stage(k, bx, DT, q_d)
+      enddo
+      call sw%finish_step(bx, DT, q_d)
+   endif
+   endsubroutine wp_one
+
+   subroutine set_field(u, v)
+   !< u = v over the interior.
+   real(R8P), intent(inout) :: u(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(in)    :: v
+   integer(I4P)             :: b, i, j, k, w
+
+   !$acc parallel loop collapse(5) DEVICEVAR(u)
+   do w=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               do b=1, nb
+                  u(b,i,j,k,w) = v
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine set_field
+
+   subroutine logistic(u, r)
+   !< The residual of the work-precision mode: r = lambda u (1 - u), lambda = 5 + 5 mod(b + i + j + k + v, 7) / 7.
+   real(R8P), intent(in)    :: u(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P), intent(inout) :: r(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   integer(I4P)             :: b, i, j, k, v
+
+   !$acc parallel loop collapse(5) DEVICEVAR(u, r)
+   do v=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               do b=1, nb
+                  r(b,i,j,k,v) = (5._R8P + 5._R8P * mod(b + i + j + k + v, 7) / 7._R8P) * u(b,i,j,k,v) * (1._R8P - u(b,i,j,k,v))
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine logistic
+
+   function logistic_max_error(u) result(e)
+   !< The largest |u - 1 / (1 + exp(-lambda))| over the interior (t = 1, u(0) = 1/2).
+   real(R8P), intent(in) :: u(1:,1-NGC:,1-NGC:,1-NGC:,1:)
+   real(R8P)             :: e
+   integer(I4P)          :: b, i, j, k, v
+
+   e = 0._R8P
+   !$acc parallel loop collapse(5) reduction(max:e) DEVICEVAR(u)
+   do v=1, NV
+      do k=1, NK
+         do j=1, NJ
+            do i=1, NI
+               do b=1, nb
+                  e = max(e, abs(u(b,i,j,k,v) - 1._R8P / (1._R8P + exp(-(5._R8P + 5._R8P * mod(b + i + j + k + v, 7) / 7._R8P)))))
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endfunction logistic_max_error
 
    subroutine decay(u, r, lam)
    !< The caller's residual of op 28: r = -lambda u over the interior.
