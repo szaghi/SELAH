@@ -137,6 +137,11 @@ radius of $K$ instead of $|K|$, its last row signed) are killed by `selah_test_d
 signed weight row) by `notes/analysis-check.py`. A coefficient perturbed in its last printed digit, as #16's plan
 asked, would not be seen by any check: the 15 digits are the tableau's own precision. Before it:
 
+**195 of 195 mutants killed, every mutant run** (2026-12-13/14, #13's G4 and the release: the full run on the code
+after `admissible-implicit`, two runs side by side, `notes/mutation-run-2026-12-13-v070.txt`). Every mutant applied:
+none had lost its anchor since #15's G5. `stage-state-dt` made `selah_test_events` loop, as before; the harness's
+suite timeout counted it a kill. Before it:
+
 **195 of 195 mutants killed** (2026-12-13, before v0.7.0: `admissible-implicit`, `stage_current_admissible()` true
 again for a diagonally implicit scheme or an IMEX pair, which `stage_current` refuses; killed by
 `selah_test_stage_current`, by `--only`, `notes/mutation-run-2026-12-13-admissible.txt`). Before it:
