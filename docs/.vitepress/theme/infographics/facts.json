@@ -1608,7 +1608,8 @@
    "registers": {"butcher": 8},
    "embedded": 0,
    "errorConstant": 0.0027098,
-   "internal": {"butcher": 4.092}
+   "internal": {"butcher": 4.092},
+   "sspDownwind": 1.1785
   },
   {
    "name": "ssp-downwind-85",
@@ -1623,7 +1624,8 @@
    "registers": {"butcher": 9},
    "embedded": 0,
    "errorConstant": 0.0013936,
-   "internal": {"butcher": 3.7208}
+   "internal": {"butcher": 3.7208},
+   "sspDownwind": 1.8757
   },
   {
    "name": "ssp-downwind-95",
@@ -1638,7 +1640,8 @@
    "registers": {"butcher": 10},
    "embedded": 0,
    "errorConstant": 0.00033268,
-   "internal": {"butcher": 2.9234}
+   "internal": {"butcher": 2.9234},
+   "sspDownwind": 2.6958
   },
   {"name": "strang", "constant": "SCHEME_STRANG", "family": "splitting", "flows": 3, "order": 2, "registers": {"splitting": 1}},
   {"name": "yoshida-4", "constant": "SCHEME_YOSHIDA_4", "family": "splitting", "flows": 7, "order": 4, "registers": {"splitting": 1}},

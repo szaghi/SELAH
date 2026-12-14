@@ -83,6 +83,33 @@ def ssp_radius(a, b, hi=1, tol=NEGATIVE):
     return lo if lo > mp.mpf(10) ** -30 else mp.mpf(0)
 
 
+def one_sign_columns(a, b) -> bool:
+    """Every column k of the explicit tableau, a[i][k] for i > k and b[k], has one sign (zeros allowed), and a zero
+    b[k] has a zero column: the tableaux of a downwind scheme (Ruuth & Spiteri 2004, Eq. (2.3); SELAH's
+    selah_tableaux one_sign_columns)."""
+    s = len(b)
+    for k in range(s):
+        col = [a[i][k] for i in range(k + 1, s)]
+        if b[k] == 0:
+            if any(x != 0 for x in col):
+                return False
+        elif any(x * b[k] < 0 for x in col):
+            return False
+    return True
+
+
+def downwind_ssp_radius(a, b, tol=NEGATIVE):
+    """The SSP coefficient with the downwind residual F~ on the stages of negative weight (#16): Kraaijevanger's
+    radius of |K|, the tableau of absolute values (Ruuth & Spiteri 2004; notes/downwind-check.py's monotonicity()).
+    With one sign per column, K = K+ - K- and |K| = K+ + K-, and the stages are a convex combination of forward Euler
+    steps with F and backward ones with F~ exactly where the method of |K| is absolutely monotonic. 0 for a tableau
+    with a column of both signs."""
+    if not one_sign_columns(a, b):
+        return mp.mpf(0)
+    s = len(b)
+    return ssp_radius([[abs(a[i][j]) for j in range(s)] for i in range(s)], [abs(x) for x in b], tol=tol)
+
+
 def ssprk2(s: int):
     """SSPRK(s,2) of Ketcheson (2008): s Euler steps of dt/(s-1), averaged with u^n; C = s - 1. A[i][j] = 1/(s-1) for
     j < i, b_j = 1/s (the Butcher arrays of the Shu-Osher form)."""

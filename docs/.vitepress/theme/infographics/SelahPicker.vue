@@ -5,6 +5,8 @@
 // reason they fail. The bounds, SSP coefficients, orders, evaluations and the cheapest storage form of each scheme are
 // facts.json's (derived from the library's prints and A5, checked by scripts/check_docs.py --facts). The state is
 // plain refs with a default, so the server-rendered page shows the default selection complete; nothing reads `window`.
+// The downwind SSP schemes (#16) need the caller's downwind residual F~: they fit only when "I can write a downwind
+// residual" is set, and their C is then the one with F~ (facts.json sspDownwind).
 // Colours from the theme tokens only (custom.css, .selah-infographic).
 import { computed, ref, useId } from 'vue'
 import { withBase } from 'vitepress'
@@ -15,7 +17,7 @@ withDefaults(defineProps<{ tag?: string }>(), { tag: 'Choose a scheme' })
 const id = useId()
 interface Pick {
   n: string; family: string; g: string; ev: number | null; o: number; C: number; bi: number | null; br: number | null
-  reg: number; form: string; split: boolean; note: string; err: number | null; amp: number | null
+  reg: number; form: string; split: boolean; note: string; err: number | null; amp: number | null; dw: number
 }
 // the implicit families (DIRK, IMEX) are not ranked here: a step bound by stability is the explicit schemes' question;
 // they are listed below, with the families the picker does not rank
@@ -29,7 +31,7 @@ const picks: Pick[] = ranked.map((s) => {
       `two-step: ${word(s.evaluations ?? 0)} evaluation per step after a start-up step; a constant dt`
   }
   return { n: s.name, family: facts.familyLabels[s.family], g: groupOf(s), ev: s.family === 'splitting' ? null : (s.evaluations ?? null),
-    o: s.order, C: s.ssp ?? 0, bi: s.family === 'splitting' ? null : (s.imag ?? 0),
+    o: s.order, C: s.ssp ?? 0, dw: s.sspDownwind ?? 0, bi: s.family === 'splitting' ? null : (s.imag ?? 0),
     br: s.family === 'splitting' ? null : (s.real ?? 0), reg: best?.n ?? 0, form: best?.form.label ?? '',
     split: s.family === 'splitting', note, err: s.errorConstant ?? null,
     amp: s.internal ? (s.internal[best?.form.value ?? 'butcher'] ?? s.internal.butcher ?? null) : null }
@@ -46,11 +48,16 @@ const reg = ref(6)
 const bi = ref(1)
 const br = ref(0)
 const spl = ref(false)
+const down = ref(false)
+
+// the SSP coefficient a scheme gives: with F~ for a downwind scheme
+const cOf = (p: Pick): number => (p.dw > 0 ? p.dw : p.C)
 
 function why(p: Pick): string {
   if (p.split && !spl.value) return 'needs an operator that splits in two exact sub-flows'
+  if (p.dw > 0 && !down.value) return 'needs your downwind residual F̃ on its stages of negative weight'
   if (p.o < ord.value) return `order ${p.o} < ${ord.value}`
-  if (ssp.value && !(p.C > 0)) return 'not SSP'
+  if (ssp.value && !(cOf(p) > 0)) return 'not SSP'
   if (p.reg > reg.value) return `needs ${p.reg} registers`
   if (p.bi !== null && p.bi < bi.value) return `imaginary-axis bound ${fixed(p.bi)} < ${fixed(bi.value, 1)}`
   if (p.br !== null && p.br < br.value) return `real-axis bound ${fixed(p.br)} < ${fixed(br.value, 1)}`
@@ -107,6 +114,8 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
         <legend>Strong stability</legend>
         <label class="tog"><input v-model="ssp" type="checkbox"><span>must be SSP <span class="hint">limiters, shocks,
           positivity</span></span></label>
+        <label class="tog"><input v-model="down" type="checkbox"><span>I can write a downwind residual <span
+          class="hint">F̃, the upwinding reversed: SSP of order 5</span></span></label>
       </fieldset>
       <fieldset>
         <legend>Order at least</legend>
@@ -147,7 +156,7 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
         <li v-for="p in fg.items" :key="p.n" class="card">
           <div class="ch">
             <code class="nm">{{ p.n }}</code>
-            <span v-if="p.C > 0" class="pill ok">SSP C = {{ num(p.C) }}</span>
+            <span v-if="cOf(p) > 0" class="pill ok">SSP C = {{ num(cOf(p)) }}<template v-if="p.dw > 0"> with F̃</template></span>
           </div>
           <div class="kvs">
             <span class="kv"><b>order</b> {{ p.o }}</span>
@@ -175,7 +184,7 @@ const status = computed(() => `${result.value.fit.length} of ${picks.length} sch
           <li v-for="x in ng.items" :key="x.p.n" class="card">
             <div class="ch">
               <code class="nm">{{ x.p.n }}</code>
-              <span v-if="x.p.C > 0" class="pill ok">SSP C = {{ num(x.p.C) }}</span>
+              <span v-if="cOf(x.p) > 0" class="pill ok">SSP C = {{ num(cOf(x.p)) }}<template v-if="x.p.dw > 0"> with F̃</template></span>
             </div>
             <p class="why">{{ x.reason }}</p>
           </li>

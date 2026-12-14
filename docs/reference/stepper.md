@@ -93,7 +93,8 @@ fixed-point stages.
 | `stage_partition(k)` | the partition flow `k` advances (1 or 2) | 0 for a Runge–Kutta form |
 | `stage_euler_fraction(k)` | the forward-Euler step stage `k`'s residual takes, as a fraction of `dt`: $f_k = \max_i \beta_{ik}/\alpha_{ik}$ of the scheme's Shu–Osher form | the step a limiter must make admissible: see [Limiters](#limiters-and-forward-euler-steps). 0 when the scheme is not SSP; a splitting's flow: $c_k$ (0 if negative) |
 | `imag_axis_bound()`, `real_axis_bound()` | the largest $\beta$ with $\lvert R(iy)\rvert \le 1$ on $[0, \beta]$ and with $\lvert R(-x)\rvert \le 1$ on $[0, \beta]$: a mode of frequency $\omega$ (a gyration, a wave) is stable for $\omega\,\Delta t \le$ `imag_axis_bound()`, a decay of rate $\lambda$ for $\lambda\,\Delta t \le$ `real_axis_bound()` | from the stability polynomial of the tableau; 0 for a splitting. euler and ssp-22 have no imaginary-axis interval (0) |
-| `ssp_coefficient()` | the SSP coefficient $C$ of the scheme, from its Shu–Osher form | 0 when the scheme is not SSP, and for a splitting; $\max_k f_k = 1/C$ |
+| `ssp_coefficient()` | the SSP coefficient $C$ of the scheme, from its Shu–Osher form; for a [downwind scheme](#downwind-stages), the one with $\tilde F$ on its stages of negative weight, computed from its tableau (`downwind_ssp_coefficient`) | 0 when the scheme is not SSP, and for a splitting; $\max_k f_k = 1/C$ (a downwind scheme: $f_k = 0$) |
+| `requires_downwind()` | the scheme needs your downwind residual $\tilde F$: `ssp_coefficient()` holds only if you write it where `stage_residual_is_downwind(k)` asks | true for `ssp-downwind-75`, `-85`, `-95` only |
 | `state_aliases_q()` | the form keeps the stage state in `q` (every form but Butcher, multistep and `FORM_IMEX_LOW_STORAGE`) | the per-stage `stage_state_is_q(k)` generalises it |
 | `lookahead(k, bx, dt, q, u)` | in the window of stage `k`, after its residual: $u = q + \Delta t \sum_{r\le k} a_{k+1,r} R_r$ ($b_r$ at the last stage), the state of stage `k+1` (the step's result at the last stage) | Butcher form, an explicit scheme (a DIRK or an IMEX pair stops), any rank; see [Charge-conserving stage currents](/reference/particles#charge-conserving-stage-currents) |
 | `stage_current(k, bx, h, jr, jk)`, `stage_current_in_place(k, bx, jr)`, `stage_current_admissible()` | $J_k = (H - \sum_{r<k} a_{k+1,r} J_r)/a_{k+1,k}$ ($b$ at the last stage): the stage current whose weighted sum with the earlier ones (`jr`, the caller's registers) is `h` (in place: `h` in `jr(..., k)` on entry, $J_k$ there on exit, bitwise the same, #15 5.2); whether every $a_{k+1,k}$ and $b_s$ is non-zero | Butcher form, an explicit scheme, rank 5; stops on an inadmissible scheme; `stage_current_admissible()` is false for a DIRK and an IMEX pair, which `stage_current` refuses |
@@ -214,6 +215,11 @@ call st%finish_step(bx, dt, q)
 These schemes run in the Butcher form only, and `initialize` stops on a downwind tableau with a column of both signs
 (`one_sign_columns`, the condition of Ruuth & Spiteri 2004, Eq. (2.3)). Writing $F$ where $\tilde F$ is asked keeps
 the order (the tableau is of order 5 either way) but loses the strong stability.
+
+`requires_downwind()` is true for these schemes, and `ssp_coefficient()` is then the SSP coefficient with $\tilde F$
+($C = 1.1785$, $1.8757$, $2.6958$; [P2](/verification/properties/ssp-coefficients#the-downwind-ssp-schemes)):
+the forward-Euler step of $F$ and the backward one of $\tilde F$ that bound $\Delta t \le C\,\Delta t_{FE}$ are
+both yours. `stage_euler_fraction(k)` is 0 for them.
 
 ## Residuals already in their register
 

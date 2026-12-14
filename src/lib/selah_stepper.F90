@@ -47,7 +47,9 @@ module selah_stepper
 !< sub-flow is exact, and the composition gives no order guarantee for the time dependence.
 !<
 !< **Forward-Euler steps.** `ssp_coefficient()` is the SSP coefficient C of the scheme, from its Shu–Osher form (0 for a
-!< scheme that is not SSP, and for a splitting). `stage_euler_fraction(k)` is the largest forward-Euler step, as a
+!< scheme that is not SSP, and for a splitting); for a downwind scheme (`requires_downwind()`, "Downwind stages" below)
+!< the one with F~ on its stages of negative weight, computed from its tableau (selah_tableaux
+!< `downwind_ssp_coefficient`), its forward-Euler fractions 0. `stage_euler_fraction(k)` is the largest forward-Euler step, as a
 !< fraction of dt, that the residual of stage k enters in the Shu–Osher form: f_k = max_i beta_ik / alpha_ik
 !< (selah_tableaux `euler_step_fractions`; max_k f_k = 1/C). A limiter that makes the state of stage k plus
 !< f_k dt times its residual admissible (positive, bounded) keeps every later stage and the step admissible. For a
@@ -484,6 +486,7 @@ type :: stepper
       procedure, pass(self) :: stage_needs_residual
       procedure, pass(self) :: stage_needs_explicit_residual
       procedure, pass(self) :: stage_residual_is_downwind
+      procedure, pass(self) :: requires_downwind
       procedure, pass(self) :: first_same_as_last
       procedure, pass(self) :: invalidate_residuals
       procedure, pass(self) :: rkc_set_stages
@@ -1230,6 +1233,8 @@ contains
    elseif (self%form == FORM_LEAPFROG) then ! the start-up's stages (a leapfrog stage is no Euler step: 0)
       so = shu_osher(SCHEME_SSP_22)
       self%ef = euler_step_fractions(so)
+   elseif (self%bt%downwind) then ! #16: C with F~ on the stages of negative weight; no forward-Euler fractions
+      self%cssp = downwind_ssp_coefficient(self%bt)
    elseif (.not. self%dk) then ! a DIRK's stage is no forward-Euler step: 0
       so = shu_osher(self%scheme)
       if (so%stages == self%nstages) then
@@ -3875,6 +3880,16 @@ contains
    if (k < 1_I4P .or. k > self%bt%stages) return
    yes = self%bt%b(k) < 0._R_P
    endfunction stage_residual_is_downwind
+
+   pure function requires_downwind(self) result(yes)
+   !< The scheme needs the caller's downwind residual F~ (see "Downwind stages" above): `ssp_coefficient()` is then the
+   !< SSP coefficient with F~ on the stages `stage_residual_is_downwind(k)` names, and holds only if the caller writes
+   !< F~ there. False for every scheme but the downwind ones.
+   class(stepper), intent(in) :: self !< Stepper.
+   logical                    :: yes  !< F~ is needed.
+
+   yes = self%bt%downwind .and. self%form == FORM_BUTCHER
+   endfunction requires_downwind
 
    pure function first_same_as_last(self) result(yes)
    !< The scheme is first-same-as-last: explicit, a(s,1:s-1) = b(1:s-1), b_s = 0 and c_s = 1 (dopri-54, calvo-65).

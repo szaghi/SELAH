@@ -7,7 +7,7 @@ icon: ssp
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| P2 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P and R4P); the limiter also on the device | no | `selah_test_schemes`, `selah_test_tableau_forms`, `selah_vv_stability`, `selah_test_stage_euler` |
+| P2 | Properties | P | CPU (gfortran, nvfortran, ifx; R8P and R4P); the limiter also on the device | no | `selah_test_schemes`, `selah_test_tableau_forms`, `selah_vv_stability`, `selah_test_stage_euler`, `selah_test_downwind` |
 
 ## Case and scope
 
@@ -48,6 +48,28 @@ scheme of the same stages reaches, and is unbounded for backward Euler):
 | `sspirk-<m>2`, $2 \le m \le 16$ (#14) | $2m$, as Ketcheson, Macdonald & Gottlieb (2009) publish | within $10^{-30}$ |
 | `sspirk-<m>3`, $2 \le m \le 16$ (#14) | $m - 1 + \sqrt{m^2 - 1}$, as published | within $10^{-30}$ |
 | every other DIRK of the catalogue | 0 | |
+
+## The downwind SSP schemes
+
+Ruuth & Spiteri's `ssp-downwind-75`, `-85`, `-95` (#16) have a negative weight, so their radius above is 0. With the
+caller's downwind residual $\tilde F$ on the stages of negative weight their SSP coefficient is the radius of the
+tableau of absolute values $|K|$ (a column has one sign: $K = K^+ - K^-$, $|K| = K^+ + K^-$, and the stages are a
+convex combination of forward Euler steps with $F$ and backward ones with $\tilde F$; Ruuth & Spiteri 2004,
+`notes/downwind.md`). The stepper's `ssp_coefficient()` reports it, computed at `initialize` by
+`downwind_ssp_coefficient` from the typed tableau (never typed in), and `requires_downwind()` is true.
+
+| Scheme | Printed $C$ | `notes/analysis-check.txt` (60 digits) | `ssp_coefficient()` (R8P) | $C/s$ |
+|---|---|---|---|---|
+| `ssp-downwind-75` | 1.178508348471858 | within $10^{-13}$ | within $2.1\cdot10^{-14}$ | 0.168 |
+| `ssp-downwind-85` | 1.875684961641323 | within $10^{-13}$ | within $1.0\cdot10^{-14}$ | 0.234 |
+| `ssp-downwind-95` | 2.695788289294857 | within $10^{-13}$ | within $4.1\cdot10^{-14}$ | 0.300 |
+
+Bounds: within $10^{-13}$ of the printed 15 digits in R8P, $10^{-5}$ in R4P (`selah_test_downwind`). The library's
+bisection does not count a violation below $16\,\varepsilon$, relative to the largest entry: the rounding of an entry
+that vanishes at the optimum. The radius overshoots in proportion to that tolerance ($64\,\varepsilon$ gives
+$1.7\cdot10^{-13}$ on SSP(9,5)), and $4\,\varepsilon$ reads the rounding as a violation ($C$ smaller by
+$10^{-7}$). `stage_euler_fraction(k)` is 0 for these schemes: the per-stage decomposition with backward steps is not
+offered to a limiter.
 
 ## Program
 

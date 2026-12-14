@@ -13,6 +13,7 @@ export interface Scheme {
   order: number
   amplitudeOrder?: string
   ssp?: number
+  sspDownwind?: number // the SSP coefficient with the caller's downwind residual F~ (#16, notes/analysis-check.txt)
   errorConstant?: number // A^(p+1), notes/analysis-check.txt (#14)
   internal?: Record<string, number> // the internal amplification per storage form (#14)
   imag?: number
@@ -67,6 +68,7 @@ export const forms = facts.forms
  *  set of weights, high order from order 7, classical otherwise; the multistep schemes by their prefix. */
 export const groups: { key: string; label: string; link: string }[] = [
   { key: 'rk-ssp', label: 'Runge–Kutta, strong-stability preserving', link: '/reference/schemes#runge–kutta-schemes' },
+  { key: 'rk-downwind', label: 'Runge–Kutta, SSP with a downwind residual', link: '/reference/schemes#downwind-ssp' },
   { key: 'rk-low', label: 'Runge–Kutta, low storage', link: '/reference/schemes#runge–kutta-schemes' },
   { key: 'rk-classical', label: 'Runge–Kutta, classical', link: '/reference/schemes#runge–kutta-schemes' },
   { key: 'rk-high', label: 'Runge–Kutta, high order', link: '/reference/schemes#runge–kutta-schemes' },
@@ -80,6 +82,7 @@ export const groups: { key: string; label: string; link: string }[] = [
 /** The group of a scheme (a key of `groups`). */
 export function groupOf(s: Scheme): string {
   if (s.family === 'rk') {
+    if ((s.sspDownwind ?? 0) > 0) return 'rk-downwind'
     if ((s.ssp ?? 0) > 0) return 'rk-ssp'
     if ('williamson-2n' in s.registers) return 'rk-low'
     if ((s.embedded ?? 0) > 0) return 'rk-embedded'

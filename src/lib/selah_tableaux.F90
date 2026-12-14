@@ -32,6 +32,7 @@ public :: butcher_from_williamson_2n
 public :: shu_osher_from_2r
 public :: is_explicit
 public :: one_sign_columns
+public :: downwind_ssp_coefficient
 public :: is_additive
 public :: imex_low_storage_depth
 public :: ssp_coefficient
@@ -244,6 +245,64 @@ contains
       if (.not. yes) return
    enddo
    endfunction one_sign_columns
+
+   pure function downwind_ssp_coefficient(bt) result(c)
+   !< The SSP coefficient of an explicit tableau with one sign per column (one_sign_columns) when the stages of its
+   !< negative columns evaluate the downwind residual F~ (#16): Kraaijevanger's radius of absolute monotonicity of |K|,
+   !< K = [[A, 0], [b^T, 0]] (Ruuth & Spiteri 2004; notes/downwind.md). With P = (I + r|K|)^-1, the stages are a convex
+   !< combination of forward Euler steps with F and backward ones with F~ of size dt/r while P|K| >= 0 and P 1 >= 0; C
+   !< is the largest such r, found by bisection (the set of such r is an interval). An entry that vanishes at the
+   !< optimum comes out at about the coefficients' rounding: violations below 16 eps(R_P), relative to the largest
+   !< entry, are not counted (notes/analysis.py's rule). The radius overshoots in proportion to that tolerance: with
+   !< the printed 15 digits, 16 eps gives the published C within 4.1e-14 in R8P, 64 eps 1.7e-13, while 4 eps reads
+   !< the rounding of a vanishing entry as a violation (C 1e-7 too small). 0 for a tableau with a column of both
+   !< signs, or not SSP.
+   type(butcher_tableau), intent(in) :: bt   !< Butcher tableau, explicit.
+   real(R_P)                         :: c    !< SSP coefficient with F~ on the negative columns.
+   real(R_P), parameter              :: TOL = 16._R_P * epsilon(1._R_P) !< Above the typed digits' rounding.
+   real(R_P), allocatable            :: k(:,:)  !< |K|.
+   real(R_P)                         :: lo, up  !< Bracket.
+   integer(I4P)                      :: n, it   !< Size, iteration.
+
+   c = 0._R_P
+   if (.not. one_sign_columns(bt)) return
+   n = bt%stages + 1_I4P
+   allocate(k(n,n))
+   k = 0._R_P
+   k(1:bt%stages,1:bt%stages) = abs(bt%a)
+   k(n,1:bt%stages) = abs(bt%b)
+   if (.not. monotone(sqrt(TOL))) return
+   lo = 0._R_P ; up = 1._R_P
+   do it=1, 60 ! bracket: C is below 2^60 for every scheme of the catalogue
+      if (.not. monotone(up)) exit
+      lo = up ; up = 2._R_P * up
+   enddo
+   do it=1, 200
+      if (up - lo <= 4._R_P * epsilon(1._R_P) * up) exit
+      c = 0.5_R_P * (lo + up)
+      if (monotone(c)) then
+         lo = c
+      else
+         up = c
+      endif
+   enddo
+   c = lo
+   contains
+      pure function monotone(r) result(yes)
+      !< P|K| >= 0 and P 1 >= 0 at r, P = (I + r|K|)^-1, by forward substitution (|K| is strictly lower triangular).
+      real(R_P), intent(in) :: r          !< Radius tried.
+      logical               :: yes        !< Absolutely monotonic at r.
+      real(R_P)             :: pk(n,n)    !< P|K|.
+      real(R_P)             :: p1(n)      !< P 1.
+      integer(I4P)          :: i          !< Row.
+
+      do i=1, n ! (I + r|K|) X = Y row by row: X(i,:) = Y(i,:) - r sum_{j<i} |K|(i,j) X(j,:)
+         pk(i,:) = k(i,:) - r * matmul(k(i,1:i-1), pk(1:i-1,:))
+         p1(i) = 1._R_P - r * dot_product(k(i,1:i-1), p1(1:i-1))
+      enddo
+      yes = all(pk >= -TOL * max(1._R_P, maxval(abs(pk)))) .and. all(p1 >= -TOL)
+      endfunction monotone
+   endfunction downwind_ssp_coefficient
 
    pure function imex_low_storage_depth(bt) result(r)
    !< The low-storage depth of an additive pair (Cavaglieri & Bewley 2015, [rR]): the smallest r >= 2 with

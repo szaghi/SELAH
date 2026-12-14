@@ -494,7 +494,11 @@ $b_k < 0$; every other column is $\ge 0$ (issue #16).
 Typed from the paper's 15 decimals (`notes/methods/ssp-downwind-*.json`) and checked by `notes/methods-check.py`: order
 5 within $1.6\cdot10^{-15}$, an order-6 condition missed by 0.08 to 0.79. `notes/downwind-check.py` recomputes the
 three $C$ to $10^{-13}$ and reaches the same methods by its own search (`notes/downwind.md`). They run in the Butcher
-form ($s + 1$ registers). Below order 5 downwinding gains nothing (Ruuth & Spiteri 2004, Thms. 3.1, 3.4–3.6, 3.9).
+form ($s + 1$ registers): on the stages `stage_residual_is_downwind(k)` names, the caller writes $\tilde F$ into the
+residual register ([Stepper: downwind stages](/reference/stepper#downwind-stages)). The stepper's `ssp_coefficient()`
+is $C$ with $\tilde F$, computed from the tableau (`downwind_ssp_coefficient`; the main table's column, the radius
+of the arrays themselves, is 0), and `requires_downwind()` is true; the [picker](/#pick-a-scheme) offers them only
+to a caller who can write $\tilde F$. Below order 5 downwinding gains nothing (Ruuth & Spiteri 2004, Thms. 3.1, 3.4–3.6, 3.9).
 
 ### Every tableau
 

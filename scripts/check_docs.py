@@ -902,10 +902,15 @@ def _analysis_facts(root: Path) -> dict:
     """From notes/analysis-check.txt (#14): per explicit scheme its principal error A^(p+1), and its internal
     amplification per storage form, keyed as the registers of facts.json (butcher, shu-osher-2r, williamson-2n)."""
     path = root / 'notes/analysis-check.txt'
-    out: dict = {'error': {}, 'internal': {}}
+    out: dict = {'error': {}, 'internal': {}, 'downwind': {}}
     if not path.is_file():
         return out
     text = path.read_text()
+    if '# SSP coefficient with a downwind residual' in text:  # #16 1.3: C with F~ on the negative stages
+        for ln in text.split('# SSP coefficient with a downwind residual')[1].split('\n\n')[0].splitlines()[2:]:
+            t = ln.split()
+            if len(t) >= 3:
+                out['downwind'][t[0]] = round(float(t[2]), 4)
     if '# Error constants' in text:
         for ln in text.split('# Error constants')[1].split('\n\n')[0].splitlines()[2:]:
             t = ln.split()
@@ -1073,6 +1078,8 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
             entry['errorConstant'] = analysis['error'][name]
         if name in analysis['internal']:
             entry['internal'] = analysis['internal'][name]
+        if name in analysis['downwind']:
+            entry['sspDownwind'] = analysis['downwind'][name]
         schemes.append(entry)
 
     # the splittings: tableaux.txt and catalogue.txt (the library's prints); Lie from selah_additive_splitting.F90
@@ -1726,6 +1733,9 @@ EXAMPLES_EXEMPT: dict[str, str] = {
     'one_sign_columns': "#16 1.2: initialize's check of a downwind tableau, which the stepper reference documents; the "
                         'example of 1.4 runs the schemes through the stepper',
     'stepper%stage_residual_is_downwind': '#16 1.2: the downwind stage flag; the example that calls it comes with 1.4',
+    'downwind_ssp_coefficient': "#16 1.3: the stepper calls it for a downwind scheme's ssp_coefficient(); the example of "
+                                '1.4 prints that',
+    'stepper%requires_downwind': '#16 1.3: whether the scheme needs F~; the example that calls it comes with 1.4',
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
            '*-r4 builds make R_P equal to R4P, which the storage recipe prints through R_P)',
     'selah_stage_current': "the box kernel behind stepper%stage_current, which passes it the tableau's row; Tutorial "

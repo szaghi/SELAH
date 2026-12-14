@@ -68,6 +68,11 @@ STATED.update({'ssprk-93': mp.mpf(6), 'ssprk-163': mp.mpf(12)})
 STATED.update({f'sspirk-{m}2': mp.mpf(2 * m) for m in range(2, 17)})  # Ketcheson, Macdonald & Gottlieb (2009)
 STATED.update({f'sspirk-{m}3': m - 1 + mp.sqrt(m * m - 1) for m in range(2, 17)})  # eqs. (17), (18): 2m, m-1+sqrt(m^2-1)
 PUBLISHED_C = {'ssp-63': mp.mpf('3.51839230899685')}  # Ruuth (2006), Table 1: 15 digits, checked within 1e-9
+DOWNWIND_TOL = mp.mpf(10) ** -13  # #16 1.3: the downwind C of the three schemes against the printed ones
+# the negativity threshold of the downwind radius for 15 printed digits: their rounding (5e-16 an entry) accumulated in
+# the entries that vanish at the optimum. 1e-15 reads it as a violation (C 1e-7 low); the order conditions' 1e-14
+# overshoots (1.2e-13 on SSP(9,5)); 5e-15 gives the printed C within 6e-14
+DOWNWIND_NEGATIVE = mp.mpf('5e-15')
 TOL_R8P = 64 * EPS_R8P  # the dump's coefficients: R8P digits
 
 
@@ -476,6 +481,21 @@ def main() -> int:
         failures += [] if ok else [f'{name}: C {fmt(c)} vs stored {fmt(stored)}']
         rel = 'equal' if abs(c - stored) <= tol else 'larger'
         print(f'stored form of {name}: {fmt(stored)}, Butcher C {rel}  {"ok" if ok else "FAIL"}')
+    print('\n# SSP coefficient with a downwind residual (#16): Kraaijevanger\'s radius of |K|, F~ on the stages of '
+          'negative weight')
+    print(f"{'scheme':18s} {'s':>3s}  {'C (downwind)':22s} {'printed':18s} difference")
+    for f in sorted(DATA.glob('*.json')):
+        data = json.loads(f.read_text())
+        if 'downwind' not in data:
+            continue
+        name = data['name']
+        a, b, tol = exp[name]
+        c = analysis.downwind_ssp_radius(a, b, tol=DOWNWIND_NEGATIVE if data.get('digits') == 15 else tol)
+        want = mp.mpf(data['downwind']['ssp_coefficient'])
+        ok = abs(c - want) <= DOWNWIND_TOL
+        failures += [] if ok else [f'{name}: downwind C = {fmt(c)}, printed {fmt(want)}']
+        print(f'{name:18s} {len(b):3d}  {fmt(c):22s} {data["downwind"]["ssp_coefficient"]:18s} '
+              f'{mp.nstr(abs(c - want), 3)} (<= 1e-13 {"ok" if ok else "FAIL"})')
     print('\n# Internal amplification (Ketcheson, Loczi & Parsani 2014): max over S of |theta_w(z)|, per stored form')
     print(f"{'scheme':18s} {'form':14s} {'amplification':>13s}  {'z*':>18s}  {'R4P floor/step':>14s}  bound(z*)")
     for name, form, amp, z, bound in internal_table(lib):

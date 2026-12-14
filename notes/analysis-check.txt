@@ -241,6 +241,12 @@ stored form of ssprk-93: 6.0, Butcher C equal  ok
 stored form of ssprk-163: 12.0, Butcher C equal  ok
 stored form of ssp-63: 3.51839230899684, Butcher C equal  ok
 
+# SSP coefficient with a downwind residual (#16): Kraaijevanger's radius of |K|, F~ on the stages of negative weight
+scheme               s  C (downwind)           printed            difference
+ssp-downwind-75      7  1.17850834847189       1.178508348471858  3.16e-14 (<= 1e-13 ok)
+ssp-downwind-85      8  1.87568496164134       1.875684961641323  1.53e-14 (<= 1e-13 ok)
+ssp-downwind-95      9  2.69578828929492       2.695788289294857  5.87e-14 (<= 1e-13 ok)
+
 # Internal amplification (Ketcheson, Loczi & Parsani 2014): max over S of |theta_w(z)|, per stored form
 scheme             form           amplification                  z*  R4P floor/step  bound(z*)
 euler              butcher               1.0000   -0.0000  +0.0031i        5.96e-08  1.0031
