@@ -319,6 +319,18 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
   `sspirk-33`, `sspirk-43`, `sspirk-53`, `sspirk-63`, `sspirk-73`, `sspirk-83`, `sspirk-93`, `sspirk-103`,
   `sspirk-113`, `sspirk-123`, `sspirk-133`, `sspirk-143`, `sspirk-153`, `sspirk-163`.
 
+### Fully implicit Runge–Kutta schemes (issue #17)
+
+- J. C. Butcher, *Implicit Runge–Kutta processes*, Math. Comp. 18 (1964) 50–64. The Gauss methods, `gauss-2` and
+  `gauss-3`.
+- B. L. Ehle, *On Padé approximations to the exponential function and A-stable methods for the numerical solution of
+  initial value problems*, Research Report CSRR 2010, University of Waterloo (1969). The Radau IIA methods,
+  `radau-iia-2` and `radau-iia-3`.
+- F. H. Chipman, *A-stable Runge–Kutta processes*, BIT 11 (1971) 384–388. The Lobatto IIIC methods, `lobatto-iiic-2`
+  and `lobatto-iiic-3`.
+- E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer (1996), IV.5: every tableau
+  of the six as typed in `notes/methods/firk/`, in closed form; IV.12, their algebraic stability.
+
 ### IMEX (additive) Runge–Kutta pairs (issue #13)
 
 Each pair is in `notes/methods/imex/<name>.json` with where it was read, checked by `notes/dirk-imex-check.py` on the

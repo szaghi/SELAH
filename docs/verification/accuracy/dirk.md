@@ -73,7 +73,9 @@ tableau (`notes/analysis-check.txt`, the column of the [DIRK table](/reference/s
 Of the DIRKs only `backward-euler`, `gauss-1` (the implicit midpoint rule, $M = 0$) and `crouzeix-3` ($M$ singular,
 $\lambda_{\min} = 0$ to 60 digits) are; `trapezoid` is A-stable and not B-stable ($\lambda_{\min} = -1/4$), and every
 L-stable DIRK of the catalogue has a negative weight or an indefinite $M$. Of the IMEX pairs' implicit tableaux:
-`ars-111`, `ars-121`, `ars-122`, `ars-233`, `cb-3a` and `pr-ssp2-222`. Checked: the verdicts on `backward-euler`,
+`ars-111`, `ars-121`, `ars-122`, `ars-233`, `cb-3a` and `pr-ssp2-222`. The fully implicit tableaux of #17 (`gauss-2`,
+`gauss-3`, `radau-iia-2`, `radau-iia-3`, `lobatto-iiic-2`, `lobatto-iiic-3`) are all algebraically stable,
+$\lambda_{\min}(M)$ zero to 60 digits, as Hairer & Wanner II, IV.12 states for the three families. Checked: the verdicts on `backward-euler`,
 `gauss-1` and `trapezoid` (Hairer & Wanner II, IV.12) and `crouzeix-3`'s; a planted tableau with $b_2 < 0$ rejected.
 
 ## Findings

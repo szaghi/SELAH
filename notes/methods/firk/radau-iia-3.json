@@ -1,0 +1,49 @@
+{
+ "name": "radau-iia-3",
+ "title": "The three-stage Radau IIA method, order 5",
+ "source": "Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5",
+ "provenance": "Closed form (surds) as printed in the source's table.",
+ "fully_implicit": true,
+ "exact": true,
+ "digits": null,
+ "stages": 3,
+ "order": 5,
+ "embedded_order": 0,
+ "c": [
+  "(4-sqrt(6))/10",
+  "(4+sqrt(6))/10",
+  "1"
+ ],
+ "a": [
+  [
+   "(88-7*sqrt(6))/360",
+   "(296-169*sqrt(6))/1800",
+   "(-2+3*sqrt(6))/225"
+  ],
+  [
+   "(296+169*sqrt(6))/1800",
+   "(88+7*sqrt(6))/360",
+   "(-2-3*sqrt(6))/225"
+  ],
+  [
+   "(16-sqrt(6))/36",
+   "(16+sqrt(6))/36",
+   "1/9"
+  ]
+ ],
+ "b": [
+  "(16-sqrt(6))/36",
+  "(16+sqrt(6))/36",
+  "1/9"
+ ],
+ "stated": {
+  "stage_order": 3,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "algebraically_stable": true
+ },
+ "note": "The method of Hairer's radau5; stiffly accurate.",
+ "cite": "Ehle (1969); Hairer & Wanner (1996), IV.5"
+}

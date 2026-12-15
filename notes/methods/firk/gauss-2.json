@@ -1,0 +1,40 @@
+{
+ "name": "gauss-2",
+ "title": "The two-stage Gauss method, order 4",
+ "source": "Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5",
+ "provenance": "Closed form (surds) as printed in the source's table.",
+ "fully_implicit": true,
+ "exact": true,
+ "digits": null,
+ "stages": 2,
+ "order": 4,
+ "embedded_order": 0,
+ "c": [
+  "1/2-sqrt(3)/6",
+  "1/2+sqrt(3)/6"
+ ],
+ "a": [
+  [
+   "1/4",
+   "1/4-sqrt(3)/6"
+  ],
+  [
+   "1/4+sqrt(3)/6",
+   "1/4"
+  ]
+ ],
+ "b": [
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "stiffly_accurate": false,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "1",
+  "algebraically_stable": true
+ },
+ "note": "Symplectic and symmetric; R(-inf) = 1.",
+ "cite": "Butcher (1964); Hairer & Wanner (1996), IV.5"
+}

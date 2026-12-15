@@ -35,12 +35,16 @@ Usage:
     python3 -I notes/dirk-imex-check.py --polish NAME     a DIRK published as decimals, projected onto its conditions
     python3 -I notes/dirk-imex-check.py --fortran NAME    the Fortran select-case block of one DIRK tableau
     python3 -I notes/dirk-imex-check.py --module-imex [NAMES]  selah_schemes_imex.F90, the IMEX pairs
+    python3 -I notes/dirk-imex-check.py --module-firk [NAMES]  selah_schemes_firk.F90, the fully implicit tableaux
 
 The JSON format is notes/methods-check.py's with these differences: a DIRK's row i of "a" holds a(i,1:i), its
 diagonal included; a pair has "c_ex", "a_ex" (row i: a_ex(i,1:i-1)), "b_ex", "b_hat_ex" and "c_im", "a_im" (row i:
 a_im(i,1:i)), "b_im", "b_hat_im", and "type" (I, II or ARS); "symbols" names algebraic numbers, as
 "root(6,-18,9,-1; 0.43)" (the root of 6x^3 - 18x^2 + 9x - 1 nearest 0.43), that the coefficients may use
-("-3/2*g**2+4*g-1/4"). Exit status: 0 when every tableau passes (and every "expect": "fail" fails), 1 otherwise.
+("-3/2*g**2+4*g-1/4"). A fully implicit tableau (notes/methods/firk/<name>.json, SELAH issue #17) has
+"fully_implicit": true and every row of "a" full (s entries): its A-stability takes the poles of R from A's
+eigenvalues, and its algebraic stability (b >= 0, M = BA + A^T B - bb^T >= 0) is checked against "stated". Exit
+status: 0 when every tableau passes (and every "expect": "fail" fails), 1 otherwise.
 """
 
 from __future__ import annotations
@@ -187,7 +191,8 @@ class Scheme:
     def read(self, data, sfx, strict):
         s = self.s
         rows = data['a' + sfx]
-        want = [i if strict else i + 1 for i in range(s)]
+        full = bool(data.get('fully_implicit'))
+        want = [s if full else (i if strict else i + 1) for i in range(s)]
         if len(rows) != s or [len(r) for r in rows] != want:
             raise ValueError(f"{self.name}: a{sfx} rows must hold {want} entries")
         a = [[Fraction(0)] * s for _ in range(s)]
@@ -311,8 +316,12 @@ class Scheme:
         return [pc[k] for k in range(n + 1)], [qc[k] for k in range(n + 1)]
 
     def a_stable(self, t, tol):
-        """Poles 1/a_ii in the right half-plane (or at infinity) and E(y) = |Q(iy)|^2 - |P(iy)|^2 >= 0."""
-        if any(t['am'][i, i] < -tol for i in range(self.s)):
+        """Poles 1/a_ii in the right half-plane (or at infinity) and E(y) = |Q(iy)|^2 - |P(iy)|^2 >= 0; for a fully
+        implicit tableau the poles are 1/lambda for the eigenvalues lambda of A, so every Re lambda >= 0."""
+        if self.data.get('fully_implicit'):
+            if any(mp.re(x) < -tol for x in mp.eig(t['am'], left=False, right=False)):
+                return False
+        elif any(t['am'][i, i] < -tol for i in range(self.s)):
             return False
         p, q = self.poly_pq(t)
         def at(c, y):
@@ -370,7 +379,7 @@ def check(data: dict) -> tuple[bool, list[str]]:
     stated = data.get('stated', {}) or {}
     rd = sc.row_defect()
     ok &= rd <= tol
-    kind = 'pair (type ' + data.get('type', '?') + ')' if sc.pair else 'DIRK'
+    kind = 'pair (type ' + data.get('type', '?') + ')' if sc.pair else ('FIRK' if data.get('fully_implicit') else 'DIRK')
     lines.append(f'{name}: {kind}, {sc.s} stages, c = A 1 within {mp.nstr(rd, 3)}'
                  f'{"" if rd <= tol else "  FAIL"}')
     orders = {'b': int(data['order'])}
@@ -418,6 +427,10 @@ def check(data: dict) -> tuple[bool, list[str]]:
     # what the source states
     comp = {'stage_order': q, 'stiffly_accurate': sa, 'A_stable': astab, 'L_stable': lstab,
             'weak_stage_order': qw}
+    if data.get('fully_implicit'):  # algebraic stability (notes/analysis.py, the same function analysis-check uses)
+        bpos, lmin = analysis.algebraic_stability(tim['am'], tim['wm']['b'])
+        comp['algebraically_stable'] = bpos and lmin >= -max(mp.mpf(10) ** -40, tol)
+        lines.append(f"  algebraic stability: b >= 0 {bpos}, lambda_min(M) = {mp.nstr(lmin, 4)}")
     for key, val in comp.items():
         want = stated.get(key)
         if want is None:
@@ -573,7 +586,8 @@ def polish(data: dict) -> dict:
 
 # ------------------------------------------------------------------------------------------------ Prothero-Robinson
 def pr_errors(data: dict, lam, hs, T=mp.mpf(1)):
-    """Global error at T of y' = lam (y - g) + g', g = sin(t + 1/2), y(0) = g(0): DIRK stages solved exactly."""
+    """Global error at T of y' = lam (y - g) + g', g = sin(t + 1/2), y(0) = g(0): the stages solved exactly (a DIRK's
+    one after the other, a fully implicit tableau's together)."""
     sc = Scheme(data)
     t = sc.tab[IMPLICIT]
     a, b, c = t['am'], t['wm']['b'], t['cm']
@@ -584,6 +598,13 @@ def pr_errors(data: dict, lam, hs, T=mp.mpf(1)):
         n = int(mp.nint(T / h))
         y, tn = g(0), mp.mpf(0)
         for _ in range(n):
+            if data.get('fully_implicit'):  # the coupled stages: (I - h lam A) K = lam (y - g(t_i)) + g'(t_i)
+                ts = [tn + c[i] * h for i in range(sc.s)]
+                m = mp.eye(sc.s) - h * lam * a
+                K = mp.lu_solve(m, mp.matrix([lam * (y - g(x)) + dg(x) for x in ts]))
+                y = y + h * sum(b[i] * K[i] for i in range(sc.s))
+                tn += h
+                continue
             K = []
             for i in range(sc.s):
                 ti = tn + c[i] * h
@@ -644,7 +665,7 @@ def summary(data: list[dict]) -> int:
         a_ok = sc.a_stable(t, max(mp.mpf(10) ** -30, 100 * tol))
         l_ok = a_ok and abs(rinf) <= max(mp.mpf(10) ** -30, 100 * tol)
         order = f"{d['order']}" + (f"({d['embedded_order']})" if int(d.get('embedded_order') or 0) else '')
-        kind = f"IMEX {d.get('type', '')}" if sc.pair else ('ESDIRK' if abs(t['am'][0, 0]) <= ptol else
+        kind = f"IMEX {d.get('type', '')}" if sc.pair else 'FIRK' if d.get('fully_implicit') else ('ESDIRK' if abs(t['am'][0, 0]) <= ptol else
                                                           'SDIRK' if len({mp.nstr(t['am'][i, i], 20) for i in range(sc.s)}) == 1
                                                           else 'DIRK')
         slope = '' if sc.pair else mp.nstr(pr_slope(d), 3)
@@ -698,7 +719,7 @@ def fortran(data: dict) -> str:
         out.append(f'      allocate(bt%b_hat({s})) ; bt%b_hat = 0._R_P')
         out.append(f"      bt%embedded_order = {data['embedded_order']}_I4P")
     for i in range(s):
-        for j in range(i + 1):
+        for j in range(s if data.get('fully_implicit') else i + 1):
             if t['a'][i][j] != 0:
                 out.append(f'      bt%a({i + 1},{j + 1}) = {literal(t["a"][i][j])}')
     for key, w in t['w'].items():
@@ -801,7 +822,7 @@ endmodule selah_schemes_imex
 
 def module(names: list[str]) -> str:
     """The Fortran module selah_schemes_dirk.F90, generated from the catalogue's DIRK files (each checked first)."""
-    tables = [d for d in load(names) if 'a_im' not in d and d.get('expect') != 'fail']
+    tables = [d for d in load(names) if 'a_im' not in d and d.get('expect') != 'fail' and not d.get('fully_implicit')]
     for d in tables:
         ok, lines = check(d)
         if not ok:
@@ -853,8 +874,62 @@ endmodule selah_schemes_dirk
     return head + '\n'.join(fortran(d) for d in tables) + tail
 
 
+def module_firk(names: list[str]) -> str:
+    """The Fortran module selah_schemes_firk.F90, generated from the fully implicit tableaux (each checked first)."""
+    tables = [d for d in load(names) if d.get('fully_implicit')]
+    for d in tables:
+        ok, lines = check(d)
+        if not ok:
+            raise SystemExit('\n'.join(lines))
+    head = """!< SELAH, L0: the fully implicit Runge–Kutta tableaux of issue #17 (generated: do not edit).
+module selah_schemes_firk
+!< SELAH, L0: the fully implicit Runge–Kutta tableaux of issue #17 (generated: do not edit).
+!<
+!< Written by `python3 -I notes/dirk-imex-check.py --module-firk > src/lib/selah_schemes_firk.F90` from the published
+!< coefficients in `notes/methods/firk/<name>.json`, after it has checked each tableau against every order condition up
+!< to its order in 100-digit arithmetic (and its stage order, stiff accuracy, stiff limits and algebraic stability
+!< against what its source states). Rationals whose numerator and denominator are exact in single precision are typed
+!< p/q; every other coefficient as 40 significant digits, rounded once by the compiler. A is full: every stage couples
+!< every other. The scheme names and FIRK_SCHEMES live in selah_schemes, whose `butcher` reaches `butcher_firk`.
+use penf, only : I4P
+use selah_kind_parameters, only : R_P
+use selah_tableaux, only : butcher_tableau
+implicit none
+private
+public :: butcher_firk
+
+contains
+   pure function butcher_firk(scheme) result(bt)
+   !< Butcher tableau of one of these schemes (0 stages if the name is not one of them).
+   character(*), intent(in) :: scheme !< Scheme name.
+   type(butcher_tableau)    :: bt     !< Tableau.
+
+   select case(trim(adjustl(scheme)))
+"""
+    tail = """
+   endselect
+   endfunction butcher_firk
+
+   pure function zero_tableau(s, p) result(bt)
+   !< A zero Butcher tableau of s stages and declared order p (as selah_schemes's).
+   integer(I4P), intent(in) :: s  !< Stages.
+   integer(I4P), intent(in) :: p  !< Order.
+   type(butcher_tableau)    :: bt !< Tableau.
+
+   bt%stages = s
+   bt%order = p
+   allocate(bt%a(s,s), bt%b(s), bt%c(s))
+   bt%a = 0._R_P
+   bt%b = 0._R_P
+   bt%c = 0._R_P
+   endfunction zero_tableau
+endmodule selah_schemes_firk
+"""
+    return head + '\n'.join(fortran(d) for d in tables) + tail
+
+
 def load(names: list[str]) -> list[dict]:
-    files = sorted(DATA.glob('dirk/*.json')) + sorted(DATA.glob('imex/*.json'))
+    files = sorted(DATA.glob('dirk/*.json')) + sorted(DATA.glob('imex/*.json')) + sorted(DATA.glob('firk/*.json'))
     found = [json.loads(f.read_text()) for f in files]
     return [d for d in found if not names or d['name'] in names or d.get('scheme') in names]
 
@@ -871,7 +946,9 @@ def main() -> int:
     ap.add_argument('--module', action='store_true', help='print selah_schemes_dirk.F90 (the DIRKs named, else all)')
     ap.add_argument('--module-imex', action='store_true',
                     help='print selah_schemes_imex.F90 (the IMEX pairs named, else all)')
-    ap.add_argument('--data', type=Path, help='the directory holding dirk/ and imex/ (default notes/methods)')
+    ap.add_argument('--module-firk', action='store_true',
+                    help='print selah_schemes_firk.F90 (the fully implicit tableaux named, else all)')
+    ap.add_argument('--data', type=Path, help='the directory holding dirk/, imex/ and firk/ (default notes/methods)')
     args = ap.parse_args()
     if args.data:
         global DATA
@@ -892,6 +969,9 @@ def main() -> int:
         return 0
     if args.module_imex:
         sys.stdout.write(module_imex(args.names))
+        return 0
+    if args.module_firk:
+        sys.stdout.write(module_firk(args.names))
         return 0
     if args.trees:
         for k in range(1, 8):

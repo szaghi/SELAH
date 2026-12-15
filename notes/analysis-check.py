@@ -258,8 +258,8 @@ def error_section() -> list[str]:
 
 
 def implicit_tableaux() -> list:
-    """(name, kind, A, b, tol) for every DIRK and the implicit tableau of every IMEX pair (the misprinted variants left
-    out)."""
+    """(name, kind, A, b, tol) for every DIRK, the implicit tableau of every IMEX pair (the misprinted variants left
+    out) and every fully implicit tableau (#17)."""
     out = [(n, 'dirk', a, b, tol) for n, (a, b, tol) in sorted(dirk_json().items())]
     for f in sorted(DATA.glob('imex/*.json')):
         d = json.loads(f.read_text())
@@ -268,6 +268,11 @@ def implicit_tableaux() -> list:
         sc = dirk.Scheme(d)
         t = sc.tab[dirk.IMPLICIT]
         out.append((d.get('scheme', d['name']), 'imex', t['am'], t['wm']['b'], coefficient_tol(d, sc.exact)))
+    for f in sorted(DATA.glob('firk/*.json')):  # the fully implicit tableaux of #17
+        d = json.loads(f.read_text())
+        sc = dirk.Scheme(d)
+        t = sc.tab[dirk.IMPLICIT]
+        out.append((d['name'], 'firk', t['am'], t['wm']['b'], coefficient_tol(d, sc.exact)))
     return out
 
 
@@ -281,13 +286,15 @@ def algebraic_section():
         verdict[name] = stable = bpos and lmin >= -max(tol, analysis.NEGATIVE) * max(1, sum(abs(x) for x in b))
         lines.append(f'{name:18s} {kind:6s} {str(bpos):>7s} {mp.nstr(lmin, 6, min_fixed=-4, max_fixed=4):>15s}  '
                      f'{"yes" if stable else "no"}')
-    for name, want in (('backward-euler', True), ('gauss-1', True), ('crouzeix-3', True), ('trapezoid', False)):
+    for name, want in (('backward-euler', True), ('gauss-1', True), ('crouzeix-3', True), ('trapezoid', False),
+                       ('gauss-3', True), ('radau-iia-3', True), ('lobatto-iiic-3', True)):
         if verdict.get(name) != want:
             bad.append(f'{name}: algebraically stable {verdict.get(name)}, stated {want}')
     planted = analysis.algebraic_stability([[mp.mpf(1), 0], [mp.mpf(-1), mp.mpf(1)]], [mp.mpf(3) / 2, mp.mpf(-1) / 2])
     if planted[0]:
         bad.append('a planted weight b_2 < 0 is not rejected')
-    lines.append(f'backward-euler and gauss-1 algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 '
+    lines.append(f'backward-euler, gauss-1, and Gauss, Radau IIA and Lobatto IIIC algebraically stable, trapezoid not '
+                 f'(Hairer & Wanner II, IV.12); crouzeix-3 '
                  f'computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 '
                  f'rejected: {"ok" if not bad else "; ".join(bad)}')
     return lines, bad

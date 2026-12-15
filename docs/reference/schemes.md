@@ -635,6 +635,35 @@ $a_{41} = 12698/37375$), with which the method has order 4 exactly, its embedded
 = -0.5$ as the review states. `notes/dirk-imex-check.py` found it; `kc-sdirk-43` is the corrected tableau, the printed
 one is kept in `notes/methods/dirk/kc-sdirk-43-printed.json`, which the checker must reject.
 
+## Fully implicit Runge–Kutta schemes
+
+A fully implicit scheme has a full $A$: every stage depends on every other, and the $s$ stages
+$Y_i = u^n + \Delta t\sum_j a_{ij}R(t^n + c_j\Delta t, Y_j)$ are one coupled system of $s$ times the field's size.
+Gauss, Radau IIA and Lobatto IIIC are the collocation-type families of production stiff solvers: A-stable and
+algebraically stable (hence B-stable), with orders $2s$, $2s - 1$ and $2s - 2$ and stage orders $s$, $s$ and $s - 1$.
+`FIRK_SCHEMES` lists them (#17, D1: up to three stages); `is_fully_implicit` tells them, and they are neither in
+`RK_SCHEMES` nor in `DIRK_SCHEMES`. No stage follows from the ones before it, so they have no Butcher form
+(`registers_needed` gives $-1$): the stepper runs them in a form of their own, an iteration window over the $s$ stages
+(#17, 1.2).
+
+| Name | Stages | Order | Stage order | Stiffly accurate | Stability | $R(-\infty)$ | Algebraically stable | Source |
+|---|---|---|---|---|---|---|---|---|
+| `gauss-2` | 2 | 4 | 2 | no | A-stable, symplectic | 1 | yes | Butcher (1964); Hairer & Wanner (1996), IV.5 |
+| `gauss-3` | 3 | 6 | 3 | no | A-stable, symplectic | $-1$ | yes | Butcher (1964); Hairer & Wanner (1996), IV.5 |
+| `radau-iia-2` | 2 | 3 | 2 | yes | L-stable | 0 | yes | Ehle (1969); Hairer & Wanner (1996), IV.5 |
+| `radau-iia-3` | 3 | 5 | 3 | yes | L-stable | 0 | yes | Ehle (1969); Hairer & Wanner (1996), IV.5; the method of Hairer's `radau5` |
+| `lobatto-iiic-2` | 2 | 2 | 1 | yes | L-stable | 0 | yes | Chipman (1971); Hairer & Wanner (1996), IV.5 |
+| `lobatto-iiic-3` | 3 | 4 | 2 | yes | L-stable | 0 | yes | Chipman (1971); Hairer & Wanner (1996), IV.5 |
+
+Every coefficient comes from `notes/methods/firk/<name>.json` in exact surds, checked by `notes/dirk-imex-check.py`
+in 100 digits (the order conditions to $10^{-60}$ and one of the next order missed, the stage order, stiff accuracy,
+$R(-\infty)$, A-stability from the eigenvalues of $A$, and algebraic stability, $b \ge 0$ and
+$\lambda_{\min}(BA + A^TB - bb^T) \ge 0$, each against what the source states) before `selah_schemes_firk.F90` is
+generated from it; `selah_test_dirk` checks the stored coefficients' order conditions in quadruple precision. On the
+Prothero–Robinson problem at $\lambda = -10^4$ the stiffly accurate schemes fall to about their stage order
+(`radau-iia-3` 3.0, `lobatto-iiic-3` 2.1 to 2.4, `notes/dirk-imex-check.py --pr`), as the DIRKs do
+([P7 Order reduction](/verification/properties/order-reduction)).
+
 ## IMEX schemes
 
 An implicit–explicit (IMEX, additive) pair integrates $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicitly
@@ -1128,7 +1157,8 @@ One family changes SELAH's stage contract and is not in the catalogue yet. It ha
 families of that phase are in the catalogue: the downwind-biased SSP schemes (D8, [above](#downwind-ssp), #16) and
 extrapolation and deferred correction as tableaux (D9, [above](#extrapolation), #18).
 
-- **Fully implicit Runge–Kutta** (Gauss, Radau IIA, Lobatto IIIC). The $s$ stages are one coupled system, solved
+- **Fully implicit Runge–Kutta** (Gauss, Radau IIA, Lobatto IIIC). Their tableaux are in the catalogue
+  ([above](#fully-implicit-runge–kutta-schemes), #17 1.1); the $s$ stages are one coupled system, solved
   together each iteration: the stepper will expose all $s$ stage states at once ($3s$ registers, 9 for Radau IIA(3)),
   with SELAH's own per-cell solve of the transformed system of Butcher (1976), one real and one complex
   $m \times m$ block for Radau IIA(3), and the caller's solver always allowed. In the prototype the transformed solve

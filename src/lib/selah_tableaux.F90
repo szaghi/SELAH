@@ -31,6 +31,7 @@ public :: butcher_from_shu_osher_2r
 public :: butcher_from_williamson_2n
 public :: shu_osher_from_2r
 public :: is_explicit
+public :: is_fully_implicit
 public :: one_sign_columns
 public :: downwind_ssp_coefficient
 public :: is_additive
@@ -224,6 +225,23 @@ contains
       endif
    enddo
    endfunction is_explicit
+
+   pure function is_fully_implicit(bt) result(yes)
+   !< True when A has a nonzero entry above its diagonal (Gauss, Radau IIA, Lobatto IIIC: #17): the stages couple, and
+   !< no stage follows from the ones before it; false for an additive pair, whose two tableaux are lower triangular.
+   type(butcher_tableau), intent(in) :: bt  !< Butcher tableau.
+   logical                           :: yes !< Fully implicit scheme.
+   integer(I4P)                      :: i   !< Counter.
+
+   yes = .false.
+   if (allocated(bt%a_im) .or. .not. allocated(bt%a)) return
+   do i=1, bt%stages - 1_I4P
+      if (any(bt%a(i,i+1:) /= 0._R_P)) then
+         yes = .true.
+         return
+      endif
+   enddo
+   endfunction is_fully_implicit
 
    pure function one_sign_columns(bt) result(yes)
    !< True when every column k of the explicit tableau, a(k+1:s,k) and b(k), has one sign (zeros allowed): what a

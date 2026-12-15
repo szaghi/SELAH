@@ -1,0 +1,40 @@
+{
+ "name": "radau-iia-2",
+ "title": "The two-stage Radau IIA method, order 3",
+ "source": "Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5",
+ "provenance": "Closed form (surds) as printed in the source's table.",
+ "fully_implicit": true,
+ "exact": true,
+ "digits": null,
+ "stages": 2,
+ "order": 3,
+ "embedded_order": 0,
+ "c": [
+  "1/3",
+  "1"
+ ],
+ "a": [
+  [
+   "5/12",
+   "-1/12"
+  ],
+  [
+   "3/4",
+   "1/4"
+  ]
+ ],
+ "b": [
+  "3/4",
+  "1/4"
+ ],
+ "stated": {
+  "stage_order": 2,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "algebraically_stable": true
+ },
+ "note": "Stiffly accurate: the last row of A is b.",
+ "cite": "Ehle (1969); Hairer & Wanner (1996), IV.5"
+}

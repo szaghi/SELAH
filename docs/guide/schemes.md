@@ -79,6 +79,11 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     `sspirk-132`, `sspirk-142`, `sspirk-152`, `sspirk-162`; order 3, `sspirk-23`, `sspirk-33`, `sspirk-43`, `sspirk-53`,
     `sspirk-63`, `sspirk-73`, `sspirk-83`, `sspirk-93`, `sspirk-103`, `sspirk-113`, `sspirk-123`, `sspirk-133`,
     `sspirk-143`, `sspirk-153`, `sspirk-163` (not A-stable).
+- **[Fully implicit Runge–Kutta](/reference/schemes#fully-implicit-runge–kutta-schemes)**: the $s$ stages one coupled
+  system; their tableaux (#17), run by the stepper's iteration window.
+  - *Gauss*: `gauss-2`, `gauss-3` (orders 4 and 6, A-stable, symplectic).
+  - *Radau IIA*: `radau-iia-2`, `radau-iia-3` (orders 3 and 5, L-stable, stiffly accurate).
+  - *Lobatto IIIC*: `lobatto-iiic-2`, `lobatto-iiic-3` (orders 2 and 4, L-stable, stiffly accurate).
 - **[IMEX pairs](/reference/schemes#imex-schemes)**: $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicit and
   a stiff one implicit on the same stages; the implicit part solved as a DIRK's ([IMEX pairs](/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111` (forward–backward Euler), `ars-121`, `ars-122`, `ars-222`, `ars-232`,

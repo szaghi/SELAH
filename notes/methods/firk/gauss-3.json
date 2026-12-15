@@ -1,0 +1,49 @@
+{
+ "name": "gauss-3",
+ "title": "The three-stage Gauss method, order 6",
+ "source": "Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5",
+ "provenance": "Closed form (surds) as printed in the source's table.",
+ "fully_implicit": true,
+ "exact": true,
+ "digits": null,
+ "stages": 3,
+ "order": 6,
+ "embedded_order": 0,
+ "c": [
+  "1/2-sqrt(15)/10",
+  "1/2",
+  "1/2+sqrt(15)/10"
+ ],
+ "a": [
+  [
+   "5/36",
+   "2/9-sqrt(15)/15",
+   "5/36-sqrt(15)/30"
+  ],
+  [
+   "5/36+sqrt(15)/24",
+   "2/9",
+   "5/36-sqrt(15)/24"
+  ],
+  [
+   "5/36+sqrt(15)/30",
+   "2/9+sqrt(15)/15",
+   "5/36"
+  ]
+ ],
+ "b": [
+  "5/18",
+  "4/9",
+  "5/18"
+ ],
+ "stated": {
+  "stage_order": 3,
+  "stiffly_accurate": false,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "-1",
+  "algebraically_stable": true
+ },
+ "note": "Symplectic and symmetric; R(-inf) = -1.",
+ "cite": "Butcher (1964); Hairer & Wanner (1996), IV.5"
+}

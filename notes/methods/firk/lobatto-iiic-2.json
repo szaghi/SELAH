@@ -1,0 +1,40 @@
+{
+ "name": "lobatto-iiic-2",
+ "title": "The two-stage Lobatto IIIC method, order 2",
+ "source": "Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5",
+ "provenance": "Closed form (surds) as printed in the source's table.",
+ "fully_implicit": true,
+ "exact": true,
+ "digits": null,
+ "stages": 2,
+ "order": 2,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "1"
+ ],
+ "a": [
+  [
+   "1/2",
+   "-1/2"
+  ],
+  [
+   "1/2",
+   "1/2"
+  ]
+ ],
+ "b": [
+  "1/2",
+  "1/2"
+ ],
+ "stated": {
+  "stage_order": 1,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "algebraically_stable": true
+ },
+ "note": "Stiffly accurate; c_1 = 0.",
+ "cite": "Chipman (1971); Hairer & Wanner (1996), IV.5"
+}

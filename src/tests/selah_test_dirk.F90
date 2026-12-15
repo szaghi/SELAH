@@ -33,6 +33,9 @@ program selah_test_dirk
 !<+ **A rejected step** begun again: an explicit first row (trapezoid) keeps its residual (stage_needs_residual(1)
 !<  false), an implicit one (alexander-3, fixed-point stages) evaluates it again.
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
+!<+ **The fully implicit tableaux** (FIRK_SCHEMES, #17 1.1), as stored: the same order conditions and c = A 1 (A full),
+!<  is_fully_implicit true (and false for every DIRK), and no Butcher form: registers_needed = -1, since no stage follows
+!<  from the ones before it (the stepper runs them in the form of #17 1.2).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -62,6 +65,13 @@ do n=1, size(DIRK_SCHEMES)
    call solved(trim(DIRK_SCHEMES(n)), -1.e6_R_P)
    call fixed_point(trim(DIRK_SCHEMES(n)))
    call bounds(trim(DIRK_SCHEMES(n)))
+   call check(.not. is_fully_implicit(butcher(trim(DIRK_SCHEMES(n)))), trim(DIRK_SCHEMES(n))//': not fully implicit')
+enddo
+do n=1, size(FIRK_SCHEMES)
+   call conditions(trim(FIRK_SCHEMES(n)))
+   call check(is_fully_implicit(butcher(trim(FIRK_SCHEMES(n)))) .and. &
+              registers_needed(trim(FIRK_SCHEMES(n)), FORM_BUTCHER) == -1_I4P, &
+              trim(FIRK_SCHEMES(n))//': fully implicit, no Butcher form (registers_needed = -1)')
 enddo
 call recovered
 call rejected
