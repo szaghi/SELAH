@@ -252,6 +252,10 @@ caller's work and left out:
   **2.108 ms** (0.122), every other operation within 0.8 %: #12's D3 (4.0 ms, 9.9 ms) is met. From $n = 6$ the
   matrices no longer fit (kilobytes of spills), so blocks of 6 to 16 keep the class kernels; the host and the OpenMP
   offload builds keep them for every size.
+- **#12's G2** (jobs 1373664 at v0.5.1, 1373665 at 1.1, `9aac013`, and 1373666 on 2.4's tree, gnode24, the median
+  of three passes): against 1.1, op 36 17.196 -> **1.536 ms** (0.089) and op 51 19.782 -> **2.099 ms** (0.106), the
+  other 49 operations within 0.6 %; against v0.5.1, op 36 0.089 and the other 36 operations it shares within 1.2 %.
+  The dense action now takes 0.57 of an `ssp-54` step's 2.7 ms (D3 asked for 1.5).
 - **The Krylov action costs a stepper step per iteration.** 26 iterations a step at 3.3 ms each, 385 GB/s: every
   iteration streams the basis for its inner products and its subtraction (the sums one launch each, with their
   reduction), so the cost grows as $i^2$ within a sub-step, and a smaller tolerance or a shorter step pays in

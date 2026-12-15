@@ -1,0 +1,55 @@
+| # | operation | base [ms] | candidate [ms] | ratio |
+|---|---|---|---|---|
+| 1 | ADAM SSP(5,4) step | 4.561 | 4.559 | 1.000 |
+| 2 | ADAM FLUME SSP(5,4) step + residual kernel | 4.940 | 4.939 | 1.000 |
+| 3 | SELAH stepper SSP(5,4) Butcher | 2.687 | 2.685 | 0.999 |
+| 4 | SELAH stepper SSP(5,4) Butcher + dq fused | 2.712 | 2.709 | 0.999 |
+| 5 | SELAH SSP(5,4) + dq, stage 1 on q (kernels) | 2.544 | 2.541 | 0.999 |
+| 6 | SELAH stepper SSP(10,4) Butcher | 6.403 | 6.395 | 0.999 |
+| 7 | SELAH stepper SSP(10,4) Ketcheson 2 registers | 2.344 | 2.346 | 1.001 |
+| 8 | SELAH SSP(5,4) + dq (kernels, the control of 5) | 2.709 | 2.706 | 0.999 |
+| 9 | stage state of stage 1 (no register): u = q + 0 | 0.163 | 0.163 | 1.000 |
+| 10 | copy u = q | 0.163 | 0.163 | 1.000 |
+| 11 | SELAH stepper SSP(5,4) + dq, stages_on_q | 2.551 | 2.544 | 0.997 |
+| 12 | SELAH stepper leapfrog | 0.269 | 0.269 | 1.000 |
+| 13 | SELAH stepper leapfrog-raw | 0.269 | 0.269 | 1.000 |
+| 14 | SELAH stepper ab-3 multistep | 0.422 | 0.422 | 1.000 |
+| 15 | SELAH stepper bdf-2, 3 fixed-point iterations | 1.247 | 1.244 | 0.998 |
+| 16 | SELAH stepper dopri-54 step_error, scalar tol | 0.928 | 0.926 | 0.998 |
+| 17 | SELAH stepper dopri-54 step_error, tol per comp | 0.933 | 0.932 | 0.999 |
+| 18 | SELAH stepper ssp-43 two-register + estimate | 1.682 | 1.684 | 1.001 |
+| 19 | SELAH stepper ssp-43 Butcher + step_error | 3.231 | 3.227 | 0.999 |
+| 20 | SELAH stepper dopri-853 step_error (first) | 0.956 | 0.956 | 1.000 |
+| 21 | SELAH stepper dopri-853 step_error, second | 0.956 | 0.955 | 0.999 |
+| 22 | SELAH stepper dopri-54 dense_output | 0.533 | 0.533 | 1.000 |
+| 23 | SELAH stepper dopri-54 hermite_output | 0.533 | 0.533 | 1.000 |
+| 24 | SELAH stepper dopri-54 step_constraint | 0.888 | 0.888 | 1.000 |
+| 25 | newton_solver block 5x5 update | 0.960 | 0.827 | 0.861 |
+| 26 | newton_solver diagonal perturb + update | 0.645 | 0.648 | 1.005 |
+| 27 | anderson_mixing residual, 8 differences | 5.462 | 5.494 | 1.006 |
+| 28 | newton_krylov GMRES(16), per Krylov iteration | 4.284 | 4.276 | 0.998 |
+| 29 | nordsieck Adams 12, a step | 3.145 | 3.146 | 1.000 |
+| 30 | nordsieck Adams 5, a step | 1.636 | 1.636 | 1.000 |
+| 31 | nordsieck error_sums, q = 5 | 0.579 | 0.582 | 1.005 |
+| 32 | nordsieck set_step, q = 12 | 1.494 | 1.494 | 1.000 |
+| 33 | nystrom rkn-64, a step | 3.633 | 3.629 | 0.999 |
+| 34 | stormer-8, a step | 0.711 | 0.710 | 0.999 |
+| 35 | cowell-4, a step (2 stages) | 1.023 | 1.027 | 1.004 |
+| 36 | magnus cf4-2 dense 5 x 5, a step | 17.196 | 1.536 | 0.089 |
+| 37 | magnus cf4-2 Krylov, a step | 85.519 | 85.792 | 1.003 |
+| 38 | SELAH stepper alexander-3, 2 Newton 5x5 / stage | 8.410 | 7.638 | 0.908 |
+| 39 | kernels alexander-3, the same by hand | 8.867 | 8.101 | 0.914 |
+| 40 | SELAH stepper kc-ark-3, 2 Newton 5x5 / stage | 9.269 | 8.495 | 0.916 |
+| 41 | kernels kc-ark-3, the same by hand | 9.723 | 8.966 | 0.922 |
+| 42 | SELAH stepper lsrk-54 Williamson 2N | 1.297 | 1.298 | 1.001 |
+| 43 | SELAH stepper kcl-54-2r KCL 2R+ + estimate | 3.455 | 3.455 | 1.000 |
+| 44 | SELAH stepper rdpk-54-3s 3S* + estimate | 4.693 | 4.697 | 1.001 |
+| 45 | SELAH stepper rkc2-16 RKC | 5.127 | 5.128 | 1.000 |
+| 46 | SELAH stepper lssp-5 linear SSP 2R | 1.776 | 1.767 | 0.995 |
+| 47 | SELAH stepper dopri-54 step, fsal=.true. | 3.252 | 3.248 | 0.999 |
+| 48 | SELAH stepper ab-3 dense_output | 0.381 | 0.381 | 1.000 |
+| 49 | newton_solver block 5x5 update, V_FIRST | 1.181 | 1.051 | 0.890 |
+| 50 | SELAH stepper SSP(5,4) Butcher, queue 1 | 2.655 | 2.651 | 0.998 |
+| 51 | magnus cf4-2 dense 5 x 5, norm 4, a step | 19.782 | 2.099 | 0.106 |
+
+51 operations, passes 3-3 / 3-3; worst ratio 1.006 (anderson_mixing residual, 8 differences); past 3 %: 0 []

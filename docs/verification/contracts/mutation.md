@@ -131,6 +131,12 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**206 of 206 mutants killed, every mutant run** (2026-12-14/15, #12's G2: the full run on the code of 2.4, two runs
+side by side, `notes/mutation-run-2026-12-15-g2.txt`). Every mutant applied. `stage-state-dt` made
+`selah_test_events` loop, as before; the harness's suite timeout counted it a kill, and the looping program was
+stopped by hand. The mutation tool builds the host suite, so the OpenACC device's exact-size kernels of 2.4 are seen
+by the device runs, not by it. Before it:
+
 **206 of 206 mutants killed** (2026-12-14, #12's 2.2: the two mutants of the Padé degree and the retargeted
 `pade-coefficient` and `pade-scaling` (the degree-8 constants and the scaling to 1 are gone), with `pade-numerator`,
 `pade-squaring` and `magnus-exponential-order`, by `--only` on the code of 2.2,

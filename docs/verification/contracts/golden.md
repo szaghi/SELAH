@@ -59,6 +59,20 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 
 ## Results
 
+Measured on 2026-12-14, v18 (23008 values), optimised builds, the code of #12's G2 (its night's gate on the tree of
+2.4; every build's suite passed, 69/69 in R8P and 65/65 in R4P). #12's Padé degree from the norm moved the nine Magnus
+cases (dense and Krylov) at rounding level, within $1.7\cdot10^{-15}$ of v18 in R8P:
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P | 22762 / 23008 (the nine Magnus cases' 246 values move) | $1.7\cdot10^{-15}$ |
+| gfortran 16.2, R4P | 22771 / 23008 | $8.3\cdot10^{-7}$ |
+| gfortran 16.2, OpenMP, 4 threads | 22761 / 23008 | $1.7\cdot10^{-15}$ |
+| ifx 2026.2 | 19926 / 23008 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 16083 / 23008 | $2.2\cdot10^{-14}$ |
+| ifx 2026.2, R4P | 20018 / 23008 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 16254 / 23008 | $7.4\cdot10^{-6}$ |
+
 Measured on 2026-12-14, v18 (23008 values), optimised builds, the code of #18's G1 (its night's gate on the tree of
 1.4; every build's suite passed, 69/69 in R8P and 65/65 in R4P):
 
