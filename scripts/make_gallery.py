@@ -92,7 +92,7 @@ CATEGORIES: list[tuple[str, str | None, tuple[str, ...], str]] = [
     ('Concepts', None, ('guide', 'reference'),
      'The box, the layouts and the registers: the rules a kernel and a stepper follow.'),
     ('Performance', None, ('reference/performance',),
-     'Measured on the GPU, against ADAM: kernel by kernel, and whole steps.'),
+     'Measured on the GPU: kernel by kernel and whole steps against ADAM, and the dense Magnus action through #12.'),
 ]
 GROUP_INTRO = {'Verification': 'The figures of the verification cases, by group: each drawn from the data its '
                                'program writes (`scripts/run_vv.sh`), each card opening its case.'}

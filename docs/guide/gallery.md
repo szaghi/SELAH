@@ -7,7 +7,7 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 45 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 46 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
 <li><a href="#accuracy">Accuracy <span>17</span></a></li>
@@ -16,7 +16,7 @@ aside: false
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
 <li><a href="#cookbook">Cookbook <span>4</span></a></li>
 <li><a href="#concepts">Concepts <span>4</span></a></li>
-<li><a href="#performance">Performance <span>2</span></a></li>
+<li><a href="#performance">Performance <span>3</span></a></li>
 </ul>
 
 ## Verification
@@ -171,12 +171,14 @@ The box, the layouts and the registers: the rules a kernel and a stepper follow.
 
 ## Performance
 
-Measured on the GPU, against ADAM: kernel by kernel, and whole steps.
+Measured on the GPU: kernel by kernel and whole steps against ADAM, and the dense Magnus action through #12.
 
 <div class="selah-gallery selah-gallery-wide">
 
 [![SELAH against ADAM, kernel by kernel](/guide/perf-kernels.png)<strong>Performance</strong><span>SELAH against ADAM, kernel by kernel</span>](/reference/performance#results)
 
 [![Whole steps on the A30](/guide/perf-steps.png)<strong>Performance · Whole steps through the stepper</strong><span>Time per step and field accesses per step, job 1368116 (pass 2).</span>](/reference/performance#whole-steps-through-the-stepper)
+
+[![The dense Magnus action through the steps of #12, on the A30](/guide/perf-magnus.png)<strong>Performance · Magnus integrators</strong><span>The dense Magnus action through the steps of #12, on the A30</span>](/reference/performance#magnus-integrators)
 
 </div>

@@ -221,6 +221,12 @@ caller's work and left out:
 | `magnus_stepper` `cf4-2`, the Krylov action, a step: a pointwise rotation, $h\lambda$ up to 1.94, 13 iterations per exponential | 787 | 85.624 | 385 |
 | the dense action at $h = 2.6$ (op 51, #12): the exponentials' norms 2.50 and 4.00, two squarings each (job 1373540) | 12 | 19.781 | 25 |
 
+![The dense Magnus action through the steps of #12, on the A30](/guide/perf-magnus.png)
+
+*The dense action's time per step through the steps of #12, the median of three passes: before #12 (job 1373665),
+after 2.1 (1373564) and 2.2 (1373566), both gnode01, and after 2.4 (1373666, gnode24); the dashed line is an `ssp-54`
+step on 2.4's run (`docs/scripts/make_performance_figures.py`, from `notes/magnus-bench/`).*
+
 - **The dense action is bound by the latency of its local memory** (#12 1.1, `notes/magnus-dense-gpu.md`). Each cell
   makes two exponentials of a $5 \times 5$ block (the Padé approximant of degree 8: five products, an elimination, the
   squarings) in six work arrays of $16 \times 16$ private to the thread, whatever the block's size: a 12,544-byte stack

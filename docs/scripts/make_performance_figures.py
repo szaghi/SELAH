@@ -6,7 +6,8 @@ notes/m5-bench-data/job-1368116.txt, the raw output of selah_bench_stepper). The
 not retyped, in the light and the dark theme.
 
 Outputs (docs/public/guide/): perf-kernels.png (SELAH against ADAM, kernel by kernel), perf-steps.png (whole steps:
-time and field accesses), and their -dark twins.
+time and field accesses), perf-magnus.png (the dense Magnus action through #12's steps, from the logs in
+notes/magnus-bench/), and their -dark twins.
 
 Usage: make_performance_figures.py [--out DIR] [--theme {light,dark,both}]
 Needs numpy and matplotlib.
@@ -61,6 +62,54 @@ def m5_steps() -> list[tuple[str, int, float]]:
     return rows
 
 
+# #12's steps: (label, job log); each log is a selah_bench_stepper run on the A30, 3 passes
+MAGNUS_STEPS = [('before #12 (1.1)', '1373665'), ('2.1 Padé degree from the norm', '1373564'),
+                ('2.2 work sized to the block', '1373566'), ('2.4 exact block sizes (OpenACC)', '1373666')]
+MAGNUS_OPS = [('magnus cf4-2 dense 5 x 5, a step', 'cf4-2, 5 × 5 blocks'),
+              ('magnus cf4-2 dense 5 x 5, norm 4, a step', 'cf4-2, 5 × 5 blocks of norm 4')]
+SSP54_OP = 'SELAH stepper SSP(5,4) Butcher'
+
+
+def bench_medians(job: str) -> dict[str, float]:
+    """Median time [ms] over the passes of every operation in notes/magnus-bench/<job>-bench.log."""
+    times: dict[str, list[float]] = {}
+    for line in (ROOT / f'notes/magnus-bench/{job}-bench.log').read_text().splitlines():
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if len(cells) == 4 and re.fullmatch(r'[0-9]+', cells[1]):
+            times.setdefault(cells[0], []).append(float(cells[2]))
+    return {k: float(np.median(v)) for k, v in times.items()}
+
+
+def magnus_figure(out: Path, dark: bool) -> None:
+    runs = [(label, bench_medians(job)) for label, job in MAGNUS_STEPS]
+    colours = [P.UMBER_D if dark else P.UMBER, '0.6' if dark else '0.62', '0.45' if dark else '0.42',
+               P.BLUE_D if dark else P.BLUE]
+    fig, ax = plt.subplots(figsize=(8.4, 3.6))
+    h, gap = 0.8, 1.2
+    ticks, names = [], []
+    for g, (op, name) in enumerate(MAGNUS_OPS):
+        base = g * (len(runs) * h + gap)
+        for i, (label, med) in enumerate(runs):
+            y = base + i * h
+            ax.barh(y, med[op], height=0.7 * h, color=colours[i], label=label if g == 0 else None)
+            ax.text(med[op] + 0.2, y, f'{med[op]:.2f} ms', va='center', fontsize=8)
+        ticks.append(base + (len(runs) - 1) * h / 2)
+        names.append(name)
+    ssp54 = runs[-1][1][SSP54_OP]
+    ax.axvline(ssp54, color='0.5', lw=0.9, ls='--')
+    ax.text(ssp54 + 0.2, (len(runs) - 0.5) * h + gap / 2 - h / 2, f'one SSP(5,4) step, {ssp54:.2f} ms', fontsize=7.5,
+            color='0.5', va='center')
+    ax.set_yticks(ticks, names, fontsize=8.5)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 22)
+    ax.set_xlabel(f'time per step [ms], median of 3 passes (A30, 256 blocks of 16³ cells; jobs '
+                  f'{", ".join(j for _, j in MAGNUS_STEPS)})', fontsize=8)
+    ax.grid(axis='x', alpha=0.3)
+    ax.legend(fontsize=7.5, loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
+    fig.savefig(out / 'perf-magnus.png', dpi=DPI, bbox_inches='tight')
+    plt.close(fig)
+
+
 def kernels_figure(out: Path, dark: bool) -> None:
     rows = m3_kernels()
     fig, ax = plt.subplots(figsize=(7.2, 3.0))
@@ -107,7 +156,7 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     for th in themes(args.theme):
         with theme(th):
-            for job in (kernels_figure, steps_figure):
+            for job in (kernels_figure, steps_figure, magnus_figure):
                 print(f'{job.__name__} ({th})')
                 job(args.out, th == 'dark')
     return 0
