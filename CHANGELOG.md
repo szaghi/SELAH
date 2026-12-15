@@ -4,6 +4,35 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.1] — 2026-12-15
+### Added
+- **schemes**: Extrapolation and deferred-correction tableaux
+
+- **stepper**: Forward-Euler fractions of the downwind SSP schemes
+
+- **analysis**: Extrapolation and IDC tableaux analysed
+
+
+### Documentation
+- **notes**: Padé degree selection for the Magnus exponentials
+
+
+### Fixed
+- **docs**: The Magnus outputs after the Padé degree selection
+
+
+### Performance
+- **bench**: The dense Magnus action measured, and a large-norm operation
+
+- **bench**: Extrapolation against butcher-6 and cooper-verner-8
+
+- **magnus**: The Padé degree from the block's norm
+
+- **magnus**: The dense action's work sized to the block
+
+- **magnus**: The dense action's kernels for exact block sizes (OpenACC)
+
+
 ## [0.7.0] — 2026-12-14
 ### Added
 - **notes**: SSP coefficient of every tableau from its Butcher arrays

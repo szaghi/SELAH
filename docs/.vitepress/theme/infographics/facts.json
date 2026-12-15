@@ -1,7 +1,7 @@
 {
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
- "release": "v0.7.0",
- "previousRelease": "v0.6.0",
+ "release": "v0.7.1",
+ "previousRelease": "v0.7.0",
  "programs": {"total": 69, "regular": 62, "xfail": 7},
  "modes": {
   "tests-gnu": 69,
@@ -2046,7 +2046,7 @@
   {"id": "A10", "title": "Magnus schemes", "group": "Accuracy", "link": "/verification/accuracy/magnus", "new": false},
   {"id": "A11", "title": "DIRK schemes", "group": "Accuracy", "link": "/verification/accuracy/dirk", "new": false},
   {"id": "A12", "title": "IMEX pairs", "group": "Accuracy", "link": "/verification/accuracy/imex", "new": false},
-  {"id": "A13", "title": "Runge–Kutta–Chebyshev", "group": "Accuracy", "link": "/verification/accuracy/rkc", "new": true},
+  {"id": "A13", "title": "Runge–Kutta–Chebyshev", "group": "Accuracy", "link": "/verification/accuracy/rkc", "new": false},
   {"id": "P1", "title": "Strong stability (TVD)", "group": "Properties", "link": "/verification/properties/ssp-tvd", "new": false},
   {"id": "P2", "title": "SSP coefficients", "group": "Properties", "link": "/verification/properties/ssp-coefficients", "new": false},
   {"id": "P3", "title": "Splitting energy", "group": "Properties", "link": "/verification/properties/splitting-energy", "new": false},
@@ -2054,7 +2054,7 @@
   {"id": "P5", "title": "Exact decay", "group": "Properties", "link": "/verification/properties/decay", "new": false},
   {"id": "P6", "title": "Leapfrog filter", "group": "Properties", "link": "/verification/properties/leapfrog", "new": false},
   {"id": "P7", "title": "Order reduction", "group": "Properties", "link": "/verification/properties/order-reduction", "new": false},
-  {"id": "P8", "title": "Controller stability", "group": "Properties", "link": "/verification/properties/controller-stability", "new": true},
+  {"id": "P8", "title": "Controller stability", "group": "Properties", "link": "/verification/properties/controller-stability", "new": false},
   {"id": "C1", "title": "Equivalence with ADAM", "group": "Contracts", "link": "/verification/contracts/adam-equivalence", "new": false},
   {"id": "C2", "title": "Storage forms", "group": "Contracts", "link": "/verification/contracts/forms", "new": false},
   {"id": "C3", "title": "Stage contract", "group": "Contracts", "link": "/verification/contracts/stage-contract", "new": false},
@@ -2065,7 +2065,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 206, "killed": 206, "date": "2026-12-14", "onPreviousRelease": 139},
+ "mutants": {"count": 206, "killed": 206, "date": "2026-12-14", "onPreviousRelease": 198},
  "golden": {
   "file": "selah_golden_v18.txt",
   "version": 18,
