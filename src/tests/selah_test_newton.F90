@@ -19,6 +19,12 @@ program selah_test_newton
 !<  bounds (1 to 5 exact, 6 and 8 of the class 8, 9 and 16 of the class 16), both layouts, a block whose (1,1) entry
 !<  of I - gam J is about 0, so that the elimination must pivot: the test's own elimination with partial pivoting, the
 !<  same operations, within 1e-13 (R4P: 1e-4).
+!<+ **The fully implicit step (#17 2.2).** newton_firk_update for every scheme of FIRK_SCHEMES, every block size of an
+!<  instance and at its bounds (as above), both layouts, dt = 1/2, 2 cells: the correction dZ against the coupled
+!<  sm x sm system (A^-1/dt x I - I x J) dZ = F - (A^-1/dt x I) Z solved in the test (A^-1 from the typed A, Gaussian
+!<  elimination with partial pivoting), within 1e-13 of max |dZ| (R4P: 1e-4), and dmax = max |dZ| / (atol + rtol |Y|)
+!<  within the same; J's first column grows with v (the complex block pivots) and, for 3 stages, J_11 = gam/dt (the
+!<  real block's (1,1) entry is 0: it must pivot).
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -46,6 +52,13 @@ print '(A)', '  skip  newton: converged to 1e-12, beyond R4P'
 
 call widths(LAYOUT_V_FIRST)
 call widths(LAYOUT_V_LAST)
+block
+   integer(I4P) :: k
+   do k=1, size(FIRK_SCHEMES)
+      call firk_widths(LAYOUT_V_FIRST, trim(FIRK_SCHEMES(k)))
+      call firk_widths(LAYOUT_V_LAST, trim(FIRK_SCHEMES(k)))
+   enddo
+endblock
 
 if (failures > 0) error stop 'selah_test_newton: failed'
 print '(A)', 'selah_test_newton: ok'
@@ -150,6 +163,143 @@ contains
       deallocate(hy, he, hr, hj, m, d)
    enddo
    endsubroutine widths
+
+   subroutine firk_widths(layout, scheme)
+   !< One fully implicit step per block size against the coupled sm x sm system solved in the test (#17 2.2).
+   integer(I4P), intent(in) :: layout
+   character(*), intent(in) :: scheme
+   integer(I4P), parameter  :: SIZES(9) = [1, 2, 3, 4, 5, 6, 8, 9, 16], NCL = 2_I4P
+   real(R_P),    parameter  :: H = 0.5_R_P, ATOL = 1.e-6_R_P, RTOL = 1.e-4_R_P
+   type(butcher_tableau)    :: bt
+   type(box)                :: bx
+   real(R_P), pointer       :: z(:,:,:,:,:,:)=>null(), r(:,:,:,:,:,:)=>null(), y(:,:,:,:,:,:)=>null()
+   real(R_P), pointer       :: jac(:,:,:,:,:,:)=>null()
+   real(R_P), allocatable   :: hz(:,:,:,:,:,:), hz0(:,:,:,:,:,:), hr(:,:,:,:,:,:), hy(:,:,:,:,:,:), hj(:,:,:,:,:,:)
+   real(R_P), allocatable   :: ainv(:,:), big(:,:), rhs(:), e(:)
+   real(R_P)                :: t(3,3), ti(3,3), gam, alp, bet, dmax, dref, err, scl, x
+   integer(I4P)             :: i, n, c, v, w, ii, jj, s, nn, ierr, ub(5), ro, co
+   logical                  :: last, ok
+
+   last = layout == LAYOUT_V_LAST
+   bt = butcher(scheme)
+   s = bt%stages
+   call firk_transformation(scheme, t, ti, gam, alp, bet, ok)
+   allocate(ainv(s,s), e(s))
+   do jj=1, s
+      e = 0._R_P ; e(jj) = 1._R_P
+      ainv(:,jj) = e
+      call solve_dense(bt%a, ainv(:,jj))
+   enddo
+   do i=1, size(SIZES)
+      n = SIZES(i)
+      nn = s * n
+      bx = box_interior(layout, n, NCL, 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+      ub = bx%hi
+      allocate(hz(ub(1),ub(2),ub(3),ub(4),ub(5),s), hr(ub(1),ub(2),ub(3),ub(4),ub(5),s), hy(ub(1),ub(2),ub(3),ub(4),ub(5),s))
+      allocate(hj(ub(1),ub(2),ub(3),ub(4),ub(5),n), big(nn,nn), rhs(nn))
+      do c=1, NCL ; do v=1, n
+         do jj=1, s
+            call put6(hz, last, c, v, jj, 0.01_R_P * v - 0.02_R_P * jj + 0.003_R_P * c)
+            call put6(hr, last, c, v, jj, 0.3_R_P * jj - 0.1_R_P * v + 0.05_R_P * c)
+            call put6(hy, last, c, v, jj, 1._R_P + 0.1_R_P * v + 0.01_R_P * jj)
+         enddo
+         do w=1, n ! column 1 grows with v (the complex block pivots); J_11 = gam/dt zeroes the real block's (1,1)
+            x = merge(-10._R_P * v, (v - w + 0.3_R_P * mod(v * w, 3)) / real(n, R_P), w == 1)
+            if (v == 1 .and. w == 1 .and. n > 1 .and. s == 3) x = gam / H
+            if (last) then ; hj(1,c,1,1,v,w) = x ; else ; hj(v,c,1,1,1,w) = x ; endif
+         enddo
+      enddo ; enddo
+      hz0 = hz
+      call dev_alloc(fptr_dev=z, ubounds=[ub, s], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_alloc(fptr_dev=r, ubounds=[ub, s], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_alloc(fptr_dev=y, ubounds=[ub, s], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_alloc(fptr_dev=jac, ubounds=[ub, n], lbounds=[1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P, 1_I4P], ierr=ierr)
+      call dev_memcpy_to_device(dst=z, src=hz) ; call dev_memcpy_to_device(dst=r, src=hr)
+      call dev_memcpy_to_device(dst=y, src=hy) ; call dev_memcpy_to_device(dst=jac, src=hj)
+      dmax = newton_firk_update(bx, s, H, t, ti, gam, alp, bet, z, r, y, jac, atol=ATOL, rtol=RTOL)
+      call dev_memcpy_from_device(dst=hz, src=z)
+      err = 0._R_P ; dref = 0._R_P
+      do c=1, NCL ! the reference: (A^-1/dt x I - I x J) dZ = F - (A^-1/dt x I) Z, unknowns ordered (stage, component)
+         big = 0._R_P
+         do ii=1, s
+            do v=1, n
+               ro = (ii - 1_I4P) * n + v
+               rhs(ro) = get6(hr, last, c, v, ii)
+               do jj=1, s
+                  rhs(ro) = rhs(ro) - ainv(ii,jj) / H * get6(hz0, last, c, v, jj)
+                  big(ro,(jj - 1_I4P) * n + v) = ainv(ii,jj) / H
+               enddo
+               do w=1, n
+                  co = (ii - 1_I4P) * n + w
+                  if (last) then ; x = hj(1,c,1,1,v,w) ; else ; x = hj(v,c,1,1,1,w) ; endif
+                  big(ro,co) = big(ro,co) - x
+               enddo
+            enddo
+         enddo
+         call solve_dense(big, rhs)
+         scl = maxval(abs(rhs))
+         do ii=1, s
+            do v=1, n
+               x = rhs((ii - 1_I4P) * n + v)
+               err = max(err, abs(get6(hz, last, c, v, ii) - get6(hz0, last, c, v, ii) - x) / scl)
+               dref = max(dref, abs(x) / (ATOL + RTOL * abs(get6(hy, last, c, v, ii))))
+            enddo
+         enddo
+      enddo
+      err = max(err, abs(dmax - dref) / dref)
+#if defined _R_P_IS_R4P
+      call check(ok .and. err <= 1.e-4_R_P, scheme//', fully implicit step, block width '//trim(str(n))//' ('// &
+                 merge('last ', 'first', last)//'): the coupled system within 1e-4')
+#else
+      call check(ok .and. err <= 1.e-13_R_P, scheme//', fully implicit step, block width '//trim(str(n))//' ('// &
+                 merge('last ', 'first', last)//'): the coupled system within 1e-13')
+#endif
+      call dev_free(z) ; call dev_free(r) ; call dev_free(y) ; call dev_free(jac)
+      deallocate(hz, hz0, hr, hy, hj, big, rhs)
+   enddo
+   endsubroutine firk_widths
+
+   subroutine solve_dense(m0, x)
+   !< m0 x = b (b in x on entry) by Gaussian elimination with partial pivoting.
+   real(R_P), intent(in)    :: m0(:,:)
+   real(R_P), intent(inout) :: x(:)
+   real(R_P)                :: m(size(x),size(x)), f, tmp
+   integer(I4P)             :: nn, ii, jj, p
+
+   nn = size(x) ; m = m0
+   do jj=1, nn
+      p = jj - 1_I4P + maxloc(abs(m(jj:nn,jj)), dim=1)
+      if (p /= jj) then
+         m([jj,p],:) = m([p,jj],:)
+         tmp = x(jj) ; x(jj) = x(p) ; x(p) = tmp
+      endif
+      do ii=jj+1, nn
+         f = m(ii,jj) / m(jj,jj)
+         m(ii,jj:) = m(ii,jj:) - f * m(jj,jj:)
+         x(ii) = x(ii) - f * x(jj)
+      enddo
+   enddo
+   do jj=nn, 1, -1
+      x(jj) = (x(jj) - sum(m(jj,jj+1:) * x(jj+1:))) / m(jj,jj)
+   enddo
+   endsubroutine solve_dense
+
+   subroutine put6(a, last, c, v, k, x)
+   !< put for register k of a rank-6 field.
+   real(R_P),    intent(inout) :: a(:,:,:,:,:,:)
+   logical,      intent(in)    :: last
+   integer(I4P), intent(in)    :: c, v, k
+   real(R_P),    intent(in)    :: x
+   if (last) then ; a(1,c,1,1,v,k) = x ; else ; a(v,c,1,1,1,k) = x ; endif
+   endsubroutine put6
+
+   real(R_P) function get6(a, last, c, v, k)
+   !< The value put6 stores.
+   real(R_P),    intent(in) :: a(:,:,:,:,:,:)
+   logical,      intent(in) :: last
+   integer(I4P), intent(in) :: c, v, k
+   if (last) then ; get6 = a(1,c,1,1,v,k) ; else ; get6 = a(v,c,1,1,1,k) ; endif
+   endfunction get6
 
    subroutine put(a, last, c, v, x)
    !< Component v of cell c (dimension 2) of a 2-cell field: a(1, c, 1, 1, v) components last, a(v, c, 1, 1, 1) first.

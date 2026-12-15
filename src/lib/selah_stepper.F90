@@ -175,8 +175,13 @@ module selah_stepper
 !< inside the window `stage_state(i)` is Y_i (the caller fills its ghost cells), `rhs_register(i)` where R(t^n + c_i dt,
 !< Y_i) goes, `stage_increment(i)` Z_i, which the caller updates (its own solver: a Newton iteration on
 !< Z - dt (A x I) R(Y) = 0, per cell or across cells, D3 of #17 its Jacobian); `end_iteration(it)` closes the window.
-!< With `iterations=0` (the only mode before #17's phase 2) the number of windows and the convergence test are the
-!< caller's. finish_step adds sum_i d_i Z_i to q, d = A^-T b: the stiff-safe update (no residual multiplied by dt,
+!< With `iterations=0` the number of windows and the convergence test are the caller's. With `iterations=m >= 1`
+!< (#17, 2.2) SELAH solves: inside each window, after every R(Y_i), `solve_iteration(bx, dt, jac, dmax)` makes one
+!< simplified Newton step with the caller's frozen block Jacobian (jac(cell, v, w) = dR_v/dy_w, written once per step,
+!< D3), per cell one real and one complex m x m solve through the scheme's typed T^-1 A^-1 T = Lambda (Butcher 1976;
+!< firk_transformation, newton_firk_update), and returns the box's largest scaled correction for the caller to reduce:
+!< converged, it closes the window and calls finish_step; otherwise it opens the next, at most m per step (an error
+!< stop past m). finish_step adds sum_i d_i Z_i to q, d = A^-T b: the stiff-safe update (no residual multiplied by dt,
 !< #13's D2), exactly Z_s for the stiffly accurate schemes (Radau IIA, Lobatto IIIC: d = e_s). stages() is s,
 !< stage_time(i) c_i and stage_weight(i) b_i (the weight of R(Y_i) in the converged step). Not with dq=, decay=,
 !< companions, lookahead, stage currents, step_error, dense output or the starting-step calls.
@@ -247,6 +252,8 @@ use selah_storage
 use selah_box
 use selah_kernels
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
+use selah_schemes_firk_transform, only : firk_transformation
+use selah_newton, only : newton_firk_update
 use selah_kernels_constraint, only : step_constraint_box
 use selah_kernels_box, only : axpy_chain_box, shu_osher_2r_start_box, shu_osher_2r_start_err_box, &
                               stage_current_inplace_box
@@ -412,6 +419,13 @@ type :: stepper
    integer(I4P)                :: fi_it = 0_I4P           !< The open iteration window, 0 when none is open.
    integer(I4P)                :: fi_last = 0_I4P         !< The last window closed in the step, 0 before the first.
    real(R_P),    pointer       :: fi_w_d(:) => null()     !< The update's weights d = A^-T b over the Z_i, device.
+   integer(I4P)                :: fi_m = 0_I4P            !< SELAH's solve: windows allowed per step; 0: the caller's.
+   real(R_P)                   :: fi_t(3,3) = 0._R_P      !< T of T^-1 A^-1 T = Lambda (firk_transformation).
+   real(R_P)                   :: fi_ti(3,3) = 0._R_P     !< T^-1.
+   real(R_P)                   :: fi_gam = 0._R_P         !< Lambda's real eigenvalue (3 stages).
+   real(R_P)                   :: fi_alp = 0._R_P         !< Lambda's complex pair alp +- i bet.
+   real(R_P)                   :: fi_bet = 0._R_P         !< Its imaginary part, > 0.
+   real(R_P)                   :: fi_dt = 0._R_P          !< The step's dt, from its first solve_iteration; 0 before.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -485,6 +499,7 @@ type :: stepper
       generic :: begin_iteration => begin_iteration_r1, begin_iteration_r2, begin_iteration_r3, begin_iteration_r4, &
                                     begin_iteration_r5
       procedure, pass(self) :: end_iteration
+      procedure, pass(self) :: solve_iteration
       procedure, pass(self) :: stage_increment
       procedure, pass(self) :: history
       procedure, pass(self) :: history_levels
@@ -1337,6 +1352,8 @@ contains
    self%ls = .false. ; self%ls_r = 0_I4P
    if (associated(self%fi_w_d)) call mem_free(self%on_device, self%fi_w_d)
    self%fi_w_d => null() ; self%fi = .false. ; self%fi_it = 0_I4P ; self%fi_last = 0_I4P
+   self%fi_m = 0_I4P ; self%fi_t = 0._R_P ; self%fi_ti = 0._R_P ; self%fi_gam = 0._R_P ; self%fi_alp = 0._R_P
+   self%fi_bet = 0._R_P ; self%fi_dt = 0._R_P
    if (associated(self%ls_c_d)) call mem_free(self%on_device, self%ls_c_d)
    if (associated(self%ls_w_d)) call mem_free(self%on_device, self%ls_w_d)
    self%ls_c_d => null() ; self%ls_w_d => null()
@@ -1424,6 +1441,7 @@ contains
       endblock
       self%fi_it = 0_I4P
       self%fi_last = 0_I4P
+      self%fi_dt = 0._R_P
    endselect
    self%k_active = 0_I4P
    self%k_last = 0_I4P
@@ -1628,6 +1646,8 @@ contains
       if (present(dq) .or. present(decay)) error stop 'selah stepper: dq= and decay= are not the fully implicit form''s'
       if (self%fi_it /= 0_I4P) error stop 'selah stepper: finish_step inside an open iteration window (end_iteration)'
       if (self%fi_last == 0_I4P) error stop 'selah stepper: finish_step before any iteration window (begin_iteration)'
+      if (self%fi_dt > 0._R_P .and. dt /= self%fi_dt) &
+         error stop 'selah stepper: finish_step''s dt is not the dt of the step''s solve_iteration'
       call selah_step_update(bx, self%nstages, 1._R_P, self%fi_w_d, self%regs(:,:,:,:,:,1:), q, mask=mask, &
                              mask_comp=mask_comp)
       self%fi_last = 0_I4P
@@ -2598,6 +2618,39 @@ contains
    self%fi_it = 0_I4P
    endsubroutine end_iteration
 
+   subroutine solve_iteration(self, bx, dt, jac, dmax, atol, rtol)
+   !< SELAH's solve of a fully implicit scheme's coupled stages (#17, 2.2; `iterations=m >= 1`), inside an open window
+   !< after the caller has written every R(Y_i): one simplified Newton step on Z - dt (A x I) R(Y) = 0 with the caller's
+   !< frozen block jac(cell, v, w) = dR_v/dy_w (D3 = A: written once per step, as selah_newton's NEWTON_BLOCK), per cell
+   !< one real (gam/dt - J) and one complex ((alp - i bet)/dt - J) solve through the scheme's typed transformation
+   !< (newton_firk_update), Z updated in place. dmax is the box's largest |dZ| / (atol + rtol |Y|) (defaults 1e-12,
+   !< 1e-10): the caller reduces it over its boxes and ranks and, converged, closes the window and calls finish_step;
+   !< else it opens the next window (at most m per step). Every window of a step has the same dt, finish_step's too.
+   class(stepper), intent(inout)        :: self                            !< Stepper.
+   type(box),      intent(in)           :: bx                              !< Box.
+   real(R_P),      intent(in)           :: dt                              !< Time step.
+   real(R_P),      intent(in)           :: jac(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):,1:) !< Blocks.
+   real(R_P),      intent(out)          :: dmax                            !< Largest scaled correction on the box.
+   real(R_P),      intent(in), optional :: atol                            !< Absolute part of the correction's scale.
+   real(R_P),      intent(in), optional :: rtol                            !< Relative part.
+   integer(I4P)                         :: s                               !< Stages.
+
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
+   if (.not. self%fi) error stop 'selah stepper: solve_iteration is the fully implicit schemes'' (FORM_FULLY_IMPLICIT)'
+   if (self%fi_m == 0_I4P) error stop 'selah stepper: solve_iteration needs iterations >= 1 (iterations=0: the '// &
+                                      'caller solves)'
+   if (self%fi_it == 0_I4P) error stop 'selah stepper: solve_iteration inside an open window (begin_iteration)'
+   if (dt <= 0._R_P) error stop 'selah stepper: solve_iteration needs dt > 0'
+   if (self%fi_dt > 0._R_P .and. dt /= self%fi_dt) &
+      error stop 'selah stepper: solve_iteration with another dt inside the step (the system is frozen per step)'
+   self%fi_dt = dt
+   s = self%nstages
+   dmax = newton_firk_update(bx, s, dt, self%fi_t, self%fi_ti, self%fi_gam, self%fi_alp, self%fi_bet, &
+                             self%regs(:,:,:,:,:,1:s), self%regs(:,:,:,:,:,s+1:2*s), self%regs(:,:,:,:,:,2*s+1:3*s), jac, &
+                             atol, rtol)
+   endassociate
+   endsubroutine solve_iteration
+
    subroutine begin_iteration_r5(self, it, bx, q, mask, mask_comp)
    !< Open the iteration window it (1, 2, ... in each step) of a fully implicit scheme (#17): Y_i = q + Z_i, i = 1..s.
    class(stepper), intent(inout)        :: self      !< Stepper.
@@ -2613,6 +2666,8 @@ contains
    if (.not. self%step_open) error stop 'selah stepper: begin_iteration needs an open step (begin_step)'
    if (self%fi_it /= 0_I4P) error stop 'selah stepper: begin_iteration inside an open window (end_iteration first)'
    if (it /= self%fi_last + 1_I4P) error stop 'selah stepper: the windows of a step are numbered 1, 2, ... in order'
+   if (self%fi_m > 0_I4P .and. it > self%fi_m) &
+      error stop 'selah stepper: more iteration windows in a step than iterations= (SELAH''s solve did not converge)'
    do i=1, self%nstages
       call selah_axpy_to(bx, 1._R_P, self%regs(:,:,:,:,:,i), q, self%regs(:,:,:,:,:,2_I4P*self%nstages+i), mask, &
                          mask_comp)
@@ -3467,25 +3522,34 @@ contains
    endfunction stage_current_admissible
 
    subroutine firk_setup(self, iterations)
-   !< A fully implicit tableau in FORM_FULLY_IMPLICIT (#17): s stages, 3s registers, the caller's iteration windows;
+   !< A fully implicit tableau in FORM_FULLY_IMPLICIT (#17): s stages, 3s registers, iteration windows (iterations=0 the
+   !< caller's solve, m >= 1 SELAH's, with the scheme's typed transformation);
    !< the update's weights d = A^-T b (so that sum_i d_i Z_i = dt sum_j b_j R(Y_j) once the stages are solved): e_s
    !< exactly for a stiffly accurate tableau (its last row of A is b), else A^T d = b by Gaussian elimination with
    !< partial pivoting (s <= 3 in FIRK_SCHEMES).
    class(stepper), intent(inout)        :: self       !< Stepper.
-   integer(I4P),   intent(in), optional :: iterations !< 0: the caller iterates (the only mode before #17's phase 2).
+   integer(I4P),   intent(in), optional :: iterations !< 0: the caller iterates; m >= 1: SELAH's solve, m windows at most.
    real(R_P), allocatable               :: m(:,:), d(:) !< A^T, eliminated in place; d.
    real(R_P)                            :: f          !< Multiplier.
    integer(I4P)                         :: s, i, j, p !< Stages, counters, pivot row.
+   logical                              :: ok         !< The scheme has a typed transformation.
 
    if (.not. is_fully_implicit(self%bt)) &
       error stop 'selah stepper: FORM_FULLY_IMPLICIT is the fully implicit schemes'' (FIRK_SCHEMES)'
-   if (present(iterations)) then
-      if (iterations /= 0_I4P) error stop 'selah stepper: a fully implicit scheme runs with iterations=0: the caller '// &
-                                          'iterates its windows (SELAH''s own solve is #17''s phase 2)'
-   endif
    self%fi = .true.
    s = self%bt%stages
    self%nstages = s
+   self%fi_m = 0_I4P
+   if (present(iterations)) then
+      if (iterations < 0_I4P) error stop 'selah stepper: iterations= must be >= 0 (0: the caller solves the stages)'
+      self%fi_m = iterations
+   endif
+   if (self%fi_m > 0_I4P) then ! SELAH's solve: the scheme's typed transformation (selah_schemes_firk_transform)
+      call firk_transformation(self%scheme, self%fi_t, self%fi_ti, self%fi_gam, self%fi_alp, self%fi_bet, ok)
+      if (.not. ok .or. (s /= 2_I4P .and. s /= 3_I4P)) &
+         error stop 'selah stepper: SELAH''s solve (iterations >= 1) needs a scheme of FIRK_SCHEMES (2 or 3 stages)'
+   endif
+   self%fi_dt = 0._R_P
    allocate(d(s))
    if (all(self%bt%a(s,:) == self%bt%b)) then ! stiffly accurate: u^{n+1} = Y_s = u^n + Z_s
       d = 0._R_P

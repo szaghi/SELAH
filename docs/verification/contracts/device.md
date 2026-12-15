@@ -100,6 +100,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373758 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 60/60: 51 passed, 9 expected failures |
 | 1373763, 1373765 (2026-12-15) | the fully implicit schemes' verification (#17 1.3): `selah_vv_firk`, the caller's Newton through the window on the device's registers; its 14 checksums (each case's final state, 17 digits) nvfortran's host build bit for bit and gfortran's and ifx's within $4.3\cdot10^{-16}$ relative, the OpenMP-offload build and the RTX 4070 the OpenACC one bit for bit | 63/63 each: 54 passed, 9 expected failures |
 | 1373764 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 61/61: 52 passed, 9 expected failures |
+| 1373796, 1373798 (2026-12-15) | SELAH's solve of the fully implicit stages (#17 2.2): `newton_firk_update` for every scheme, width and layout against the coupled $sm \times sm$ system (`selah_test_newton`), and `selah_test_xfail_firk_solve`, OpenACC (built with the device compiler's report: the kernels' footprints, [Performance](/reference/performance#the-fully-implicit-solve)) and OpenMP offload | 64/64 each: 54 passed, 10 expected failures |
+| 1373797 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
@@ -121,7 +123,9 @@ schemes (#17 1.2) ran on the NVIDIA A30 (driver 545.23.08) in jobs 1373757 (Open
 2026-12-15: 62/62 each; in single precision job 1373758 (NVIDIA A30) passed 60/60. Their verification (#17 1.3,
 `selah_vv_firk`) ran on the NVIDIA A30 in jobs 1373763 (OpenACC) and 1373765 (OpenMP offload) on 2026-12-15: 63/63
 each, the checksums the host's within $4.3\cdot10^{-16}$ (G1 asks $10^{-13}$); in single precision job 1373764
-(NVIDIA A30) passed 61/61.
+(NVIDIA A30) passed 61/61. SELAH's solve of the coupled stages (#17 2.2, `newton_firk_update`) ran on the NVIDIA A30
+(driver 575.51.03) in jobs 1373796 (OpenACC) and 1373798 (OpenMP offload) on 2026-12-15: 64/64 each; in single
+precision job 1373797 (NVIDIA A30) passed 62/62.
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

@@ -171,7 +171,24 @@ $I - \Delta t\,a_{ij} J$ with $J$ frozen at $q^n$:
   (Radau IIA is stiffly accurate); no residual is multiplied by $\Delta t$.
 - **Simplified Newton.** $J$ frozen for the step costs more iterations (up to 9 here, against 4 for the DIRK's exact
   Newton at every stage) and no Jacobian per iteration; the block of $sm$ unknowns grows as $(sm)^2$, which is why
-  SELAH's own per-cell solve (#17's phase 2) transforms it into one real and one complex $m \times m$ block.
+  SELAH's own per-cell solve, below, transforms it into one real and one complex $m \times m$ block.
+
+### SELAH's solve
+
+When the stiff part couples only the components of a cell, as here, SELAH solves the stages for you (#17, 2.2): with
+`iterations=m` you write the block $J$ once per step and the residuals in each window, and `solve_iteration` makes the
+simplified Newton step per cell through the scheme's typed transformation $T^{-1}A^{-1}T$ (one real and one complex
+$3 \times 3$ solve for `radau-iia-3`, [Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages)). Its
+`dmax` is the box's largest scaled correction, reduced by you:
+
+<<< @/examples/snippets/cookbook_stiff-firk-selah.F90{fortran}
+
+<<< @/examples/output/stiff-firk-selah.txt{text}
+
+- **The same steps, the same answer.** The iterates are the coupled block's to rounding ([A14](/verification/accuracy/firk)):
+  the windows per step and $y(40)$ match the recipe above.
+- **At most `m` windows.** A step that has not converged by then stops the program: reject it and retry with a
+  smaller $\Delta t$ in a production loop, or raise `m`.
 
 A stiff term next to a non-stiff one, each with its own treatment, is an IMEX problem: the IMEX pairs and the IMEX
 multistep schemes ([IMEX pairs](/cookbook/imex), [SBDF and CNAB](/cookbook/imex#imex-multistep)) solve only the stiff

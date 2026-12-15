@@ -1,0 +1,97 @@
+   ! The body of a transformed per-cell Newton step of a fully implicit scheme (selah_newton, #17 2.2), once per layout,
+   ! stage count and block width: nw_cell(v) names the element of component v of the cell (ia, ib, ic, id), nw_last is
+   ! defined when the components are the last dimension, FK_S is the stages (2: one complex pair; 3: one real eigenvalue
+   ! and one pair), nw_w the width of the private blocks (1 to 5 exact, nw_exact defined and every loop to nw_w,
+   ! the elimination unrolled; 8 and 16 the classes above, the loops to the box's nc).
+   type(box),    intent(in)    :: bx                     !< Box.
+   real(R_P),    intent(in)    :: dt                     !< Time step.
+   real(R_P),    intent(in)    :: t(3,3), ti(3,3)        !< T and T^-1 (the leading FK_S x FK_S part).
+   real(R_P),    intent(in)    :: gam, alp, bet          !< Lambda's real eigenvalue and complex pair.
+   real(R_P),    intent(in)    :: atol, rtol             !< Tolerances of the correction's scale.
+   real(R_P),    intent(inout) :: z(SELAH_BOUNDS,1:)     !< Stage increments Z_j, updated.
+   real(R_P),    intent(in)    :: r(SELAH_BOUNDS,1:)     !< Residuals R(Y_j).
+   real(R_P),    intent(in)    :: y(SELAH_BOUNDS,1:)     !< Stage states Y_j (the correction's scale).
+   real(R_P),    intent(in)    :: jac(SELAH_BOUNDS,1:)   !< Blocks dR_v/dy_w.
+   real(R_P)                   :: dmax                   !< Largest scaled correction.
+   complex(R_P)                :: mc(NW_W,NW_W)          !< (alp - i bet)/dt - J, eliminated in place.
+   complex(R_P)                :: bc(NW_W)               !< The pair's right-hand side, then its solution.
+#if NW_W > 1 || !defined NW_EXACT
+   complex(R_P)                :: tc, pc                 !< Swap, multiplier (complex block).
+   real(R_P)                   :: pm                     !< The pivot's magnitude.
+   integer(I4P)                :: piv                    !< Pivot row.
+#endif
+#ifndef NW_EXACT
+   integer(I4P)                :: l                      !< Column, row of the elimination.
+#endif
+#if FK_S == 3
+   real(R_P)                   :: mr(NW_W,NW_W)          !< gam/dt - J, eliminated in place.
+   real(R_P)                   :: br(NW_W)               !< The real eigenvalue's right-hand side, then its solution.
+#if NW_W > 1 || !defined NW_EXACT
+   real(R_P)                   :: tr, pr                 !< Swap, multiplier (real block).
+#endif
+   real(R_P)                   :: z3, r3, d3             !< Third stage's increment, residual, solution.
+   real(R_P)                   :: t13, t23, t31, t32, t33, ti13, ti23, ti31, ti32, ti33, p13, p23, p31, p32, p33
+#endif
+   real(R_P)                   :: t11, t12, t21, t22, ti11, ti12, ti21, ti22, p11, p12, p21, p22 !< Coefficients.
+   real(R_P)                   :: gdt, adt, bdt          !< gam/dt, alp/dt, bet/dt.
+   real(R_P)                   :: z1, z2, r1, r2, jv, d1, d2, dz !< Cell values.
+   integer(I4P)                :: v, w, vv               !< Counters.
+   integer(I4P)                :: loa, lob, loc, lod, hia, hib, hic, hid !< The cells' range.
+   integer(I4P)                :: ia, ib, ic, id         !< Cell counters.
+   integer(I4P)                :: vlo, nc                !< First component, components.
+
+#ifdef NW_LAST
+   loa = bx%lo(1) ; lob = bx%lo(2) ; loc = bx%lo(3) ; lod = bx%lo(4)
+   hia = bx%hi(1) ; hib = bx%hi(2) ; hic = bx%hi(3) ; hid = bx%hi(4)
+   vlo = bx%lo(5) ; nc = bx%hi(5) - bx%lo(5) + 1_I4P
+#else
+   loa = bx%lo(2) ; lob = bx%lo(3) ; loc = bx%lo(4) ; lod = bx%lo(5)
+   hia = bx%hi(2) ; hib = bx%hi(3) ; hic = bx%hi(4) ; hid = bx%hi(5)
+   vlo = bx%lo(1) ; nc = bx%hi(1) - bx%lo(1) + 1_I4P
+#endif
+   if (nc > NW_W) error stop 'selah_newton: more components than the fully implicit kernel''s width'
+#ifdef NW_EXACT
+   if (nc /= NW_W) error stop 'selah_newton: the exact-width fully implicit kernel called with another width'
+#endif
+   if (size(jac, dim=6) < nc) error stop 'selah_newton: jac needs one column per component of the box'
+   if (size(z, dim=6) < FK_S .or. size(r, dim=6) < FK_S .or. size(y, dim=6) < FK_S) &
+      error stop 'selah_newton: z, r and y need one register per stage'
+   ! p = Lambda T^-1 / dt; the pair's rows of Lambda are [alp bet; -bet alp], the real eigenvalue's [gam 0 0]
+   gdt = gam / dt ; adt = alp / dt ; bdt = bet / dt
+#if FK_S == 3
+   t11 = t(1,1) ; t12 = t(1,2) ; t13 = t(1,3) ; t21 = t(2,1) ; t22 = t(2,2) ; t23 = t(2,3)
+   t31 = t(3,1) ; t32 = t(3,2) ; t33 = t(3,3)
+   ti11 = ti(1,1) ; ti12 = ti(1,2) ; ti13 = ti(1,3) ; ti21 = ti(2,1) ; ti22 = ti(2,2) ; ti23 = ti(2,3)
+   ti31 = ti(3,1) ; ti32 = ti(3,2) ; ti33 = ti(3,3)
+   p11 = gdt * ti11 ; p12 = gdt * ti12 ; p13 = gdt * ti13
+   p21 = adt * ti21 + bdt * ti31 ; p22 = adt * ti22 + bdt * ti32 ; p23 = adt * ti23 + bdt * ti33
+   p31 = adt * ti31 - bdt * ti21 ; p32 = adt * ti32 - bdt * ti22 ; p33 = adt * ti33 - bdt * ti23
+#else
+   t11 = t(1,1) ; t12 = t(1,2) ; t21 = t(2,1) ; t22 = t(2,2)
+   ti11 = ti(1,1) ; ti12 = ti(1,2) ; ti21 = ti(2,1) ; ti22 = ti(2,2)
+   p11 = adt * ti11 + bdt * ti21 ; p12 = adt * ti12 + bdt * ti22
+   p21 = adt * ti21 - bdt * ti11 ; p22 = adt * ti22 - bdt * ti12
+#endif
+   dmax = 0._R_P
+   ! the elimination's private scalars, which a width-1 block does not have (FK_LU) and the exact widths' unrolled
+   ! loops do not count (FK_LC)
+#if NW_W > 1 || !defined NW_EXACT
+#if FK_S == 3
+#define FK_LU , pm, piv, tc, pc, tr, pr
+#else
+#define FK_LU , pm, piv, tc, pc
+#endif
+#else
+#define FK_LU
+#endif
+#ifdef NW_EXACT
+#define FK_LC
+#else
+#define FK_LC , l
+#endif
+#include "selah_kernel_newton_firk.INC"
+#undef FK_LC
+#undef FK_LU
+   if (bx%on_device .and. bx%queue /= -1_I4P) then ! the reduction read on the host: its queue first (#15 D7)
+      !$acc wait(bx%queue)
+   endif

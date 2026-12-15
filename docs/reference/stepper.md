@@ -594,10 +594,39 @@ enddo
 call st%finish_step(bx, dt, q)                   ! q + sum_i d_i Z_i
 ```
 
-- **Your solver** (`iterations=0`, the only mode until #17's phase 2, where SELAH solves the stages per cell). The
-  equation is $Z - \Delta t\,(A\otimes I)R(u^n + Z) = 0$; a simplified Newton iteration with your Jacobian $J$ frozen at the
-  step's start (D3) solves $(I - \Delta t\,A\otimes J)\,\Delta Z = -Z + \Delta t\,(A\otimes I)R$, per cell or across cells;
-  the number of windows and the convergence test are yours, as for every implicit stage in SELAH.
+- **Your solver** (`iterations=0`). The equation is $Z - \Delta t\,(A\otimes I)R(u^n + Z) = 0$; a simplified Newton
+  iteration with your Jacobian $J$ frozen at the step's start (D3) solves
+  $(I - \Delta t\,A\otimes J)\,\Delta Z = -Z + \Delta t\,(A\otimes I)R$, per cell or across cells; the number of windows and
+  the convergence test are yours, as for every implicit stage in SELAH.
+- **SELAH's solve** (`iterations=m`, $m \ge 1$; #17, 2.2), when $R$'s stiff part couples only the components of a cell
+  (a relaxation, a chemical source): you write the block Jacobian once per step, `jac(cell, v, w)` $= \partial R_v/\partial
+  y_w$ shaped like `selah_newton`'s `NEWTON_BLOCK` (the field with one more dimension of the components, device
+  resident in a device build), and in each window, after the residuals, `solve_iteration(bx, dt, jac, dmax)` makes
+  the simplified Newton step in place. Per cell it is one real $m\times m$ solve, $(\gamma/\Delta t - J)$, for the real
+  eigenvalue of $A^{-1}$ (three stages) and one complex one, $((\alpha - i\beta)/\Delta t - J)$, for its pair, through the
+  scheme's typed transformation $T^{-1}A^{-1}T = \Lambda$ (Butcher 1976; [Schemes](./schemes#fully-implicit-runge–kutta-schemes)),
+  not one $sm\times sm$ solve. `dmax` is the box's largest $|\Delta Z|/(\mathrm{atol} + \mathrm{rtol}\,|Y|)$ (optional
+  `atol`, `rtol`; defaults $10^{-12}$, $10^{-10}$): reduce it over your boxes and ranks; at most $m$ windows per step (an
+  error stop past them), every window and `finish_step` with the same `dt`:
+
+  ```fortran
+  call st%initialize('radau-iia-3', FORM_FULLY_IMPLICIT, lb=lbound(q), ub=ubound(q), iterations=10_I4P)
+  call st%begin_step(bx, q)
+  call jacobian(q, jac)                          ! yours: dR_v/dy_w per cell, frozen for the step
+  do it=1, 10
+     call st%begin_iteration(it, bx, q)
+     do i=1, st%stages()
+        call residual(st%stage_state(i), st%rhs_register(i))
+     enddo
+     call st%solve_iteration(bx, dt, jac, dmax)  ! SELAH: Z updated per cell
+     call st%end_iteration(it)
+     call reduce_max(dmax)                       ! yours: over boxes and ranks
+     if (dmax <= 1._R_P) exit
+  enddo
+  call st%finish_step(bx, dt, q)
+  ```
+
+  The same step is `newton_firk_update` in `selah_newton`, for a caller that keeps its own registers.
 - **The update** is $q^{n+1} = q^n + \sum_i d_i Z_i$ with $d = A^{-T}b$, so that it equals $\Delta t\sum_j b_j R(Y_j)$ once the
   stages are solved, without multiplying a residual by $\Delta t$ (the stiff-safe form of #13's D2): exactly
   $q^n + Z_s$ for the stiffly accurate schemes (Radau IIA, Lobatto IIIC).
