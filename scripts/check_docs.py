@@ -8,12 +8,14 @@ this script checks is computed from the source, never typed in here, so the chec
 The checks (the registry CHECKS below; each returns its findings, one line each):
 
 - prose: the counts the pages of PROSE_PAGES write ("37 test programs", "Thirty-three programs", "eight Runge-Kutta
-  schemes", "five storage forms", "28 of 28 mutants"), digits or spelled-out numbers, found by the patterns of the
+  schemes", "five storage forms", "28 of 28 mutants", "206 deliberate defects", "23008 values pinned"), digits or spelled-out numbers, found by the patterns of the
   table PROSE_PATTERNS and compared to the computed fact. The facts: the test programs (the files of src/tests/
   holding a `program` unit: a file that also holds a support module still counts; a name containing `_xfail_` is an
   expected failure), the schemes of each family (the elements of RK_SCHEMES, SPLITTING_SCHEMES, LEAPFROG_SCHEMES,
   ADDITIVE_SCHEMES), the storage forms (the FORM_* parameters of selah_storage.F90), the mutants (the entries of
-  MUTANTS in scripts/mutation_test.py);
+  MUTANTS in scripts/mutation_test.py), the golden file's values (the numbers of the file selah_test_golden reads,
+  GOLDEN_R8). The verification landings' cards are prose pages too: their counts went stale for three releases
+  before they were (C4 at v13's 15168 values while v18 pinned 23008);
 - exports: every name of the `public ::` lists of src/lib/selah.F90 appears in some page of the reference
   directories (EXPORT_DIRS: docs/guide, and docs/reference and docs/start once they exist), as an identifier, in any
   case; a name not meant for users is exempted in EXPORT_EXEMPT with its reason. A name that is also an English word
@@ -193,7 +195,7 @@ TAG_REPO: Path | None = None
 NOT_PAGES = ('node_modules', 'dist', 'public', 'examples')
 NOT_PAGES_RE = re.compile(r'(^|/)(' + '|'.join(NOT_PAGES) + r')(/|$)')
 PROSE_PAGES = ('README.md', 'docs/index.md', 'docs/guide/index.md', 'docs/verification/unit-tests.md',
-               'docs/verification/regression.md')
+               'docs/verification/regression.md', 'docs/verification/index.md', 'docs/verification/contracts/index.md')
 
 # exported name -> why no reference page needs to name it
 EXPORT_EXEMPT: dict[str, str] = {}
@@ -223,6 +225,9 @@ PROSE_PATTERNS: list[tuple[str, str]] = [
     (r'\b(?P<n>{N})\s+additive\s+(?:splitting\s+)?schemes\b', 'additive'),
     (r'\b(?P<n>{N})\s+storage\s+forms\b', 'forms'),
     (r'\b(?:{N}\s+of\s+)?(?P<n>{N})\s+mutants\b', 'mutants'),
+    (r'\b(?P<n>{N})\s+deliberate\s+defects\b', 'mutants'),
+    (r'\b(?P<n>{N})\s+values\s+pinned\b', 'golden'),
+    (r'\b(?P<n>{N})\s+values,\s+written\s+once\b', 'golden'),
 ]
 
 
@@ -274,6 +279,23 @@ def exported_names(root: Path) -> list[str]:
     return names
 
 
+def golden_file(root: Path) -> Path | None:
+    """The golden file selah_test_golden reads (its GOLDEN_R8), or None when it is not found."""
+    gm = re.search(r"GOLDEN_R8\s*=\s*'([^']+)'", (root / GOLDEN_TEST).read_text())
+    gpath = root / gm.group(1) if gm else None
+    return gpath if gpath is not None and gpath.is_file() else None
+
+
+def golden_lines(gpath: Path) -> list[str]:
+    """The case lines of a golden file: its header comments and blank lines left out."""
+    return [ln for ln in gpath.read_text().splitlines() if ln.strip() and not ln.startswith('#')]
+
+
+def golden_values(lines: list[str]) -> int:
+    """The values a golden file pins: every number of its case lines."""
+    return sum(len(re.findall(r'[-+]?\d\.\d+E[-+]\d+', ln)) for ln in lines)
+
+
 def facts(root: Path) -> dict[str, int]:
     """Every count the pages may state, computed from the source."""
     progs = test_programs(root)
@@ -294,8 +316,11 @@ def facts(root: Path) -> dict[str, int]:
     tree = ast.parse((root / 'scripts/mutation_test.py').read_text())
     mutants = next((len(n.value.elts) for n in tree.body if isinstance(n, ast.Assign) and
                     any(getattr(t, 'id', '') == 'MUTANTS' for t in n.targets) and isinstance(n.value, ast.List)), 0)
+    gpath = golden_file(root)
+    golden = golden_values(golden_lines(gpath)) if gpath else 0
     return {'programs': len(progs), 'regular': len(progs) - len(xfail), 'xfail': len(xfail), 'rk': rk,
-            'dirk': dirk, 'imex': imex, 'splittings': split, 'leapfrog': leap, 'additive': additive, 'forms': len(forms), 'mutants': mutants}
+            'dirk': dirk, 'imex': imex, 'splittings': split, 'leapfrog': leap, 'additive': additive, 'forms': len(forms),
+            'mutants': mutants, 'golden': golden}
 
 
 FACT_SOURCE = {
@@ -308,6 +333,7 @@ FACT_SOURCE = {
     'additive': 'elements of ADDITIVE_SCHEMES (selah_additive_splitting.F90)',
     'forms': 'FORM_* parameters (selah_storage.F90)',
     'mutants': 'entries of MUTANTS (scripts/mutation_test.py)',
+    'golden': 'values in the golden file of selah_test_golden.F90 (GOLDEN_R8)',
 }
 
 
@@ -1266,14 +1292,13 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
                     'date': run.group(3) if run else None, 'onPreviousRelease': on_previous}
 
     # the golden file: its name (selah_test_golden), cases and values; the kinds of case its labels hold
-    gm = re.search(r"GOLDEN_R8\s*=\s*'([^']+)'", (root / GOLDEN_TEST).read_text())
-    gpath = root / gm.group(1) if gm else None
-    if gpath is None or not gpath.is_file():
+    gpath = golden_file(root)
+    if gpath is None:
         out.append(f'facts: the golden file of {GOLDEN_TEST} is not found')
         d['golden'] = {}
     else:
-        lines = [ln for ln in gpath.read_text().splitlines() if ln.strip() and not ln.startswith('#')]
-        values = sum(len(re.findall(r'[-+]?\d\.\d+E[-+]\d+', ln)) for ln in lines)
+        lines = golden_lines(gpath)
+        values = golden_values(lines)
         kinds: dict[str, int] = {}
         for ln in lines:
             kinds[ln.split()[0]] = kinds.get(ln.split()[0], 0) + 1
@@ -2081,6 +2106,17 @@ def self_test(src: Path) -> int:
         'prose-forms': (lambda r: _append(r / 'docs/guide/index.md', '\nin ten storage\n  forms\n'), True),
         'prose-mutants': (lambda r: _append(r / 'docs/verification/regression.md', '\n27 of 27 mutants killed\n'),
                           True),
+        # the verification landings' cards (C4, C6): a stale count each, and the right ones
+        'prose-card-golden': (lambda r: _append(r / 'docs/verification/index.md',
+                                                f'\n<span>{f["golden"] - 288} values pinned in a file</span>\n'), True),
+        'prose-card-golden-table': (lambda r: _append(r / 'docs/verification/contracts/index.md',
+                                                      '\n| C4 | contract | 15168 values, written once |\n'), True),
+        'prose-card-defects': (lambda r: _append(r / 'docs/verification/contracts/index.md',
+                                                 f'\n| C6 | contract | {f["mutants"] - 58} deliberate defects |\n'),
+                               True),
+        'prose-card-correct': (lambda r: _append(r / 'docs/verification/index.md',
+                                                 f'\n{f["golden"]} values pinned, {f["mutants"]} deliberate defects\n'),
+                               False),
         'new-storage-form': (lambda r: (_append(r / 'docs/index.md', f'\n{f["forms"]} storage forms\n'),
                                         _edit(r / LIB / 'selah_storage.F90',
                                               "character(*), parameter :: FORM_BUTCHER",
