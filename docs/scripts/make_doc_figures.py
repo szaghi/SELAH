@@ -1001,6 +1001,60 @@ class Figures:
                    'The largest dt keeping the highest mode of the 3-D heat equation (16^3 cells) below twice its '
                    'amplitude over 100 steps (`selah_vv_rkc`).')
 
+    def firk(self) -> None:
+        """A14: the fully implicit schemes with the caller's solve: orders on two non-stiff problems, and radau-iia-3
+        on van der Pol (eps = 1e-6), differential and algebraic variables (R8P report data)."""
+        if not self.has('firk-orders.dat', 'firk-stiff.dat'):
+            return
+        colours = LINES_DARK if self.dark else LINES_LIGHT
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
+        body = []
+        for r in self.rows('firk-orders.dat'):
+            name, prob, p = r[0], r[1], int(r[2])
+            steps = [int(r[3 + 2 * k]) for k in range(6)]
+            err = [ffloat(r[4 + 2 * k]) for k in range(6)]
+            label = "y' = y cos t" if prob == 'cos' else "y' = -y^3"
+            obs = orders(steps, err)
+            last = next((o for s, e, o in zip(steps[1:][::-1], err[1:][::-1], obs[::-1]) if e > 1e-12), obs[-1])
+            body.append([f'`{name}`', label, str(p), fmt(err[0]), fmt(err[-1]), f'{last:.2f}'])
+            if prob == 'cube':  # the family the colour, two stages dashed, three solid
+                fam = {'gauss': 0, 'radau': 3, 'lobat': 1}[name[:5]]
+                axs[0].loglog(steps, err, {0: 'o', 3: '^', 1: 's'}[fam] + ('--' if name.endswith('-2') else '-'), color=colours[fam],
+                              mfc='none', ms=4, lw=1.0, label=f'{name} (order {p})')
+        axs[0].set_title("$y' = -y^3$ on $[0, 1]$: error at $t = 1$", fontsize=10)
+        axs[0].set_xlabel('steps')
+        axs[0].set_ylabel('error')
+        axs[0].grid(alpha=0.3, which='both')
+        axs[0].legend(fontsize=7)
+        rows = self.rows('firk-stiff.dat')
+        vdp = [r for r in rows if r[0] == 'vdp']
+        steps = [int(r[1]) for r in vdp]
+        for k, (col, lab) in enumerate(((2, 'differential $y_1$'), (3, 'algebraic $y_2$'))):
+            axs[1].loglog(steps, [ffloat(r[col]) for r in vdp], 'os'[k] + '-', color=colours[k], mfc='none', ms=5,
+                          lw=1.0, label=lab)
+        slope_guide(axs[1], steps, ffloat(vdp[0][2]), 5, 'order 5')
+        slope_guide(axs[1], steps, ffloat(vdp[0][3]), 3, 'order 3')
+        axs[1].set_title(r'van der Pol, $\varepsilon = 10^{-6}$, radau-iia-3, against 20480 steps', fontsize=10)
+        axs[1].set_xlabel('steps on $[0, 1/2]$')
+        axs[1].set_ylabel('error at $t = 1/2$')
+        axs[1].grid(alpha=0.3, which='both')
+        axs[1].legend(fontsize=7)
+        for ax in axs:  # the step counts as the ticks, no minor labels
+            ticks = [2, 4, 8, 16, 32, 64]
+            ax.set_xticks(ticks)
+            ax.set_xticklabels([str(t) for t in ticks])
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        self.save(fig, 'firk')
+        self.table('firk-orders', ['Scheme', 'Problem', 'Order', 'Error at 2 steps', 'Error at 64 steps',
+                                   'Observed (last halving above 1e-12)'], body,
+                   'The caller solves the coupled stages by simplified Newton through the iteration window '
+                   '(`selah_vv_firk`).')
+        sb = [['van der Pol, radau-iia-3', r[1], fmt(ffloat(r[2])), fmt(ffloat(r[3]))] for r in vdp]
+        sb += [['Robertson to t = 40, radau-iia-3', r[1], f'{fmt(ffloat(r[2]))} (relative, against the reference)',
+                f'{fmt(ffloat(r[3]))} (mass)'] for r in rows if r[0] == 'robertson']
+        self.table('firk-stiff', ['Case', 'Steps', 'Error, y1', 'Error, y2'], sb,
+                   'Stiff problems with the caller\'s Newton (`selah_vv_firk`, R8P).')
+
     def imex_orders(self) -> None:
         """A12: the observed orders of the IMEX pairs in both modes, and Kaps' problem at eps = 1e-6 (R8P report data)."""
         if not self.has('imex-orders.dat'):
@@ -1221,6 +1275,7 @@ def main() -> int:
         'order-reduction': f.order_reduction,
         'imex-orders': f.imex_orders,
         'rkc': f.rkc,
+        'firk': f.firk,
         'imex-pde': f.imex_pde,
     }
     for th in themes(args.theme):

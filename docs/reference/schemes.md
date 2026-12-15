@@ -662,7 +662,9 @@ $\lambda_{\min}(BA + A^TB - bb^T) \ge 0$, each against what the source states) b
 generated from it; `selah_test_dirk` checks the stored coefficients' order conditions in quadruple precision. On the
 Prothero–Robinson problem at $\lambda = -10^4$ the stiffly accurate schemes fall to about their stage order
 (`radau-iia-3` 3.0, `lobatto-iiic-3` 2.1 to 2.4, `notes/dirk-imex-check.py --pr`), as the DIRKs do
-([P7 Order reduction](/verification/properties/order-reduction)).
+([P7 Order reduction](/verification/properties/order-reduction)). Through the stepper, with the caller's Newton, every
+scheme meets its order and `radau-iia-3` keeps order 5 on van der Pol's differential variable
+([A14](/verification/accuracy/firk)).
 
 ## IMEX schemes
 

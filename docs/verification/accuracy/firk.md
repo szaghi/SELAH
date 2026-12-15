@@ -1,0 +1,66 @@
+---
+title: A14 Fully implicit Runge–Kutta
+icon: order-conditions
+---
+
+# A14 Fully implicit Runge–Kutta
+
+| ID | Group | Type | Backends | Figure | Program |
+|---|---|---|---|---|---|
+| A14 | Accuracy | P | CPU (gfortran, nvfortran, ifx; R8P and R4P); GPU (A30 and RTX 4070, [C5](/verification/contracts/device)) | yes | `selah_vv_firk` |
+
+## Case and scope
+
+The fully implicit schemes of #17 (`gauss-2`, `gauss-3`, `radau-iia-2`, `radau-iia-3`, `lobatto-iiic-2`,
+`lobatto-iiic-3`, [Schemes](/reference/schemes#fully-implicit-runge–kutta-schemes)) through the stepper's iteration
+window (`FORM_FULLY_IMPLICIT`, [Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages)), the caller
+solving the coupled stages: the problems of the prototype `notes/fully-implicit-proto.F90` on the library. Their
+coefficients are checked before they reach the library (`notes/dirk-imex-check.py`: the orders, stage orders, stiff
+accuracy, A-stability and algebraic stability, in 100 digits), and `selah_test_firk_window` checks the window and the
+update against each family's Padé approximant ([C3](/verification/contracts/stage-contract)).
+
+What the case catches:
+- **a wrong update**: $d = A^{-T}b$ wrong for Gauss, or the stiffly accurate shortcut $q + Z_s$ applied where $b$ is
+  not $A$'s last row: the order falls;
+- **a wrong stage time**: $c_i$ off its tableau shows on the time-dependent problem;
+- **a lost order on a stiff problem**: Radau IIA's order on van der Pol's differential variable.
+
+## Setup
+
+| Item | Value |
+|---|---|
+| The caller's solve | per cell, the simplified Newton iteration on the coupled $sm \times sm$ block $I - h\,A\otimes J$, $J$ at $(t^n, u^n)$, one iteration window per Newton step, until the increment is below $10^{-14}$ relative ($16\varepsilon$ in single precision; at most 30 windows); each case prints a checksum, its final state to 17 digits, on which the device runs are compared; the stepper builds $Y_i = q + Z_i$, the caller writes $R(Y_i)$ and updates $Z_i$ |
+| Orders | $y' = y\cos t$ ($y = e^{\sin t}$) and $y' = -y^3$ ($y = 1/\sqrt{1 + 2t}$) on $[0, 1]$, 2 to 64 steps; the bound: the last halving whose finer error is above $10^{-12}$ (R4P $2\cdot10^{-5}$) and still falling within 0.1 (R4P 0.5) of $2s$, $2s - 1$, $2s - 2$; in single precision only `radau-iia-2` and `lobatto-iiic-2` have such a halving, the other four meet the rounding from the first one (reported, not checked). $y' = -y^2$, the first choice, is left out: with $y = 1/(1 + t)$ the leading error term of most of these schemes vanishes (`gauss-2` showed 6.0, `radau-iia-3` 7.4) |
+| Van der Pol | $y_1' = y_2$, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$, $\varepsilon = 10^{-6}$, $y(0) = (2, -2/3 + 10\varepsilon/81)$, $t \in [0, 1/2]$, `radau-iia-3` at 2 to 64 steps against itself at 20480; the bound: $y_1$'s last halving above $10^{-13}$ at least 4.8 (R8P) |
+| Robertson | to $t = 40$ by `radau-iia-3`, 1002 steps growing from $10^{-6}$ by 1.05 to 0.05; the bound: $y(40)$ within $10^{-12}$ relative of Hairer & Wanner's reference (*Solving ODEs II*, IV.10), the mass within $10^{-14}$ (R8P) |
+
+## Program
+
+```bash
+fobis build --mode tests-gnu && ./exe/selah_vv_firk
+SELAH_VV_DIR=exe/vv-data ./exe/selah_vv_firk      # report mode: firk-orders.dat, firk-stiff.dat
+```
+
+## Results
+
+Observed orders (gfortran, R8P), and `radau-iia-3` on van der Pol:
+
+![The fully implicit schemes: orders, and van der Pol's two variables](/verification/firk.png)
+
+<!--@include: ../_tables/firk-orders.md-->
+
+<!--@include: ../_tables/firk-stiff.md-->
+
+## Findings
+
+- **Every scheme at its order through the window.** Gauss at $2s$, Radau IIA at $2s - 1$, Lobatto IIIC at $2s - 2$
+  on both problems, the time-dependent one included: the update $\sum_i d_i Z_i$ and the stage times are right for
+  the stiffly accurate schemes and for Gauss alike.
+- **The differential variable keeps the order.** On van der Pol at $\varepsilon = 10^{-6}$ `radau-iia-3`'s $y_1$
+  converges at 5.0 (the prototype's 4.84 to 5.03, the same numbers to the digits printed); $y_2$, the algebraic
+  variable, falls toward the stage order 3, as Hairer & Wanner's theory says.
+- **The device steps the same scheme.** On the NVIDIA A30 (jobs 1373763 and 1373765, OpenACC and OpenMP offload)
+  and the RTX 4070 every checksum is nvfortran's host result bit for bit, and gfortran's and ifx's within
+  $4.3\cdot10^{-16}$ relative ([C5](/verification/contracts/device)).
+- **Robertson to the reference.** $y(40)$ within $1.6\cdot10^{-13}$ relative of Hairer & Wanner's reference, the
+  prototype's figure, and the mass conserved to $4.4\cdot10^{-16}$.

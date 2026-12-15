@@ -105,6 +105,8 @@ stability regions, the Magnus schemes, the diagonally implicit schemes and the I
 
 [![RKC](/verification/rkc.png)<strong>A13 Runge–Kutta–Chebyshev</strong><span>orders 1 and 2 on the heat equation, the largest stable step against β(s) on the 3-D one, the cost against lsrk-144</span><em>physics</em>](./accuracy/rkc)
 
+[![FIRK](/verification/firk.png)<strong>A14 Fully implicit Runge–Kutta</strong><span>Gauss, Radau IIA and Lobatto IIIC at their orders through the iteration window; Radau IIA on van der Pol and Robertson</span><em>physics</em>](./accuracy/firk)
+
 </div>
 
 ## Properties

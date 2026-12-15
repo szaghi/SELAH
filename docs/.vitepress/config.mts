@@ -183,6 +183,7 @@ export default withMermaid({
           { text: 'A11 DIRK schemes',              link: '/verification/accuracy/dirk' },
           { text: 'A12 IMEX pairs',                link: '/verification/accuracy/imex' },
           { text: 'A13 Runge–Kutta–Chebyshev',     link: '/verification/accuracy/rkc' },
+          { text: 'A14 Fully implicit Runge–Kutta', link: '/verification/accuracy/firk' },
         ] },
         { text: 'Verification: Properties', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/properties/' },

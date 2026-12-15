@@ -2,24 +2,24 @@
  "_comment": "The numbers and names the infographics print (SELAH issue #7, step 3.2), in one place: no .vue file types a fact. `python3 scripts/check_docs.py --facts` checks every one against the source; `--facts --write` regenerates the derivable keys (release, previousRelease, programs, modes, stepCalls' args, forms, schemes, cases, mutants, golden) and keeps the rest: the step calls' names, the labels, the ownership map, goldenMissing, followUp and the run records, each checked against its page.",
  "release": "v0.7.1",
  "previousRelease": "v0.7.0",
- "programs": {"total": 72, "regular": 63, "xfail": 9},
+ "programs": {"total": 73, "regular": 64, "xfail": 9},
  "modes": {
-  "tests-gnu": 72,
-  "tests-gnu-debug": 72,
-  "tests-gnu-coverage": 72,
-  "tests-gnu-omp": 72,
-  "tests-nvf": 72,
-  "tests-nvf-debug": 72,
-  "tests-nvf-oac": 62,
-  "tests-nvf-omp": 62,
-  "tests-intel": 72,
-  "tests-intel-debug": 72,
-  "tests-lfortran": 71,
-  "tests-gnu-r4": 68,
-  "tests-gnu-debug-r4": 68,
-  "tests-nvf-r4": 68,
-  "tests-nvf-oac-r4": 60,
-  "tests-intel-r4": 68
+  "tests-gnu": 73,
+  "tests-gnu-debug": 73,
+  "tests-gnu-coverage": 73,
+  "tests-gnu-omp": 73,
+  "tests-nvf": 73,
+  "tests-nvf-debug": 73,
+  "tests-nvf-oac": 63,
+  "tests-nvf-omp": 63,
+  "tests-intel": 73,
+  "tests-intel-debug": 73,
+  "tests-lfortran": 72,
+  "tests-gnu-r4": 69,
+  "tests-gnu-debug-r4": 69,
+  "tests-nvf-r4": 69,
+  "tests-nvf-oac-r4": 61,
+  "tests-intel-r4": 69
  },
  "stepCalls": [
   {"name": "begin_step", "args": ["bx", "q"]},
@@ -2056,6 +2056,7 @@
   {"id": "A11", "title": "DIRK schemes", "group": "Accuracy", "link": "/verification/accuracy/dirk", "new": false},
   {"id": "A12", "title": "IMEX pairs", "group": "Accuracy", "link": "/verification/accuracy/imex", "new": false},
   {"id": "A13", "title": "Runge–Kutta–Chebyshev", "group": "Accuracy", "link": "/verification/accuracy/rkc", "new": false},
+  {"id": "A14", "title": "Fully implicit Runge–Kutta", "group": "Accuracy", "link": "/verification/accuracy/firk", "new": true},
   {"id": "P1", "title": "Strong stability (TVD)", "group": "Properties", "link": "/verification/properties/ssp-tvd", "new": false},
   {"id": "P2", "title": "SSP coefficients", "group": "Properties", "link": "/verification/properties/ssp-coefficients", "new": false},
   {"id": "P3", "title": "Splitting energy", "group": "Properties", "link": "/verification/properties/splitting-energy", "new": false},
@@ -2141,13 +2142,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu",
-       "passed": 72,
-       "of": 72,
+       "passed": 73,
+       "of": 73,
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`72/72 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`73/73 passed`"}
        ]
       }
      ],
@@ -2155,13 +2156,13 @@
       {
        "state": "ok",
        "mode": "tests-gnu-r4",
-       "passed": 68,
-       "of": 68,
+       "passed": 69,
+       "of": 69,
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`68/68 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`69/69 passed`"}
        ]
       }
      ],
@@ -2169,12 +2170,12 @@
       {
        "state": "ok",
        "mode": "tests-gnu-omp",
-       "passed": 72,
-       "of": 72,
+       "passed": 73,
+       "of": 73,
        "where": "development machine",
        "date": "2026-12-15",
        "detail": "4 threads",
-       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine: 72/72 with 4 threads"}]
+       "cite": [{"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine: 73/73 with 4 threads"}]
       }
      ],
      "gpu": [],
@@ -2190,13 +2191,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf",
-       "passed": 72,
-       "of": 72,
+       "passed": 73,
+       "of": 73,
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`72/72 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`73/73 passed`"}
        ]
       }
      ],
@@ -2204,13 +2205,13 @@
       {
        "state": "ok",
        "mode": "tests-nvf-r4",
-       "passed": 68,
-       "of": 68,
+       "passed": 69,
+       "of": 69,
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`68/68 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`69/69 passed`"}
        ]
       }
      ],
@@ -2219,62 +2220,62 @@
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "gpu": "A30",
-       "where": "medooza job 1373757",
+       "where": "medooza job 1373763",
        "date": "2026-12-15",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1373757, 1373759 (2026-12-15) | the iteration window of the fully implicit schemes"},
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373763, 1373765 (2026-12-15) | the fully implicit schemes' verification"},
         {
          "page": "docs/verification/contracts/device.md",
-         "text": "ran on the NVIDIA A30 (driver 545.23.08) in jobs 1373757 (OpenACC) and 1373759 (OpenMP offload) on 2026-12-15: 62/62 each"
+         "text": "ran on the NVIDIA A30 in jobs 1373763 (OpenACC) and 1373765 (OpenMP offload) on 2026-12-15: 63/63"
         }
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 60,
-       "of": 60,
+       "passed": 61,
+       "of": 61,
        "gpu": "A30",
-       "where": "medooza job 1373758",
+       "where": "medooza job 1373764",
        "date": "2026-12-15",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1373758 (2026-12-15) | the same, single precision"},
-        {"page": "docs/verification/contracts/device.md", "text": "in single precision job 1373758 (NVIDIA A30) passed 60/60"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373764 (2026-12-15) | the same, single precision"},
+        {"page": "docs/verification/contracts/device.md", "text": "in single precision job 1373764\n(NVIDIA A30) passed 61/61"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "gpu": "RTX 4070",
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-15, the development machine (`--varset wsl`, driver 610.88), the night gate of #17's step 1.2"
+         "text": "**RTX 4070:** 2026-12-15, the development machine (`--varset wsl`, driver 610.88), the night gate of #17's step 1.3"
         },
-        {"page": "docs/guide/installation.md", "text": "R8P 62/62 and R4P 60/60"}
+        {"page": "docs/guide/installation.md", "text": "R8P 63/63 and R4P 61/61"}
        ]
       },
       {
        "state": "ok",
        "mode": "tests-nvf-oac-r4",
-       "passed": 60,
-       "of": 60,
+       "passed": 61,
+       "of": 61,
        "gpu": "RTX 4070",
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {
          "page": "docs/guide/installation.md",
-         "text": "**RTX 4070:** 2026-12-15, the development machine (`--varset wsl`, driver 610.88), the night gate of #17's step 1.2"
+         "text": "**RTX 4070:** 2026-12-15, the development machine (`--varset wsl`, driver 610.88), the night gate of #17's step 1.3"
         },
-        {"page": "docs/guide/installation.md", "text": "R8P 62/62 and R4P 60/60"}
+        {"page": "docs/guide/installation.md", "text": "R8P 63/63 and R4P 61/61"}
        ]
       }
      ],
@@ -2282,14 +2283,14 @@
       {
        "state": "ok",
        "mode": "tests-nvf-omp",
-       "passed": 62,
-       "of": 62,
+       "passed": 63,
+       "of": 63,
        "gpu": "A30",
-       "where": "medooza job 1373759",
+       "where": "medooza job 1373765",
        "date": "2026-12-15",
        "cite": [
-        {"page": "docs/verification/contracts/device.md", "text": "| 1373757, 1373759 (2026-12-15) | the iteration window of the fully implicit schemes"},
-        {"page": "docs/guide/installation.md", "text": "NVIDIA A30, 62/62 (job 1373759, 2026-12-15)"}
+        {"page": "docs/verification/contracts/device.md", "text": "| 1373763, 1373765 (2026-12-15) | the fully implicit schemes' verification"},
+        {"page": "docs/guide/installation.md", "text": "NVIDIA A30, 63/63 (job 1373765, 2026-12-15)"}
        ]
       }
      ]
@@ -2304,13 +2305,13 @@
       {
        "state": "ok",
        "mode": "tests-intel",
-       "passed": 72,
-       "of": 72,
+       "passed": 73,
+       "of": 73,
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`72/72 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`73/73 passed`"}
        ]
       }
      ],
@@ -2318,13 +2319,13 @@
       {
        "state": "ok",
        "mode": "tests-intel-r4",
-       "passed": 68,
-       "of": 68,
+       "passed": 69,
+       "of": 69,
        "where": "development machine",
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/guide/installation.md", "text": "2026-12-15, on the development machine"},
-        {"page": "docs/guide/installation.md", "text": "`68/68 passed`"}
+        {"page": "docs/guide/installation.md", "text": "`69/69 passed`"}
        ]
       }
      ],

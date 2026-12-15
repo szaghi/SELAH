@@ -7,10 +7,10 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 46 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 47 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
-<li><a href="#accuracy">Accuracy <span>17</span></a></li>
+<li><a href="#accuracy">Accuracy <span>18</span></a></li>
 <li><a href="#properties">Properties <span>9</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
 <li><a href="#tutorial">Tutorial <span>8</span></a></li>
@@ -62,6 +62,8 @@ Orders of accuracy, stability regions and amplification factors, each against it
 [![The IMEX pairs on advection-diffusion and on a stiff relaxation](/verification/imex-pde.png)<strong>A12 IMEX pairs</strong><span>The IMEX pairs on advection-diffusion and on a stiff relaxation</span>](/verification/accuracy/imex#results)
 
 [![The RKC schemes: orders on the heat equation and the largest stable step](/verification/rkc.png)<strong>A13 Runge–Kutta–Chebyshev</strong><span>The RKC schemes: orders on the heat equation and the largest stable step</span>](/verification/accuracy/rkc#results)
+
+[![The fully implicit schemes: orders, and van der Pol's two variables](/verification/firk.png)<strong>A14 Fully implicit Runge–Kutta</strong><span>The fully implicit schemes: orders, and van der Pol's two variables</span>](/verification/accuracy/firk#results)
 
 </div>
 
