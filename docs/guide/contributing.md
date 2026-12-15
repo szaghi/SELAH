@@ -161,3 +161,13 @@ Two checks run only on their option:
   and no page links to an old path. When you move a page, add its old path there and link the new one.
 - `--walk`, after `npm run docs:build`: from [About](/guide/), the "Next page" links of the built site visit every page
   of the sidebar exactly once, in its order.
+
+The site build checks itself: `npm run docs:build` (which the Docs workflow runs) ends with `scripts/check_api_doc.py`
+(every exported name on the generated API page, every scheme and family on the catalogue pages and on a verification
+page) and `scripts/check_docs_links.py` (no link to an anchor the built site lacks), through `postdocs:build` in
+`docs/package.json`; either one failing fails the build, and so the deploy.
+
+The site build checks itself: `npm run docs:build` (which the Docs workflow runs) ends with `scripts/check_api_doc.py`
+(every exported name on the generated API page, every scheme and family on the catalogue pages and on a verification
+page) and `scripts/check_docs_links.py` (no link to an anchor the built site lacks), through `postdocs:build` in
+`docs/package.json`; either one failing fails the build, and so the deploy.

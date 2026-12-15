@@ -6,6 +6,7 @@
     "predocs:build": "npm run docs:api",
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
+    "postdocs:build": "cd .. && python3 scripts/check_api_doc.py && python3 scripts/check_docs_links.py",
     "docs:preview": "vitepress preview"
   },
   "devDependencies": {
