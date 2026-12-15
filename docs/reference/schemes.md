@@ -666,6 +666,24 @@ Prothero–Robinson problem at $\lambda = -10^4$ the stiffly accurate schemes fa
 scheme meets its order and `radau-iia-3` keeps order 5 on van der Pol's differential variable
 ([A14](/verification/accuracy/firk)).
 
+**The transformations** (#17, 2.1). SELAH's own solve of the coupled stages splits them per cell through the
+eigenvalues of $A^{-1}$ (Butcher 1976; Hairer & Wanner II, IV.8): $T^{-1}A^{-1}T = \Lambda$, block diagonal, with one
+real eigenvalue $\gamma$ (three stages) and one complex pair $\alpha \pm i\beta$. A simplified Newton iteration is then
+one real $m \times m$ system $(\gamma/\Delta t\,I - J)$ and one complex one $((\alpha - i\beta)/\Delta t\,I - J)$ per cell,
+in place of one $sm \times sm$ system. `firk_transformation(name, t, ti, gam, alp, bet, ok)` gives $T$, $T^{-1}$ and the
+eigenvalues, computed in 100 digits by `notes/fully-implicit-check.py` ($T^{-1}A^{-1}T - \Lambda$ below $10^{-30}$ there,
+and below $2\cdot10^{-16}$ relative with the values rounded to double precision) and typed into
+`selah_schemes_firk_transform.F90`: nothing is decomposed at run time.
+
+| Name | $\gamma$ | $\alpha$ | $\beta$ |
+|---|---|---|---|
+| `gauss-2` | | 3 | $\sqrt3 \approx 1.732051$ |
+| `gauss-3` | 4.644371 | 3.677815 | 3.508762 |
+| `radau-iia-2` | | 2 | $\sqrt2 \approx 1.414214$ |
+| `radau-iia-3` | 3.637834 | 2.681083 | 3.050430 |
+| `lobatto-iiic-2` | | 1 | 1 |
+| `lobatto-iiic-3` | 2.625817 | 1.687092 | 2.508732 |
+
 ## IMEX schemes
 
 An implicit–explicit (IMEX, additive) pair integrates $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicitly

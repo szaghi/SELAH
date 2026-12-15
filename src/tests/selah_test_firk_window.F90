@@ -1,8 +1,8 @@
-!< SELAH test: the iteration window of the fully implicit Runge–Kutta schemes (#17, step 1.2).
+!< SELAH test: the iteration window of the fully implicit Runge–Kutta schemes (#17, steps 1.2 and 2.1).
 
 #include "fundal.H"
 program selah_test_firk_window
-!< SELAH test: the iteration window of the fully implicit Runge–Kutta schemes (#17, step 1.2).
+!< SELAH test: the iteration window of the fully implicit Runge–Kutta schemes (#17, steps 1.2 and 2.1).
 !<
 !< Every scheme of FIRK_SCHEMES, on u' = lambda u per cell (8 cells, 2 ghost cells each side, u^n = 0.5 ... 0.92), a
 !< rank-5 field of one component, the caller solving the coupled stages exactly:
@@ -21,6 +21,9 @@ program selah_test_firk_window
 !<  within 64 eps (u^n + sum_i |d_i Z_i|) per cell (R4P: 4e-6): Gauss's update d = A^-T b, the stiffly accurate
 !<  schemes' Z_s.
 !<+ **Ghost cells.** The ghost cells of q, filled with sentinels, are untouched.
+!<+ **The typed transformations** (#17, 2.1). firk_transformation(scheme) gives T, T^-1 and Lambda's gam, alp, bet with
+!<  T^-1 A^-1 T = Lambda (A^-1 by Gaussian elimination in the test, from the typed A) and T T^-1 = I within 64 eps
+!<  max|Lambda| (R4P too: every value typed with 40 digits), bet > 0, and ok false for a name that is not a FIRK.
 use penf, only : I4P, R8P
 use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 #if defined DEV_OAC || defined DEV_OMP
@@ -46,7 +49,15 @@ do n=1, size(FIRK_SCHEMES)
    call window(trim(FIRK_SCHEMES(n)), -0.5_R_P)
    call window(trim(FIRK_SCHEMES(n)), -10._R_P)
    call window(trim(FIRK_SCHEMES(n)), -1.e6_R_P)
+   call transformation(trim(FIRK_SCHEMES(n)))
 enddo
+block
+   real(R_P) :: t(3,3), ti(3,3), gam, alp, bet
+   logical   :: ok
+   call firk_transformation('radau-iia-x', t, ti, gam, alp, bet, ok)
+   call check(.not. ok .and. all(t == 0._R_P) .and. bet == 0._R_P, &
+              'firk_transformation of a name that is not a FIRK: ok false, every value zero')
+endblock
 if (failures > 0) error stop 'selah_test_firk_window: failed'
 print '(A)', 'selah_test_firk_window: ok'
 
@@ -160,6 +171,39 @@ contains
    call st%destroy
    call dev_free(q)
    endsubroutine window
+
+   subroutine transformation(scheme)
+   !< T^-1 A^-1 T = Lambda and T T^-1 = I for the typed transformation of one scheme (#17, 2.1).
+   character(*), intent(in) :: scheme !< Scheme.
+   type(butcher_tableau)    :: bt
+   real(R_P)                :: t(3,3), ti(3,3), gam, alp, bet, lam(3,3), e(3), err, ide
+   real(R_P), allocatable   :: ainv(:,:), r(:,:)
+   integer(I4P)             :: s, jj, o
+   logical                  :: ok
+
+   bt = butcher(scheme)
+   s = bt%stages
+   call firk_transformation(scheme, t, ti, gam, alp, bet, ok)
+   allocate(ainv(s,s), r(s,s))
+   do jj=1, s
+      e = 0._R_P ; e(jj) = 1._R_P
+      call solve_lin(bt%a, e(1:s), ainv(:,jj))
+   enddo
+   lam = 0._R_P
+   o = s - 2_I4P
+   if (s == 3_I4P) lam(1,1) = gam
+   lam(o+1,o+1) = alp ; lam(o+1,o+2) = bet ; lam(o+2,o+1) = -bet ; lam(o+2,o+2) = alp
+   r = matmul(ti(1:s,1:s), matmul(ainv, t(1:s,1:s))) - lam(1:s,1:s)
+   err = maxval(abs(r)) / maxval(abs(lam))
+   r = matmul(t(1:s,1:s), ti(1:s,1:s))
+   do jj=1, s
+      r(jj,jj) = r(jj,jj) - 1._R_P
+   enddo
+   ide = maxval(abs(r))
+   call check(ok .and. bet > 0._R_P .and. err <= 64._R_P * epsilon(1._R_P) .and. ide <= 64._R_P * epsilon(1._R_P) .and. &
+              all(t(s+1:,:) == 0._R_P) .and. all(t(:,s+1:) == 0._R_P), &
+              scheme//': the typed T^-1 A^-1 T = Lambda and T T^-1 = I within 64 eps (bet > 0)')
+   endsubroutine transformation
 
    pure subroutine solve_stages(a, z, u, y)
    !< (I - z A) y = 1 u by Gaussian elimination with partial pivoting.

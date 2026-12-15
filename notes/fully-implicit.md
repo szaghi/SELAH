@@ -65,6 +65,19 @@ With 65536 registers per SM, (a) at $m = 5$ leaves about 312 threads per SM (15 
 the stack, thread-local memory, adds traffic in both at $m = 5$. (a) grows as $(sm)^2$, (b) as $3m^2$ ($m^2$ real and
 $m^2$ complex).
 
+## The typed transformations (#17, 2.1)
+
+`notes/fully-implicit-check.py` generalizes the prototype's construction to every scheme of `FIRK_SCHEMES` and types
+it: in 100 digits, from the tableau's exact coefficients, the characteristic polynomial of $A^{-1}$
+(Faddeev–LeVerrier), its roots (one real $\gamma$ for three stages, one pair $\alpha \pm i\beta$, $\beta > 0$), and
+$T = [v_\gamma, \operatorname{Re} v, \operatorname{Im} v]$ with each eigenvector's last entry 1, so that
+$T^{-1}A^{-1}T = \Lambda = [\gamma;\ \alpha, \beta;\ -\beta, \alpha]$. It checks $\lVert T^{-1}A^{-1}T - \Lambda\rVert$ and
+$\lVert TT^{-1} - I\rVert$ below $10^{-30}$, the same with every factor rounded to double precision below $10^{-15}$
+relative (at most $1.7\cdot10^{-16}$), and Radau IIA(3)'s eigenvalues against the prototype's; `--module` writes
+`src/lib/selah_schemes_firk_transform.F90`. With this $T$ the complex system's shift is $(\alpha - i\beta)/\Delta t$
+(the prototype's `bet_sign`): for $X = \Delta W_a + i\Delta W_b$ the rows of $\Lambda$'s pair give
+$((\alpha - i\beta)/\Delta t - J)X = r_a + ir_b$.
+
 ## Options for the owner (D row of G4)
 
 - **A** The iteration-window contract with (c) only: the caller solves, the stepper builds the states and recovers

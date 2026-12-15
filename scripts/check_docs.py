@@ -1758,6 +1758,9 @@ EXAMPLES_SRC = 'docs/examples/src'  # the example programs (--examples)
 EXAMPLE_TYPES = {'selah_stepper.F90': 'stepper', 'selah_additive_splitting.F90': 'additive_splitting'}
 # what no example program needs to use, with the reason: an exported name, or `type%binding`
 EXAMPLES_EXEMPT: dict[str, str] = {
+    'firk_transformation': "#17 2.1: the typed T, T^-1 and eigenvalues of a fully implicit scheme, which "
+                           "stepper%solve_iteration reads; Schemes tabulates them, and a caller needs them only to "
+                           "write its own transformed solve",
     'downwind_ssp_coefficient': "#16 1.3: the stepper calls it for a downwind scheme's ssp_coefficient(), which the "
                                 "downwind example prints",
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "
