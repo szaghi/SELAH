@@ -99,8 +99,9 @@ SETH and GIDEON use SELAH in their tests and examples only; their libraries do n
 - **Commutator-free Magnus schemes** for $y' = A(t)\,y$: `cf4-2`, `cf4-3opt`, `cf4-4`, `cf6-5`, `cf6-5b`, `cf6-5opt`
   and `cf8-11` in `magnus_stepper`, the exponentials' action dense per cell, by Krylov, or your own
   ([Schemes: Magnus](/reference/schemes#commutator-free-magnus-schemes)).
-- **Thirteen storage forms**: Butcher, two-register, Williamson 2N, Ketcheson, splitting, leapfrog, linear-SSP,
-  multistep, low-storage IMEX, Kennedy–Carpenter–Lewis 2R+ and 3R+, 3S*, and Runge–Kutta–Chebyshev; the low-storage ones in 2 registers
+- **Fourteen storage forms**: Butcher, two-register, Williamson 2N, Ketcheson, splitting, leapfrog, linear-SSP,
+  multistep, low-storage IMEX, Kennedy–Carpenter–Lewis 2R+ and 3R+, 3S*, Runge–Kutta–Chebyshev, and the fully implicit
+  form (the coupled stages of Gauss, Radau IIA and Lobatto IIIC in $3s$ registers); the low-storage ones in 2 registers
   instead of s + 1 (a KCL pair in 4 or 5, a 3S* scheme in 3 or 4, an RKC scheme in 5 for any s, an IMEX pair in 4 or 6 instead of 2s + 2), the multistep one with its history kept in rings ([Stepper: forms](/reference/stepper#forms)).
 - **Kernels over a box**: the stage operations on block-structured fields with ghost cells, in two layouts, masked or
   not, writing the cells of the box and nothing else ([Kernels: operations](/reference/kernels#operations)).

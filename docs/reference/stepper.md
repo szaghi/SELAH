@@ -69,6 +69,9 @@ fixed-point stages.
 | `begin_stage(k, bx, dt, q [, mask, mask_comp] [, decay])` | opens stage `k`: the Butcher form builds its state into its register (unless `stage_state_is_q(k)`) | `k` from 1 to `stages()`, in order; `decay`: [a decay integrated exactly](#a-decay-integrated-exactly), an explicit scheme's |
 | `stage_state()` | pointer to the stage state, with the field's bounds | Butcher form, the multistep form and `FORM_IMEX_LOW_STORAGE`; **null** on a stage evaluated on `q`, and always null in the other forms (their state is `q`). **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
 | `rhs_register()` | pointer to the register the caller writes the residual of the active stage into, with the field's bounds | write the cells of the box; for a splitting, the components of `stage_partition(k)`. **Null** outside a stage window (before `begin_stage`, after `end_stage`) |
+| `stage_state(i)`, `rhs_register(i)` | a fully implicit scheme: $Y_i$ and the register of $R(Y_i)$, inside an iteration window | null outside a window and for every other scheme ([fully implicit stages](#fully-implicit-stages)) |
+| `begin_iteration(it, bx, q [, mask, mask_comp])`, `end_iteration(it)` | open and close iteration window `it` of a fully implicit scheme: `begin_iteration` builds every $Y_i = q + Z_i$ | `it` = 1, 2, … in each step, after `begin_step`; any rank; the fully implicit schemes only |
+| `stage_increment(i)` | a fully implicit scheme's $Z_i = Y_i - q^n$, which your solver updates | from `begin_step` to `finish_step`; null for every other scheme |
 | `stage_state_view(u)`, `rhs_register_view(r)` | the same two pointers at the field's rank: `u` and `r` are pointers of rank 1 to 5 | null exactly when `stage_state()` and `rhs_register()` are; the rank must be the field's |
 | `rhs_implicit_register()`, `rhs_implicit_register_view(r)` | an [IMEX pair](#imex-stages): the register of the active stage's implicit residual $R^{\mathrm I}$ (rank 5, rank k) | null outside a stage window and for every scheme that is not a pair |
 | `end_stage(k, bx, dt, q [, mask, mask_comp])` | closes stage `k`: the two-register, 2N, Ketcheson and splitting forms advance `q` here, `FORM_IMEX_LOW_STORAGE` at the end of each row; an implicit stage you solved has its derivative recovered here | |
@@ -567,6 +570,54 @@ until `end_stage` and which is rebuilt for every stage. A flux register that ref
 at the solved $Y_i$: with your solver, evaluate it there (the residual is not needed for the step, only for the
 register).
 
+## Fully implicit stages
+
+A fully implicit scheme (`FIRK_SCHEMES`: Gauss, Radau IIA, Lobatto IIIC, [Schemes](./schemes#fully-implicit-runge–kutta-schemes))
+couples its stages: $Y_i = u^n + Z_i$, $Z_i = \Delta t\sum_j a_{ij} R(t^n + c_j\Delta t, Y_j)$ for every $i$ at once.
+No stage follows from the ones before it, so there is no stage window: the stepper runs them in
+`FORM_FULLY_IMPLICIT`, with $3s$ registers (the increments $Z_i$, the residuals $R(Y_i)$, the stage states $Y_i$),
+and you iterate the coupled system in **iteration windows** (#17, D2):
+
+```fortran
+call st%initialize('radau-iia-3', FORM_FULLY_IMPLICIT, lb=lbound(q), ub=ubound(q), iterations=0_I4P)
+call st%begin_step(bx, q)                        ! Z_i = 0, the first guess
+do it=1, max_iterations
+   call st%begin_iteration(it, bx, q)            ! the stepper builds every Y_i = q + Z_i
+   do i=1, st%stages()
+      y => st%stage_state(i)                     ! yours: fill its ghost cells, evaluate R at t^n + c_i dt
+      call residual(y, st%rhs_register(i))
+   enddo
+   call newton_update(st)                        ! yours: update every Z_i through st%stage_increment(i)
+   call st%end_iteration(it)
+   if (converged) exit                           ! yours: the norm over your boxes and ranks
+enddo
+call st%finish_step(bx, dt, q)                   ! q + sum_i d_i Z_i
+```
+
+- **Your solver** (`iterations=0`, the only mode until #17's phase 2, where SELAH solves the stages per cell). The
+  equation is $Z - \Delta t\,(A\otimes I)R(u^n + Z) = 0$; a simplified Newton iteration with your Jacobian $J$ frozen at the
+  step's start (D3) solves $(I - \Delta t\,A\otimes J)\,\Delta Z = -Z + \Delta t\,(A\otimes I)R$, per cell or across cells;
+  the number of windows and the convergence test are yours, as for every implicit stage in SELAH.
+- **The update** is $q^{n+1} = q^n + \sum_i d_i Z_i$ with $d = A^{-T}b$, so that it equals $\Delta t\sum_j b_j R(Y_j)$ once the
+  stages are solved, without multiplying a residual by $\Delta t$ (the stiff-safe form of #13's D2): exactly
+  $q^n + Z_s$ for the stiffly accurate schemes (Radau IIA, Lobatto IIIC).
+- **The first guess** is $Z = 0$; `stage_increment(i)` is valid from `begin_step` to `finish_step`, so you may set
+  another (an extrapolation of the previous step's) before the first window.
+
+| Query | Fully implicit stages |
+|---|---|
+| `stages()` | $s$ |
+| `stage_state(i)`, `rhs_register(i)` | $Y_i$ and its residual's register inside a window; **null** outside one |
+| `stage_state()`, `rhs_register()` (no index) | **null**: there is no stage window |
+| `stage_increment(i)` | $Z_i$, from `begin_step` to `finish_step` |
+| `stage_time(i)`, `stage_weight(i)` | $c_i$ and $b_i$, the weight of $R(Y_i)$ in the converged step (a flux register's) |
+
+`begin_stage` and `end_stage` stop the program on a fully implicit scheme; `begin_iteration` on any other; windows are
+numbered 1, 2, … in each step; `finish_step` stops inside an open window or before the first. Not with `dq=`,
+`decay=`, companions, `lookahead`, stage currents, `step_error`, dense output or the starting-step calls.
+`selah_test_firk_window` checks the contract and the update against each family's Padé approximant
+([C3 Stage contract](/verification/contracts/stage-contract)).
+
 ## IMEX stages
 
 An implicit–explicit (additive) pair integrates $y' = R^{\mathrm E} + R^{\mathrm I}$ with an explicit tableau on
@@ -620,6 +671,7 @@ per stage). A rejected step begun again keeps stage 1's two residuals when row 1
 | `FORM_LINEAR_SSP_2R` | 2 | `lssp-<s>`, `lssp-<s>-1` |
 | `FORM_RKC` | 5 for every $s$ | `rkc1-<s>`, `rkc2-<s>`, $2 \le s \le 16$ ([Schemes: RKC](./schemes#rkc)); $s$ changes between steps (`rkc_set_stages`) |
 | `FORM_MULTISTEP` | $m_r + 1 + m_s$ (+ the stages, the start-up's or the scheme's; + 3 for the implicit ones) | `ab-<k>`, `lmm-ssp-*`, `lmm-ssp-vss-*`, `msrk-ssp-*`, `am-<k>`, `abm-<k>`, `bdf-<k>` |
+| `FORM_FULLY_IMPLICIT` | $3s$ | the fully implicit schemes, `FIRK_SCHEMES` ([fully implicit stages](#fully-implicit-stages)) |
 | `FORM_IMEX_LOW_STORAGE` | $2r$: 4 or 6 | the IMEX pairs of depth $r = 2, 3$ (`imex_low_storage_depth`), 19 of the 27: the `cb-*` pairs, `cn-rkw3` and the shorter `ars-*` and `pr-*` pairs ([C2](/verification/contracts/forms#the-low-storage-imex-form-13)) |
 
 What each register holds, and where each form does its work: [Concepts](/guide/concepts#storage-forms).

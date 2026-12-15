@@ -18,6 +18,22 @@
    call begin_step_x(self, bx, ubq, q, ubm, mask, mask_comp)
    endsubroutine SELAH_BEGIN_STEP
 
+   subroutine SELAH_BEGIN_ITERATION(self, it, bx, q, mask, mask_comp)
+   !< begin_iteration for a field of rank k < 5 (a fully implicit scheme, #17).
+   class(stepper), intent(inout)        :: self                    !< Stepper.
+   integer(I4P),   intent(in)           :: it                      !< Window.
+   type(box),      intent(in)           :: bx                      !< Box of the field's rank.
+   real(R_P),      intent(in)           :: q(SELAH_FRONT_DIMS)     !< Solution u^n.
+   real(R_P),      intent(in), optional :: mask(SELAH_FRONT_DIMS)  !< Mask (q's rank, its own components).
+   integer(I4P),   intent(in), optional :: mask_comp               !< Mask component.
+   integer(I4P)                         :: ubq(5), ubm(5)          !< Upper bounds of q and of the mask, as rank 5.
+
+   call check_front(self, bx, SELAH_FRONT_RANK, shape(q, kind=I4P), ubq, is_contiguous(q))
+   ubm = ubq
+   if (present(mask)) ubm = front_mask_ub(bx, shape(mask, kind=I4P), is_contiguous(mask))
+   call begin_iteration_x(self, it, bx, ubq, q, ubm, mask, mask_comp)
+   endsubroutine SELAH_BEGIN_ITERATION
+
    subroutine SELAH_BEGIN_STAGE(self, k, bx, dt, q, mask, mask_comp, decay)
    !< begin_stage for a field of rank k < 5.
    class(stepper), intent(inout)        :: self                    !< Stepper.

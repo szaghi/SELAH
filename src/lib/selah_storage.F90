@@ -23,6 +23,7 @@ module selah_storage
 !<| `FORM_KCL_3R` | 5 | `kcl-43-3r`, `kcl-54-3r` | the same, and the part of a residual the stage after the next reads |
 !<| `FORM_RKC` | 5 | `rkc1-<s>`, `rkc2-<s>` (2 <= s <= 16) | Y_0 = u^n, the residual, F(Y_0), Y_{j-1} and Y_{j-2} (swapping roles by index) |
 !<| `FORM_KETCHESON_3S` | 3 (4) | `ketcheson-43-3s`, `pkd-*-3s`, `rdpk-*-3s` | S2, the residual, S3 = u^n (a pair's error accumulator) |
+!<| `FORM_FULLY_IMPLICIT` | 3s | the fully implicit schemes (FIRK_SCHEMES, #17) | the increments Z_i, the residuals R(Y_i), the stage states Y_i |
 !<
 !< A scheme that has no such form gives -1.
 use penf, only : I4P
@@ -36,7 +37,7 @@ implicit none
 private
 public :: FORM_BUTCHER, FORM_SHU_OSHER_2R, FORM_WILLIAMSON_2N, FORM_KETCHESON_2R, FORM_SPLITTING, FORM_LEAPFROG
 public :: FORM_LINEAR_SSP_2R, FORM_MULTISTEP, FORM_IMEX_LOW_STORAGE, FORM_KCL_2R, FORM_KCL_3R, FORM_KETCHESON_3S
-public :: FORM_RKC
+public :: FORM_RKC, FORM_FULLY_IMPLICIT
 public :: registers_needed
 
 character(*), parameter :: FORM_BUTCHER       = 'butcher'       !< Stage state plus every stage residual.
@@ -52,6 +53,7 @@ character(*), parameter :: FORM_KCL_2R = 'kcl-2r' !< Kennedy–Carpenter–Lewis
 character(*), parameter :: FORM_KCL_3R = 'kcl-3r' !< Kennedy–Carpenter–Lewis 3R+ (#14): X, R, E, u^n, T.
 character(*), parameter :: FORM_KETCHESON_3S = 'ketcheson-3s' !< Ketcheson's 3S* (#14): S2, R, S3 = u^n (E, a pair).
 character(*), parameter :: FORM_RKC = 'rkc' !< Runge-Kutta-Chebyshev (#14): Y_0, R, F(Y_0), Y_{j-1}, Y_{j-2}.
+character(*), parameter :: FORM_FULLY_IMPLICIT = 'fully-implicit' !< Coupled stages (#17): Z_i, R(Y_i), Y_i.
 
 contains
    pure function registers_needed(scheme, form) result(n)
@@ -103,6 +105,11 @@ contains
       bt = butcher(name)
       if (bt%stages > 0) then
          if (any(imex_low_storage_depth(bt) == [2_I4P, 3_I4P])) n = 2_I4P * imex_low_storage_depth(bt)
+      endif
+   case(FORM_FULLY_IMPLICIT) ! the increments Z_i, the residuals R(Y_i), the stage states Y_i (#17)
+      bt = butcher(name)
+      if (bt%stages > 0) then
+         if (is_fully_implicit(bt)) n = 3_I4P * bt%stages
       endif
    endselect
    endfunction registers_needed

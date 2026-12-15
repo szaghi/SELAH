@@ -151,6 +151,28 @@ derivative from it. Robertson's kinetics again, by `alexander-3` (L-stable, thir
 - **Without a solver**, the default `iterations` makes $p$ fixed-point stages per implicit row: a non-stiff default,
   as the implicit multistep schemes' (they converge where $\lvert\Delta t\,a_{ii}\lambda\rvert < 1$).
 
+## A fully implicit step
+
+Gauss, Radau IIA and Lobatto IIIC couple their stages: the $s$ stages are one system, solved together
+([Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages), #17). In `FORM_FULLY_IMPLICIT` you iterate
+it in windows: `begin_iteration` builds every $Y_i = q + Z_i$, you write each $R(Y_i)$ and update every $Z_i$ through
+`stage_increment(i)`, `end_iteration` closes the window. Robertson's kinetics again, by `radau-iia-3` (order 5,
+L-stable, stiffly accurate), the simplified Newton iteration on the $3 \times 3$ block of the stages per cell, each block
+$I - \Delta t\,a_{ij} J$ with $J$ frozen at $q^n$:
+
+<<< @/examples/snippets/cookbook_stiff-firk.F90{fortran}
+
+<<< @/examples/output/stiff-firk.txt{text}
+
+- **The order holds on the differential variable.** $y(40) = (0.715827, 9.18553\cdot10^{-6}, 0.284164)$: Hairer &
+  Wanner's reference to the six digits printed, on the steps where `alexander-3` gives 0.71576. One coupled solve
+  of $3m$ unknowns per cell and iteration, against `alexander-3`'s three solves of $m$.
+- **The update needs no residual.** `finish_step` adds $\sum_i d_i Z_i$, $d = A^{-T}b$, to $q$: here $Z_3$ itself
+  (Radau IIA is stiffly accurate); no residual is multiplied by $\Delta t$.
+- **Simplified Newton.** $J$ frozen for the step costs more iterations (up to 9 here, against 4 for the DIRK's exact
+  Newton at every stage) and no Jacobian per iteration; the block of $sm$ unknowns grows as $(sm)^2$, which is why
+  SELAH's own per-cell solve (#17's phase 2) transforms it into one real and one complex $m \times m$ block.
+
 A stiff term next to a non-stiff one, each with its own treatment, is an IMEX problem: the IMEX pairs and the IMEX
 multistep schemes ([IMEX pairs](/cookbook/imex), [SBDF and CNAB](/cookbook/imex#imex-multistep)) solve only the stiff
 part, with the solvers below.

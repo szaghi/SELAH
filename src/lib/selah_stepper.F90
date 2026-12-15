@@ -166,6 +166,21 @@ module selah_stepper
 !< c^E, `stage_time_implicit(k)` c^I); `stage_weight` and `stage_weight_implicit` give b^E and b^I (D7). The axis
 !< bounds are the explicit tableau's. Not with hermite_output either.
 !<
+!< **Fully implicit stages** (#17). A fully implicit tableau (FIRK_SCHEMES, `is_fully_implicit`: Gauss, Radau IIA,
+!< Lobatto IIIC) couples its s stages, Y_i = u^n + Z_i, Z_i = dt sum_j a_ij R(t^n + c_j dt, Y_j) for every i at once,
+!< so no stage follows from the ones before it: it runs in FORM_FULLY_IMPLICIT, with 3s registers (the increments Z_i,
+!< the residuals R_i, the stage states Y_i), not in the Butcher form, and with no begin_stage or end_stage. Between
+!< begin_step (Z = 0: the first guess, which the caller may overwrite through `stage_increment(i)`) and finish_step,
+!< the caller iterates the coupled system in windows: `begin_iteration(it, bx, q)` builds every Y_i = q + Z_i;
+!< inside the window `stage_state(i)` is Y_i (the caller fills its ghost cells), `rhs_register(i)` where R(t^n + c_i dt,
+!< Y_i) goes, `stage_increment(i)` Z_i, which the caller updates (its own solver: a Newton iteration on
+!< Z - dt (A x I) R(Y) = 0, per cell or across cells, D3 of #17 its Jacobian); `end_iteration(it)` closes the window.
+!< With `iterations=0` (the only mode before #17's phase 2) the number of windows and the convergence test are the
+!< caller's. finish_step adds sum_i d_i Z_i to q, d = A^-T b: the stiff-safe update (no residual multiplied by dt,
+!< #13's D2), exactly Z_s for the stiffly accurate schemes (Radau IIA, Lobatto IIIC: d = e_s). stages() is s,
+!< stage_time(i) c_i and stage_weight(i) b_i (the weight of R(Y_i) in the converged step). Not with dq=, decay=,
+!< companions, lookahead, stage currents, step_error, dense output or the starting-step calls.
+!<
 !< **The low-storage IMEX form** (#13, 4.1). A pair of depth r = 2 or 3 (imex_low_storage_depth: a_ij = b_j for
 !< j < i - r + 1 in both tableaux, Cavaglieri & Bewley's [rR]) runs in FORM_IMEX_LOW_STORAGE with 2r registers: the
 !< stage state, E_i, and a ring of r - 1 pairs K^E, K^I; q holds q^n + dt sum_{j<i} (b^E_j K^E_j + b^I_j K^I_j) and
@@ -391,6 +406,12 @@ type :: stepper
    integer(I4P)                :: ls_r = 0_I4P            !< Its depth r (imex_low_storage_depth).
    real(R_P),    pointer       :: ls_c_d(:,:) => null()   !< E_i's coefficients over the ring, per row, device.
    real(R_P),    pointer       :: ls_w_d(:,:) => null()   !< The update's weights [b_i, b_i], per row, device.
+   ! a fully implicit scheme in FORM_FULLY_IMPLICIT (#17; see "Fully implicit stages" above): slots 1..s the increments
+   ! Z_i, s+1..2s the residuals, 2s+1..3s the stage states Y_i
+   logical                     :: fi = .false.            !< A fully implicit scheme.
+   integer(I4P)                :: fi_it = 0_I4P           !< The open iteration window, 0 when none is open.
+   integer(I4P)                :: fi_last = 0_I4P         !< The last window closed in the step, 0 before the first.
+   real(R_P),    pointer       :: fi_w_d(:) => null()     !< The update's weights d = A^-T b over the Z_i, device.
    contains
       procedure, pass(self) :: initialize
       procedure, pass(self) :: initialize_companion
@@ -428,6 +449,8 @@ type :: stepper
                                         history_view_r5
       procedure, pass(self), private :: explicit_part_view_r1, explicit_part_view_r2, explicit_part_view_r3, &
                                         explicit_part_view_r4, explicit_part_view_r5
+      procedure, pass(self), private :: begin_iteration_r1, begin_iteration_r2, begin_iteration_r3, &
+                                        begin_iteration_r4, begin_iteration_r5
       generic :: begin_step => begin_step_r1, begin_step_r2, begin_step_r3, begin_step_r4, begin_step_r5
       generic :: begin_stage => begin_stage_r1, begin_stage_r2, begin_stage_r3, begin_stage_r4, begin_stage_r5
       generic :: end_stage => end_stage_r1, end_stage_r2, end_stage_r3, end_stage_r4, end_stage_r5
@@ -459,6 +482,10 @@ type :: stepper
       generic :: history_view => history_view_r1, history_view_r2, history_view_r3, history_view_r4, history_view_r5
       generic :: explicit_part_view => explicit_part_view_r1, explicit_part_view_r2, explicit_part_view_r3, &
                                        explicit_part_view_r4, explicit_part_view_r5
+      generic :: begin_iteration => begin_iteration_r1, begin_iteration_r2, begin_iteration_r3, begin_iteration_r4, &
+                                    begin_iteration_r5
+      procedure, pass(self) :: end_iteration
+      procedure, pass(self) :: stage_increment
       procedure, pass(self) :: history
       procedure, pass(self) :: history_levels
       procedure, pass(self) :: history_is_ready
@@ -669,11 +696,13 @@ contains
       call multistep_setup(self, iterations)
    case(FORM_IMEX_LOW_STORAGE)
       call imex_low_storage_setup(self, iterations)
+   case(FORM_FULLY_IMPLICIT) ! the increments Z_i (1..s), the residuals (s+1..2s), the stage states (2s+1..3s)
+      call firk_setup(self, iterations)
    endselect
    if (self%form /= FORM_LEAPFROG .and. (present(nu) .or. present(alpha))) &
       error stop 'selah stepper: nu= and alpha= are the leapfrog form''s'
-   if (present(iterations) .and. .not. (self%fp .or. self%dk)) &
-      error stop 'selah stepper: iterations= is the implicit schemes'' (am-<k>, abm-<k>, bdf-<k>, the DIRKs)'
+   if (present(iterations) .and. .not. (self%fp .or. self%dk .or. self%fi)) &
+      error stop 'selah stepper: iterations= is the implicit schemes'' (am-<k>, abm-<k>, bdf-<k>, the DIRKs, the FIRKs)'
    k = max(self%nstages, self%r2%stages, self%st_stages, self%dk_nv)
    if (self%form == FORM_RKC) k = RKC_MAX_STAGES + 1_I4P ! any s (rkc_set_stages), and stage s + 1 of the estimate
    allocate(self%on_q(k), self%ef(k))
@@ -683,7 +712,7 @@ contains
       self%on_q = .false.
       self%on_q(1) = .true.
       if (self%form == FORM_RKC) self%on_q(self%nstages+1:) = .true. ! stage s + 1 (the estimate's) on Y_s = q
-   elseif (self%form == FORM_BUTCHER .or. self%ls) then
+   elseif (self%form == FORM_BUTCHER .or. self%ls .or. self%fi) then
       self%on_q = .false.
       if (present(stages_on_q)) then
          if (stages_on_q) then
@@ -1306,6 +1335,8 @@ contains
    if (allocated(self%dk_a)) deallocate(self%dk_a)
    self%im = .false. ; self%nk = 0_I4P
    self%ls = .false. ; self%ls_r = 0_I4P
+   if (associated(self%fi_w_d)) call mem_free(self%on_device, self%fi_w_d)
+   self%fi_w_d => null() ; self%fi = .false. ; self%fi_it = 0_I4P ; self%fi_last = 0_I4P
    if (associated(self%ls_c_d)) call mem_free(self%on_device, self%ls_c_d)
    if (associated(self%ls_w_d)) call mem_free(self%on_device, self%ls_w_d)
    self%ls_c_d => null() ; self%ls_w_d => null()
@@ -1384,6 +1415,15 @@ contains
       if (.not. history_ready(self)) call selah_copy(bx, q, self%regs(:,:,:,:,:,1), mask, mask_comp)
    case(FORM_LINEAR_SSP_2R) ! the combination starts as alpha_1 u(1), u(1) = q^n: one out-of-place pass (#15 2.1)
       call selah_scale_to(bx, self%lssp_a(1), q, self%regs(:,:,:,:,:,1), mask, mask_comp)
+   case(FORM_FULLY_IMPLICIT) ! Z_i = 0, the first guess (#17): the stage states of the first window are q
+      block
+         integer(I4P) :: i !< Stage.
+         do i=1, self%nstages
+            call selah_scale_to(bx, 0._R_P, q, self%regs(:,:,:,:,:,i), mask, mask_comp)
+         enddo
+      endblock
+      self%fi_it = 0_I4P
+      self%fi_last = 0_I4P
    endselect
    self%k_active = 0_I4P
    self%k_last = 0_I4P
@@ -1402,6 +1442,7 @@ contains
    real(R_P),      intent(in), optional :: decay(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Decay rate.
 
    associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
+   if (self%fi) error stop 'selah stepper: a fully implicit scheme has no stage window: begin_iteration (#17)'
    if (il_startup(self)) then
       if (present(decay)) error stop 'selah stepper: decay= is the explicit Runge–Kutta schemes'''
       call self%starter%begin_stage_r5(k, bx, dt, q, mask, mask_comp)
@@ -1466,6 +1507,7 @@ contains
    integer(I4P)                         :: p                    !< Partition.
 
    associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
+   if (self%fi) error stop 'selah stepper: a fully implicit scheme has no stage window: end_iteration (#17)'
    if (il_startup(self)) then ! the pair's stage; after stage 1, R^E(U^n) and R^I(U^n) into the rings' heads
       call self%starter%end_stage_r5(k, bx, dt, q, mask, mask_comp)
       if (k == 1_I4P) then
@@ -1582,7 +1624,14 @@ contains
    real(R_P),      intent(in),    optional :: decay(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Decay rate.
 
    associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
-   if (present(decay)) then
+   if (self%fi) then ! q + sum_i d_i Z_i, after the caller's last window (#17)
+      if (present(dq) .or. present(decay)) error stop 'selah stepper: dq= and decay= are not the fully implicit form''s'
+      if (self%fi_it /= 0_I4P) error stop 'selah stepper: finish_step inside an open iteration window (end_iteration)'
+      if (self%fi_last == 0_I4P) error stop 'selah stepper: finish_step before any iteration window (begin_iteration)'
+      call selah_step_update(bx, self%nstages, 1._R_P, self%fi_w_d, self%regs(:,:,:,:,:,1:), q, mask=mask, &
+                             mask_comp=mask_comp)
+      self%fi_last = 0_I4P
+   elseif (present(decay)) then
       call check_decay(self, present(mask))
       if (present(dq)) error stop 'selah stepper: the step residual dq is not computed with decay'
       call fsal_identity(self, bx, mask, mask_comp)
@@ -2469,30 +2518,124 @@ contains
    endassociate
    endsubroutine step_error_tol_x
 
-   function stage_state(self) result(u)
+   function stage_state(self, i) result(u)
    !< The state of the active stage, with the field's bounds: the Butcher form's register; null when the stage's state
-   !< is q itself (stage_state_is_q), so in every other form, and outside a stage window.
-   class(stepper), intent(in) :: self         !< Stepper.
-   real(R_P),      pointer    :: u(:,:,:,:,:) !< Stage state.
+   !< is q itself (stage_state_is_q), so in every other form, and outside a stage window. With i, a fully implicit
+   !< scheme's stage state Y_i inside an iteration window (#17); null otherwise.
+   class(stepper), intent(in)           :: self         !< Stepper.
+   integer(I4P),   intent(in), optional :: i            !< Stage of a fully implicit scheme.
+   real(R_P),      pointer              :: u(:,:,:,:,:) !< Stage state.
 
    integer(I4P)               :: slot         !< Register slot.
 
    u => null()
-   slot = state_slot(self)
+   if (self%fi .or. present(i)) then
+      slot = firk_slot(self, i, 2_I4P, .true.)
+   else
+      slot = state_slot(self)
+   endif
    if (slot > 0_I4P) u(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,slot)
    endfunction stage_state
 
-   function rhs_register(self) result(r)
+   function rhs_register(self, i) result(r)
    !< Where the caller writes the residual of the active stage, with the field's bounds; null outside a stage window
-   !< (in the Butcher form, slot k_active + 1 would otherwise be the stage-state register).
-   class(stepper), intent(in) :: self         !< Stepper.
-   real(R_P),      pointer    :: r(:,:,:,:,:) !< Residual register.
-   integer(I4P)               :: slot         !< Register slot.
+   !< (in the Butcher form, slot k_active + 1 would otherwise be the stage-state register). With i, where a fully
+   !< implicit scheme's R(Y_i) goes inside an iteration window (#17); null otherwise.
+   class(stepper), intent(in)           :: self         !< Stepper.
+   integer(I4P),   intent(in), optional :: i            !< Stage of a fully implicit scheme.
+   real(R_P),      pointer              :: r(:,:,:,:,:) !< Residual register.
+   integer(I4P)                         :: slot         !< Register slot.
 
    r => null()
-   slot = rhs_slot(self)
+   if (self%fi .or. present(i)) then
+      slot = firk_slot(self, i, 1_I4P, .true.)
+   else
+      slot = rhs_slot(self)
+   endif
    if (slot > 0_I4P) r(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,slot)
    endfunction rhs_register
+
+   function stage_increment(self, i) result(z)
+   !< A fully implicit scheme's increment Z_i = Y_i - u^n (#17), with the field's bounds, from begin_step to
+   !< finish_step: the caller's iterate, which it updates between windows (or sets before the first, Z = 0 by
+   !< default); null for any other scheme and outside a step.
+   class(stepper), intent(in) :: self         !< Stepper.
+   integer(I4P),   intent(in) :: i            !< Stage.
+   real(R_P),      pointer    :: z(:,:,:,:,:) !< Increment.
+   integer(I4P)               :: slot         !< Register slot.
+
+   z => null()
+   slot = firk_slot(self, i, 0_I4P, .false.)
+   if (slot > 0_I4P) z(self%lb(1):,self%lb(2):,self%lb(3):,self%lb(4):,self%lb(5):) => self%regs(:,:,:,:,:,slot)
+   endfunction stage_increment
+
+   pure function firk_slot(self, i, block, window) result(slot)
+   !< The slot of a fully implicit scheme's register of stage i in block 0 (Z_i), 1 (R_i) or 2 (Y_i); 0 when the
+   !< scheme is not fully implicit, i is absent or out of 1..s, no step is open, or (window) no window is open.
+   class(stepper), intent(in)           :: self   !< Stepper.
+   integer(I4P),   intent(in), optional :: i      !< Stage.
+   integer(I4P),   intent(in)           :: block  !< Block of registers.
+   logical,        intent(in)           :: window !< The register is valid inside a window only.
+   integer(I4P)                         :: slot   !< Register slot.
+
+   slot = 0_I4P
+   if (.not. (self%fi .and. present(i))) return
+   if (.not. self%step_open) return
+   if (window .and. self%fi_it == 0_I4P) return
+   if (i >= 1_I4P .and. i <= self%nstages) slot = block * self%nstages + i
+   endfunction firk_slot
+
+   subroutine end_iteration(self, it)
+   !< Close the iteration window it of a fully implicit scheme (#17): the caller has evaluated every R(Y_i) and
+   !< updated every Z_i; the next window, or finish_step, follows.
+   class(stepper), intent(inout) :: self !< Stepper.
+   integer(I4P),   intent(in)    :: it   !< Window.
+
+   if (.not. self%fi) error stop 'selah stepper: end_iteration is the fully implicit schemes'' (FORM_FULLY_IMPLICIT)'
+   if (self%fi_it == 0_I4P .or. it /= self%fi_it) &
+      error stop 'selah stepper: end_iteration(it) closes the window that begin_iteration(it) opened'
+   self%fi_last = it
+   self%fi_it = 0_I4P
+   endsubroutine end_iteration
+
+   subroutine begin_iteration_r5(self, it, bx, q, mask, mask_comp)
+   !< Open the iteration window it (1, 2, ... in each step) of a fully implicit scheme (#17): Y_i = q + Z_i, i = 1..s.
+   class(stepper), intent(inout)        :: self      !< Stepper.
+   integer(I4P),   intent(in)           :: it        !< Window.
+   type(box),      intent(in)           :: bx        !< Box.
+   real(R_P),      intent(in)           :: q(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Solution u^n.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):,bx%lb(2):,bx%lb(3):,bx%lb(4):,bx%lb(5):) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+   integer(I4P)                         :: i         !< Stage.
+
+   associate(bx => box_of(self, bx)) ! the stepper's queue (#15 D7)
+   if (.not. self%fi) error stop 'selah stepper: begin_iteration is the fully implicit schemes'' (FORM_FULLY_IMPLICIT)'
+   if (.not. self%step_open) error stop 'selah stepper: begin_iteration needs an open step (begin_step)'
+   if (self%fi_it /= 0_I4P) error stop 'selah stepper: begin_iteration inside an open window (end_iteration first)'
+   if (it /= self%fi_last + 1_I4P) error stop 'selah stepper: the windows of a step are numbered 1, 2, ... in order'
+   do i=1, self%nstages
+      call selah_axpy_to(bx, 1._R_P, self%regs(:,:,:,:,:,i), q, self%regs(:,:,:,:,:,2_I4P*self%nstages+i), mask, &
+                         mask_comp)
+   enddo
+   self%fi_it = it
+   endassociate
+   endsubroutine begin_iteration_r5
+
+   subroutine begin_iteration_x(self, it, bx, ubq, q, ubm, mask, mask_comp)
+   !< begin_iteration through an explicit-shape rank-5 view.
+   class(stepper), intent(inout)        :: self    !< Stepper.
+   integer(I4P),   intent(in)           :: it      !< Window.
+   type(box),      intent(in)           :: bx      !< Box.
+   integer(I4P),   intent(in)           :: ubq(5)  !< Upper bounds of q.
+   real(R_P),      intent(in)           :: q(bx%lb(1):ubq(1),bx%lb(2):ubq(2),bx%lb(3):ubq(3),bx%lb(4):ubq(4), &
+                                             bx%lb(5):ubq(5)) !< Solution.
+   integer(I4P),   intent(in)           :: ubm(5)  !< Upper bounds of the mask.
+   real(R_P),      intent(in), optional :: mask(bx%lb(1):ubm(1),bx%lb(2):ubm(2),bx%lb(3):ubm(3),bx%lb(4):ubm(4), &
+                                                bx%lb(5):ubm(5)) !< Mask.
+   integer(I4P),   intent(in), optional :: mask_comp !< Mask component.
+
+   call self%begin_iteration_r5(it, bx, q, mask, mask_comp)
+   endsubroutine begin_iteration_x
 
    function rhs_implicit_register(self) result(r)
    !< Where the caller writes the implicit residual R^I of the active stage of an IMEX pair (see "IMEX stages" above),
@@ -2875,6 +3018,7 @@ contains
 #define SELAH_FRONT_DIMS :
 #define SELAH_BEGIN_STEP begin_step_r1
 #define SELAH_BEGIN_STAGE begin_stage_r1
+#define SELAH_BEGIN_ITERATION begin_iteration_r1
 #define SELAH_END_STAGE end_stage_r1
 #define SELAH_FINISH_STEP finish_step_r1
 #define SELAH_REJECT_STEP reject_step_r1
@@ -2899,6 +3043,7 @@ contains
 #undef SELAH_FRONT_DIMS
 #undef SELAH_BEGIN_STEP
 #undef SELAH_BEGIN_STAGE
+#undef SELAH_BEGIN_ITERATION
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
@@ -2922,6 +3067,7 @@ contains
 #define SELAH_FRONT_DIMS :,:
 #define SELAH_BEGIN_STEP begin_step_r2
 #define SELAH_BEGIN_STAGE begin_stage_r2
+#define SELAH_BEGIN_ITERATION begin_iteration_r2
 #define SELAH_END_STAGE end_stage_r2
 #define SELAH_FINISH_STEP finish_step_r2
 #define SELAH_REJECT_STEP reject_step_r2
@@ -2946,6 +3092,7 @@ contains
 #undef SELAH_FRONT_DIMS
 #undef SELAH_BEGIN_STEP
 #undef SELAH_BEGIN_STAGE
+#undef SELAH_BEGIN_ITERATION
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
@@ -2969,6 +3116,7 @@ contains
 #define SELAH_FRONT_DIMS :,:,:
 #define SELAH_BEGIN_STEP begin_step_r3
 #define SELAH_BEGIN_STAGE begin_stage_r3
+#define SELAH_BEGIN_ITERATION begin_iteration_r3
 #define SELAH_END_STAGE end_stage_r3
 #define SELAH_FINISH_STEP finish_step_r3
 #define SELAH_REJECT_STEP reject_step_r3
@@ -2993,6 +3141,7 @@ contains
 #undef SELAH_FRONT_DIMS
 #undef SELAH_BEGIN_STEP
 #undef SELAH_BEGIN_STAGE
+#undef SELAH_BEGIN_ITERATION
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
@@ -3016,6 +3165,7 @@ contains
 #define SELAH_FRONT_DIMS :,:,:,:
 #define SELAH_BEGIN_STEP begin_step_r4
 #define SELAH_BEGIN_STAGE begin_stage_r4
+#define SELAH_BEGIN_ITERATION begin_iteration_r4
 #define SELAH_END_STAGE end_stage_r4
 #define SELAH_FINISH_STEP finish_step_r4
 #define SELAH_REJECT_STEP reject_step_r4
@@ -3040,6 +3190,7 @@ contains
 #undef SELAH_FRONT_DIMS
 #undef SELAH_BEGIN_STEP
 #undef SELAH_BEGIN_STAGE
+#undef SELAH_BEGIN_ITERATION
 #undef SELAH_END_STAGE
 #undef SELAH_FINISH_STEP
 #undef SELAH_REJECT_STEP
@@ -3314,6 +3465,55 @@ contains
       yes = yes .and. self%bt%a(k+1,k) /= 0._R_P
    enddo
    endfunction stage_current_admissible
+
+   subroutine firk_setup(self, iterations)
+   !< A fully implicit tableau in FORM_FULLY_IMPLICIT (#17): s stages, 3s registers, the caller's iteration windows;
+   !< the update's weights d = A^-T b (so that sum_i d_i Z_i = dt sum_j b_j R(Y_j) once the stages are solved): e_s
+   !< exactly for a stiffly accurate tableau (its last row of A is b), else A^T d = b by Gaussian elimination with
+   !< partial pivoting (s <= 3 in FIRK_SCHEMES).
+   class(stepper), intent(inout)        :: self       !< Stepper.
+   integer(I4P),   intent(in), optional :: iterations !< 0: the caller iterates (the only mode before #17's phase 2).
+   real(R_P), allocatable               :: m(:,:), d(:) !< A^T, eliminated in place; d.
+   real(R_P)                            :: f          !< Multiplier.
+   integer(I4P)                         :: s, i, j, p !< Stages, counters, pivot row.
+
+   if (.not. is_fully_implicit(self%bt)) &
+      error stop 'selah stepper: FORM_FULLY_IMPLICIT is the fully implicit schemes'' (FIRK_SCHEMES)'
+   if (present(iterations)) then
+      if (iterations /= 0_I4P) error stop 'selah stepper: a fully implicit scheme runs with iterations=0: the caller '// &
+                                          'iterates its windows (SELAH''s own solve is #17''s phase 2)'
+   endif
+   self%fi = .true.
+   s = self%bt%stages
+   self%nstages = s
+   allocate(d(s))
+   if (all(self%bt%a(s,:) == self%bt%b)) then ! stiffly accurate: u^{n+1} = Y_s = u^n + Z_s
+      d = 0._R_P
+      d(s) = 1._R_P
+   else
+      m = transpose(self%bt%a)
+      d = self%bt%b
+      do j=1, s
+         p = j - 1_I4P + maxloc(abs(m(j:s,j)), dim=1)
+         if (m(p,j) == 0._R_P) error stop 'selah stepper: a fully implicit tableau with a singular A'
+         if (p /= j) then
+            m([j,p],:) = m([p,j],:)
+            d([j,p]) = d([p,j])
+         endif
+         do i=j+1, s
+            f = m(i,j) / m(j,j)
+            m(i,j:) = m(i,j:) - f * m(j,j:)
+            d(i) = d(i) - f * d(j)
+         enddo
+      enddo
+      do j=s, 1, -1
+         d(j) = (d(j) - sum(m(j,j+1:) * d(j+1:))) / m(j,j)
+      enddo
+   endif
+   call mem_assign(self%on_device, dst=self%fi_w_d, src=d)
+   self%fi_it = 0_I4P
+   self%fi_last = 0_I4P
+   endsubroutine firk_setup
 
    subroutine dirk_setup(self, iterations)
    !< A diagonally implicit tableau in the Butcher form (#13): the stages of a step, row by row. An explicit row
@@ -3805,12 +4005,13 @@ contains
 
    pure function state_aliases_q(self) result(yes)
    !< The stage state is q itself at every stage (every form but the Butcher one and the multistep one, whose start-up
-   !< stages past the first have their own register).
+   !< stages past the first have their own register; nor the fully implicit form, whose Y_i have theirs).
    class(stepper), intent(in) :: self !< Stepper.
    logical                    :: yes  !< Aliasing.
 
    yes = self%form /= FORM_BUTCHER .and. self%form /= FORM_MULTISTEP .and. self%form /= FORM_IMEX_LOW_STORAGE .and. &
-         self%form /= FORM_KCL_2R .and. self%form /= FORM_KCL_3R .and. self%form /= FORM_RKC
+         self%form /= FORM_KCL_2R .and. self%form /= FORM_KCL_3R .and. self%form /= FORM_RKC .and. &
+         self%form /= FORM_FULLY_IMPLICIT
    endfunction state_aliases_q
 
    recursive pure function stage_state_is_q(self, k) result(yes)

@@ -69,9 +69,9 @@ in $2r$ registers in `FORM_IMEX_LOW_STORAGE` ($-1$: no such form) ([IMEX pairs](
 
 Read the table by rows. `ssp-104` needs 11 registers in Butcher form but 2 in Ketcheson's form. `rk4` and the 2N
 schemes have no SSP coefficient: 0 means "not SSP" (or "not computed", for a tableau you build yourself). The last
-table, `FIRK_SCHEMES`, holds the fully implicit schemes: `is_fully_implicit(bt)` is true, their `a(1,2)` is not zero,
-and their Butcher form does not exist (`-1`), since every stage couples every other
-([Schemes](/reference/schemes#fully-implicit-runge–kutta-schemes)).
+table, `FIRK_SCHEMES`, holds the fully implicit schemes: `is_fully_implicit(bt)` is true and their `a(1,2)` is not
+zero; every stage couples every other, so they have no Butcher form and run in `FORM_FULLY_IMPLICIT`, with $3s$
+registers ([Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages)).
 
 ![The order conditions of every Runge–Kutta scheme of the catalogue](/verification/order-conditions.png)
 

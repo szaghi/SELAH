@@ -96,6 +96,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373516 (2026-12-13) | the same, OpenMP offload (`tests-nvf-omp`); job 1373509 before it failed `selah_test_downwind`, which did not start the device (`dev_init`) | 59/59: 52 passed, 7 expected failures |
 | 1373529, 1373531 (2026-12-14) | the downwind verification (#16 1.4, its night's step 05): `selah_test_downwind`'s advection and logistic runs on the device, OpenACC and OpenMP offload; the checksums the host's within $2.2\cdot10^{-14}$ (the two builds bitwise alike) | 59/59 each |
 | 1373532 (2026-12-14) | the same, single precision (`tests-nvf-oac-r4`); 1373530 before it failed the order check, which R4P cannot observe (the errors at the rounding) and now skips | 57/57: 50 passed, 7 expected failures |
+| 1373757, 1373759 (2026-12-15) | the iteration window of the fully implicit schemes (#17 1.2): `selah_test_firk_window` (the windows, the update against each family's Padé approximant) and its two expected failures, OpenACC and OpenMP offload | 62/62 each: 53 passed, 9 expected failures |
+| 1373758 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 60/60: 51 passed, 9 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
@@ -112,7 +114,9 @@ kernels) ran on the NVIDIA A30 in jobs 1373529 (OpenACC) and 1373531 (OpenMP off
 400 steps at $C$ and the logistic errors within $2.2\cdot10^{-14}$ of the host's, the two device builds bitwise
 alike; in single precision job 1373532 (NVIDIA A30) passed 57/57. A section passed to GIDEON's `acc routine seq` inside the device loop failed in single precision
 (misaligned address, job 1373525): the kernel fills a private window element by element (B3 of the
-[compiler-bug tracker](https://github.com/szaghi/SELAH/issues/1)).
+[compiler-bug tracker](https://github.com/szaghi/SELAH/issues/1)). The iteration window of the fully implicit
+schemes (#17 1.2) ran on the NVIDIA A30 (driver 545.23.08) in jobs 1373757 (OpenACC) and 1373759 (OpenMP offload) on
+2026-12-15: 62/62 each; in single precision job 1373758 (NVIDIA A30) passed 60/60.
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

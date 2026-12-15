@@ -222,10 +222,10 @@ cn-rkw3              4     2       10      2            4  0.2666666667        T
 kc-ark-437           7     4       16      7           -1  0.1235000000        T
 kc-ark-548           8     5       18      8           -1  0.2222222222        T
 
-fully implicit   stages order  butcher  a(1,2)        coupled
-gauss-2              2     4       -1 -0.0386751346        T
-gauss-3              3     6       -1 -0.0359766675        T
-radau-iia-2          2     3       -1 -0.0833333333        T
-radau-iia-3          3     5       -1 -0.0655354259        T
-lobatto-iiic-2       2     2       -1 -0.5000000000        T
-lobatto-iiic-3       3     4       -1 -0.3333333333        T
+fully implicit   stages order  fully-implicit  a(1,2)        coupled
+gauss-2              2     4               6 -0.0386751346        T
+gauss-3              3     6               9 -0.0359766675        T
+radau-iia-2          2     3               6 -0.0833333333        T
+radau-iia-3          3     5               9 -0.0655354259        T
+lobatto-iiic-2       2     2               6 -0.5000000000        T
+lobatto-iiic-3       3     4               9 -0.3333333333        T

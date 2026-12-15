@@ -220,6 +220,7 @@ PROSE_PATTERNS: list[tuple[str, str]] = [
     (r'\b(?P<n>{N})\s+(?:explicit\s+)?Runge[\u2013-]Kutta\s+schemes\b', 'rk'),  # an en dash or a hyphen
     (r'\b(?P<n>{N})\s+diagonally\s+implicit\s+Runge[\u2013-]Kutta\s+schemes\b', 'dirk'),
     (r'\b(?P<n>{N})\s+IMEX\s+pairs\b', 'imex'),
+    (r'\b(?P<n>{N})\s+fully\s+implicit\s+Runge[\u2013-]Kutta\s+schemes\b', 'firk'),
     (r'\b(?P<n>{N})\s+splittings\b', 'splittings'),
     (r'\b(?P<n>{N})\s+leapfrog\s+schemes\b', 'leapfrog'),
     (r'\b(?P<n>{N})\s+additive\s+(?:splitting\s+)?schemes\b', 'additive'),
@@ -304,6 +305,7 @@ def facts(root: Path) -> dict[str, int]:
     rk = array_size(lib / 'selah_schemes.F90', 'RK_SCHEMES') or 0
     dirk = array_size(lib / 'selah_schemes.F90', 'DIRK_SCHEMES') or 0
     imex = array_size(lib / 'selah_schemes.F90', 'IMEX_SCHEMES') or 0
+    firk = array_size(lib / 'selah_schemes.F90', 'FIRK_SCHEMES') or 0
     split = array_size(lib / 'selah_splittings.F90', 'SPLITTING_SCHEMES') or 0
     leap = array_size(lib / 'selah_leapfrog.F90', 'LEAPFROG_SCHEMES') or 0
     additive = array_size(lib / 'selah_additive_splitting.F90', 'ADDITIVE_SCHEMES')
@@ -319,7 +321,8 @@ def facts(root: Path) -> dict[str, int]:
     gpath = golden_file(root)
     golden = golden_values(golden_lines(gpath)) if gpath else 0
     return {'programs': len(progs), 'regular': len(progs) - len(xfail), 'xfail': len(xfail), 'rk': rk,
-            'dirk': dirk, 'imex': imex, 'splittings': split, 'leapfrog': leap, 'additive': additive, 'forms': len(forms),
+            'dirk': dirk, 'imex': imex, 'firk': firk, 'splittings': split, 'leapfrog': leap, 'additive': additive,
+            'forms': len(forms),
             'mutants': mutants, 'golden': golden}
 
 
@@ -328,6 +331,7 @@ FACT_SOURCE = {
     'rk': 'elements of RK_SCHEMES (selah_schemes.F90)',
     'dirk': 'elements of DIRK_SCHEMES (selah_schemes.F90)',
     'imex': 'elements of IMEX_SCHEMES (selah_schemes.F90)',
+    'firk': 'elements of FIRK_SCHEMES (selah_schemes.F90)',
     'splittings': 'elements of SPLITTING_SCHEMES (selah_splittings.F90)',
     'leapfrog': 'elements of LEAPFROG_SCHEMES (selah_leapfrog.F90)',
     'additive': 'elements of ADDITIVE_SCHEMES (selah_additive_splitting.F90)',
@@ -1204,21 +1208,24 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
                         'variableStep': r[3] == 'T', 'evaluations': 1, 'ssp': float(r[4]), 'real': float(r[5]),
                         'imag': float(r[6]), 'registers': {'multistep': int(r[7])}})
 
-    # the diagonally implicit schemes and the IMEX pairs (#13): stages, order and the registers of their forms, from
-    # the library's own print (catalogue.txt's implicit and imex sections), every name of DIRK_SCHEMES and IMEX_SCHEMES
-    # and none else; a pair's low-storage form only where registers_needed gives it (depth 2 or 3)
-    section, printed = None, {'dirk': {}, 'imex': {}}
+    # the diagonally implicit schemes and the IMEX pairs (#13), the fully implicit schemes (#17): stages, order and the
+    # registers of their forms, from the library's own print (catalogue.txt's implicit, imex and fully implicit
+    # sections), every name of DIRK_SCHEMES, IMEX_SCHEMES and FIRK_SCHEMES and none else; a pair's low-storage form only
+    # where registers_needed gives it (depth 2 or 3)
+    section, printed = None, {'dirk': {}, 'imex': {}, 'firk': {}}
     for ln in _example_lines(root, 'catalogue.txt'):
         t = ln.split()
         if ln.startswith('implicit '):
             section = 'dirk'
         elif ln.startswith('imex pair '):
             section = 'imex'
+        elif ln.startswith('fully implicit '):
+            section = 'firk'
         elif not t:
             section = None
         elif section and len(t) >= 4 and t[1].isdigit():
             printed[section][t[0]] = t
-    for fam, array in (('dirk', 'DIRK_SCHEMES'), ('imex', 'IMEX_SCHEMES')):
+    for fam, array in (('dirk', 'DIRK_SCHEMES'), ('imex', 'IMEX_SCHEMES'), ('firk', 'FIRK_SCHEMES')):
         names = [consts.get(e.upper(), e).strip("'\"") for e in array_elements(lib / 'selah_schemes.F90', array)]
         if not names:
             out.append(f'facts: {array} not found in selah_schemes.F90')
@@ -1229,7 +1236,7 @@ def derive_facts(root: Path, hand: dict) -> tuple[dict, list[str]]:
             if t is None:
                 out.append(f'facts: {name} ({array}) is not in {EXAMPLES_OUT}/catalogue.txt')
                 continue
-            regs = {'butcher': int(t[3])}
+            regs = {'fully-implicit': int(t[3])} if fam == 'firk' else {'butcher': int(t[3])}
             if fam == 'imex' and int(t[5]) > 0:
                 regs['imex-low-storage'] = int(t[5])
             schemes.append({'name': name, 'constant': None, 'family': fam, 'stages': int(t[1]), 'order': int(t[2]),

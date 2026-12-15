@@ -172,6 +172,11 @@ source-dir = "src/tests"
 main = "selah_test_dirk.F90"
 
 [[test]]
+name = "selah_test_firk_window"
+source-dir = "src/tests"
+main = "selah_test_firk_window.F90"
+
+[[test]]
 name = "selah_vv_dirk"
 source-dir = "src/tests"
 main = "selah_vv_dirk.F90"
