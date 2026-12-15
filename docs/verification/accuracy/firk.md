@@ -13,8 +13,9 @@ icon: order-conditions
 
 The fully implicit schemes of #17 (`gauss-2`, `gauss-3`, `radau-iia-2`, `radau-iia-3`, `lobatto-iiic-2`,
 `lobatto-iiic-3`, [Schemes](/reference/schemes#fully-implicit-runge–kutta-schemes)) through the stepper's iteration
-window (`FORM_FULLY_IMPLICIT`, [Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages)), the caller
-solving the coupled stages: the problems of the prototype `notes/fully-implicit-proto.F90` on the library. Their
+window (`FORM_FULLY_IMPLICIT`, [Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages)), the coupled
+stages solved by the caller and by SELAH (#17, 2.3): the problems of the prototype `notes/fully-implicit-proto.F90` on
+the library. Their
 coefficients are checked before they reach the library (`notes/dirk-imex-check.py`: the orders, stage orders, stiff
 accuracy, A-stability and algebraic stability, in 100 digits), and `selah_test_firk_window` checks the window and the
 update against each family's Padé approximant ([C3](/verification/contracts/stage-contract)).
@@ -23,7 +24,9 @@ What the case catches:
 - **a wrong update**: $d = A^{-T}b$ wrong for Gauss, or the stiffly accurate shortcut $q + Z_s$ applied where $b$ is
   not $A$'s last row: the order falls;
 - **a wrong stage time**: $c_i$ off its tableau shows on the time-dependent problem;
-- **a lost order on a stiff problem**: Radau IIA's order on van der Pol's differential variable.
+- **a lost order on a stiff problem**: Radau IIA's order on van der Pol's differential variable;
+- **a wrong transformation in SELAH's solve** ($T$ and $T^{-1}$ swapped, the complex shift's sign, a wrong $\Lambda$ row):
+  its iterates leave the coupled block's.
 
 ## Setup
 
@@ -32,6 +35,8 @@ What the case catches:
 | The caller's solve | per cell, the simplified Newton iteration on the coupled $sm \times sm$ block $I - h\,A\otimes J$, $J$ at $(t^n, u^n)$, one iteration window per Newton step, until the increment is below $10^{-14}$ relative ($16\varepsilon$ in single precision; at most 30 windows); each case prints a checksum, its final state to 17 digits, on which the device runs are compared; the stepper builds $Y_i = q + Z_i$, the caller writes $R(Y_i)$ and updates $Z_i$ |
 | Orders | $y' = y\cos t$ ($y = e^{\sin t}$) and $y' = -y^3$ ($y = 1/\sqrt{1 + 2t}$) on $[0, 1]$, 2 to 64 steps; the bound: the last halving whose finer error is above $10^{-12}$ (R4P $2\cdot10^{-5}$) and still falling within 0.1 (R4P 0.5) of $2s$, $2s - 1$, $2s - 2$; in single precision only `radau-iia-2` and `lobatto-iiic-2` have such a halving, the other four meet the rounding from the first one (reported, not checked). $y' = -y^2$, the first choice, is left out: with $y = 1/(1 + t)$ the leading error term of most of these schemes vanishes (`gauss-2` showed 6.0, `radau-iia-3` 7.4) |
 | Van der Pol | $y_1' = y_2$, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$, $\varepsilon = 10^{-6}$, $y(0) = (2, -2/3 + 10\varepsilon/81)$, $t \in [0, 1/2]$, `radau-iia-3` at 2 to 64 steps against itself at 20480; the bound: $y_1$'s last halving above $10^{-13}$ at least 4.8 (R8P) |
+| SELAH's solve | `iterations=30`, `solve_iteration` with the same frozen block $J$ per cell, one real and one complex $m \times m$ solve per window through the scheme's typed $T^{-1}A^{-1}T = \Lambda$; the same stopping test (atol the caller's tolerance, rtol 0); every case below run again with it, the same bounds |
+| The two solves in lockstep | two steppers, the same windows (those of the caller's stopping test): every window's $Z$ of SELAH's solve against the caller's coupled $sm\times sm$ solve, $\max\lvert Z_{\mathrm{SELAH}} - Z\rvert / \max(1, \lvert y\rvert)$, on van der Pol (64 steps), Robertson (the 1002 steps) and every scheme on $y' = -y^3$ (8 steps); the bound $10^{-14}$ (R8P) |
 | Robertson | to $t = 40$ by `radau-iia-3`, 1002 steps growing from $10^{-6}$ by 1.05 to 0.05; the bound: $y(40)$ within $10^{-12}$ relative of Hairer & Wanner's reference (*Solving ODEs II*, IV.10), the mass within $10^{-14}$ (R8P) |
 
 ## Program
@@ -61,6 +66,15 @@ Observed orders (gfortran, R8P), and `radau-iia-3` on van der Pol:
   variable, falls toward the stage order 3, as Hairer & Wanner's theory says.
 - **The device steps the same scheme.** On the NVIDIA A30 (jobs 1373763 and 1373765, OpenACC and OpenMP offload)
   and the RTX 4070 every checksum is nvfortran's host result bit for bit, and gfortran's and ifx's within
-  $4.3\cdot10^{-16}$ relative ([C5](/verification/contracts/device)).
+  $4.3\cdot10^{-16}$ relative ([C5](/verification/contracts/device)). With SELAH's solve on the device (jobs 1373825
+  and 1373827, #17 2.3) the 28 checksums are within $1.9\cdot10^{-16}$ of nvfortran's host build and $4.3\cdot10^{-16}$
+  of gfortran's and ifx's (2.3 asks $10^{-13}$), the OpenMP-offload build the OpenACC one bit for bit, and the lockstep
+  figures nvfortran's host ones ($5.9\cdot10^{-15}$, $8.7\cdot10^{-19}$).
+- **SELAH's solve gives the coupled block's iterates.** Window by window, the transformed solve's $Z$ stays within
+  $4.8$ to $7.7\cdot10^{-15}$ of the coupled $sm \times sm$ solve's over van der Pol's 64 steps (gfortran, nvfortran,
+  ifx; each solve on its own states, so the figure accumulates over the steps) and within $1.7\cdot10^{-18}$ over
+  Robertson's 1002 (each step from the same state), the prototype's agreement; every scheme meets its order with it,
+  `radau-iia-3` keeps 5.03 on van der Pol's $y_1$, and Robertson's $y(40)$ is the caller's solve's to the printed
+  digits.
 - **Robertson to the reference.** $y(40)$ within $1.6\cdot10^{-13}$ relative of Hairer & Wanner's reference, the
   prototype's figure, and the mass conserved to $4.4\cdot10^{-16}$.
