@@ -895,7 +895,11 @@ contains
       c = 0._R_P
       do hd=1, self%k
          do j=0, self%k - 1_I4P
-            c(mod(hd - 1_I4P + j, self%k) + 1_I4P, hd) = merge(self%w(j + 1), self%w(j), self%implicit)
+            if (self%implicit) then ! not merge: both its arguments are evaluated, and Stormer's w(j + 1) may not exist
+               c(mod(hd - 1_I4P + j, self%k) + 1_I4P, hd) = self%w(j + 1)
+            else
+               c(mod(hd - 1_I4P + j, self%k) + 1_I4P, hd) = self%w(j)
+            endif
          enddo
       enddo
       call dev_assign_to_device(dst=self%coef_d, src=c)

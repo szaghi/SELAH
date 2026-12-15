@@ -3101,15 +3101,17 @@ contains
    if (self%form /= FORM_BUTCHER) error stop 'selah stepper: the look-ahead state is the Butcher form''s'
    if (self%dk) error stop 'selah stepper: the look-ahead state is the explicit schemes'' (a DIRK stage is solved)'
    if (k /= self%k_active) error stop 'selah stepper: lookahead(k) inside the window of stage k, after its residual'
-   if (k < self%nstages .and. self%fs_odd) then ! the FSAL parity odd: the lists of 2.2 (#15 2.3)
-      call selah_stage_state(bx, self%ix_n(k+1), dt, self%ix_c_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, &
-                             mask_comp, masked_q=self%masked_q, slot=self%ix_s2_d(:,k+1))
-   elseif (k < self%nstages .and. listed_row(self, k+1_I4P)) then ! begin_stage(k+1)'s list (#15 2.2)
-      call selah_stage_state(bx, self%ix_n(k+1), dt, self%ix_c_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, &
-                             mask_comp, masked_q=self%masked_q, slot=self%ix_s_d(:,k+1))
-   elseif (k < self%nstages) then
-      call selah_stage_state(bx, k, dt, self%at_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
-                             masked_q=self%masked_q)
+   if (k < self%nstages) then ! nested: .and. need not short-circuit, and listed_row(k+1) needs k + 1 <= s
+      if (self%fs_odd) then ! the FSAL parity odd: the lists of 2.2 (#15 2.3)
+         call selah_stage_state(bx, self%ix_n(k+1), dt, self%ix_c_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, &
+                                mask_comp, masked_q=self%masked_q, slot=self%ix_s2_d(:,k+1))
+      elseif (listed_row(self, k+1_I4P)) then ! begin_stage(k+1)'s list (#15 2.2)
+         call selah_stage_state(bx, self%ix_n(k+1), dt, self%ix_c_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, &
+                                mask_comp, masked_q=self%masked_q, slot=self%ix_s_d(:,k+1))
+      else
+         call selah_stage_state(bx, k, dt, self%at_d(:,k+1), q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
+                                masked_q=self%masked_q)
+      endif
    elseif (self%fs_odd) then
       call selah_stage_state(bx, self%ix_nb, dt, self%ix_b_d, q, self%regs(:,:,:,:,:,2:), u, mask, mask_comp, &
                              masked_q=self%masked_q, slot=self%ix_bs2_d)
