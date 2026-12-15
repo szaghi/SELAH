@@ -464,6 +464,15 @@ MUTANTS = [
      'if (all(self%bt%a(s,:) == self%bt%b)) then', 'if (.true.) then'),
     ('firk-window-state', L + 'selah_stepper.F90', 'subroutine begin_iteration_r5(self, it, bx, q, mask, mask_comp)',
      'call selah_axpy_to(bx, 1._R_P, self%regs', 'call selah_axpy_to(bx, 0.5_R_P, self%regs'),
+    # #17 phase 2: SELAH's transformed solve (G2)
+    ('firk-transform-swap', L + 'selah_stepper.F90', 'subroutine solve_iteration(', 'self%fi_t, self%fi_ti,',
+     'self%fi_ti, self%fi_t,'),
+    ('firk-beta-sign', L + 'selah_kernel_newton_firk.INC', 'mr(v,v) = mr(v,v) + gdt', 'cmplx(adt, -bdt, R_P)',
+     'cmplx(adt, bdt, R_P)'),
+    # the step's dt not reset at begin_step: a later step's new dt meets the stale one (the plan's "LU reused across
+    # steps when dt changes": the LU is made per window, so the stale state is the step's dt the solve holds)
+    ('firk-stale-dt', L + 'selah_stepper.F90', 'case(FORM_FULLY_IMPLICIT) ! Z_i = 0, the first guess (#17)',
+     '      self%fi_dt = 0._R_P\n', ''),
 ]
 
 

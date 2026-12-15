@@ -131,6 +131,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**213 of 213 mutants killed** (2026-12-15, #17's G2: the three mutants of SELAH's solve of the fully implicit
+stages by `--only` on the code of phase 2, `notes/mutation-run-2026-12-15-firk-p2.txt`: $T$ and $T^{-1}$ swapped
+(`firk-transform-swap`) and the complex block's shift $(\alpha + i\beta)/\Delta t$ for $(\alpha - i\beta)/\Delta t$
+(`firk-beta-sign`), each killed by `selah_test_golden` and `selah_vv_firk` (the second by `selah_test_newton` too);
+the step's $\Delta t$ not reset at `begin_step` (`firk-stale-dt`) **survived** a first run, since no test reused one
+stepper over steps of a changing $\Delta t$ with SELAH's solve: `selah_vv_firk`'s Robertson now runs on one stepper
+over its 1002 growing steps, which kills it). Before it:
 **210 of 210 mutants killed** (2026-12-15, #17's G1: the four mutants of the fully implicit schemes by `--only`
 on the code of phase 1, `notes/mutation-run-2026-12-15-firk.txt`: the update's weights $d = A^{-T}b$ perturbed
 (`firk-recovery-weight`), $A$ in place of $A^T$ in their solve (`firk-ainv-row`), the stiffly accurate shortcut

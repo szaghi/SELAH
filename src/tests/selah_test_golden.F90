@@ -81,7 +81,11 @@ program selah_test_golden
 !< tableaux, with the caller's residual on every stage (the golden problem has no upwinding to reverse).
 !< v18 (2026-12-14, #18 1.3): v17's 710 lines unchanged and first, then the extrapolation and deferred-correction
 !< schemes of #18 (RK_SCHEMES after the first 106) as v14's explicit schemes, in every form each has (the Butcher form).
-!< The golden file is src/tests/golden/selah_golden_v18.txt (R8P) or selah_golden_r4_v18.txt (R4P), looked up from the
+!< v19 (2026-12-15, #17 G2): v18's 719 lines unchanged and first, then the fully implicit schemes of #17
+!< (FIRK_SCHEMES) with SELAH's solve: y' = B_i y on 16 cells of 2 components, B_i = [[-1/8, 1/4 + i/64], [-1/4,
+!< -1/16]] (dyadic), its block as the frozen Jacobian, 3 steps of 1/16, two windows per step (iterations=2, no
+!< convergence test: the same work on every compiler), y ('firk <name> solve').
+!< The golden file is src/tests/golden/selah_golden_v19.txt (R8P) or selah_golden_r4_v19.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -92,8 +96,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v18.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v18.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v19.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v19.txt'
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 integer,      parameter   :: RK_V14=103 !< The explicit Runge–Kutta schemes up to v14: RK_SCHEMES(1:103).
@@ -334,6 +338,10 @@ contains
          call record('rk '//trim(RK_SCHEMES(s))//' '//trim(FORMS_V14(f)), rk_run(trim(RK_SCHEMES(s)), trim(FORMS_V14(f))))
       enddo
    enddo
+   ! v19: the fully implicit schemes of #17 with SELAH's transformed solve
+   do s=1, size(FIRK_SCHEMES)
+      call record('firk '//trim(FIRK_SCHEMES(s))//' solve', firk_solve_run(trim(FIRK_SCHEMES(s))))
+   enddo
    endsubroutine compute_all
 
    function imex_lmm_run(name, solve) result(v)
@@ -456,6 +464,44 @@ contains
    enddo
    v = y(1,1:N,1,1,1)
    endfunction dirk_solve_run
+
+   function firk_solve_run(name) result(v)
+   !< y' = B_i y on 16 cells of 2 components, B_i = [[-1/8, 1/4 + i/64], [-1/4, -1/16]], 3 steps of 1/16 by SELAH's
+   !< solve (iterations=2: two windows per step, B_i the frozen block): y (32 values).
+   character(*), intent(in)       :: name
+   real(R_P)                      :: v(N)
+   real(R_P), allocatable, target :: y(:,:,:,:,:), jac(:,:,:,:,:,:)
+   real(R_P), pointer             :: u(:,:,:,:,:), r(:,:,:,:,:)
+   type(stepper)                  :: st
+   type(box)                      :: bx
+   real(R_P)                      :: dmax
+   integer(I4P)                   :: step, it, k, i
+
+   allocate(y(1:2, 1:N/2, 1:1, 1:1, 1:1), jac(1:2, 1:N/2, 1:1, 1:1, 1:1, 1:2))
+   y(1,:,1,1,1) = [(dyadic(int(i), 8), i=1, N/2)] ; y(2,:,1,1,1) = [(dyadic(int(i), 9), i=1, N/2)]
+   do i=1, N/2
+      jac(1,i,1,1,1,1) = -0.125_R_P ; jac(1,i,1,1,1,2) = 0.25_R_P + real(i, R_P) / 64._R_P
+      jac(2,i,1,1,1,1) = -0.25_R_P  ; jac(2,i,1,1,1,2) = -0.0625_R_P
+   enddo
+   bx = box_interior(LAYOUT_V_FIRST, 2_I4P, int(N/2, I4P), 1_I4P, 1_I4P, 0_I4P, 1_I4P)
+   call st%initialize(name, FORM_FULLY_IMPLICIT, lb=lbound(y), ub=ubound(y), iterations=2_I4P)
+   do step=1, 3
+      call st%begin_step(bx, y)
+      do it=1, 2
+         call st%begin_iteration(int(it, I4P), bx, y)
+         do k=1, st%stages()
+            u => st%stage_state(int(k, I4P)) ; r => st%rhs_register(int(k, I4P))
+            r(1,:,1,1,1) = jac(1,:,1,1,1,1) * u(1,:,1,1,1) + jac(1,:,1,1,1,2) * u(2,:,1,1,1)
+            r(2,:,1,1,1) = jac(2,:,1,1,1,1) * u(1,:,1,1,1) + jac(2,:,1,1,1,2) * u(2,:,1,1,1)
+         enddo
+         call st%solve_iteration(bx, 0.0625_R_P, jac, dmax)
+         call st%end_iteration(int(it, I4P))
+      enddo
+      call st%finish_step(bx, 0.0625_R_P, y)
+   enddo
+   v(1:N/2) = y(1,:,1,1,1) ; v(N/2+1:N) = y(2,:,1,1,1)
+   call st%destroy
+   endfunction firk_solve_run
 
    function magnus_dense_run(name) result(v)
    !< 16 cells of a 2 x 2 block A_k = [[-1/8, 1/4 + i/64 + c_k/8], [-1/4, 1/16]], 3 steps of 1/16: y (32 values).

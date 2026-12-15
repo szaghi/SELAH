@@ -1172,18 +1172,11 @@ Hamiltonian system), ill-posed on a dissipative one, where the fourth-order sche
 
 ## Out of the catalogue
 
-One family changes SELAH's stage contract and is not in the catalogue yet. It has a design note with a CPU prototype
-(#14, phase 4); the owner decided it (#14, D7, 2026-12-12), and it is planned in a follow-up issue (#17). The two other
-families of that phase are in the catalogue: the downwind-biased SSP schemes (D8, [above](#downwind-ssp), #16) and
-extrapolation and deferred correction as tableaux (D9, [above](#extrapolation), #18).
-
-- **Fully implicit Runge–Kutta** (Gauss, Radau IIA, Lobatto IIIC). Their tableaux are in the catalogue
-  ([above](#fully-implicit-runge–kutta-schemes), #17 1.1); the $s$ stages are one coupled system, solved
-  together each iteration: the stepper will expose all $s$ stage states at once ($3s$ registers, 9 for Radau IIA(3)),
-  with SELAH's own per-cell solve of the transformed system of Butcher (1976), one real and one complex
-  $m \times m$ block for Radau IIA(3), and the caller's solver always allowed. In the prototype the transformed solve
-  gives the iterates of the coupled $sm \times sm$ block to $6.7\cdot10^{-16}$ with about half its registers
-  (`notes/fully-implicit.md`; D7 = B).
+Every family of #14's phase 4 is in the catalogue now: the downwind-biased SSP schemes (D8, [above](#downwind-ssp),
+#16), extrapolation and deferred correction as tableaux (D9, [above](#extrapolation), #18), and the fully implicit
+Runge–Kutta schemes (D7 = B, [above](#fully-implicit-runge–kutta-schemes), #17), with the caller's solver or SELAH's
+per-cell solve of the transformed system ([Stepper: fully implicit stages](./stepper#fully-implicit-stages)). Their
+four-stage members (Gauss 8, Radau IIA 7, Lobatto IIIC 6: two complex blocks) are a follow-up of #17 (its D1).
 
 Out of scope by design: schemes above about 17 stages (RKC above $s = 16$, extrapolation above order 6 with Euler
 chains, IDC of order 5), ROCK2/ROCK4 (#14, D6), and anything that estimates a spectral radius on the device (#14, D2).

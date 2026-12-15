@@ -2075,12 +2075,12 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 210, "killed": 210, "date": "2026-12-15", "onPreviousRelease": 198},
+ "mutants": {"count": 213, "killed": 213, "date": "2026-12-15", "onPreviousRelease": 198},
  "golden": {
-  "file": "selah_golden_v18.txt",
-  "version": 18,
-  "cases": 719,
-  "values": 23008,
+  "file": "selah_golden_v19.txt",
+  "version": 19,
+  "cases": 725,
+  "values": 23200,
   "kinds": {
    "rk": 219,
    "split": 4,
@@ -2096,7 +2096,8 @@
    "stormer": 32,
    "magnus": 9,
    "dirk": 106,
-   "imex": 106
+   "imex": 106,
+   "firk": 6
   }
  },
  "goldenMissing": [],
@@ -2227,7 +2228,10 @@
        "date": "2026-12-15",
        "cite": [
         {"page": "docs/verification/contracts/device.md", "text": "| 1373796, 1373798 (2026-12-15) | SELAH's solve of the fully implicit stages"},
-        {"page": "docs/verification/contracts/device.md", "text": "ran on the NVIDIA A30\n(driver 575.51.03) in jobs 1373796 (OpenACC) and 1373798 (OpenMP offload) on 2026-12-15: 64/64 each"}
+        {
+         "page": "docs/verification/contracts/device.md",
+         "text": "ran on the NVIDIA A30\n(driver 575.51.03) in jobs 1373796 (OpenACC) and 1373798 (OpenMP offload) on 2026-12-15: 64/64 each"
+        }
        ]
       },
       {

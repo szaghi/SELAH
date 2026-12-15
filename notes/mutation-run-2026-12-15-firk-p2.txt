@@ -1,0 +1,13 @@
+# python3 scripts/mutation_test.py --only firk-transform-swap firk-beta-sign firk-stale-dt (#17 G2, 2026-12-15, the code of phase 2)
+baseline green in /tmp/selah-mutants-8qfu8spf
+firk-transform-swap          killed by selah_test_golden, selah_vv_firk
+firk-beta-sign               killed by selah_test_golden, selah_test_newton, selah_vv_firk
+firk-stale-dt                SURVIVED
+2 of 3 mutants killed
+survivors: firk-stale-dt
+# firk-stale-dt survived: no test reused one stepper across steps of a changing dt with SELAH's solve. selah_vv_firk's
+# Robertson now runs on one stepper over its 1002 growing steps (the same checksums); then:
+# python3 scripts/mutation_test.py --only firk-stale-dt
+baseline green in /tmp/selah-mutants-5tzgnw57
+firk-stale-dt                killed by selah_vv_firk
+1 of 1 mutants killed

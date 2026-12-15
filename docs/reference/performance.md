@@ -391,6 +391,13 @@ log-log between the bracketing runs:
   Pol with the step's frozen Jacobian (each window three residuals and one transformed solve) against 7 to 12 updates
   per implicit stage for the DIRKs; on the heat problem 4 for both.
 
+#17's G2: the stepper with the fully implicit form and SELAH's solve against the base of the night (`e523f5f`), jobs
+1373861 (base) and 1373862 (the G2 tree, `b84e3e98165e`, the same library sources as the night's last tree), started
+together on gnode01, `bench-stepper-nvf-oac`, the median of three passes: every one of the 51 operations within
+1.05 % of the base (the gate: 3 %), from 0.994 (`cowell-4`) to 1.010 (`ab-3` dense output, 0.382 to 0.386 ms). The
+same pair on gnode02 failed at its first device allocation, base and candidate alike, and the base alone there too
+(jobs 1373843–1373854): the node, not the code.
+
 ## Audit base
 
 #15's 1.1, the base of the GPU/HPC audit plan ([SELAH#15](https://github.com/szaghi/SELAH/issues/15)). The tree is

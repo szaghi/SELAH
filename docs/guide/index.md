@@ -163,10 +163,8 @@ SELAH is deliberately scoped to the time operator:
 
 What SELAH does not have today; none of it is planned yet, each would need a plan of its own:
 
-- **Fully implicit Runge–Kutta** (Gauss, Radau IIA): one coupled system of all the stages, not the sequence of stage
-  solves a diagonally implicit scheme makes.
 - **Rosenbrock and W-methods**: they put the Jacobian inside the scheme, and the stage contract leaves it to you.
-- **Multirate schemes and IMEX multistep schemes** (SBDF).
+- **Multirate schemes.**
 - **Companion states on implicit stages**: a companion (particles, auxiliary fields) of a stepper with an implicit
   Runge–Kutta scheme stops with an error at its initialisation.
 - **A time loop of SELAH's own**: by design. The embedded pairs give each step's error (`step_error`) and a

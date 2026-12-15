@@ -15,7 +15,8 @@ program selah_vv_firk
 !<  radau-iia-3 at 2 to 64 steps against itself at 20480 steps: the differential variable y1 keeps order 2s - 1 = 5,
 !<  its last halving above 1e-13 at least 4.8 (the prototype: 4.84 .. 5.03); y2, the algebraic variable, falls toward
 !<  the stage order 3 (reported). R8P only.
-!<+ **Robertson** to t = 40 by radau-iia-3, 1002 steps growing from 1e-6 by 1.05 to 0.05: y(40) within 1e-12
+!<+ **Robertson** to t = 40 by radau-iia-3, 1002 steps growing from 1e-6 by 1.05 to 0.05 on one stepper (every step a
+!<  new dt, which SELAH's solve takes per step): y(40) within 1e-12
 !<  relative of Hairer & Wanner's reference (Solving ODEs II, IV.10), the mass within 1e-14. R8P only.
 !<+ **SELAH's solve** (#17, 2.3: `iterations=30`, `solve_iteration` with the caller's frozen block, the same stopping
 !<  test through atol = the caller's tolerance, rtol = 0). Every case above again with it, the same checks; and the two
@@ -145,16 +146,26 @@ contains
    !< Robertson to t = 40 by radau-iia-3, the prototype's steps.
    logical,   intent(in) :: selah !< SELAH's solve, else the caller's.
    real(R_P), parameter :: YREF(3) = [0.7158270687193587_R_P, 9.185534764557e-6_R_P, 0.2841637457458767_R_P]
-   real(R_P)            :: y(3), t, h, rel
-   integer(I4P)         :: nsteps
+   type(firk_run)       :: fr
+   real(R_P)            :: y(3), t, h, rel, dmax
+   integer(I4P)         :: nsteps, it
+   logical              :: done
 
    y = [1._R_P, 0._R_P, 0._R_P] ; t = 0._R_P ; h = 1.e-6_R_P ; nsteps = 0
+   call fr_open(fr, 'radau-iia-3', P_ROB, 3_I4P, y, selah) ! one stepper for every step, the step growing
    do while (t < 40._R_P - 1.e-12_R_P)
       h = min(h, 40._R_P - t)
-      call run('radau-iia-3', P_ROB, 3_I4P, y, t, h, 1_I4P, selah)
+      call fr_start(fr, t, h)
+      do it=1, 30
+         call fr_window(fr, it, t, h, dmax, done)
+         if (done) exit
+      enddo
+      call fr_finish(fr, h)
       t = t + h ; nsteps = nsteps + 1
       h = min(1.05_R_P * h, 0.05_R_P)
    enddo
+   y = fr%y
+   call fr_close(fr)
    rel = maxval(abs(y - YREF) / YREF)
    print '(8X,A,A,3ES25.17)', 'checksum Robertson, radau-iia-3, t = 40', trim(merge(' (SELAH''s solve)', '                ', &
          selah))//':', y

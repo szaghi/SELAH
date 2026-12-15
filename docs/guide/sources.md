@@ -329,7 +329,11 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
 - F. H. Chipman, *A-stable Runge–Kutta processes*, BIT 11 (1971) 384–388. The Lobatto IIIC methods, `lobatto-iiic-2`
   and `lobatto-iiic-3`.
 - E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer (1996), IV.5: every tableau
-  of the six as typed in `notes/methods/firk/`, in closed form; IV.12, their algebraic stability.
+  of the six as typed in `notes/methods/firk/`, in closed form; IV.12, their algebraic stability; IV.8, the
+  transformed simplified Newton iteration of SELAH's solve.
+- J. C. Butcher, *On the implementation of implicit Runge–Kutta methods*, BIT 16 (1976) 237–240. The transformation
+  $T^{-1}A^{-1}T$ that splits the coupled stages into one real and one complex block (`firk_transformation`,
+  `newton_firk_update`).
 
 ### IMEX (additive) Runge–Kutta pairs (issue #13)
 

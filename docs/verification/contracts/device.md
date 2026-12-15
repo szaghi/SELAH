@@ -104,6 +104,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373797 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 | 1373825, 1373827 (2026-12-15) | SELAH's solve verified (#17 2.3): `selah_vv_firk`'s cases with `solve_iteration` on the device's registers and the two solves in lockstep; its 28 checksums within $1.9\cdot10^{-16}$ of nvfortran's host build and $4.3\cdot10^{-16}$ of gfortran's and ifx's, the OpenMP-offload build the OpenACC one bit for bit | 64/64 each: 54 passed, 10 expected failures |
 | 1373826 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1373855, 1373866 (2026-12-15) | #17's G2 tree (golden v19, the stale-dt test of `selah_vv_firk`), OpenACC and OpenMP offload; the OpenMP-offload job 1373857 before it ran past its time limit on gnode02 (36 of 64 passed, none failed), the rerun passed on gnode01 | 64/64 each: 54 passed, 10 expected failures |
+| 1373856 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the

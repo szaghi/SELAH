@@ -80,7 +80,7 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     `sspirk-63`, `sspirk-73`, `sspirk-83`, `sspirk-93`, `sspirk-103`, `sspirk-113`, `sspirk-123`, `sspirk-133`,
     `sspirk-143`, `sspirk-153`, `sspirk-163` (not A-stable).
 - **[Fully implicit Runge–Kutta](/reference/schemes#fully-implicit-runge–kutta-schemes)**: the $s$ stages one coupled
-  system; their tableaux (#17), run by the stepper's iteration window.
+  system; their tableaux (#17), run by the stepper's iteration window, solved by you or by SELAH per cell.
   - *Gauss*: `gauss-2`, `gauss-3` (orders 4 and 6, A-stable, symplectic).
   - *Radau IIA*: `radau-iia-2`, `radau-iia-3` (orders 3 and 5, L-stable, stiffly accurate).
   - *Lobatto IIIC*: `lobatto-iiic-2`, `lobatto-iiic-3` (orders 2 and 4, L-stable, stiffly accurate).
