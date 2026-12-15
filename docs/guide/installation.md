@@ -198,6 +198,8 @@ text:
 | `bench-nvf-omp` | Benchmark, nvfortran, host OpenMP: the box kernels and the collapse(4) + simd prototypes (#15 4.1) |
 | `bench-stepper-nvf-oac` | Benchmark, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac): whole steps, stepper vs ADAM |
 | `bench-stepper-gnu` | Benchmark of whole steps, gfortran, host (a build check: the numbers that matter are the device ones) |
+| `bench-firk-nvf-oac` | Benchmark, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac): FIRK vs DIRK, work-precision |
+| `bench-firk-gnu` | Benchmark of the fully implicit schemes, gfortran, host (a build check; a smoke run: selah_bench_firk 1 256) |
 | `static-gnu-r4` | Static library, gfortran, optimised, single precision (R_P = R4P) |
 | `shared-gnu-r4` | Shared library, gfortran, optimised, single precision (R_P = R4P) |
 | `static-nvf-r4` | Static library, nvfortran, optimised, single precision (R_P = R4P) |
@@ -222,7 +224,7 @@ text:
   leaves out the programs that hand host arrays to the kernels (their device twins run instead). **Benchmarks**
   (`bench-*`) go into `exe-bench/`.
 - **GPU builds** (`-acc -gpu=$GPU_CC -DDEV_OAC -DCOMPILER_NVF`): the library `static-nvf-oac`, and the test and
-  benchmark modes (`tests-nvf-oac`, `tests-nvf-oac-r4`, `bench-nvf-oac`, `bench-stepper-nvf-oac`), which compile
+  benchmark modes (`tests-nvf-oac`, `tests-nvf-oac-r4`, `bench-nvf-oac`, `bench-stepper-nvf-oac`, `bench-firk-nvf-oac`), which compile
   SELAH's sources with their programs. `static-nvf` and `shared-nvf` are host builds: nvfortran without `-acc`.
 
 The OpenACC modes compile for the compute capability `$GPU_CC`: `cc89` by default (the `fobos`'s

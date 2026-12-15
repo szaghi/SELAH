@@ -78,6 +78,17 @@ relative (at most $1.7\cdot10^{-16}$), and Radau IIA(3)'s eigenvalues against th
 (the prototype's `bet_sign`): for $X = \Delta W_a + i\Delta W_b$ the rows of $\Lambda$'s pair give
 $((\alpha - i\beta)/\Delta t - J)X = r_a + ir_b$.
 
+## The measured verdict (#17, 2.2 and 2.4)
+
+SELAH's solve keeps the transformed blocks in registers: on the A30 (CUDA 12.9, job 1373796) the per-cell kernel has
+no stack frame at widths 1 to 5, for 62 to 186 registers, where the prototype's loop form had 720 B at $m = 5$ and the
+real Newton block of the same widths has up to 240 B ([Performance](../docs/reference/performance.md)). Per accuracy,
+on two stiff problems of 1M cells with a local stiff part (job 1373832), `radau-iia-3` reaches $10^{-6}$ and $10^{-9}$
+in 0.33 to 0.65 of the time of the best DIRK of #13 (`kc-esdirk-5`, `wso-744`); `gauss-3` is faster still on van der Pol
+(order 6; started on the slow manifold, nothing fast to damp) and takes 36 times Radau IIA's time on the heat problem,
+whose initial layer $R(-\infty) = -1$ leaves undamped. The
+fully implicit route pays where the stiffness is local to a cell: the D7 = B decision of #14 holds on measurement.
+
 ## Options for the owner (D row of G4)
 
 - **A** The iteration-window contract with (c) only: the caller solves, the stepper builds the states and recovers

@@ -358,6 +358,39 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 - **The classes 8 and 16 spill** their private arrays to local memory, as the Newton block's do; they serve blocks
   above five components.
 
+#17's 2.4: what the fully implicit schemes cost per accuracy against the DIRKs of #13, on the A30 (job 1373832, gnode02,
+driver 560.28.03, `SELAH_MODE=bench-firk-nvf-oac`, `src/bench/selah_bench_firk.F90`, the median of three passes). Two
+stiff problems of 1M cells, the stiff part local to each cell: van der Pol at $\varepsilon = 10^{-6}$ on $[0, 1/2]$
+(2 components, the error on the differential variable $y_1$) and a heat equation with a stiff relaxation source,
+$u' = D\,u_{xx} - K(u - \cos(t + x))$, $D = 10^{-4}$, $K = 10^4$, on $[0, 1]$. Every scheme with the same frozen block
+Jacobian per step and Newton tolerances ($10^{-12}$): `radau-iia-3` and `gauss-3` through `solve_iteration`, the DIRKs
+with `newton_solver`'s block per implicit stage from $E_i$. The time is the whole integration, residuals and
+Jacobians included, at the first step count of the ladder $\mathrm{round}(2^{j/4})$ that meets the error, interpolated
+log-log between the bracketing runs:
+
+| Scheme | van der Pol, $10^{-6}$: steps, time [ms] | van der Pol, $10^{-9}$ | heat + source, $10^{-6}$ | heat + source, $10^{-9}$ |
+|---|---|---|---|---|
+| `radau-iia-3` | 3, **33.8** | 10, 70.8 | 2, **4.0** | 10, **17.6** |
+| `gauss-3` | 2, 29.3 | 4, **40.3** | 76, 144.6 | 108, 179.7 |
+| `kc-esdirk-5` | 3, 60.8 | 13, 171.1 | 3, 16.2 | 91, 425.7 |
+| `wso-744` | 8, 147.1 | 32, 386.7 | 3, 12.3 | 6, 27.3 |
+| `wso-1255` | 10, 348.4 | 11, 366.4 | 4, 33.8 | 7, 59.7 |
+
+- **Radau IIA(3) beats every DIRK.** Against the best one it takes 0.55 and 0.41 of the time on van der Pol
+  (`kc-esdirk-5`), and 0.33 and 0.65 on the heat problem (`wso-744`): one coupled step of order 5, L-stable and stiffly
+  accurate, against seven or eight sequential stages. It is the fastest of all on the heat problem.
+- **Gauss(3) only without a fast transient.** Van der Pol starts on its slow manifold ($y_2(0)$ the consistent value):
+  nothing fast is excited, and Gauss's order 6 is the fastest (0.87 and 0.57 of Radau IIA's time). The heat problem
+  starts off it ($u = 1$, not the source's equilibrium): $R(-\infty) = -1$ leaves that initial layer undamped, step after
+  step, and Gauss needs 76 steps for $10^{-6}$, 36 times Radau IIA's time.
+- **The DIRKs' limits are their stages.** `kc-esdirk-5` falls to its stage order on the stiff source (91 steps for
+  $10^{-9}$); the weak-stage-order schemes keep their order there but run seven and twelve stages, and on van der Pol
+  their simplified Newton (the Jacobian of $u^n$ from $E_i$) did not converge below 8 and 10 steps, where Radau IIA's
+  did from 2.
+- **A window costs more than a DIRK update, and fewer are needed.** Radau IIA ran 10 to 17 windows per step on van der
+  Pol with the step's frozen Jacobian (each window three residuals and one transformed solve) against 7 to 12 updates
+  per implicit stage for the DIRKs; on the heat problem 4 for both.
+
 ## Audit base
 
 #15's 1.1, the base of the GPU/HPC audit plan ([SELAH#15](https://github.com/szaghi/SELAH/issues/15)). The tree is
