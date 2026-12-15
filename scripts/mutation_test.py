@@ -454,6 +454,16 @@ MUTANTS = [
      'REF_IMPLICIT, j, c%g(j+1)', 'REF_IMPLICIT, j + 1_I4P, c%g(j+1)'),
     ('imex-startup-explicit-head', L + 'selah_stepper.F90', 'R^E(U^n) and R^I(U^n) into the rings\' heads',
      'REF_STAGE * REF_BASE + 1_I4P, self%hs_phase)', 'REF_STAGE * REF_BASE + 1_I4P, self%hs_phase + 1_I4P)'),
+    # #17 phase 1: the fully implicit schemes' window and update (G1)
+    ('firk-recovery-weight', L + 'selah_stepper.F90', 'subroutine firk_setup(self, iterations)',
+     'd(j) = (d(j) - sum(m(j,j+1:) * d(j+1:))) / m(j,j)',
+     'd(j) = 1.0001_R_P * (d(j) - sum(m(j,j+1:) * d(j+1:))) / m(j,j)'),
+    ('firk-ainv-row', L + 'selah_stepper.F90', 'subroutine firk_setup(self, iterations)', 'm = transpose(self%bt%a)',
+     'm = self%bt%a'),
+    ('firk-stiffly-shortcut-gauss', L + 'selah_stepper.F90', 'subroutine firk_setup(self, iterations)',
+     'if (all(self%bt%a(s,:) == self%bt%b)) then', 'if (.true.) then'),
+    ('firk-window-state', L + 'selah_stepper.F90', 'subroutine begin_iteration_r5(self, it, bx, q, mask, mask_comp)',
+     'call selah_axpy_to(bx, 1._R_P, self%regs', 'call selah_axpy_to(bx, 0.5_R_P, self%regs'),
 ]
 
 

@@ -1,0 +1,6 @@
+baseline green in /tmp/selah-mutants-tk9xqhz4
+firk-recovery-weight         killed by selah_test_firk_window, selah_vv_firk
+firk-ainv-row                killed by selah_test_firk_window, selah_vv_firk
+firk-stiffly-shortcut-gauss  killed by selah_test_firk_window, selah_vv_firk
+firk-window-state            killed by selah_test_firk_window, selah_vv_firk
+4 of 4 mutants killed

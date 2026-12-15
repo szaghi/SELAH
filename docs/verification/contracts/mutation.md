@@ -131,6 +131,12 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**210 of 210 mutants killed** (2026-12-15, #17's G1: the four mutants of the fully implicit schemes by `--only`
+on the code of phase 1, `notes/mutation-run-2026-12-15-firk.txt`: the update's weights $d = A^{-T}b$ perturbed
+(`firk-recovery-weight`), $A$ in place of $A^T$ in their solve (`firk-ainv-row`), the stiffly accurate shortcut
+$q + Z_s$ forced on Gauss (`firk-stiffly-shortcut-gauss`), the window's $Y_i = q + \frac12 Z_i$
+(`firk-window-state`); each killed by `selah_test_firk_window` and `selah_vv_firk`). Before it:
+
 **206 of 206 mutants killed, every mutant run** (2026-12-14/15, #12's G2: the full run on the code of 2.4, two runs
 side by side, `notes/mutation-run-2026-12-15-g2.txt`). Every mutant applied. `stage-state-dt` made
 `selah_test_events` loop, as before; the harness's suite timeout counted it a kill, and the looping program was
