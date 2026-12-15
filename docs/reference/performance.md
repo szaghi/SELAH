@@ -242,8 +242,16 @@ caller's work and left out:
 - **A cooperative kernel, not adopted** (#12 2.3, jobs 1373567 and 1373568): a gang of 32 lanes per cell, the
   matrices' entries across the lanes. It is correct (every Magnus check on the RTX 4070) but 2.5 times slower than
   the base on the A30 (op 36 42.8 ms): a synchronisation after every matrix step and the scalar steps gang-redundant
-  (`notes/magnus-dense-gpu.md`, its source in `notes/magnus-dense-coop/`). The 4.0 ms of #12's D3 is not reached;
-  the next form is the owner's decision.
+  (`notes/magnus-dense-gpu.md`, its source in `notes/magnus-dense-coop/`).
+- **Blocks of a fixed size in registers** (#12 2.4, OpenACC only, D4; jobs 1373657 base and 1373659, gnode24, the
+  median of three passes). On the OpenACC device a kernel per exact block size 2 to 5 makes every loop bound a
+  constant: X formed with the nodes' loop outermost, the elimination's columns and the back substitution's rows
+  unrolled by the preprocessor, X formed again before $U$ instead of kept live. nvfortran then keeps the cell's
+  matrices in registers: the 5 × 5 kernel's frame falls from 2,688 B to 56 B (spills only, 255 registers), none at
+  $n \le 4$. Op 36 takes **1.520 ms** (0.149 of 2.2's 10.193; 11.3 times faster than the 17.17 ms before #12) and op 51
+  **2.108 ms** (0.122), every other operation within 0.8 %: #12's D3 (4.0 ms, 9.9 ms) is met. From $n = 6$ the
+  matrices no longer fit (kilobytes of spills), so blocks of 6 to 16 keep the class kernels; the host and the OpenMP
+  offload builds keep them for every size.
 - **The Krylov action costs a stepper step per iteration.** 26 iterations a step at 3.3 ms each, 385 GB/s: every
   iteration streams the basis for its inner products and its subtraction (the sums one launch each, with their
   reduction), so the cost grows as $i^2$ within a sub-step, and a smaller tolerance or a shorter step pays in

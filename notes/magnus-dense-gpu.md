@@ -160,8 +160,53 @@ started together on gnode01, the median of three passes (`notes/magnus-bench/`, 
   base and 4.2 times slower than 2.2: 25 of 32 lanes busy at most, a synchronisation after every matrix step, and
   the scalar steps (the norm, the degree, the pivot search) gang-redundant. On the RTX it was 4 times slower than 2.2
   too.
-- **D3 is not met.** The dense action stands at 10.24 ms (0.596 of the base) against the 4.0 ms target. What is left
+- **D3 was not met by 2.2** (superseded by 2.4 below). The dense action stood at 10.24 ms (0.596 of the base) against
+  the 4.0 ms target. What is left
   for the owner: accept it; option C of D2 (batched over cells, each matrix operation a kernel over the cells, which
   the plan estimated at about 6 ms of traffic before any arithmetic for n = 5); or a hand-written CUDA kernel with
   the matrices in shared memory and a register limit for that kernel alone (`-gpu=maxregcount` applies to the whole
   compilation, every other kernel of the library included).
+
+## 2.4: the block size a compile-time constant (OpenACC, D4)
+
+D4 (the owner, 2026-12-14): OpenACC only, behind `DEV_OAC`; CUDA is not an option, option C of D2 not pursued (about
+6.9 GB a step of intermediates through memory, 8-9 ms). 2.4 instantiates the dense kernel for an exact block size, a
+macro `MX_EXACT`: `mx_n` and the components' count are named constants, so every loop bound is one.
+
+**Making the matrices registers.** A first version (A30 jobs 1373644 base, 1373645) unrolled most loops: op 36 10.19 ->
+8.07 ms, op 51 17.34 -> 10.73 ms; but the 5 x 5 kernel kept a 624-byte frame at 255 registers, and Nsight Compute
+(1373646, 1373647) still showed 62-66 % of the stall cycles on the L1TEX scoreboard at 12.5 % occupancy. The PTX
+(`-gpu=keep`) showed what stayed in local memory, an array with a dynamic index each time:
+- X, written inside the entries' loops that held the run-time loop over the nodes (`do k=1, nk`): the outer loops
+  were not unrolled. Fixed: the nodes' loop outermost, X accumulated with the entries' loops inside (the same sums in
+  the same order).
+- V and F, through the elimination: its loop over the pivot columns was not unrolled (inner bounds depending on the
+  column, a pivot branch). Fixed: the columns unrolled by the preprocessor (`selah_magnus_expm_lu.INC` included for
+  `MX_L` = 1 .. n - 1), and the back substitution's rows the same way (`selah_magnus_expm_bs.INC`), the pivot search
+  keeping the largest |entry| in a scalar, the row swap predicated.
+- X itself was also kept live through the powers: formed again from the blocks before U = X W (the same operations),
+  one 5 x 5 matrix fewer at the peak.
+
+ptxinfo (A30, job 1373652, `--varset iac-ptxinfo`; the RTX 4070 gives the same frames):
+
+| Instance | Stack frame | Spill stores / loads | Registers |
+|---|---|---|---|
+| n = 2 | 0 B | 0 / 0 | 146 |
+| n = 3 | 0 B | 0 / 0 | 182 |
+| n = 4 | 0 B | 0 / 0 | 236 |
+| n = 5 | 56 B | 56 / 60 B | 255 |
+| n = 6 | 624 B | 1,900 / 1,672 B | 255 |
+| n = 7 | 1,248 B | 4,356 / 4,356 B | 255 |
+| n = 8 | 2,184 B | 6,932 / 7,276 B | 255 |
+
+**The result.** Jobs 1373651 (base = 2.2) and 1373652 (exact sizes 2 .. 8): op 36 10.215 -> 1.538 ms, op 51 17.366 ->
+2.095 ms. On the final tree (exact sizes 2 .. 5), jobs 1373657 (base) and 1373659, gnode24, the median of three passes
+(the two ran one after the other on the node, not side by side): op 36 10.193 -> **1.520 ms** (0.149), op 51 17.344 ->
+**2.108 ms** (0.122), every other operation within 0.8 %. Against the 17.17 ms before #12, op 36 is 11.3 times faster.
+D3 (op 36 <= 4.0 ms, op 51 <= 9.9 ms) is met.
+
+**Which sizes.** From n = 6 the cell's matrices no longer fit in 255 registers and spill kilobytes, while the class
+kernels have no spill; their speed was not measured (the benchmark's fields have 5 components). The kernels for exact
+sizes are kept for n = 2 .. 5 only; 6 .. 16 take the class kernels, and the host and OpenMP offload builds take them
+for every size. The compile time of `selah_magnus.F90` (nvfortran -acc, -O3) goes from 12.7 s to 24.4 s, its object
+from 0.88 MB to 1.44 MB (with n up to 8: 44.2 s, 2.44 MB).

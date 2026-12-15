@@ -669,7 +669,10 @@ ranks: what needs a global sum is asked of the caller.
 **The registers.** Dense: `ncomp` $\times K$ of the field's size (the blocks at the nodes); every exponential of a cell is
 made and applied in one kernel (the diagonal Padé approximant of degree 3, 5, 7 or 9 from the block's 1-norm, by
 Higham's backward-error thresholds for the working precision, then degree 9 with scaling and squaring; every degree
-orthogonal for a skew-symmetric block, so the norm is kept to rounding; #12, `notes/magnus-expm.md`). Krylov: $m + 1$ (the basis). The caller's action: none.
+orthogonal for a skew-symmetric block, so the norm is kept to rounding; #12, `notes/magnus-expm.md`). With OpenACC on
+the device, blocks of 2 to 5 components take a kernel compiled for their exact size, the cell's matrices in registers
+(#12 2.4: 6.7 times faster than the generic kernel on 5 × 5 blocks); the other sizes, the host and the OpenMP offload
+build take the generic one, sized to 4, 8 or 16. Krylov: $m + 1$ (the basis). The caller's action: none.
 
 **The Krylov action.** Exponential $j$'s operator $M_j = \sum_k a_{jk} A(t^n + c_k h)$ builds the Arnoldi basis
 $V_i$ and $H_i$ from $v_1 = q/\lVert q\rVert$, one `MAGNUS_APPLY` and one `MAGNUS_REDUCE` per iteration (classical

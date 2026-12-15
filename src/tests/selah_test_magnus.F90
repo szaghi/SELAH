@@ -15,9 +15,10 @@ program selah_test_magnus
 !<  scaling): a 5 x 5 block of each norm 0.99 theta_m and of 1.01 theta_9 (cf4-2's two exponentials of A/2 on a
 !<  constant A), a general one and a skew-symmetric one, against a Taylor series of exp(A) in QP (R8P where the compiler
 !<  has no quad kind): within 64 eps(R_P) relative, the skew one's norm within 16 eps.
-!<+ **The block classes** (#12 2.2). The kernel's work arrays are sized to 4, 8 or 16 by the block's size: a general and
-!<  a skew-symmetric block of each size at a class's bounds (4, 5, 8, 9, 16), ||A||_1 = 3 (degree 9, one squaring of
-!<  each A/2), against the QP Taylor series: within 1e3 eps(R_P) relative, the skew one's norm within 64 eps.
+!<+ **The block classes and sizes** (#12 2.2, 2.4). The kernel's work arrays are sized to 4, 8 or 16 by the block's
+!<  size, and the OpenACC device build has a kernel per exact size 2 .. 5: a general and a skew-symmetric block of each
+!<  size 2 .. 9 and 16, ||A||_1 = 3 (degree 9, one squaring of each A/2), against the QP Taylor series: within 1e3
+!<  eps(R_P) relative, the skew one's norm within 64 eps.
 !<+ **A commuting A(t).** A rotation at the rate 1 + t^2: each scheme's step is the rotation by its Gauss quadrature
 !<  of the angle, within 64 eps, with the dense action and with the caller's (MAGNUS_CALLER: K nodes, then J actions,
 !<  in order, the caller rotating by h sum_k a_jk w(t_k)).
@@ -189,7 +190,7 @@ contains
 
    subroutine classes
    !< One step of cf4-2 on constant blocks of the sizes at the classes' bounds.
-   integer(I4P), parameter :: SIZES(5) = [4_I4P, 5_I4P, 8_I4P, 9_I4P, 16_I4P]
+   integer(I4P), parameter :: SIZES(9) = [2_I4P, 3_I4P, 4_I4P, 5_I4P, 6_I4P, 7_I4P, 8_I4P, 9_I4P, 16_I4P]
    real(R_P), allocatable  :: a(:,:), y0(:), y(:), yr(:)
    integer(I4P)            :: c, n, i, j, kind
    character(64)           :: tag

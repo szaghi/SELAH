@@ -1,0 +1,100 @@
+ptxas info    : Compile time = 1.379 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_8_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_8_7_gpu
+    2184 bytes stack frame, 6932 bytes spill stores, 7276 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 772.700 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_7_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_7_7_gpu
+    1248 bytes stack frame, 4356 bytes spill stores, 4356 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 475.005 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_6_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_6_7_gpu
+    624 bytes stack frame, 1900 bytes spill stores, 1672 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 282.573 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_5_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_5_7_gpu
+    56 bytes stack frame, 56 bytes spill stores, 60 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 158.249 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_4_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_4_7_gpu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 236 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 93.164 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_3_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_3_7_gpu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 182 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 69.237 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_last_2_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_last_2_7_gpu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 146 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 50.905 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_8_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_8_7_gpu
+    2128 bytes stack frame, 6940 bytes spill stores, 7224 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 720.292 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_7_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_7_7_gpu
+    1168 bytes stack frame, 4392 bytes spill stores, 4384 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 447.309 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_6_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_6_7_gpu
+    664 bytes stack frame, 2008 bytes spill stores, 1712 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 264.286 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_5_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_5_7_gpu
+    48 bytes stack frame, 64 bytes spill stores, 60 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 148.347 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_4_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_4_7_gpu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 254 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 100.930 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_3_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_3_7_gpu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 188 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 62.972 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_exact_first_2_7_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_exact_first_2_7_gpu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 150 registers, used 0 barriers, 552 bytes cmem[0], 32 bytes cmem[2]
+ptxas info    : Compile time = 46.866 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_4_12_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_4_12_gpu
+    704 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 195 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 414.130 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_8_12_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_8_12_gpu
+    2688 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 195 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 414.537 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_last_12_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_last_12_gpu
+    10496 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 195 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 415.522 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_4_12_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_4_12_gpu
+    704 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 192 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 396.213 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_8_12_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_8_12_gpu
+    2688 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 192 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]
+ptxas info    : Compile time = 399.206 ms
+ptxas info    : Compiling entry function 'selah_magnus_dense_first_12_gpu' for 'sm_80'
+ptxas info    : Function properties for selah_magnus_dense_first_12_gpu
+    10496 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 192 registers, used 0 barriers, 584 bytes cmem[0], 40 bytes cmem[2]

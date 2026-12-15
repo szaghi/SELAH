@@ -3,10 +3,17 @@
    ! (k - 1) ncol + w of blk), F = exp(X) (selah_magnus_expm.INC) and y = F y; q = y. MG_CELL(v) is the element of
    ! component v of the cell (ia, ib, ic, id): the component dimension first or last (the box's layout), defined by
    ! the including procedure.
+#ifdef MX_EXACT
+   !$acc parallel loop independent collapse(4) DEVICEVAR(q, blk, a) &
+   !$acc private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_v, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p) &
+   !$acc private(mx_m, mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9) &
+   !$acc private(j, k, v, w) SELAH_ACC_DEV
+#else
    !$acc parallel loop independent collapse(4) DEVICEVAR(q, blk, a) &
    !$acc private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_v, mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p) &
    !$acc private(mx_m, mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9) &
    !$acc private(j, k, v, w) SELAH_ACC_DEV
+#endif
    !$omp OMPLOOP collapse(4) DEVICEPTR(q, blk, a) &
    !$omp private(y, z, mx_x, mx_f, mx_x2, mx_x4, mx_v, mx_n, mx_s, mx_i, mx_j, mx_l, mx_piv, mx_nrm, mx_t, mx_p) &
    !$omp private(mx_m, mx_b2, mx_b3, mx_b4, mx_b5, mx_b6, mx_b7, mx_b8, mx_b9) &
@@ -21,19 +28,10 @@
                enddo
                !$acc loop seq
                do j=1, nj
+#ifndef MX_EXACT
                   mx_n = nc
-                  !$acc loop seq
-                  do w=1, nc
-                     !$acc loop seq
-                     do v=1, nc
-                        mx_t = 0._R_P
-                        !$acc loop seq
-                        do k=1, nk
-                           mx_t = mx_t + a(j,k) * blk(MG_CELL(vlo + v - 1), (k - 1) * ncol + w)
-                        enddo
-                        mx_x(v,w) = h * mx_t
-                     enddo
-                  enddo
+#endif
+#include "selah_magnus_dense_form_x.INC"
 #include "selah_magnus_expm.INC"
                   !$acc loop seq
                   do v=1, nc

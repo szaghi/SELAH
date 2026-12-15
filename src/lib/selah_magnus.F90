@@ -838,6 +838,29 @@ contains
 
    call box_device_only(bx, 'selah_magnus')
    ! the kernel of the block's class (#12 2.2): the thread's work arrays sized to 4, 8 or 16
+#if defined DEV_OAC
+   ! on the OpenACC device (#12 2.4, D4): a kernel per exact block size 2 .. 5, its loop bounds constants, the cell's
+   ! matrices in registers (0 to 56 bytes of frame; from 6 on they spill kilobytes: notes/magnus-dense-gpu.md); the
+   ! other sizes take the class kernels below
+   if (bx%on_device .and. box_components(bx) >= 2_I4P .and. box_components(bx) <= 5_I4P) then
+      if (bx%layout == LAYOUT_V_LAST .and. bx%rank == 5_I4P) then
+         select case(box_components(bx))
+         case(2_I4P) ; call dense_exact_last_2(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         case(3_I4P) ; call dense_exact_last_3(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         case(4_I4P) ; call dense_exact_last_4(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         case(5_I4P) ; call dense_exact_last_5(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         endselect
+      else
+         select case(box_components(bx))
+         case(2_I4P) ; call dense_exact_first_2(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         case(3_I4P) ; call dense_exact_first_3(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         case(4_I4P) ; call dense_exact_first_4(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         case(5_I4P) ; call dense_exact_first_5(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
+         endselect
+      endif
+      return
+   endif
+#endif
    if (bx%layout == LAYOUT_V_LAST .and. bx%rank == 5_I4P) then
       if (box_components(bx) <= 4_I4P) then
          call dense_last_4(bx, self%ms%j, self%ms%k, self%ncomp, self%h, self%a_d, self%regs, self%q)
@@ -928,5 +951,104 @@ contains
 #undef MG_LAST
 #undef MG_CELL
    endsubroutine dense_last_4
+
+#if defined DEV_OAC
+   subroutine dense_exact_first_2(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 2 components (#12 2.4), the components first.
+#define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM 2
+#define MX_EXACT 2
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_CELL
+   endsubroutine dense_exact_first_2
+
+   subroutine dense_exact_first_3(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 3 components (#12 2.4), the components first.
+#define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM 3
+#define MX_EXACT 3
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_CELL
+   endsubroutine dense_exact_first_3
+
+   subroutine dense_exact_first_4(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 4 components (#12 2.4), the components first.
+#define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM 4
+#define MX_EXACT 4
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_CELL
+   endsubroutine dense_exact_first_4
+
+   subroutine dense_exact_first_5(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 5 components (#12 2.4), the components first.
+#define MG_CELL(v) v,ia,ib,ic,id
+#define MX_DIM 5
+#define MX_EXACT 5
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_CELL
+   endsubroutine dense_exact_first_5
+
+   subroutine dense_exact_last_2(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 2 components (#12 2.4), the components last.
+#define MG_CELL(v) ia,ib,ic,id,v
+#define MG_LAST
+#define MX_DIM 2
+#define MX_EXACT 2
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_LAST
+#undef MG_CELL
+   endsubroutine dense_exact_last_2
+
+   subroutine dense_exact_last_3(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 3 components (#12 2.4), the components last.
+#define MG_CELL(v) ia,ib,ic,id,v
+#define MG_LAST
+#define MX_DIM 3
+#define MX_EXACT 3
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_LAST
+#undef MG_CELL
+   endsubroutine dense_exact_last_3
+
+   subroutine dense_exact_last_4(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 4 components (#12 2.4), the components last.
+#define MG_CELL(v) ia,ib,ic,id,v
+#define MG_LAST
+#define MX_DIM 4
+#define MX_EXACT 4
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_LAST
+#undef MG_CELL
+   endsubroutine dense_exact_last_4
+
+   subroutine dense_exact_last_5(bx, nj, nk, ncol, h, a, blk, q)
+   !< The dense step for blocks of exactly 5 components (#12 2.4), the components last.
+#define MG_CELL(v) ia,ib,ic,id,v
+#define MG_LAST
+#define MX_DIM 5
+#define MX_EXACT 5
+#include "selah_magnus_dense_proc.INC"
+#undef MX_EXACT
+#undef MX_DIM
+#undef MG_LAST
+#undef MG_CELL
+   endsubroutine dense_exact_last_5
+
+#endif
 
 endmodule selah_magnus

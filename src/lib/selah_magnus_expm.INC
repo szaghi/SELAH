@@ -111,6 +111,25 @@
          enddo
       enddo
    endif
+#ifdef MX_EXACT
+   ! the exact-N kernels (#12 2.4): X formed again from the blocks and scaled again by 2^-s, the same operations as at
+   ! the start, so that X is not live through the powers (one 5 x 5 matrix fewer in registers at the peak)
+#include "selah_magnus_dense_form_x.INC"
+   if (mx_s > 0) then
+      mx_p = 1._R_P
+      !$acc loop seq
+      do mx_l=1, mx_s
+         mx_p = 0.5_R_P * mx_p
+      enddo
+      !$acc loop seq
+      do mx_j=1, mx_n
+         !$acc loop seq
+         do mx_i=1, mx_n
+            mx_x(mx_i,mx_j) = mx_p * mx_x(mx_i,mx_j)
+         enddo
+      enddo
+   endif
+#endif
    ! U = X W into X2; then N = V + U into F and D = V - U into V
    !$acc loop seq
    do mx_j=1, mx_n
@@ -132,6 +151,83 @@
          mx_v(mx_i,mx_j) = mx_v(mx_i,mx_j) - mx_x2(mx_i,mx_j)
       enddo
    enddo
+#ifdef MX_EXACT
+   ! D F = N in the exact-N kernels (#12 2.4): the elimination column by column and the back substitution row by row,
+   ! unrolled by the preprocessor (MX_EXACT = n <= 8; the kernels use 2 .. 5), every loop bound a constant
+#define MX_L 1
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#if MX_EXACT > 2
+#define MX_L 2
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#endif
+#if MX_EXACT > 3
+#define MX_L 3
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#endif
+#if MX_EXACT > 4
+#define MX_L 4
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#endif
+#if MX_EXACT > 5
+#define MX_L 5
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#endif
+#if MX_EXACT > 6
+#define MX_L 6
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#endif
+#if MX_EXACT > 7
+#define MX_L 7
+#include "selah_magnus_expm_lu.INC"
+#undef MX_L
+#endif
+#if MX_EXACT >= 8
+#define MX_R 8
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 7
+#define MX_R 7
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 6
+#define MX_R 6
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 5
+#define MX_R 5
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 4
+#define MX_R 4
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 3
+#define MX_R 3
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 2
+#define MX_R 2
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#if MX_EXACT >= 1
+#define MX_R 1
+#include "selah_magnus_expm_bs.INC"
+#undef MX_R
+#endif
+#else
    ! D F = N: Gaussian elimination with partial pivoting on D, the n right-hand sides carried along
    !$acc loop seq
    do mx_l=1, mx_n - 1
@@ -172,6 +268,7 @@
          mx_f(mx_i,mx_j) = mx_t / mx_v(mx_i,mx_i)
       enddo
    enddo
+#endif
    ! the squarings: F = F F, s times (through X4)
    !$acc loop seq
    do mx_l=1, mx_s

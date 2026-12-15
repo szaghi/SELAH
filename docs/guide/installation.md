@@ -228,6 +228,7 @@ The OpenACC modes compile for the compute capability `$GPU_CC`: `cc89` by defaul
 | `iac` | `cc80,cuda12.9` | medooza (CNR-IAC): the A30, with CUDA 12.9, because the nodes' drivers cannot run CUDA 13 |
 | `iac-ptxinfo` | `cc80,cuda12.9,ptxinfo` | the same, with the device compiler's report per kernel (registers, stack frame, spills) in the build log |
 | `wsl` | `cc89` | the development workstation: an RTX of compute capability 8.9 |
+| `wsl-ptxinfo` | `cc89,ptxinfo` | the workstation's RTX 4070, with the device compiler's report per kernel in the build log |
 
 ```bash
 fobis build --mode tests-nvf-oac --varset cc80

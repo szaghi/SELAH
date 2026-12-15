@@ -214,6 +214,12 @@ degree near its threshold and a block at each class's bounds (4, 5, 8, 9, 16). T
 `selah_vv_magnus`, on the tree of 2.2, and the A30 ran the whole device suite of that tree on gnode01 on 2026-12-14:
 jobs 1373579 (59/59) and 1373580 (single precision, 57/57).
 
+#12 2.4 added, for the OpenACC device only, a kernel per exact block size 2 to 5 (the cell's matrices in registers).
+`selah_test_magnus` checks a general and a skew block of every size 2 to 9 and 16, so each kernel runs on the device.
+The RTX 4070 passed it, with `selah_vv_magnus`, and the A30 ran the whole device suite of 2.4's tree on 2026-12-14:
+jobs 1373660 (59/59) and 1373661 (single precision, 57/57); a first version with sizes up to 8 passed too (1373655,
+59/59; 1373656, 57/57).
+
 #13 added `selah_test_dirk` and `selah_vv_dirk`: the diagonally implicit stages (the stage state $E_i$, its copy, the
 recovered derivative, the fixed-point iterations' axpy), `newton_solver` in each implicit stage, the embedded
 estimates and the Prothero–Robinson errors, all on the device. Jobs 1371794 and 1371795 ran the night's tree

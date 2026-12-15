@@ -77,6 +77,10 @@ $GPU_CC = cc80,cuda12.9,ptxinfo
 [varset:wsl]
 $GPU_CC = cc89
 
+# the WSL workstation with the device compiler's per-kernel report (registers, stack frame, spills): #12 2.4
+[varset:wsl-ptxinfo]
+$GPU_CC = cc89,ptxinfo
+
 # ── library modes ────────────────────────────────────────────────────────────
 [static-gnu]
 help      = Static library, gfortran, optimised
