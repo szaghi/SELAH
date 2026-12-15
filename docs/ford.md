@@ -157,6 +157,18 @@ field-sized registers each needs in brackets, `registers_needed`). Tableaux, der
 | `SCHEME_RDPK_32_3S` | `'rdpk-32-3s'` | 5 | 3(2) | — | Butcher (6), 3S* (4) | Ranocha, Dalcin, Parsani & Ketcheson (2022) |
 | `SCHEME_RDPK_43_3S` | `'rdpk-43-3s'` | 9 | 4(3) | — | Butcher (10), 3S* (4) | Ranocha, Dalcin, Parsani & Ketcheson (2022) |
 | `SCHEME_RDPK_54_3S` | `'rdpk-54-3s'` | 10 | 5(4) | — | Butcher (11), 3S* (4) | Ranocha, Dalcin, Parsani & Ketcheson (2022) |
+| `SCHEME_SSP_DOWNWIND_75` | `'ssp-downwind-75'` | 7 | 5 | — (with $\tilde F$: [Schemes](/reference/schemes#downwind-ssp)) | Butcher (8) | Ruuth & Spiteri (2004) |
+| `SCHEME_SSP_DOWNWIND_85` | `'ssp-downwind-85'` | 8 | 5 | — (with $\tilde F$) | Butcher (9) | Ruuth & Spiteri (2004) |
+| `SCHEME_SSP_DOWNWIND_95` | `'ssp-downwind-95'` | 9 | 5 | — (with $\tilde F$) | Butcher (10) | Ruuth & Spiteri (2004) |
+| `SCHEME_EULER_EX_3` | `'euler-ex-3'` | 4 | 3(2) | — | Butcher (5) | Hairer, Nørsett & Wanner (1993) |
+| `SCHEME_EULER_EX_4` | `'euler-ex-4'` | 7 | 4(3) | — | Butcher (8) | Hairer, Nørsett & Wanner (1993) |
+| `SCHEME_EULER_EX_5` | `'euler-ex-5'` | 11 | 5(4) | — | Butcher (12) | Hairer, Nørsett & Wanner (1993) |
+| `SCHEME_EULER_EX_6` | `'euler-ex-6'` | 16 | 6(5) | — | Butcher (17) | Hairer, Nørsett & Wanner (1993) |
+| `SCHEME_MIDPOINT_EX_4` | `'midpoint-ex-4'` | 5 | 4(2) | — | Butcher (6) | Gragg (1965) |
+| `SCHEME_MIDPOINT_EX_6` | `'midpoint-ex-6'` | 10 | 6(4) | — | Butcher (11) | Gragg (1965) |
+| `SCHEME_MIDPOINT_EX_8` | `'midpoint-ex-8'` | 17 | 8(6) | — | Butcher (18) | Gragg (1965) |
+| `SCHEME_IDC_3` | `'idc-3'` | 6 | 3 | — | Butcher (7) | Christlieb, Ong & Qiu (2010) |
+| `SCHEME_IDC_4` | `'idc-4'` | 12 | 4 | — | Butcher (13) | Christlieb, Ong & Qiu (2010) |
 
 | Splitting | Name | Flows | Order | Storage form | Source |
 |---|---|---|---|---|---|
