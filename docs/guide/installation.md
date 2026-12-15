@@ -50,6 +50,12 @@ The records behind the cells:
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many
    threads as the machine has hardware threads, gfortran's waiting threads spin: on this 8-core, 16-thread machine the
    program takes 583 s at 16 threads, 2.2 s at 8, and 12.5 s at 16 with `OMP_WAIT_POLICY=passive`.
+7. **LFortran:** 2026-12-15, `scripts/ci/matrix.sh` in the `lfortran-0.69` image of fortran-toolchains (LFortran
+   0.69.0-1421-g4c7b34fa2), `tests-lfortran`: `68/68 passed`, in double precision only (no single-precision mode).
+   `selah_test_golden` is left out of the mode: it does not compile, UBOUND or LBOUND of an array passed to an
+   explicit-shape dummy failing LLVM verification
+   ([lfortran#18495](https://github.com/lfortran/lfortran/issues/18495)). CI's `Matrix` workflow runs this job on every
+   push, beside the three compilers.
 
 ## Backends
 
@@ -174,6 +180,7 @@ text:
 | `static-gideon-nvf-oac` | GIDEON's static library from src/third_party/GIDEON, nvfortran, OpenACC, without PENF: after static-nvf-oac (Tutorial 9) |
 | `static-intel` | Static library, ifx, optimised |
 | `shared-intel` | Shared library, ifx, optimised |
+| `static-lfortran` | Static library, LFortran |
 | `tests-gnu` | Tests, gfortran, optimised (fortran-toolchains matrix: family gnu) |
 | `tests-gnu-debug` | Tests, gfortran, all checks on |
 | `tests-gnu-coverage` | Tests, gfortran, coverage instrumentation (rule makecoverage) |
@@ -184,6 +191,7 @@ text:
 | `tests-nvf-omp` | Tests, nvfortran, OpenMP offload to the GPU (`$GPU_CC`; medooza: --varset iac): ADAM's DEV_OMP path (#15 1.3) |
 | `tests-intel` | Tests, ifx, optimised (fortran-toolchains matrix: family intel) |
 | `tests-intel-debug` | Tests, ifx, all checks on |
+| `tests-lfortran` | Tests, LFortran (fortran-toolchains matrix: family lfortran) |
 | `bench-nvf-oac` | Benchmark, nvfortran, OpenACC on the GPU (`$GPU_CC`; medooza: --varset iac): SELAH vs ADAM's FNL kernels |
 | `bench-gnu` | Benchmark, gfortran, host (a build check: the numbers that matter are the device ones) |
 | `bench-gnu-omp` | Benchmark, gfortran, host OpenMP: the box kernels and the collapse(4) + simd prototypes (#15 4.1) |
