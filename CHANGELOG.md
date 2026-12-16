@@ -4,6 +4,47 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.8.0] — 2026-12-16
+### Added
+- **schemes**: Gauss, Radau IIA and Lobatto IIIC tableaux
+
+- **stepper**: Iteration window for fully implicit schemes
+
+- **schemes**: Typed transformations of the fully implicit schemes
+
+- **newton**: Transformed per-cell solve for fully implicit stages
+
+- **schemes**: Four-stage Gauss, Radau IIA and Lobatto IIIC
+
+- **schemes**: Typed transformations of the four-stage fully implicit schemes
+
+- **newton**: Four-stage transformed per-cell solve
+
+
+### Changed
+- **schemes**: Fully implicit interface sized by FIRK_MAX_STAGES
+
+
+### Documentation
+- **performance**: The dense Magnus action through #12's steps, a figure
+
+- The downwind and extrapolation constants on the catalogue pages
+
+
+### Fixed
+- **docs**: The golden and mutation counts on the verification cards
+
+- **stepper**: No reference past an array's end in an operand Fortran need not skip
+
+- **docs**: Check_api_doc finds each scheme list where it is defined
+
+
+### Performance
+- **bench**: Fully implicit schemes against DIRKs
+
+- **bench**: Four-stage fully implicit schemes
+
+
 ## [0.7.1] — 2026-12-15
 ### Added
 - **schemes**: Extrapolation and deferred-correction tableaux
