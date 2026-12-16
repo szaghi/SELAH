@@ -110,6 +110,10 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373935 (2026-12-16) | the same, single precision (`tests-nvf-oac-r4`), its checksums job 1373856's bit for bit | 62/62: 52 passed, 10 expected failures |
 | 1373939, 1373941 (2026-12-16) | the four-stage `gauss-4`, `radau-iia-4` and `lobatto-iiic-4` with the caller's solve (#19 1.1, 1.2): `selah_vv_firk`'s eight new checksums within $1.9\cdot10^{-16}$ of gfortran's host build, the others the base's bit for bit, OpenMP offload OpenACC's bit for bit | 64/64 each: 54 passed, 10 expected failures |
 | 1373940 (2026-12-16) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1373960, 1373962 (2026-12-16) | SELAH's four-stage solve (#19 2.2): `newton_firk_update` with two complex blocks for every four-stage scheme, width and layout against the coupled $4m \times 4m$ system (`selah_test_newton`), OpenACC (with the device compiler's report: no frame at widths 1 to 5, [Performance](/reference/performance#the-fully-implicit-solve)) and OpenMP offload | 64/64 each: 54 passed, 10 expected failures |
+| 1373961 (2026-12-16) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1373964 (gnode01), 1373975 (gnode11) (2026-12-16) | SELAH's four-stage solve verified (#19 2.3): `selah_vv_firk`'s four-stage cases with `solve_iteration` and the lockstep of `radau-iia-4` (3.9e-15, 5.6e-17); its 44 checksums within $4.3\cdot10^{-16}$ of gfortran's host build, OpenMP offload OpenACC's bit for bit | 64/64 each: 54 passed, 10 expected failures |
+| 1373974 (gnode16, 2026-12-16) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the

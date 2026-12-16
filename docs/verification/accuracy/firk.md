@@ -12,8 +12,8 @@ icon: order-conditions
 ## Case and scope
 
 The fully implicit schemes of #17 (`gauss-2`, `gauss-3`, `radau-iia-2`, `radau-iia-3`, `lobatto-iiic-2`,
-`lobatto-iiic-3`) and their four-stage members of #19 (`gauss-4`, `radau-iia-4`, `lobatto-iiic-4`, with the caller's
-solve; [Schemes](/reference/schemes#fully-implicit-runge–kutta-schemes)) through the stepper's iteration
+`lobatto-iiic-3`) and their four-stage members of #19 (`gauss-4`, `radau-iia-4`, `lobatto-iiic-4`;
+[Schemes](/reference/schemes#fully-implicit-runge–kutta-schemes)) through the stepper's iteration
 window (`FORM_FULLY_IMPLICIT`, [Stepper: fully implicit stages](/reference/stepper#fully-implicit-stages)), the coupled
 stages solved by the caller and by SELAH (#17, 2.3): the problems of the prototype `notes/fully-implicit-proto.F90` on
 the library. Their
@@ -36,8 +36,8 @@ What the case catches:
 | The caller's solve | per cell, the simplified Newton iteration on the coupled $sm \times sm$ block $I - h\,A\otimes J$, $J$ at $(t^n, u^n)$, one iteration window per Newton step, until the increment is below $10^{-14}$ relative ($16\varepsilon$ in single precision; at most 30 windows); each case prints a checksum, its final state to 17 digits, on which the device runs are compared; the stepper builds $Y_i = q + Z_i$, the caller writes $R(Y_i)$ and updates $Z_i$ |
 | Orders | $y' = y\cos t$ ($y = e^{\sin t}$) and $y' = -y^3$ ($y = 1/\sqrt{1 + 2t}$) on $[0, 1]$, 2 to 64 steps; the bound: the last halving whose finer error is above $10^{-12}$ (R4P $2\cdot10^{-5}$) and still falling within 0.1 (R4P 0.5) of $2s$, $2s - 1$, $2s - 2$; the four-stage schemes, whose errors reach the rounding within three halvings, one halving further (above $10^{-13}$) and, on $y' = -y^3$, where their orders still rise inside the ladder (`gauss-4`: 7.15, 7.66, 7.86), within 0.4; in single precision only `radau-iia-2` and `lobatto-iiic-2` have such a halving, the others meet the rounding from the first one (reported, not checked). $y' = -y^2$, the first choice, is left out: with $y = 1/(1 + t)$ the leading error term of most of these schemes vanishes (`gauss-2` showed 6.0, `radau-iia-3` 7.4) |
 | Van der Pol | $y_1' = y_2$, $y_2' = ((1 - y_1^2)y_2 - y_1)/\varepsilon$, $\varepsilon = 10^{-6}$, $y(0) = (2, -2/3 + 10\varepsilon/81)$, $t \in [0, 1/2]$, `radau-iia-3` and `radau-iia-4` at 2 to 64 steps, each against itself at 20480; the bound: $y_1$'s last halving above $10^{-13}$ at least 4.8 (`radau-iia-3`) and 6.7 (`radau-iia-4`), R8P |
-| SELAH's solve | `iterations=30`, `solve_iteration` with the same frozen block $J$ per cell, one real and one complex $m \times m$ solve per window through the scheme's typed $T^{-1}A^{-1}T = \Lambda$; the same stopping test (atol the caller's tolerance, rtol 0); every case below run again with it, the same bounds |
-| The two solves in lockstep | two steppers, the same windows (those of the caller's stopping test): every window's $Z$ of SELAH's solve against the caller's coupled $sm\times sm$ solve, $\max\lvert Z_{\mathrm{SELAH}} - Z\rvert / \max(1, \lvert y\rvert)$, on van der Pol (64 steps), Robertson (the 1002 steps) and every scheme on $y' = -y^3$ (8 steps); the bound $10^{-14}$ (R8P) |
+| SELAH's solve | `iterations=30`, `solve_iteration` with the same frozen block $J$ per cell, one real and one complex $m \times m$ solve per window (two complex ones for four stages, #19) through the scheme's typed $T^{-1}A^{-1}T = \Lambda$; the same stopping test (atol the caller's tolerance, rtol 0); every case below run again with it, the same bounds |
+| The two solves in lockstep | two steppers, the same windows (those of the caller's stopping test): every window's $Z$ of SELAH's solve against the caller's coupled $sm\times sm$ solve, $\max\lvert Z_{\mathrm{SELAH}} - Z\rvert / \max(1, \lvert y\rvert)$, on van der Pol (64 steps) and Robertson (the 1002 steps) by `radau-iia-3` and `radau-iia-4`, and every scheme on $y' = -y^3$ (8 steps); the bound $10^{-14}$ (R8P) |
 | Robertson | to $t = 40$ by `radau-iia-3` and `radau-iia-4`, 1002 steps growing from $10^{-6}$ by 1.05 to 0.05; the bound: $y(40)$ within $10^{-12}$ relative of Hairer & Wanner's reference (*Solving ODEs II*, IV.10), the mass within $10^{-14}$ (R8P) |
 
 ## Program
@@ -70,6 +70,11 @@ Observed orders (gfortran, R8P), and `radau-iia-3` and `radau-iia-4` on van der 
   `lobatto-iiic-4` show 7.93, 7.00 and 5.95 on $y' = y\cos t$; on $y' = -y^3$ 7.66, 6.89 and 5.96, the first two still
   rising when the errors meet the rounding (`gauss-4`'s error is exactly 0 at 64 steps). Robertson's $y(40)$ by
   `radau-iia-4` is within $1.6\cdot10^{-13}$ of the reference, as `radau-iia-3`'s.
+- **SELAH's solve with two complex blocks** (#19, 2.3). The four-stage schemes with `solve_iteration` meet the same
+  orders as with the caller's solve, to the digits printed; `radau-iia-4`'s transformed solve stays within
+  $6.6\cdot10^{-15}$ of the coupled $4m \times 4m$ solve over van der Pol's 64 steps and $1.1\cdot10^{-16}$ over
+  Robertson's 1002 (gfortran; on the A30, job 1373964, $3.9\cdot10^{-15}$ and $5.6\cdot10^{-17}$, its 44 checksums within
+  $4.3\cdot10^{-16}$ of gfortran's host build).
 - **The device steps the same scheme.** On the NVIDIA A30 (jobs 1373763 and 1373765, OpenACC and OpenMP offload)
   and the RTX 4070 every checksum is nvfortran's host result bit for bit, and gfortran's and ifx's within
   $4.3\cdot10^{-16}$ relative ([C5](/verification/contracts/device)). With SELAH's solve on the device (jobs 1373825

@@ -60,8 +60,6 @@ endif
 do n=1, size(FIRK_SCHEMES)
    call orders(trim(FIRK_SCHEMES(n)), P_COS, .false.)
    call orders(trim(FIRK_SCHEMES(n)), P_SQ, .false.)
-   ! the four-stage schemes (12 registers) with SELAH's solve enter with #19 2.3
-   if (registers_needed(trim(FIRK_SCHEMES(n)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle
    call orders(trim(FIRK_SCHEMES(n)), P_COS, .true.)
    call orders(trim(FIRK_SCHEMES(n)), P_SQ, .true.)
 enddo
@@ -70,8 +68,10 @@ if (R_P == R8P) then
    call robertson('radau-iia-3', .false.)
    call vdp('radau-iia-3', .true.)
    call robertson('radau-iia-3', .true.)
-   call vdp('radau-iia-4', .false.) ! the four-stage scheme with the caller's solve (#19, 1.2)
+   call vdp('radau-iia-4', .false.) ! the four-stage scheme with the caller's solve (#19, 1.2) and SELAH's (2.3)
    call robertson('radau-iia-4', .false.)
+   call vdp('radau-iia-4', .true.)
+   call robertson('radau-iia-4', .true.)
    call lockstep_cases
 endif
 if (failures > 0) error stop 'selah_vv_firk: failed'
@@ -227,25 +227,33 @@ contains
    endsubroutine run
 
    subroutine lockstep_cases
-   !< SELAH's transformed solve against the caller's coupled solve, window by window (#17, 2.3).
-   real(R_P)    :: y(3), t, h, d
-   integer(I4P) :: n, k
+   !< SELAH's transformed solve against the caller's coupled solve, window by window (#17, 2.3; #19, 2.3: radau-iia-4,
+   !< two complex blocks, on the same van der Pol and Robertson runs).
+   character(*), parameter :: STIFF(2) = ['radau-iia-3', 'radau-iia-4']
+   character(16) :: tag
+   real(R_P)     :: y(3), t, h, d
+   integer(I4P)  :: n, k, ns
 
-   y(1:2) = [2._R_P, -2._R_P/3._R_P + 10._R_P/81._R_P * 1.e-6_R_P]
-   d = lockstep('radau-iia-3', P_VDP, 2_I4P, y(1:2), 0._R_P, 0.5_R_P / 64._R_P, 64_I4P)
-   print '(8X,A,ES10.2)', 'van der Pol, radau-iia-3, 64 steps: SELAH''s solve against the coupled block, every window', d
-   call check(d <= 1.e-14_R_P, 'van der Pol: SELAH''s transformed solve gives the coupled block''s iterates (1e-14)')
-   y = [1._R_P, 0._R_P, 0._R_P] ; t = 0._R_P ; h = 1.e-6_R_P ; d = 0._R_P ; k = 0
-   do while (t < 40._R_P - 1.e-12_R_P) ! Robertson's 1002 growing steps, each one lockstep step from the caller's state
-      h = min(h, 40._R_P - t)
-      d = max(d, lockstep('radau-iia-3', P_ROB, 3_I4P, y, t, h, 1_I4P))
-      t = t + h ; k = k + 1
-      h = min(1.05_R_P * h, 0.05_R_P)
+   do ns=1, size(STIFF)
+      tag = merge('              ', ' (radau-iia-4)', ns == 1)
+      y(1:2) = [2._R_P, -2._R_P/3._R_P + 10._R_P/81._R_P * 1.e-6_R_P]
+      d = lockstep(STIFF(ns), P_VDP, 2_I4P, y(1:2), 0._R_P, 0.5_R_P / 64._R_P, 64_I4P)
+      print '(8X,A,ES10.2)', 'van der Pol, '//STIFF(ns)//', 64 steps: SELAH''s solve against the coupled block, every '// &
+            'window', d
+      call check(d <= 1.e-14_R_P, 'van der Pol'//trim(tag)//': SELAH''s transformed solve gives the coupled block''s '// &
+                 'iterates (1e-14)')
+      y = [1._R_P, 0._R_P, 0._R_P] ; t = 0._R_P ; h = 1.e-6_R_P ; d = 0._R_P ; k = 0
+      do while (t < 40._R_P - 1.e-12_R_P) ! Robertson's 1002 growing steps, each one lockstep step from the caller's state
+         h = min(h, 40._R_P - t)
+         d = max(d, lockstep(STIFF(ns), P_ROB, 3_I4P, y, t, h, 1_I4P))
+         t = t + h ; k = k + 1
+         h = min(1.05_R_P * h, 0.05_R_P)
+      enddo
+      print '(8X,A,I5,A,ES10.2)', 'Robertson, '//STIFF(ns)//', ', k, ' steps: SELAH''s solve against the coupled block', d
+      call check(d <= 1.e-14_R_P, 'Robertson'//trim(tag)//': SELAH''s transformed solve gives the coupled block''s '// &
+                 'iterates (1e-14)')
    enddo
-   print '(8X,A,I5,A,ES10.2)', 'Robertson, radau-iia-3, ', k, ' steps: SELAH''s solve against the coupled block', d
-   call check(d <= 1.e-14_R_P, 'Robertson: SELAH''s transformed solve gives the coupled block''s iterates (1e-14)')
    do n=1, size(FIRK_SCHEMES)
-      if (registers_needed(trim(FIRK_SCHEMES(n)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle ! the four-stage step: #19 2.3
       y(1) = 1._R_P
       d = lockstep(trim(FIRK_SCHEMES(n)), P_SQ, 1_I4P, y(1:1), 0._R_P, 0.125_R_P, 8_I4P)
       call check(d <= 1.e-14_R_P, trim(FIRK_SCHEMES(n))//": y' = -y^3, SELAH's solve gives the coupled block's iterates")
