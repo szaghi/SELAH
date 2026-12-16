@@ -98,6 +98,14 @@ in 0.33 to 0.65 of the time of the best DIRK of #13 (`kc-esdirk-5`, `wso-744`); 
 whose initial layer $R(-\infty) = -1$ leaves undamped. The
 fully implicit route pays where the stiffness is local to a cell: the D7 = B decision of #14 holds on measurement.
 
+**Four stages (#19, 2.4).** On the same two problems (job 1373972) the four-stage schemes pay from $10^{-9}$ on: a step
+costs about 1.3 times a three-stage one, and orders 7 and 8 need fewer: `radau-iia-4` takes 0.48 and 0.26 of
+`radau-iia-3`'s time on the heat problem at $10^{-9}$ and $10^{-12}$ (0.29 of the best DIRK's at $10^{-12}$), `gauss-4`
+reaches $10^{-12}$ on van der Pol in 3 steps (0.62 of `gauss-3`'s time). At $10^{-6}$ the three-stage schemes stay 27
+to 32 % ahead. With the footprint of 2.2 (no frame at widths 1 to 5), the second complex block is affordable on the
+device; the case for more stages (#19's D1 B) is a tighter tolerance still, against registers that are nearly spent at
+width 5 (244 of 255).
+
 ## Options for the owner (D row of G4)
 
 - **A** The iteration-window contract with (c) only: the caller solves, the stepper builds the states and recovers

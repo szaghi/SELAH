@@ -1,11 +1,11 @@
-!< SELAH benchmark (#17 2.4): the fully implicit schemes with SELAH's per-cell solve against the DIRKs, work-precision.
+!< SELAH benchmark (#17 2.4, #19 2.4): the fully implicit schemes with SELAH's per-cell solve against the DIRKs.
 
 #include "fundal.H"
 
 program selah_bench_firk
-!< SELAH benchmark (#17 2.4): the fully implicit schemes with SELAH's per-cell solve against the DIRKs, work-precision.
+!< SELAH benchmark (#17 2.4, #19 2.4): the fully implicit schemes with SELAH's per-cell solve against the DIRKs.
 !<
-!< Two stiff problems on a LAYOUT_V_LAST field of NB x NI cells (no ghosts), every cell's stiff part local:
+!< Work-precision on two stiff problems on a LAYOUT_V_LAST field of NB x NI cells (no ghosts), every cell's stiff part local:
 !<+ **van der Pol** (m = 2): y1' = y2, y2' = ((1 - y1^2) y2 - y1)/eps, eps = 1e-6, y(0) = (2, -2/3 + 10 eps/81) in
 !<  every cell, t in [0, 1/2]; NB x NI = 256 x 4096 cells (16.8 MB per field). The error is |y1 - ref| on the
 !<  differential variable, ref radau-iia-3 at 20480 steps on one cell.
@@ -14,14 +14,15 @@ program selah_bench_firk
 !<  NB = 16384 (1M cells). The Jacobian the solvers get is the source's alone, -K per cell (the diffusion, D dt/dx^2 <=
 !<  0.21 at dt = 1/2, is left to the iteration). The error is the largest over the cells, ref radau-iia-3 at 8192 steps
 !<  on one block.
-!< Schemes: radau-iia-3 and gauss-3 in FORM_FULLY_IMPLICIT with SELAH's solve (iterations=30: the block J at (t^n, u^n)
-!< once per step, solve_iteration per window, until dmax <= 1); and the DIRKs of #13 wso-744, wso-1255 and kc-esdirk-5
-!< in the Butcher form, every implicit stage solved by newton_solver's NEWTON_BLOCK from E_i with the same J (the
-!< updates until dmax <= 1, at most 30). Both with atol = rtol = 1e-12.
+!< Schemes: radau-iia-3, gauss-3 and the four-stage radau-iia-4 and gauss-4 (#19) in FORM_FULLY_IMPLICIT with SELAH's
+!< solve (iterations=30: the block J at (t^n, u^n) once per step, solve_iteration per window, until dmax <= 1); and the
+!< DIRKs of #13 wso-744, wso-1255 and kc-esdirk-5 in the Butcher form, every implicit stage solved by newton_solver's
+!< NEWTON_BLOCK from E_i with the same J (the updates until dmax <= 1, at most 30). Both with atol = rtol = 1e-12.
 !< Per scheme and problem: the step counts n = round(2^(j/4)) from 2, each run timed (the whole integration, residuals
 !< and Jacobians included, `!$acc wait` before the clock: the median of PASSES runs) and its error measured, until the
-!< error is below 1e-9; the smallest n at each target (1e-6, 1e-9), and the time to reach it by log-log interpolation
-!< of (error, time) between the bracketing runs; the mean windows (or Newton updates per implicit stage) per step there.
+!< error is below 1e-12; the smallest n at each target (1e-6, 1e-9 and, #19 2.4, 1e-12, where order 7 or 8 may pay),
+!< and the time to reach it by log-log interpolation of (error, time) between the bracketing runs; the mean windows (or
+!< Newton updates per implicit stage) per step there.
 !< The target's n is the first of the ladder whose error is below it: an error that is not monotone in n (a scheme
 !< whose R(infinity) is not 0, on a stiff problem) can cross it early, so every run's (n, error, time) is printed under
 !< the table.
@@ -35,10 +36,11 @@ use penf, only : I4P, I8P, R8P
 use selah
 implicit none
 integer(I4P), parameter :: P_VDP = 1, P_HEAT = 2
-integer(I4P), parameter :: NSCH = 5, NTGT = 2
+integer(I4P), parameter :: NSCH = 7, NTGT = 3
 character(SCHEME_NAME_LEN), parameter :: SCHEMES(NSCH) = [character(SCHEME_NAME_LEN) :: 'radau-iia-3', 'gauss-3', &
-                                                          'wso-744', 'wso-1255', 'kc-esdirk-5']
-real(R8P),    parameter :: TARGETS(NTGT) = [1.e-6_R8P, 1.e-9_R8P]
+                                                          'radau-iia-4', 'gauss-4', 'wso-744', 'wso-1255', &
+                                                          'kc-esdirk-5']
+real(R8P),    parameter :: TARGETS(NTGT) = [1.e-6_R8P, 1.e-9_R8P, 1.e-12_R8P]
 real(R8P),    parameter :: EPS = 1.e-6_R8P, DIF = 1.e-4_R8P, KAP = 1.e4_R8P, TOL = 1.e-12_R8P
 integer(I4P), parameter :: MAXIT = 30_I4P
 real(R8P), allocatable  :: ref(:,:)        !< The reference of the current problem: ref(i, v) over one block.
@@ -86,8 +88,8 @@ contains
       print '(A,I0,A,I0,A)', 'heat with a stiff source, D = 1e-4, K = 1e4, t in [0, 1], ', nb, ' x ', ni, ' cells'
    endif
    print '(A)', '| scheme | stages | n (1e-6) | time [ms] | windows or updates per step | n (1e-9) | time [ms] | ' // &
-                'windows or updates per step |'
-   print '(A)', '|---|---|---|---|---|---|---|---|'
+                'windows or updates per step | n (1e-12) | time [ms] | windows or updates per step |'
+   print '(A)', '|---|---|---|---|---|---|---|---|---|---|---|'
    do s=1, NSCH
       ntg = 0 ; tstar = 0._R8P ; wps = 0._R8P ; nprev = 0 ; eprev = huge(1._R8P) ; tprev = 0._R8P ; nl = 0
       ln(s,:) = 0
@@ -113,7 +115,7 @@ contains
          nprev = n ; eprev = err ; tprev = msp
          if (all(ntg > 0)) exit
       enddo
-      print '(A,I0,2(A,I0,A,F10.2,A,F6.2),A)', '| '//trim(SCHEMES(s))//' | ', stages_of(trim(SCHEMES(s))), &
+      print '(A,I0,3(A,I0,A,F10.2,A,F6.2),A)', '| '//trim(SCHEMES(s))//' | ', stages_of(trim(SCHEMES(s))), &
             (' | ', ntg(g), ' | ', tstar(g), ' | ', wps(g), g=1, NTGT), ' |'
    enddo
    do s=1, NSCH ! every run: n, error (huge: a solve that did not converge), time [ms]

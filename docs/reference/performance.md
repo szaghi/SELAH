@@ -395,6 +395,30 @@ log-log between the bracketing runs:
   Pol with the step's frozen Jacobian (each window three residuals and one transformed solve) against 7 to 12 updates
   per implicit stage for the DIRKs; on the heat problem 4 for both.
 
+#19's 2.4: the four-stage schemes with SELAH's solve (two complex blocks per cell) on the same problems, with a third
+target, $10^{-12}$ (job 1373972, gnode16, NVIDIA A30, driver 545.23.08, the same build and passes; time [ms] at the
+first step count of the ladder that meets the target, the steps in brackets):
+
+| Scheme | van der Pol, $10^{-6}$ | $10^{-9}$ | $10^{-12}$ | heat + source, $10^{-6}$ | $10^{-9}$ | $10^{-12}$ |
+|---|---|---|---|---|---|---|
+| `radau-iia-3` | 32.9 (3) | 70.5 (10) | 193.7 (38) | **3.9** (2) | 17.5 (10) | 168.7 (91) |
+| `radau-iia-4` | 41.3 (2) | 48.9 (4) | 87.8 (10) | 5.0 (2) | **8.4** (4) | **43.3** (19) |
+| `gauss-3` | **29.1** (2) | 40.1 (4) | 75.8 (11) | 143.7 (76) | 178.6 (108) | 299.7 (181) |
+| `gauss-4` | 38.5 (2) | **38.5** (2) | **47.1** (3) | 141.5 (64) | 174.9 (76) | 210.0 (91) |
+| `kc-esdirk-5` | 60.2 (3) | 169.4 (13) | 536.6 (54) | 16.1 (3) | 421.6 (91) | 4622 (1218) |
+| `wso-744` | 145.6 (8) | 382.3 (32) | 1553 (181) | 12.2 (3) | 27.0 (6) | 149.5 (32) |
+| `wso-1255` | 344.8 (10) | 362.9 (11) | 1744 (91) | 33.5 (4) | 59.1 (7) | 158.0 (19) |
+
+- **Four stages pay from $10^{-9}$ on.** A four-stage step costs about 1.3 times a three-stage one (heat, 2 steps:
+  5.0 against 3.9 ms, four windows each); order 7 against 5 (Radau IIA), 8 against 6 (Gauss) wins it back as soon as
+  the step count matters: `radau-iia-4` takes 0.48 and 0.26 of `radau-iia-3`'s time on the heat problem at $10^{-9}$
+  and $10^{-12}$, and 0.29 of `wso-744`'s, the best DIRK there; `gauss-4` reaches $10^{-12}$ on van der Pol in 3 steps,
+  0.62 of `gauss-3`'s time and 0.09 of `kc-esdirk-5`'s.
+- **At $10^{-6}$ the three-stage schemes stay ahead** (`gauss-3` on van der Pol, `radau-iia-3` on the heat problem, by
+  27 to 32 %): two steps of either order already meet it.
+- **Gauss's undamped layer does not depend on $s$.** $R(-\infty) = +1$ for `gauss-4` as $-1$ for `gauss-3`: the heat
+  problem's initial layer needs 64 to 91 steps either way.
+
 #17's G2: the stepper with the fully implicit form and SELAH's solve against the base of the night (`e523f5f`), jobs
 1373861 (base) and 1373862 (the G2 tree, `b84e3e98165e`, the same library sources as the night's last tree), started
 together on gnode01, `bench-stepper-nvf-oac`, the median of three passes: every one of the 51 operations within
