@@ -48,15 +48,16 @@ for page in ('docs/ford.md',):
     status |= 1 if absent else 0
 # The catalogue pages: every scheme by its constant or its name, the lists without constants, the numbered families.
 lib = root / 'src/lib'
-source = {f.name: f.read_text() for f in lib.glob('*.F90')}
+source = {f.name: f.read_text() for f in sorted(lib.glob('*.F90'))}  # sorted: the glob's order is the filesystem's
 value = {}  # SCHEME_X -> its name, from the parameter statements
 for text in source.values():
     for m in re.finditer(r"(?i)\b(SCHEME_\w+)\s*=\s*'([^']+)'", text):
         value[m.group(1).upper()] = m.group(2)
 listed = {}  # the fixed lists that have no constants: name -> list
 for lst in ('MAGNUS_SCHEMES', 'NYSTROM_SCHEMES', 'DIRK_SCHEMES', 'IMEX_SCHEMES', 'FIRK_SCHEMES'):
-    m = next((re.search(rf'(?is)\b{lst}\s*\(\s*\d+\s*\)\s*=\s*\[[^:]*::(.*?)\]', t) for t in source.values()
-              if re.search(rf'(?i)\b{lst}\s*\(', t)), None)
+    # the file that defines the list, not the first that names it: a comment or a message may write "LIST (..."
+    m = next((d for d in (re.search(rf'(?is)\b{lst}\s*\(\s*\d+\s*\)\s*=\s*\[[^:]*::(.*?)\]', t)
+                          for t in source.values()) if d), None)
     if not m:
         print(f'{lst} not found in {lib.relative_to(root)}'); status = 1
         continue
