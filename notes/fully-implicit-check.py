@@ -5,27 +5,31 @@ Usage:
     python3 -I notes/fully-implicit-check.py [NAMES]           check every tableau of notes/methods/firk (or those named)
     python3 -I notes/fully-implicit-check.py --module [NAMES]  print selah_schemes_firk_transform.F90
 
-For each fully implicit tableau A (s = 2 or 3, D1 of #17) the simplified Newton iteration of the coupled stages,
+For each fully implicit tableau A (s = 2 or 3, D1 of #17; s = 4, #19) the simplified Newton iteration of the coupled
+stages,
 (dt^-1 A^-1 x I - I x J) dZ = F - dt^-1 (A^-1 x I) Z, splits per cell once A^-1 is brought to block-diagonal form
 (Butcher 1976; Hairer & Wanner II, IV.8): T^-1 A^-1 T = Lambda with
 
+    s = 4:  Lambda = diag([alpha_1 beta_1; -beta_1 alpha_1], [alpha_2 beta_2; -beta_2 alpha_2])   (two pairs)
     s = 3:  Lambda = [gamma 0 0; 0 alpha beta; 0 -beta alpha]      (one real eigenvalue, one complex pair)
     s = 2:  Lambda = [alpha beta; -beta alpha]                    (one complex pair)
 
-T's columns: the eigenvector of gamma (s = 3; its last entry 1), then Re v and Im v for the eigenvector v of
-alpha + i beta (beta > 0, v's last entry 1, so the last row of T is [.. 1 0]). With W = (T^-1 x I) Z and
+T's columns: the eigenvector of gamma (an odd s; its last entry 1), then Re v_k and Im v_k for the eigenvector v_k
+of alpha_k + i beta_k (beta_k > 0, ordered by beta decreasing, v_k's last entry 1). With W = (T^-1 x I) Z and
 G = (T^-1 x I) F the system is (gamma/dt - J) dW_1 = G_1 - gamma/dt W_1 (real) and, X = dW_a + i dW_b,
 ((alpha - i beta)/dt - J) X = (G_a + i G_b) - Lambda_ab W / dt (complex); dZ = (T x I) dW.
 
 Everything is computed in 100-digit arithmetic from the tableau's exact coefficients (dirk-imex-check.py's parser):
-the characteristic polynomial of A^-1, its roots by mpmath's polyroots, the eigenvectors as null vectors (cross
-products of two rows for s = 3, a row for s = 2). Checks, per tableau:
+the characteristic polynomial of A^-1, its roots by mpmath's polyroots, the eigenvectors as null vectors (the first
+s - 1 rows of A^-1 - lambda I solved with the last entry 1). Checks, per tableau:
 
   - ||T^-1 A^-1 T - Lambda||_max < 1e-30 and ||T T^-1 - I||_max < 1e-30 (in 100 digits);
   - the typed values (T, T^-1 and A rounded to binary64, A^-1 computed from the rounded A in binary64-like 53-bit
     arithmetic): ||T^-1 A^-1 T - Lambda||_max / max|Lambda| < 1e-15;
+  - every eigenvalue again by mpmath's eig (QR, not the polynomial) within 1e-30;
   - Radau IIA(3): gamma, alpha, beta equal the prototype's (notes/fully-implicit-proto.F90, those of Hairer's radau5)
-    3.637834, 2.681083, 3.050430 to the printed digits.
+    3.637834, 2.681083, 3.050430 to the printed digits; the four-stage schemes: the pairs #19's plan prints, to their
+    10 digits.
 
 Exit status 0 when every check passes.
 """
@@ -49,6 +53,11 @@ mp.mp.dps = 100
 TOL_MP = mp.mpf(10) ** -30
 TOL_TYPED = mp.mpf(10) ** -15
 PROTOTYPE = {'radau-iia-3': ('3.637834', '2.681083', '3.050430')}  # gamma, alpha, beta as the prototype prints them
+# the eigenvalues of A^-1 of the four-stage schemes, (alpha, beta) per pair, as #19's plan prints them (10 digits,
+# from A built by the defining conditions with mp.eig: an independent route to the generator's Faddeev-LeVerrier)
+PLAN_19 = {'gauss-4': (('4.207578794', '5.314836084'), ('5.792421206', '1.734468258')),
+           'radau-iia-4': (('3.212806897', '4.773087433'), ('4.787193103', '1.567476417')),
+           'lobatto-iiic-4': (('2.220980033', '4.160391446'), ('3.779019967', '1.380176524'))}
 
 
 def tableau(d: dict) -> mp.matrix:
@@ -57,23 +66,18 @@ def tableau(d: dict) -> mp.matrix:
 
 
 def null_vector(m: mp.matrix, lam) -> list:
-    """A null vector of m - lam I (complex lam allowed), its last entry scaled to 1."""
+    """A null vector of m - lam I (complex lam allowed), its last entry 1: the first s - 1 rows solved for the other
+    entries (#19 2.1: any s; the eigenvalues of these A^-1 are simple, so that minor is regular)."""
     s = m.rows
-    r = [[m[i, j] - (lam if i == j else 0) for j in range(s)] for i in range(s)]
-    if s == 2:
-        v = [-r[0][1], r[0][0]]
-    else:
-        cands = []
-        for p, q in ((0, 1), (0, 2), (1, 2)):
-            a, b = r[p], r[q]
-            v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-            cands.append(v)
-        v = max(cands, key=lambda w: max(abs(x) for x in w))
-    return [x / v[-1] for x in v]
+    r = mp.matrix([[m[i, j] - (lam if i == j else 0) for j in range(s - 1)] for i in range(s - 1)])
+    rhs = mp.matrix([-m[i, s - 1] for i in range(s - 1)])
+    x = mp.lu_solve(r, rhs)
+    return [x[i] for i in range(s - 1)] + [mp.mpf(1)]
 
 
 def transformation(a: mp.matrix) -> dict:
-    """T, T^-1, Lambda and (gamma, alpha, beta) of A^-1 (gamma None for s = 2)."""
+    """T, T^-1, Lambda, gamma (the real eigenvalue of A^-1, None for an even s) and the complex pairs alpha_k +- i beta_k
+    (beta_k > 0, ordered by beta decreasing; #19 2.1: any number of pairs, at most one real eigenvalue)."""
     s = a.rows
     ainv = a ** -1
     # characteristic polynomial of A^-1 by Faddeev-LeVerrier: x^s + c_1 x^(s-1) + ... + c_s
@@ -85,30 +89,32 @@ def transformation(a: mp.matrix) -> dict:
         poly.append(-sum(am[i, i] for i in range(s)) / k)
     roots = mp.polyroots(poly, maxsteps=400, extraprec=400)
     reals = [mp.re(x) for x in roots if abs(mp.im(x)) < mp.mpf(10) ** -50]
-    cplx = [x for x in roots if mp.im(x) > mp.mpf(10) ** -50]
-    if len(cplx) != 1 or len(reals) != s - 2:
-        raise SystemExit(f'A^-1 of {s} stages: expected {s - 2} real eigenvalue(s) and one complex pair, got {roots}')
-    lam = cplx[0]
-    alpha, beta = mp.re(lam), mp.im(lam)
+    cplx = sorted([x for x in roots if mp.im(x) > mp.mpf(10) ** -50], key=lambda x: -mp.im(x))
+    if len(reals) != s % 2 or len(cplx) != s // 2:
+        raise SystemExit(f'A^-1 of {s} stages: expected {s % 2} real eigenvalue(s) and {s // 2} complex pair(s), '
+                         f'got {roots}')
     cols = []
     gamma = None
-    if s == 3:
+    if reals:
         gamma = reals[0]
         cols.append([mp.re(x) for x in null_vector(ainv, gamma)])
-    v = null_vector(ainv, lam)
-    cols.append([mp.re(x) for x in v])
-    cols.append([mp.im(x) for x in v])
+    for lam in cplx:
+        v = null_vector(ainv, lam)
+        cols.append([mp.re(x) for x in v])
+        cols.append([mp.im(x) for x in v])
     t = chop(mp.matrix([[cols[j][i] for j in range(s)] for i in range(s)]))
     ti = chop(t ** -1)
     lm = mp.zeros(s, s)
-    o = s - 2
+    o = s % 2
     if gamma is not None:
         lm[0, 0] = gamma
-    lm[o, o] = alpha
-    lm[o, o + 1] = beta
-    lm[o + 1, o] = -beta
-    lm[o + 1, o + 1] = alpha
-    return {'s': s, 'a': a, 'ainv': ainv, 't': t, 'ti': ti, 'lam': lm, 'gamma': gamma, 'alpha': alpha, 'beta': beta}
+    for k, lam in enumerate(cplx):
+        i = o + 2 * k
+        lm[i, i] = lm[i + 1, i + 1] = mp.re(lam)
+        lm[i, i + 1] = mp.im(lam)
+        lm[i + 1, i] = -mp.im(lam)
+    return {'s': s, 'a': a, 'ainv': ainv, 't': t, 'ti': ti, 'lam': lm, 'gamma': gamma,
+            'alpha': [mp.re(x) for x in cplx], 'beta': [mp.im(x) for x in cplx]}
 
 
 def chop(m: mp.matrix) -> mp.matrix:
@@ -141,18 +147,31 @@ def check(d: dict) -> tuple[bool, list[str]]:
     ide = maxabs(tr['t'] * tr['ti'] - mp.eye(s))
     typ = typed_residual(tr)
     cond = maxabs(tr['t']) * maxabs(tr['ti']) * s
-    ok = res < TOL_MP and ide < TOL_MP and typ < TOL_TYPED and tr['beta'] > 0
+    ok = res < TOL_MP and ide < TOL_MP and typ < TOL_TYPED and all(b > 0 for b in tr['beta'])
     eig = (f"gamma = {mp.nstr(tr['gamma'], 16)}, " if tr['gamma'] is not None else '') + \
-          f"alpha = {mp.nstr(tr['alpha'], 16)}, beta = {mp.nstr(tr['beta'], 16)}"
+          ', '.join(f"alpha_{k + 1} = {mp.nstr(al, 16)}, beta_{k + 1} = {mp.nstr(be, 16)}"
+                    for k, (al, be) in enumerate(zip(tr['alpha'], tr['beta'])))
+    # the eigenvalues again by mpmath's eig (QR), not the characteristic polynomial: every one within 1e-30
+    ev = mp.eig(tr['ainv'], left=False, right=False)
+    ours = ([tr['gamma']] if tr['gamma'] is not None else []) + \
+        [mp.mpc(al, sg * be) for al, be in zip(tr['alpha'], tr['beta']) for sg in (1, -1)]
+    gap = max(min(abs(x - y) for y in ev) for x in ours)
+    ok = ok and gap < TOL_MP
     lines = [f"{d['name']}: s = {s}, {eig}",
              f"  ||T^-1 A^-1 T - Lambda|| = {mp.nstr(res, 3)}, ||T T^-1 - I|| = {mp.nstr(ide, 3)} (100 digits); "
-             f"typed {mp.nstr(typ, 3)} relative; cond_max(T) ~ {mp.nstr(cond, 3)}"]
+             f"typed {mp.nstr(typ, 3)} relative; cond_max(T) ~ {mp.nstr(cond, 3)}; the eigenvalues by QR within "
+             f"{mp.nstr(gap, 3)}"]
     if d['name'] in PROTOTYPE:
-        got = (tr['gamma'], tr['alpha'], tr['beta'])
+        got = (tr['gamma'], tr['alpha'][0], tr['beta'][0])
         same = all(mp.nstr(g, 7, min_fixed=-5, max_fixed=5) == p or f'{float(g):.6f}' == p
                    for g, p in zip(got, PROTOTYPE[d['name']]))
         lines.append(f"  the prototype's {', '.join(PROTOTYPE[d['name']])}: "
                      f"{', '.join(f'{float(g):.6f}' for g in got)} {'equal' if same else 'DIFFERENT'}")
+        ok = ok and same
+    if d['name'] in PLAN_19:
+        got = [(f'{float(al):.9f}', f'{float(be):.9f}') for al, be in zip(tr['alpha'], tr['beta'])]
+        same = tuple(tuple(g) for g in got) == PLAN_19[d['name']]
+        lines.append(f"  #19's plan: {PLAN_19[d['name']]}: {'equal' if same else 'DIFFERENT ' + str(got)}")
         ok = ok and same
     lines[0] += '' if ok else '  FAILED'
     return ok, lines
@@ -167,7 +186,8 @@ def fortran(d: dict) -> str:
     s = tr['s']
     out = [f"   case('{d['name']}')", f"      ! T^-1 A^-1 T = Lambda in 100 digits ({d['source']})", f'      ok = .true.',
            f"      gam = {literal(tr['gamma']) if tr['gamma'] is not None else '0._R_P'}",
-           f"      alp(1) = {literal(tr['alpha'])}", f"      bet(1) = {literal(tr['beta'])}"]
+           *[f"      alp({k + 1}) = {literal(al)}" for k, al in enumerate(tr['alpha'])],
+           *[f"      bet({k + 1}) = {literal(be)}" for k, be in enumerate(tr['beta'])]]
     for name, m in (('t', tr['t']), ('ti', tr['ti'])):
         for i in range(s):
             for j in range(s):
@@ -188,10 +208,11 @@ module selah_schemes_firk_transform
 !< Written by `python3 -I notes/fully-implicit-check.py --module > src/lib/selah_schemes_firk_transform.F90` from the
 !< tableaux of `notes/methods/firk/<name>.json`, after it has checked each in 100-digit arithmetic: T^-1 A^-1 T = Lambda
 !< to 1e-30, with Lambda = [gam 0 0; 0 alp bet; 0 -bet alp] for 3 stages (one real eigenvalue and a complex pair of
-!< A^-1) and [alp bet; -bet alp] for 2 (a pair), bet > 0; the typed values to 1e-15 relative. T's columns are the
-!< eigenvector of gam (3 stages) and the real and imaginary parts of the eigenvector of alp + i bet, each with last entry
-!< 1. With them, SELAH's per-cell solve of the coupled stages (selah_newton, #17's 2.2) is one real m x m system per
-!< real eigenvalue, (gam/dt - J), and one complex one, ((alp - i bet)/dt - J). Every value as 40 significant digits,
+!< A^-1), [alp bet; -bet alp] for 2 (a pair) and the two pairs' blocks for 4 (#19), bet(k) > 0 and decreasing; the
+!< typed values to 1e-15 relative. T's columns are the eigenvector of gam (3 stages) and the real and imaginary parts of
+!< the eigenvector of each alp(k) + i bet(k), each with last entry 1. With them, SELAH's per-cell solve of the coupled
+!< stages (selah_newton, #17's 2.2, #19's 2.2) is one real m x m system per real eigenvalue, (gam/dt - J), and one
+!< complex one per pair, ((alp(k) - i bet(k))/dt - J). Every value as 40 significant digits,
 !< rounded once by the compiler (D2 of #14: no eigen-decomposition at run time). The arrays are sized by
 !< FIRK_MAX_STAGES (#19, 0.1): T and T^-1 FIRK_MAX_STAGES x FIRK_MAX_STAGES, the pairs' alp(k) and bet(k)
 !< FIRK_MAX_STAGES/2, so that a caller declaring its arrays with it is unchanged when more stages enter.
@@ -235,8 +256,7 @@ endmodule selah_schemes_firk_transform
 
 def load(names: list[str]) -> list[dict]:
     found = [json.loads(f.read_text()) for f in sorted(DATA.glob('*.json'))]
-    # the four-stage schemes (two complex pairs) enter with #19 2.1
-    return [d for d in found if d.get('fully_implicit') and int(d['stages']) <= 3 and (not names or d['name'] in names)]
+    return [d for d in found if d.get('fully_implicit') and (not names or d['name'] in names)]
 
 
 def main() -> int:

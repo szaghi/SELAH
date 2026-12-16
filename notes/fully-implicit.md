@@ -78,6 +78,15 @@ relative (at most $1.7\cdot10^{-16}$), and Radau IIA(3)'s eigenvalues against th
 (the prototype's `bet_sign`): for $X = \Delta W_a + i\Delta W_b$ the rows of $\Lambda$'s pair give
 $((\alpha - i\beta)/\Delta t - J)X = r_a + ir_b$.
 
+**Four stages (#19, 2.1).** For `gauss-4`, `radau-iia-4` and `lobatto-iiic-4` $A^{-1}$ has two complex pairs and no
+real eigenvalue. The construction is general now: the real eigenvalue (odd $s$) first, then each pair ordered by
+$\beta$ decreasing, $T = [v_\gamma, \operatorname{Re} v_1, \operatorname{Im} v_1, \operatorname{Re} v_2,
+\operatorname{Im} v_2]$ restricted to what exists, each eigenvector a null vector of $A^{-1} - \lambda I$ from its first
+$s - 1$ rows with the last entry 1 (the cross products of three stages give the same vectors: the $s \le 3$ values
+typed before are unchanged to every digit). Two more checks: every eigenvalue again by mpmath's QR (`mp.eig`) within
+$10^{-30}$, and the four-stage pairs against those #19's plan prints. The typed residuals stay below $3.1\cdot10^{-16}$;
+$T$'s condition grows with $s$ (about 116 for `gauss-4`, 72 for `radau-iia-4`, 21 for `lobatto-iiic-4`).
+
 ## The measured verdict (#17, 2.2 and 2.4)
 
 SELAH's solve keeps the transformed blocks in registers: on the A30 (CUDA 12.9, job 1373796) the per-cell kernel has
