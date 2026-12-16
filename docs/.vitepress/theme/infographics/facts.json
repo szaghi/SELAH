@@ -2078,12 +2078,12 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 215, "killed": 215, "date": "2026-12-16", "onPreviousRelease": 198},
+ "mutants": {"count": 218, "killed": 218, "date": "2026-12-16", "onPreviousRelease": 198},
  "golden": {
-  "file": "selah_golden_v19.txt",
-  "version": 19,
-  "cases": 725,
-  "values": 23200,
+  "file": "selah_golden_v20.txt",
+  "version": 20,
+  "cases": 728,
+  "values": 23296,
   "kinds": {
    "rk": 219,
    "split": 4,
@@ -2100,7 +2100,7 @@
    "magnus": 9,
    "dirk": 106,
    "imex": 106,
-   "firk": 6
+   "firk": 9
   }
  },
  "goldenMissing": [],

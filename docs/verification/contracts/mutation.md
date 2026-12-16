@@ -131,6 +131,11 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**218 of 218 mutants killed** (2026-12-16, #19's G2: the three mutants of the four-stage solve, two complex blocks
+per cell, by `--only` on the code of phase 2, `notes/mutation-run-2026-12-16-firk4-p2.txt`: the second block given the
+first pair's shift (`firk4-pair-shift`), its $\beta_2$ sign flipped (`firk4-beta2-sign`), $T$'s columns 3 and 4
+swapped in the back-transformation (`firk4-t-columns`); each killed by `selah_test_golden`, `selah_test_newton` and
+`selah_vv_firk`). Before it:
 **215 of 215 mutants killed** (2026-12-16, #19's G1: the four-stage tableaux built from their nodes, by `--only` on
 the code of phase 1, `notes/mutation-run-2026-12-16-firk4-p1.txt`: a node of `radau-iia-4` off by $10^{-4}$
 (`firk4-radau-node`) and `lobatto-iiic-4`'s first column zeroed (`firk4-lobatto-first-column`), each killed by

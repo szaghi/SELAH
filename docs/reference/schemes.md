@@ -1189,10 +1189,9 @@ Hamiltonian system), ill-posed on a dissipative one, where the fourth-order sche
 
 Every family of #14's phase 4 is in the catalogue now: the downwind-biased SSP schemes (D8, [above](#downwind-ssp),
 #16), extrapolation and deferred correction as tableaux (D9, [above](#extrapolation), #18), and the fully implicit
-Runge–Kutta schemes (D7 = B, [above](#fully-implicit-runge–kutta-schemes), #17), with the caller's solver or SELAH's
-per-cell solve of the transformed system ([Stepper: fully implicit stages](./stepper#fully-implicit-stages)). Their
-four-stage members (Gauss 8, Radau IIA 7, Lobatto IIIC 6) are in the catalogue with the caller's solve (#19, 1.1);
-SELAH's per-cell solve of them, two complex blocks, follows in #19's phase 2.
+Runge–Kutta schemes (D7 = B, [above](#fully-implicit-runge–kutta-schemes), #17, and their four-stage members, #19),
+with the caller's solver or SELAH's per-cell solve of the transformed system ([Stepper: fully implicit
+stages](./stepper#fully-implicit-stages)).
 
 Out of scope by design: schemes above about 17 stages (RKC above $s = 16$, extrapolation above order 6 with Euler
 chains, IDC of order 5), ROCK2/ROCK4 (#14, D6), and anything that estimates a spectral radius on the device (#14, D2).

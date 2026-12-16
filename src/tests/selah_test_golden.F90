@@ -85,7 +85,9 @@ program selah_test_golden
 !< (FIRK_SCHEMES) with SELAH's solve: y' = B_i y on 16 cells of 2 components, B_i = [[-1/8, 1/4 + i/64], [-1/4,
 !< -1/16]] (dyadic), its block as the frozen Jacobian, 3 steps of 1/16, two windows per step (iterations=2, no
 !< convergence test: the same work on every compiler), y ('firk <name> solve').
-!< The golden file is src/tests/golden/selah_golden_v19.txt (R8P) or selah_golden_r4_v19.txt (R4P), looked up from the
+!< v20 (2026-12-16, #19 G2): v19's 728 lines unchanged and first, then the four-stage fully implicit schemes of #19
+!< (gauss-4, radau-iia-4, lobatto-iiic-4: two complex blocks per cell) as v19's case ('firk <name> solve').
+!< The golden file is src/tests/golden/selah_golden_v20.txt (R8P) or selah_golden_r4_v20.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -96,8 +98,8 @@ use gideon, only : gideon_fd_d2_c2
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v19.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v19.txt'
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v20.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v20.txt'
 integer,      parameter   :: MAXREC=800
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 integer,      parameter   :: RK_V14=103 !< The explicit Runge–Kutta schemes up to v14: RK_SCHEMES(1:103).
@@ -340,8 +342,12 @@ contains
    enddo
    ! v19: the fully implicit schemes of #17 with SELAH's transformed solve
    do s=1, size(FIRK_SCHEMES)
-      ! the four-stage schemes (12 registers) enter with the next golden file (#19, G2)
-      if (registers_needed(trim(FIRK_SCHEMES(s)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle
+      if (registers_needed(trim(FIRK_SCHEMES(s)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle ! v19's: up to three stages
+      call record('firk '//trim(FIRK_SCHEMES(s))//' solve', firk_solve_run(trim(FIRK_SCHEMES(s))))
+   enddo
+   ! v20: the four-stage schemes of #19 (12 registers), after v19's lines
+   do s=1, size(FIRK_SCHEMES)
+      if (registers_needed(trim(FIRK_SCHEMES(s)), FORM_FULLY_IMPLICIT) <= 9_I4P) cycle
       call record('firk '//trim(FIRK_SCHEMES(s))//' solve', firk_solve_run(trim(FIRK_SCHEMES(s))))
    enddo
    endsubroutine compute_all

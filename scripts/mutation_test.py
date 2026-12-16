@@ -473,6 +473,13 @@ MUTANTS = [
      'self%fi_ti, self%fi_t,'),
     ('firk-beta-sign', L + 'selah_kernel_newton_firk.INC', 'mr(v,v) = mr(v,v) + gdt', 'cmplx(adt, -bdt, R_P)',
      'cmplx(adt, bdt, R_P)'),
+    # #19 phase 2: the four-stage solve, two complex blocks (G2)
+    ('firk4-pair-shift', L + 'selah_kernel_newton_firk.INC', 'mc(v,w) = cmplx(mj(v,w), 0._R_P, R_P)',
+     'cmplx(adt2, -bdt2, R_P)', 'cmplx(adt, -bdt, R_P)'),
+    ('firk4-beta2-sign', L + 'selah_kernel_newton_firk.INC', 'mc(v,w) = cmplx(mj(v,w), 0._R_P, R_P)',
+     'cmplx(adt2, -bdt2, R_P)', 'cmplx(adt2, bdt2, R_P)'),
+    ('firk4-t-columns', L + 'selah_kernel_newton_firk.INC', 'd1 = real(bc(v), R_P) ; d2 = aimag(bc(v)) ; d3',
+     'd3 = real(bc2(v), R_P) ; d4 = aimag(bc2(v))', 'd4 = real(bc2(v), R_P) ; d3 = aimag(bc2(v))'),
     # the step's dt not reset at begin_step: a later step's new dt meets the stale one (the plan's "LU reused across
     # steps when dt changes": the LU is made per window, so the stale state is the step's dt the solve holds)
     ('firk-stale-dt', L + 'selah_stepper.F90', 'case(FORM_FULLY_IMPLICIT) ! Z_i = 0, the first guess (#17)',

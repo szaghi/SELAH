@@ -426,6 +426,12 @@ together on gnode01, `bench-stepper-nvf-oac`, the median of three passes: every 
 same pair on gnode02 failed at its first device allocation, base and candidate alike, and the base alone there too
 (jobs 1373843–1373854): the node, not the code.
 
+#19's G2: the stepper with the four-stage solve and the interface sized by `FIRK_MAX_STAGES` against the base of the
+night (`530bb68`), jobs 1373987 (base) and 1373988 (the night's library, tree `33bebc50e81c`), one after the other on
+gnode16 (NVIDIA A30, driver 545.23.08), `bench-stepper-nvf-oac`, the median of three passes: every one of the 51
+operations within 1.3 % of the base (the gate: 3 %), from 0.995 (`magnus` cf4-2 dense 5 × 5) to 1.013 (`newton_solver`
+5 × 5 block update, components first).
+
 ## Audit base
 
 #15's 1.1, the base of the GPU/HPC audit plan ([SELAH#15](https://github.com/szaghi/SELAH/issues/15)). The tree is

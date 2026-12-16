@@ -1,0 +1,7 @@
+# python3 scripts/mutation_test.py --only firk4-pair-shift firk4-beta2-sign firk4-t-columns
+# (#19 G2, 2026-12-16, the four-stage transformed solve: two complex blocks per cell)
+baseline green in /tmp/selah-mutants-n19-g2
+firk4-pair-shift             killed by selah_test_golden, selah_test_newton, selah_vv_firk
+firk4-beta2-sign             killed by selah_test_golden, selah_test_newton, selah_vv_firk
+firk4-t-columns              killed by selah_test_golden, selah_test_newton, selah_vv_firk
+3 of 3 mutants killed

@@ -18,15 +18,15 @@ exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each 
 since v4 the Runge–Kutta schemes ported from FOODIE (#10), then the multistep schemes (v5, v6), the tableaux of #11
 (v7), the Nordsieck form (v8), the second-order systems (v9), the Magnus schemes (v10), the diagonally implicit
 schemes (v11), the IMEX pairs (v12), the low-storage IMEX form with the schemes added after v12 (v13), and the schemes
-of #14's phase 2 with the KCL and 3S* forms (v14), the Runge–Kutta–Chebyshev schemes of its phase 3 (v15), and its IMEX multistep schemes (v16), the downwind SSP schemes of #16 (v17), the extrapolation and deferred-correction schemes of #18 (v18), and the fully implicit schemes of #17 with SELAH's solve (v19).
+of #14's phase 2 with the KCL and 3S* forms (v14), the Runge–Kutta–Chebyshev schemes of its phase 3 (v15), and its IMEX multistep schemes (v16), the downwind SSP schemes of #16 (v17), the extrapolation and deferred-correction schemes of #18 (v18), and the fully implicit schemes of #17 with SELAH's solve (v19), and their four-stage members of #19 (v20).
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 725: v2's 41, v3's 76, v4's 43, then those of v5 to v19 (the Findings say what each adds); by kind `rk` 219, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 106, `firk` 6. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Cases | 728: v2's 41, v3's 76, v4's 43, then those of v5 to v20 (the Findings say what each adds); by kind `rk` 219, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 106, `firk` 9. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v19.txt` (R8P) and `selah_golden_r4_v19.txt` (R4P), 23200 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v18's 719 lines are v19's first 719, byte for byte (copied from v18: a fresh write of today's code moves the nine Magnus lines by one or two units in the last place, #12 2.4's rounding, within the tolerance), as v17's 710 are v18's first 710, byte for byte, as v16's 707 are v17's first 707, byte for byte, as v15's 693 are v16's first 693, byte for byte, as v14's 633 are v15's first 633, byte for byte, as v13's 474 are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v18.txt`, `selah_golden_r4_v18.txt`, 23008 values; v17's, 22720; v16's, 22624; v15's, 22176; v14's, 20256; v13's, 15168; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v20.txt` (R8P) and `selah_golden_r4_v20.txt` (R4P), 23296 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v19's 725 lines are v20's first 725, byte for byte (copied from v19, for the reason that follows), as v18's 719 are v19's first 719, byte for byte (copied from v18: a fresh write of today's code moves the nine Magnus lines by one or two units in the last place, #12 2.4's rounding, within the tolerance), as v17's 710 are v18's first 710, byte for byte, as v16's 707 are v17's first 707, byte for byte, as v15's 693 are v16's first 693, byte for byte, as v14's 633 are v15's first 633, byte for byte, as v13's 474 are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v19.txt`, `selah_golden_r4_v19.txt`, 23200 values; v18's, 23008; v17's, 22720; v16's, 22624; v15's, 22176; v14's, 20256; v13's, 15168; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
 | Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v20) and a new default path in the test |
 
@@ -58,6 +58,24 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 ```
 
 ## Results
+
+Measured on 2026-12-16, v20 (23296 values), optimised builds, the code of #19's G2 (its night's gate on the G2 tree;
+every build's suite passed, 74/74 in R8P and 70/70 in R4P). As at v19, the nine Magnus lines are v18's, which today's
+code moves within $1.7\cdot10^{-15}$:
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P | 23050 / 23296 (the nine Magnus cases' 246 values) | $1.7\cdot10^{-15}$ |
+| gfortran 16.2, R4P | 23059 / 23296 | $8.3\cdot10^{-7}$ |
+| gfortran 16.2, OpenMP, the machine's threads | 23040 / 23296 (ten more in the two Krylov Magnus cases: their reductions' order) | $1.7\cdot10^{-15}$ |
+| ifx 2026.2 | 20189 / 23296 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 16330 / 23296 | $2.2\cdot10^{-14}$ |
+| ifx 2026.2, R4P | 20251 / 23296 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 16406 / 23296 | $7.4\cdot10^{-6}$ |
+
+v20's three new lines (96 values, SELAH's solve with two complex blocks per cell) are bitwise in 96 of 96 with gfortran
+in both precisions, 86 (ifx) and 79 (nvfortran) of 96 in R8P, 86 and 76 in R4P; each build's worst difference is the
+one it had on v19.
 
 Measured on 2026-12-15, v19 (23200 values), optimised builds, the code of #17's G2 (its night's gate on the G2 tree;
 every build's suite passed, 74/74 in R8P and 70/70 in R4P). The nine Magnus lines are v18's, written before #12 2.4's
@@ -378,5 +396,8 @@ currents, which amplify a rounding up to 25 times), two orders of magnitude insi
   of two components per cell, $y' = B_i y$, $B_i = [[-1/8, 1/4 + i/64], [-1/4, -1/16]]$ on 16 cells (dyadic, its block
   the frozen Jacobian), 3 steps of 1/16 with two windows each (`iterations=2`, no convergence test: the same work on
   every compiler): 725 lines. v18's 719 lines are v19's first 719 byte for byte, in both precisions.
+- **v20 (2026-12-16, #19 G2).** New cases, not new results: the four-stage fully implicit schemes of #19 (`gauss-4`,
+  `radau-iia-4`, `lobatto-iiic-4`) with SELAH's solve, two complex blocks per cell, as v19's case: 728 lines. v19's 725
+  lines are v20's first 725 byte for byte, in both precisions (a fresh write moves the same nine Magnus lines as at v19).
 
   It is the cheapest net, and the least explanatory one: the case pages say *what* broke.
