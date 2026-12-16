@@ -188,9 +188,9 @@ Nine families, every scheme by the name `stepper%initialize` takes (its `SCHEME_
     `sspirk-133`, `sspirk-143`, `sspirk-153`, `sspirk-163` (not A-stable).
 - **[Fully implicit Runge–Kutta](https://szaghi.github.io/SELAH/reference/schemes#fully-implicit-runge–kutta-schemes)**: the
   stages one coupled system, iterated in the stepper's iteration windows by your solver or by SELAH's per-cell solve
-  of the transformed system, one real and one complex block per cell ([Stepper: fully implicit stages](https://szaghi.github.io/SELAH/reference/stepper#fully-implicit-stages)).
+  of the transformed system, one real and one complex block per cell, two complex ones for four stages ([Stepper: fully implicit stages](https://szaghi.github.io/SELAH/reference/stepper#fully-implicit-stages)).
   - *Gauss*: `gauss-2`, `gauss-3`, `gauss-4`; *Radau IIA*: `radau-iia-2`, `radau-iia-3`, `radau-iia-4`; *Lobatto IIIC*:
-    `lobatto-iiic-2`, `lobatto-iiic-3`, `lobatto-iiic-4` (the four-stage ones with your solver).
+    `lobatto-iiic-2`, `lobatto-iiic-3`, `lobatto-iiic-4`.
 - **[IMEX pairs](https://szaghi.github.io/SELAH/reference/schemes#imex-schemes)**: a non-stiff term explicit and a stiff
   one implicit on the same stages, the stiff one solved by your solver or by fixed-point stages ([IMEX pairs](https://szaghi.github.io/SELAH/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111`, `ars-121`, `ars-122`, `ars-222`, `ars-232`, `ars-233`, `ars-343`, `ars-443`.

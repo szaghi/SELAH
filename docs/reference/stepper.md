@@ -603,7 +603,8 @@ call st%finish_step(bx, dt, q)                   ! q + sum_i d_i Z_i
   y_w$ shaped like `selah_newton`'s `NEWTON_BLOCK` (the field with one more dimension of the components, device
   resident in a device build), and in each window, after the residuals, `solve_iteration(bx, dt, jac, dmax)` makes
   the simplified Newton step in place. Per cell it is one real $m\times m$ solve, $(\gamma/\Delta t - J)$, for the real
-  eigenvalue of $A^{-1}$ (three stages) and one complex one, $((\alpha - i\beta)/\Delta t - J)$, for its pair, through the
+  eigenvalue of $A^{-1}$ (three stages) and one complex one, $((\alpha_k - i\beta_k)/\Delta t - J)$, per pair (one for two
+  and three stages, two for the four-stage schemes of #19), through the
   scheme's typed transformation $T^{-1}A^{-1}T = \Lambda$ (Butcher 1976; [Schemes](./schemes#fully-implicit-runge–kutta-schemes)),
   not one $sm\times sm$ solve. `dmax` is the box's largest $|\Delta Z|/(\mathrm{atol} + \mathrm{rtol}\,|Y|)$ (optional
   `atol`, `rtol`; defaults $10^{-12}$, $10^{-10}$): reduce it over your boxes and ranks; at most $m$ windows per step (an

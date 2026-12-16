@@ -64,10 +64,13 @@ on the A30 ([Performance](./performance#audit-base), jobs 1372980 and 1372982):
 **The fully implicit step** (`newton_firk_update`, `stepper%solve_iteration`; #17, 2.2) is a per-cell kernel too: one
 thread per cell reads the $s$ increments, the $s$ residuals and the $m \times m$ block of the cell, forms the
 transformed right-hand sides, eliminates one real and one complex $m\times m$ block (`complex(R_P)`, #17's D4) with
-partial pivoting, and writes the $s$ corrections. Like the Newton block it has one instance per layout and exact
-width 1 to 5 (every loop bound a constant, the elimination's columns and rows unrolled by the preprocessor as #12's
-exact-size exponential, `selah_kernel_newton_lu.INC`) and the classes 8 and 16, here also per stage count (2 or 3),
-with the same operations in every instance.
+partial pivoting, and writes the $s$ corrections. With four stages (#19, 2.2) there are two complex blocks and no
+real one: the kernel keeps $-J$ in registers, read once, and forms the two blocks from it one after the other in the
+same private array, each eliminated before the next (#19's D3 = A), so that what is live is three stages' $m^2 + 2m^2$
+reals. Like the Newton block it has one instance per layout and exact width 1 to 5 (every loop bound a constant, the
+elimination's columns and rows unrolled by the preprocessor as #12's exact-size exponential,
+`selah_kernel_newton_lu.INC`) and the classes 8 and 16, here also per stage count (2, 3 or 4), with the same
+operations in every instance.
 
 ### Fields of rank 1 to 4
 

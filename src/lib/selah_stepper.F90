@@ -3526,7 +3526,7 @@ contains
    !< caller's solve, m >= 1 SELAH's, with the scheme's typed transformation);
    !< the update's weights d = A^-T b (so that sum_i d_i Z_i = dt sum_j b_j R(Y_j) once the stages are solved): e_s
    !< exactly for a stiffly accurate tableau (its last row of A is b), else A^T d = b by Gaussian elimination with
-   !< partial pivoting (s <= 3 in FIRK_SCHEMES).
+   !< partial pivoting (s <= 4 in FIRK_SCHEMES).
    class(stepper), intent(inout)        :: self       !< Stepper.
    integer(I4P),   intent(in), optional :: iterations !< 0: the caller iterates; m >= 1: SELAH's solve, m windows at most.
    real(R_P), allocatable               :: m(:,:), d(:) !< A^T, eliminated in place; d.
@@ -3546,8 +3546,8 @@ contains
    endif
    if (self%fi_m > 0_I4P) then ! SELAH's solve: the scheme's typed transformation (selah_schemes_firk_transform)
       call firk_transformation(self%scheme, self%fi_t, self%fi_ti, self%fi_gam, self%fi_alp, self%fi_bet, ok)
-      if (.not. ok .or. (s /= 2_I4P .and. s /= 3_I4P)) &
-         error stop 'selah stepper: SELAH''s solve (iterations >= 1) needs a scheme of FIRK_SCHEMES (2 or 3 stages)'
+      if (.not. ok .or. s < 2_I4P .or. s > 4_I4P) &
+         error stop 'selah stepper: SELAH''s solve (iterations >= 1) needs a scheme of FIRK_SCHEMES (2 to 4 stages)'
    endif
    self%fi_dt = 0._R_P
    allocate(d(s))

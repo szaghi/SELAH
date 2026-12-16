@@ -84,7 +84,7 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
   - *Gauss*: `gauss-2`, `gauss-3`, `gauss-4` (orders 4, 6 and 8, A-stable, symplectic).
   - *Radau IIA*: `radau-iia-2`, `radau-iia-3`, `radau-iia-4` (orders 3, 5 and 7, L-stable, stiffly accurate).
   - *Lobatto IIIC*: `lobatto-iiic-2`, `lobatto-iiic-3`, `lobatto-iiic-4` (orders 2, 4 and 6, L-stable, stiffly
-    accurate). The four-stage members (#19) run with your solver; SELAH's per-cell solve covers up to three stages.
+    accurate). The four-stage members (#19): two complex blocks per cell in SELAH's solve.
 - **[IMEX pairs](/reference/schemes#imex-schemes)**: $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicit and
   a stiff one implicit on the same stages; the implicit part solved as a DIRK's ([IMEX pairs](/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111` (forward–backward Euler), `ars-121`, `ars-122`, `ars-222`, `ars-232`,

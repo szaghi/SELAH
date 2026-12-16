@@ -242,17 +242,18 @@ contains
    function newton_firk_update(bx, s, dt, t, ti, gam, alp, bet, z, r, y, jac, atol, rtol) result(dmax)
    !< One simplified Newton step of the coupled stages of a fully implicit Runge–Kutta scheme over the box, in place
    !< (#17, 2.2): Z - dt (A x I) R(Y) = 0 with J frozen, through T^-1 A^-1 T = Lambda (firk_transformation): per cell
-   !< one real (gam/dt I - J) and one complex ((alp - i bet)/dt I - J) m x m solve for s = 3, the complex one for s = 2.
+   !< one real (gam/dt I - J) and one complex ((alp - i bet)/dt I - J) m x m solve for s = 3, the complex one for s = 2,
+   !< two complex ones, one per pair (alp(k) - i bet(k))/dt I - J, for s = 4 (#19 2.2).
    !< z, r and y hold the s stage increments Z_j, residuals R(Y_j) and states Y_j (one register each, the last
    !< dimension); jac(cell, v, w) = dR_v/dy_w, the caller's block (as NEWTON_BLOCK). Returns the box's largest
    !< |dZ| / (atol + rtol |Y|) (defaults 1e-12, 1e-10), for the caller to reduce over its boxes and ranks.
    type(box),    intent(in)           :: bx                   !< Box.
-   integer(I4P), intent(in)           :: s                    !< Stages, 2 or 3.
+   integer(I4P), intent(in)           :: s                    !< Stages, 2, 3 or 4.
    real(R_P),    intent(in)           :: dt                   !< Time step.
    real(R_P),    intent(in)           :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES)  !< T (the leading s x s part).
    real(R_P),    intent(in)           :: ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES) !< T^-1 (the leading s x s part).
    real(R_P),    intent(in)           :: gam                  !< Lambda's real eigenvalue (s = 3).
-   real(R_P),    intent(in)           :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2) !< Its complex pairs (the first).
+   real(R_P),    intent(in)           :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2) !< Its complex pairs (s/2).
    real(R_P),    intent(inout)        :: z(SELAH_BOUNDS,1:)   !< Stage increments, updated.
    real(R_P),    intent(in)           :: r(SELAH_BOUNDS,1:)   !< Residuals R(Y_j).
    real(R_P),    intent(in)           :: y(SELAH_BOUNDS,1:)   !< Stage states Y_j.
@@ -264,7 +265,7 @@ contains
 
    at = 1.e-12_R_P ; if (present(atol)) at = atol
    rt = 1.e-10_R_P ; if (present(rtol)) rt = rtol
-   if (s /= 2_I4P .and. s /= 3_I4P) error stop 'selah_newton: the fully implicit step has 2 or 3 stages (#17, D1)'
+   if (s < 2_I4P .or. s > 4_I4P) error stop 'selah_newton: the fully implicit step has 2, 3 or 4 stages (#17, #19)'
    if (dt <= 0._R_P) error stop 'selah_newton: the fully implicit step needs dt > 0'
    if (bx%layout == LAYOUT_V_LAST .and. bx%rank == 5_I4P) then
       if (s == 2_I4P) then
@@ -277,7 +278,7 @@ contains
          case(6:8) ; dmax = firk_last_s2_w8(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case default ; dmax = firk_last_s2_w16(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          endselect
-      else
+      elseif (s == 3_I4P) then
          select case(bx%hi(5) - bx%lo(5) + 1_I4P)
          case(1) ; dmax = firk_last_s3_w1(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case(2) ; dmax = firk_last_s3_w2(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
@@ -286,6 +287,16 @@ contains
          case(5) ; dmax = firk_last_s3_w5(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case(6:8) ; dmax = firk_last_s3_w8(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case default ; dmax = firk_last_s3_w16(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         endselect
+      else
+         select case(bx%hi(5) - bx%lo(5) + 1_I4P)
+         case(1) ; dmax = firk_last_s4_w1(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(2) ; dmax = firk_last_s4_w2(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(3) ; dmax = firk_last_s4_w3(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(4) ; dmax = firk_last_s4_w4(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(5) ; dmax = firk_last_s4_w5(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(6:8) ; dmax = firk_last_s4_w8(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case default ; dmax = firk_last_s4_w16(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          endselect
       endif
    else
@@ -299,7 +310,7 @@ contains
          case(6:8) ; dmax = firk_first_s2_w8(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case default ; dmax = firk_first_s2_w16(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          endselect
-      else
+      elseif (s == 3_I4P) then
          select case(bx%hi(1) - bx%lo(1) + 1_I4P)
          case(1) ; dmax = firk_first_s3_w1(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case(2) ; dmax = firk_first_s3_w2(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
@@ -308,6 +319,16 @@ contains
          case(5) ; dmax = firk_first_s3_w5(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case(6:8) ; dmax = firk_first_s3_w8(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          case default ; dmax = firk_first_s3_w16(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         endselect
+      else
+         select case(bx%hi(1) - bx%lo(1) + 1_I4P)
+         case(1) ; dmax = firk_first_s4_w1(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(2) ; dmax = firk_first_s4_w2(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(3) ; dmax = firk_first_s4_w3(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(4) ; dmax = firk_first_s4_w4(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(5) ; dmax = firk_first_s4_w5(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case(6:8) ; dmax = firk_first_s4_w8(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
+         case default ; dmax = firk_first_s4_w16(bx, dt, t, ti, gam, alp, bet, at, rt, z, r, y, jac)
          endselect
       endif
    endif
@@ -705,6 +726,107 @@ contains
 #undef NW_CELL
    endfunction firk_first_s3_w16
 
+   function firk_first_s4_w1(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 1 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 1
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w1
+
+   function firk_first_s4_w2(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 2 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 2
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w2
+
+   function firk_first_s4_w3(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 3 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 3
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w3
+
+   function firk_first_s4_w4(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 4 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 4
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w4
+
+   function firk_first_s4_w5(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 5 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 5
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w5
+
+   function firk_first_s4_w8(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 8 (up to).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 8
+#define NW_N nc
+#include "selah_newton_firk_proc.INC"
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w8
+
+   function firk_first_s4_w16(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components first, 4 stages, block width 16 (up to).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define FK_S 4
+#define NW_W 16
+#define NW_N nc
+#include "selah_newton_firk_proc.INC"
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_CELL
+   endfunction firk_first_s4_w16
+
    function firk_last_s2_w1(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
    !< The fully implicit step, components last, 2 stages, block width 1 (exact).
 #define NW_CELL(v) ia,ib,ic,id,v
@@ -934,4 +1056,119 @@ contains
 #undef NW_LAST
 #undef NW_CELL
    endfunction firk_last_s3_w16
+
+   function firk_last_s4_w1(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 1 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 1
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w1
+
+   function firk_last_s4_w2(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 2 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 2
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w2
+
+   function firk_last_s4_w3(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 3 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 3
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w3
+
+   function firk_last_s4_w4(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 4 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 4
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w4
+
+   function firk_last_s4_w5(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 5 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 5
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_firk_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w5
+
+   function firk_last_s4_w8(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 8 (up to).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 8
+#define NW_N nc
+#include "selah_newton_firk_proc.INC"
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w8
+
+   function firk_last_s4_w16(bx, dt, t, ti, gam, alp, bet, atol, rtol, z, r, y, jac) result(dmax)
+   !< The fully implicit step, components last, 4 stages, block width 16 (up to).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define FK_S 4
+#define NW_W 16
+#define NW_N nc
+#include "selah_newton_firk_proc.INC"
+#undef NW_N
+#undef NW_W
+#undef FK_S
+#undef NW_LAST
+#undef NW_CELL
+   endfunction firk_last_s4_w16
 endmodule selah_newton

@@ -1,8 +1,8 @@
    ! The body of a transformed per-cell Newton step of a fully implicit scheme (selah_newton, #17 2.2), once per layout,
    ! stage count and block width: nw_cell(v) names the element of component v of the cell (ia, ib, ic, id), nw_last is
    ! defined when the components are the last dimension, FK_S is the stages (2: one complex pair; 3: one real eigenvalue
-   ! and one pair), nw_w the width of the private blocks (1 to 5 exact, nw_exact defined and every loop to nw_w,
-   ! the elimination unrolled; 8 and 16 the classes above, the loops to the box's nc).
+   ! and one pair; 4: two pairs, #19 2.2), nw_w the width of the private blocks (1 to 5 exact, nw_exact defined and
+   ! every loop to nw_w, the elimination unrolled; 8 and 16 the classes above, the loops to the box's nc).
    type(box),    intent(in)    :: bx                     !< Box.
    real(R_P),    intent(in)    :: dt                     !< Time step.
    real(R_P),    intent(in)    :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES)  !< T (the leading FK_S x FK_S part).
@@ -24,6 +24,15 @@
 #endif
 #ifndef NW_EXACT
    integer(I4P)                :: l                      !< Column, row of the elimination.
+#endif
+#if FK_S == 4
+   real(R_P)                   :: mj(NW_W,NW_W)          !< -J, kept for the second pair's block (D3 = A).
+   complex(R_P)                :: bc2(NW_W)              !< The second pair's right-hand side, then its solution.
+   real(R_P)                   :: z3, r3, d3, z4, r4, d4 !< Third and fourth stages' increment, residual, solution.
+   real(R_P)                   :: t13, t14, t23, t24, t31, t32, t33, t34, t41, t42, t43, t44 !< T's other entries.
+   real(R_P)                   :: ti13, ti14, ti23, ti24, ti31, ti32, ti33, ti34, ti41, ti42, ti43, ti44 !< T^-1's.
+   real(R_P)                   :: p13, p14, p23, p24, p31, p32, p33, p34, p41, p42, p43, p44 !< Lambda T^-1 / dt's.
+   real(R_P)                   :: adt2, bdt2             !< alp(2)/dt, bet(2)/dt.
 #endif
 #if FK_S == 3
    real(R_P)                   :: mr(NW_W,NW_W)          !< gam/dt - J, eliminated in place.
@@ -60,7 +69,24 @@
       error stop 'selah_newton: z, r and y need one register per stage'
    ! p = Lambda T^-1 / dt; the pair's rows of Lambda are [alp bet; -bet alp], the real eigenvalue's [gam 0 0]
    gdt = gam / dt ; adt = alp(1) / dt ; bdt = bet(1) / dt
-#if FK_S == 3
+#if FK_S == 4
+   ! two pairs: the rows of Lambda are [alp1 bet1 0 0; -bet1 alp1 0 0; 0 0 alp2 bet2; 0 0 -bet2 alp2] (#19 2.2)
+   adt2 = alp(2) / dt ; bdt2 = bet(2) / dt
+   t11 = t(1,1) ; t12 = t(1,2) ; t13 = t(1,3) ; t14 = t(1,4) ; t21 = t(2,1) ; t22 = t(2,2) ; t23 = t(2,3) ; t24 = t(2,4)
+   t31 = t(3,1) ; t32 = t(3,2) ; t33 = t(3,3) ; t34 = t(3,4) ; t41 = t(4,1) ; t42 = t(4,2) ; t43 = t(4,3) ; t44 = t(4,4)
+   ti11 = ti(1,1) ; ti12 = ti(1,2) ; ti13 = ti(1,3) ; ti14 = ti(1,4)
+   ti21 = ti(2,1) ; ti22 = ti(2,2) ; ti23 = ti(2,3) ; ti24 = ti(2,4)
+   ti31 = ti(3,1) ; ti32 = ti(3,2) ; ti33 = ti(3,3) ; ti34 = ti(3,4)
+   ti41 = ti(4,1) ; ti42 = ti(4,2) ; ti43 = ti(4,3) ; ti44 = ti(4,4)
+   p11 = adt * ti11 + bdt * ti21 ; p12 = adt * ti12 + bdt * ti22 ; p13 = adt * ti13 + bdt * ti23
+   p14 = adt * ti14 + bdt * ti24
+   p21 = adt * ti21 - bdt * ti11 ; p22 = adt * ti22 - bdt * ti12 ; p23 = adt * ti23 - bdt * ti13
+   p24 = adt * ti24 - bdt * ti14
+   p31 = adt2 * ti31 + bdt2 * ti41 ; p32 = adt2 * ti32 + bdt2 * ti42 ; p33 = adt2 * ti33 + bdt2 * ti43
+   p34 = adt2 * ti34 + bdt2 * ti44
+   p41 = adt2 * ti41 - bdt2 * ti31 ; p42 = adt2 * ti42 - bdt2 * ti32 ; p43 = adt2 * ti43 - bdt2 * ti33
+   p44 = adt2 * ti44 - bdt2 * ti34
+#elif FK_S == 3
    t11 = t(1,1) ; t12 = t(1,2) ; t13 = t(1,3) ; t21 = t(2,1) ; t22 = t(2,2) ; t23 = t(2,3)
    t31 = t(3,1) ; t32 = t(3,2) ; t33 = t(3,3)
    ti11 = ti(1,1) ; ti12 = ti(1,2) ; ti13 = ti(1,3) ; ti21 = ti(2,1) ; ti22 = ti(2,2) ; ti23 = ti(2,3)
