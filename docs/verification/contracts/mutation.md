@@ -131,6 +131,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**215 of 215 mutants killed** (2026-12-16, #19's G1: the four-stage tableaux built from their nodes, by `--only` on
+the code of phase 1, `notes/mutation-run-2026-12-16-firk4-p1.txt`: a node of `radau-iia-4` off by $10^{-4}$
+(`firk4-radau-node`) and `lobatto-iiic-4`'s first column zeroed (`firk4-lobatto-first-column`), each killed by
+`selah_test_dirk` and `selah_vv_firk`; `firk-stiffly-shortcut-gauss`, which now reaches `gauss-4` too, killed again.
+The construction in `notes/dirk-imex-check.py` was mutated the same way on a copy: $a_{i1} = 0$ for Lobatto IIIC
+fails its self-test on the printed tableaux, and a guess that sends `radau-iia-4`'s second node onto the third zero
+is refused). Before it:
 **213 of 213 mutants killed** (2026-12-15, #17's G2: the three mutants of SELAH's solve of the fully implicit
 stages by `--only` on the code of phase 2, `notes/mutation-run-2026-12-15-firk-p2.txt`: $T$ and $T^{-1}$ swapped
 (`firk-transform-swap`) and the complex block's shift $(\alpha + i\beta)/\Delta t$ for $(\alpha - i\beta)/\Delta t$

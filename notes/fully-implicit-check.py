@@ -52,7 +52,8 @@ PROTOTYPE = {'radau-iia-3': ('3.637834', '2.681083', '3.050430')}  # gamma, alph
 
 
 def tableau(d: dict) -> mp.matrix:
-    return mp.matrix([[dic.to_mp(dic.parse(x, {})) for x in row] for row in d['a']])
+    """A in 100 digits, as notes/dirk-imex-check.py reads it (printed, or built from the nodes: #19)."""
+    return dic.Scheme(d).tab[dic.IMPLICIT]['am']
 
 
 def null_vector(m: mp.matrix, lam) -> list:
@@ -234,7 +235,8 @@ endmodule selah_schemes_firk_transform
 
 def load(names: list[str]) -> list[dict]:
     found = [json.loads(f.read_text()) for f in sorted(DATA.glob('*.json'))]
-    return [d for d in found if d.get('fully_implicit') and (not names or d['name'] in names)]
+    # the four-stage schemes (two complex pairs) enter with #19 2.1
+    return [d for d in found if d.get('fully_implicit') and int(d['stages']) <= 3 and (not names or d['name'] in names)]
 
 
 def main() -> int:

@@ -2037,10 +2037,13 @@
   {"name": "kc-ark-548", "constant": null, "family": "imex", "stages": 8, "order": 5, "registers": {"butcher": 18}},
   {"name": "gauss-2", "constant": null, "family": "firk", "stages": 2, "order": 4, "registers": {"fully-implicit": 6}},
   {"name": "gauss-3", "constant": null, "family": "firk", "stages": 3, "order": 6, "registers": {"fully-implicit": 9}},
+  {"name": "gauss-4", "constant": null, "family": "firk", "stages": 4, "order": 8, "registers": {"fully-implicit": 12}},
   {"name": "radau-iia-2", "constant": null, "family": "firk", "stages": 2, "order": 3, "registers": {"fully-implicit": 6}},
   {"name": "radau-iia-3", "constant": null, "family": "firk", "stages": 3, "order": 5, "registers": {"fully-implicit": 9}},
+  {"name": "radau-iia-4", "constant": null, "family": "firk", "stages": 4, "order": 7, "registers": {"fully-implicit": 12}},
   {"name": "lobatto-iiic-2", "constant": null, "family": "firk", "stages": 2, "order": 2, "registers": {"fully-implicit": 6}},
-  {"name": "lobatto-iiic-3", "constant": null, "family": "firk", "stages": 3, "order": 4, "registers": {"fully-implicit": 9}}
+  {"name": "lobatto-iiic-3", "constant": null, "family": "firk", "stages": 3, "order": 4, "registers": {"fully-implicit": 9}},
+  {"name": "lobatto-iiic-4", "constant": null, "family": "firk", "stages": 4, "order": 6, "registers": {"fully-implicit": 12}}
  ],
  "cases": [
   {"id": "A1", "title": "Order conditions", "group": "Accuracy", "link": "/verification/accuracy/order-conditions", "new": false},
@@ -2075,7 +2078,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 213, "killed": 213, "date": "2026-12-15", "onPreviousRelease": 198},
+ "mutants": {"count": 215, "killed": 215, "date": "2026-12-16", "onPreviousRelease": 198},
  "golden": {
   "file": "selah_golden_v19.txt",
   "version": 19,

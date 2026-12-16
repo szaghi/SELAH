@@ -49,7 +49,8 @@ do n=1, size(FIRK_SCHEMES)
    call window(trim(FIRK_SCHEMES(n)), -0.5_R_P)
    call window(trim(FIRK_SCHEMES(n)), -10._R_P)
    call window(trim(FIRK_SCHEMES(n)), -1.e6_R_P)
-   call transformation(trim(FIRK_SCHEMES(n)))
+   ! the four-stage transformations (12 registers) enter with #19 2.1
+   if (registers_needed(trim(FIRK_SCHEMES(n)), FORM_FULLY_IMPLICIT) <= 9_I4P) call transformation(trim(FIRK_SCHEMES(n)))
 enddo
 block
    real(R_P) :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES), ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES), gam

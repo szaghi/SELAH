@@ -154,7 +154,7 @@ Equivalences, the stage contract, pinned values, the device and the suite's own 
 
 [<strong>C5 Device</strong><span>the kernels and the stepper on an NVIDIA A30, against the host and ADAM</span><em>contract</em>](./contracts/device)
 
-[<strong>C6 Mutation testing</strong><span>213 deliberate defects: does the suite catch every one?</span><em>contract</em>](./contracts/mutation)
+[<strong>C6 Mutation testing</strong><span>215 deliberate defects: does the suite catch every one?</span><em>contract</em>](./contracts/mutation)
 
 [<strong>C7 Precision</strong><span>what runs and what is asserted in single precision</span><em>contract</em>](./contracts/precision)
 

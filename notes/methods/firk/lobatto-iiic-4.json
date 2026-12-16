@@ -1,0 +1,29 @@
+{
+ "name": "lobatto-iiic-4",
+ "title": "The four-stage Lobatto IIIC method, order 6",
+ "source": "Chipman, A-stable Runge-Kutta processes, BIT 11 (1971) 384-388",
+ "provenance": "Constructed from the family's defining conditions (no table of four stages is printed in Hairer & Wanner IV.5): the Lobatto nodes 0, (5 -+ sqrt(5))/10, 1 (the zeros of d^2/dx^2 (x^3 (x-1)^3)), b from B(4), and A from a_i1 = b_1 and C(3), built in 100 digits by notes/dirk-imex-check.py.",
+ "fully_implicit": true,
+ "construction": "lobatto-iiic",
+ "exact": true,
+ "digits": null,
+ "stages": 4,
+ "order": 6,
+ "embedded_order": 0,
+ "c": [
+  "0",
+  "(5-sqrt(5))/10",
+  "(5+sqrt(5))/10",
+  "1"
+ ],
+ "stated": {
+  "stage_order": 3,
+  "stiffly_accurate": true,
+  "A_stable": true,
+  "L_stable": true,
+  "R_inf": "0",
+  "algebraically_stable": true
+ },
+ "note": "Stiffly accurate; c_1 = 0.",
+ "cite": "Chipman (1971); Hairer & Wanner (1996), IV.5"
+}

@@ -8,6 +8,13 @@
 | van der Pol, radau-iia-3 | 16 | 4.72e-11 | 1.89e-10 |
 | van der Pol, radau-iia-3 | 32 | 1.45e-12 | 1.85e-11 |
 | van der Pol, radau-iia-3 | 64 | 3.09e-14 | 2.19e-12 |
+| van der Pol, radau-iia-4 | 2 | 1.59e-08 | 2.80e-08 |
+| van der Pol, radau-iia-4 | 4 | 1.71e-10 | 8.07e-10 |
+| van der Pol, radau-iia-4 | 8 | 1.45e-12 | 5.42e-11 |
+| van der Pol, radau-iia-4 | 16 | 2.66e-15 | 4.07e-12 |
+| van der Pol, radau-iia-4 | 32 | 1.40e-14 | 2.66e-13 |
+| van der Pol, radau-iia-4 | 64 | 1.40e-14 | 1.78e-15 |
 | Robertson to t = 40, radau-iia-3 | 1002 | 1.59e-13 (relative, against the reference) | 4.44e-16 (mass) |
+| Robertson to t = 40, radau-iia-4 | 1002 | 1.62e-13 (relative, against the reference) | 4.44e-16 (mass) |
 
 Stiff problems with the caller's Newton (`selah_vv_firk`, R8P).

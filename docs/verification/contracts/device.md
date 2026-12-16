@@ -106,6 +106,10 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373826 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 | 1373855, 1373866 (2026-12-15) | #17's G2 tree (golden v19, the stale-dt test of `selah_vv_firk`), OpenACC and OpenMP offload; the OpenMP-offload job 1373857 before it ran past its time limit on gnode02 (36 of 64 passed, none failed), the rerun passed on gnode01 | 64/64 each: 54 passed, 10 expected failures |
 | 1373856 (2026-12-15) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1373934, 1373936 (2026-12-16) | the fully implicit interface sized by `FIRK_MAX_STAGES` (#19 0.1), OpenACC (with the device compiler's report: the 28 kernels' registers and frames the base's) and OpenMP offload; `selah_vv_firk`'s checksums the base's (1373855, 1373866) bit for bit | 64/64 each: 54 passed, 10 expected failures |
+| 1373935 (2026-12-16) | the same, single precision (`tests-nvf-oac-r4`), its checksums job 1373856's bit for bit | 62/62: 52 passed, 10 expected failures |
+| 1373939, 1373941 (2026-12-16) | the four-stage `gauss-4`, `radau-iia-4` and `lobatto-iiic-4` with the caller's solve (#19 1.1, 1.2): `selah_vv_firk`'s eight new checksums within $1.9\cdot10^{-16}$ of gfortran's host build, the others the base's bit for bit, OpenMP offload OpenACC's bit for bit | 64/64 each: 54 passed, 10 expected failures |
+| 1373940 (2026-12-16) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the

@@ -1,0 +1,13 @@
+# python3 scripts/mutation_test.py --only firk4-radau-node firk4-lobatto-first-column firk-stiffly-shortcut-gauss
+# (#19 G1, 2026-12-16, the four-stage tableaux with the caller's solve; firk-stiffly-shortcut-gauss now covers gauss-4)
+baseline green in /tmp/selah-mutants-n19-g1
+firk-stiffly-shortcut-gauss  killed by selah_test_firk_window, selah_test_golden, selah_vv_firk
+firk4-radau-node             killed by selah_test_dirk, selah_vv_firk
+firk4-lobatto-first-column   killed by selah_test_dirk, selah_test_firk_window, selah_vv_firk
+3 of 3 mutants killed
+# The construction itself (notes/dirk-imex-check.py), mutated on a copy of notes/ and checked with
+# python3 -I notes/dirk-imex-check.py:
+# - Lobatto IIIC's a_i1 = b_1 replaced by a_i1 = 0: the construction's self-test fails on the printed tableaux
+#   ("construction lobatto-iiic of lobatto-iiic-2's nodes: off the printed tableau by 0.5", lobatto-iiic-3 by 0.167);
+# - radau-iia-4's guess for its second node moved from 0.4095 to 0.75, so that root() lands on the third zero: refused
+#   ("radau-iia-4: a construction needs 4 distinct nodes").

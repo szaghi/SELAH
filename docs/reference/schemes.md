@@ -641,8 +641,8 @@ A fully implicit scheme has a full $A$: every stage depends on every other, and 
 $Y_i = u^n + \Delta t\sum_j a_{ij}R(t^n + c_j\Delta t, Y_j)$ are one coupled system of $s$ times the field's size.
 Gauss, Radau IIA and Lobatto IIIC are the collocation-type families of production stiff solvers: A-stable and
 algebraically stable (hence B-stable), with orders $2s$, $2s - 1$ and $2s - 2$ and stage orders $s$, $s$ and $s - 1$.
-`FIRK_SCHEMES` lists them (#17, D1: up to three stages); `is_fully_implicit` tells them, and they are neither in
-`RK_SCHEMES` nor in `DIRK_SCHEMES`. No stage follows from the ones before it, so they have no Butcher form
+`FIRK_SCHEMES` lists them (#17: up to three stages; #19: the four-stage members); `is_fully_implicit` tells them,
+and they are neither in `RK_SCHEMES` nor in `DIRK_SCHEMES`. No stage follows from the ones before it, so they have no Butcher form
 (`registers_needed` gives $-1$): the stepper runs them in a form of their own, an iteration window over the $s$ stages
 (#17, 1.2).
 
@@ -654,9 +654,18 @@ algebraically stable (hence B-stable), with orders $2s$, $2s - 1$ and $2s - 2$ a
 | `radau-iia-3` | 3 | 5 | 3 | yes | L-stable | 0 | yes | Ehle (1969); Hairer & Wanner (1996), IV.5; the method of Hairer's `radau5` |
 | `lobatto-iiic-2` | 2 | 2 | 1 | yes | L-stable | 0 | yes | Chipman (1971); Hairer & Wanner (1996), IV.5 |
 | `lobatto-iiic-3` | 3 | 4 | 2 | yes | L-stable | 0 | yes | Chipman (1971); Hairer & Wanner (1996), IV.5 |
+| `gauss-4` | 4 | 8 | 4 | no | A-stable, symplectic | 1 | yes | Butcher (1964), built from its nodes (#19) |
+| `radau-iia-4` | 4 | 7 | 4 | yes | L-stable | 0 | yes | Ehle (1969), built from its nodes (#19) |
+| `lobatto-iiic-4` | 4 | 6 | 3 | yes | L-stable | 0 | yes | Chipman (1971), built from its nodes (#19) |
 
-Every coefficient comes from `notes/methods/firk/<name>.json` in exact surds, checked by `notes/dirk-imex-check.py`
-in 100 digits (the order conditions to $10^{-60}$ and one of the next order missed, the stage order, stiff accuracy,
+Every coefficient of the schemes of up to three stages comes from `notes/methods/firk/<name>.json` in exact surds.
+No source prints the four-stage tableaux (Hairer & Wanner stop at three stages, and the inner nodes of `radau-iia-4`,
+the zeros of $35x^3 - 45x^2 + 15x - 1$, have no form in real surds): their JSON holds the nodes (surds, or `root()` of
+that cubic) and the family's defining conditions, and `notes/dirk-imex-check.py` builds $A$ and $b$ from them in 100
+digits: collocation, $B(s)$ and $C(s)$, for Gauss (the zeros of the shifted Legendre polynomial $P_4$) and Radau IIA
+(the zeros of $\mathrm d^3/\mathrm dx^3\,x^3(x-1)^4$); $B(s)$, $a_{i1} = b_1$ and $C(s-1)$ for Lobatto IIIC (nodes
+$0$, $(5 \mp \sqrt5)/10$, $1$). The construction is checked first on the six printed tableaux, each rebuilt from its
+own nodes within $10^{-60}$. Every tableau is then checked by `notes/dirk-imex-check.py` in 100 digits (the order conditions to $10^{-60}$ and one of the next order missed, the stage order, stiff accuracy,
 $R(-\infty)$, A-stability from the eigenvalues of $A$, and algebraic stability, $b \ge 0$ and
 $\lambda_{\min}(BA + A^TB - bb^T) \ge 0$, each against what the source states) before `selah_schemes_firk.F90` is
 generated from it; `selah_test_dirk` checks the stored coefficients' order conditions in quadruple precision. On the
@@ -1177,7 +1186,8 @@ Every family of #14's phase 4 is in the catalogue now: the downwind-biased SSP s
 #16), extrapolation and deferred correction as tableaux (D9, [above](#extrapolation), #18), and the fully implicit
 Runge–Kutta schemes (D7 = B, [above](#fully-implicit-runge–kutta-schemes), #17), with the caller's solver or SELAH's
 per-cell solve of the transformed system ([Stepper: fully implicit stages](./stepper#fully-implicit-stages)). Their
-four-stage members (Gauss 8, Radau IIA 7, Lobatto IIIC 6: two complex blocks) are a follow-up of #17 (its D1).
+four-stage members (Gauss 8, Radau IIA 7, Lobatto IIIC 6) are in the catalogue with the caller's solve (#19, 1.1);
+SELAH's per-cell solve of them, two complex blocks, follows in #19's phase 2.
 
 Out of scope by design: schemes above about 17 stages (RKC above $s = 16$, extrapolation above order 6 with Euler
 chains, IDC of order 5), ROCK2/ROCK4 (#14, D6), and anything that estimates a spectral radius on the device (#14, D2).

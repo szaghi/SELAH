@@ -321,13 +321,13 @@ Each tableau is in `notes/methods/dirk/<name>.json` with where it was read, chec
 
 ### Fully implicit Runge–Kutta schemes (issue #17)
 
-- J. C. Butcher, *Implicit Runge–Kutta processes*, Math. Comp. 18 (1964) 50–64. The Gauss methods, `gauss-2` and
-  `gauss-3`.
+- J. C. Butcher, *Implicit Runge–Kutta processes*, Math. Comp. 18 (1964) 50–64. The Gauss methods, `gauss-2`,
+  `gauss-3` and `gauss-4` (the last built from its nodes by collocation, #19).
 - B. L. Ehle, *On Padé approximations to the exponential function and A-stable methods for the numerical solution of
   initial value problems*, Research Report CSRR 2010, University of Waterloo (1969). The Radau IIA methods,
-  `radau-iia-2` and `radau-iia-3`.
-- F. H. Chipman, *A-stable Runge–Kutta processes*, BIT 11 (1971) 384–388. The Lobatto IIIC methods, `lobatto-iiic-2`
-  and `lobatto-iiic-3`.
+  `radau-iia-2`, `radau-iia-3` and `radau-iia-4` (the last built from its nodes by collocation, #19).
+- F. H. Chipman, *A-stable Runge–Kutta processes*, BIT 11 (1971) 384–388. The Lobatto IIIC methods, `lobatto-iiic-2`,
+  `lobatto-iiic-3` and `lobatto-iiic-4` (the last built from its nodes, $a_{i1} = b_1$ and $C(s-1)$, #19).
 - E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer (1996), IV.5: every tableau
   of the six as typed in `notes/methods/firk/`, in closed form; IV.12, their algebraic stability; IV.8, the
   transformed simplified Newton iteration of SELAH's solve.

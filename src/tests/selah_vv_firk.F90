@@ -10,7 +10,8 @@ program selah_vv_firk
 !<+ **Orders, non-stiff.** y' = y cos t (y = exp(sin t)) and y' = -y^3 (y = 1/sqrt(1 + 2t)) on [0, 1], 2 to 64 steps: the
 !<  last halving whose finer error is above 1e-12 (R4P: 2e-5) and still falling within 0.1 of the order, 2s for Gauss,
 !<  2s - 1 for Radau IIA, 2s - 2 for Lobatto IIIC (R4P: 0.5; a scheme whose errors meet single precision's rounding from
-!<  the first halving has none, reported).
+!<  the first halving has none, reported). The four-stage schemes (orders 8, 7, 6; #19): the floor 1e-13 (R8P), one
+!<  halving further, and on y' = -y^3, whose orders still rise within the ladder (gauss-4 7.15, 7.66, 7.86), within 0.4.
 !<+ **Van der Pol, eps = 1e-6** (y1' = y2, y2' = ((1 - y1^2) y2 - y1)/eps, y(0) = (2, -2/3 + 10 eps/81)) on [0, 1/2]:
 !<  radau-iia-3 at 2 to 64 steps against itself at 20480 steps: the differential variable y1 keeps order 2s - 1 = 5,
 !<  its last halving above 1e-13 at least 4.8 (the prototype: 4.84 .. 5.03); y2, the algebraic variable, falls toward
@@ -59,14 +60,18 @@ endif
 do n=1, size(FIRK_SCHEMES)
    call orders(trim(FIRK_SCHEMES(n)), P_COS, .false.)
    call orders(trim(FIRK_SCHEMES(n)), P_SQ, .false.)
+   ! the four-stage schemes (12 registers) with SELAH's solve enter with #19 2.3
+   if (registers_needed(trim(FIRK_SCHEMES(n)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle
    call orders(trim(FIRK_SCHEMES(n)), P_COS, .true.)
    call orders(trim(FIRK_SCHEMES(n)), P_SQ, .true.)
 enddo
 if (R_P == R8P) then
-   call vdp(.false.)
-   call robertson(.false.)
-   call vdp(.true.)
-   call robertson(.true.)
+   call vdp('radau-iia-3', .false.)
+   call robertson('radau-iia-3', .false.)
+   call vdp('radau-iia-3', .true.)
+   call robertson('radau-iia-3', .true.)
+   call vdp('radau-iia-4', .false.) ! the four-stage scheme with the caller's solve (#19, 1.2)
+   call robertson('radau-iia-4', .false.)
    call lockstep_cases
 endif
 if (failures > 0) error stop 'selah_vv_firk: failed'
@@ -79,13 +84,14 @@ contains
    integer(I4P), intent(in) :: prob   !< Problem.
    logical,      intent(in) :: selah  !< SELAH's solve, else the caller's.
    type(butcher_tableau)    :: bt
-   real(R_P)                :: y(1), err(6), pobs, floor
+   real(R_P)                :: y(1), err(6), pobs, floor, tolo
    logical                  :: seen
    integer(I4P)             :: k, nsteps, p, jj
 
    bt = butcher(scheme)
    p = bt%order
    floor = merge(1.e-12_R_P, 2.e-5_R_P, R_P == R8P)
+   if (bt%stages >= 4_I4P .and. R_P == R8P) floor = 1.e-13_R_P ! the four-stage schemes (#19): one halving further
    do k=1, 6
       nsteps = 2_I4P**k
       y = 1._R_P
@@ -109,41 +115,53 @@ contains
       print '(8X,A)', scheme//': no halving above the rounding (single precision): the order is not observable'
       return
    endif
-   call check(abs(pobs - real(p, R_P)) <= merge(0.1_R_P, 0.5_R_P, R_P == R8P), &
-              scheme//': observed order within 0.1 of the order on '//merge("y' = y cos t", "y' = -y^3   ", prob == P_COS)// &
+   tolo = merge(0.1_R_P, 0.5_R_P, R_P == R8P)
+   if (bt%stages >= 4_I4P .and. prob == P_SQ .and. R_P == R8P) tolo = 0.4_R_P ! still rising (gauss-4: 7.15, 7.66, 7.86)
+   call check(abs(pobs - real(p, R_P)) <= tolo, &
+              scheme//': observed order within '//merge('0.4', '0.1', tolo == 0.4_R_P)//' of the order on '// &
+              merge("y' = y cos t", "y' = -y^3   ", prob == P_COS)// &
               merge(' (SELAH''s solve)', '                ', selah))
    endsubroutine orders
 
-   subroutine vdp(selah)
-   !< Van der Pol, eps = 1e-6, radau-iia-3: the differential variable's order.
-   logical,     intent(in) :: selah !< SELAH's solve, else the caller's.
-   real(R_P)    :: y(2), ref(2), e1(6), e2(6), p1, p2
+   subroutine vdp(scheme, selah)
+   !< Van der Pol, eps = 1e-6, a stiffly accurate scheme (radau-iia-3, radau-iia-4): the differential variable's order.
+   character(*), intent(in) :: scheme !< Scheme.
+   logical,      intent(in) :: selah  !< SELAH's solve, else the caller's.
+   type(butcher_tableau) :: bt
+   real(R_P)     :: y(2), ref(2), e1(6), e2(6), p1, p2, pmin
    character(16) :: lab
-   integer(I4P) :: k, jj
+   character(3)  :: smin
+   integer(I4P)  :: k, jj, p
 
    lab = merge(' (SELAH''s solve)', '                ', selah)
    ref = [2._R_P, -2._R_P/3._R_P + 10._R_P/81._R_P * 1.e-6_R_P]
-   call run('radau-iia-3', P_VDP, 2_I4P, ref, 0._R_P, 0.5_R_P / 20480._R_P, 20480_I4P, selah)
+   bt = butcher(scheme)
+   p = 2_I4P * bt%stages - 1_I4P ! 2s - 1
+   pmin = real(p, R_P) - merge(0.2_R_P, 0.3_R_P, p == 5_I4P) ! radau-iia-3: >= 4.8 (#17); radau-iia-4: >= 6.7 (#19)
+   write(smin, '(F3.1)') pmin
+   call run(scheme, P_VDP, 2_I4P, ref, 0._R_P, 0.5_R_P / 20480._R_P, 20480_I4P, selah)
    do k=1, 6
       y = [2._R_P, -2._R_P/3._R_P + 10._R_P/81._R_P * 1.e-6_R_P]
-      call run('radau-iia-3', P_VDP, 2_I4P, y, 0._R_P, 0.5_R_P / real(2_I4P**k, R_P), 2_I4P**k, selah)
+      call run(scheme, P_VDP, 2_I4P, y, 0._R_P, 0.5_R_P / real(2_I4P**k, R_P), 2_I4P**k, selah)
       e1(k) = abs(y(1) - ref(1)) ; e2(k) = abs(y(2) - ref(2))
-      if (vv_report() .and. .not. selah) write(us, '(A,I6,2ES14.6)') 'vdp', 2_I4P**k, e1(k), e2(k)
+      if (vv_report() .and. .not. selah) write(us, '(A,I6,2ES14.6)') trim(merge('vdp  ', 'vdp-4', p == 5_I4P)), 2_I4P**k, &
+                                                                      e1(k), e2(k)
    enddo
    p1 = 0._R_P ; p2 = 0._R_P
    do jj=2, 6
       if (e1(jj) > 1.e-13_R_P) p1 = log(e1(jj-1) / e1(jj)) / log(2._R_P)
       if (e2(jj) > 1.e-13_R_P) p2 = log(e2(jj-1) / e2(jj)) / log(2._R_P)
    enddo
-   print '(8X,A,A,2ES25.17)', 'checksum van der Pol, radau-iia-3, 64 steps', trim(lab)//':', y
-   print '(8X,A,6ES10.2,A,F6.2)', 'van der Pol, radau-iia-3, |y1 - ref| at 2 .. 64 steps', e1, '; order', p1
-   print '(8X,A,6ES10.2,A,F6.2)', 'van der Pol, radau-iia-3, |y2 - ref| at 2 .. 64 steps', e2, '; order', p2
-   call check(p1 >= 4.8_R_P, 'van der Pol, eps = 1e-6: radau-iia-3 keeps order 5 on the differential variable (>= 4.8)'// &
-              trim(lab))
+   print '(8X,A,A,2ES25.17)', 'checksum van der Pol, '//scheme//', 64 steps', trim(lab)//':', y
+   print '(8X,A,6ES10.2,A,F6.2)', 'van der Pol, '//scheme//', |y1 - ref| at 2 .. 64 steps', e1, '; order', p1
+   print '(8X,A,6ES10.2,A,F6.2)', 'van der Pol, '//scheme//', |y2 - ref| at 2 .. 64 steps', e2, '; order', p2
+   call check(p1 >= pmin, 'van der Pol, eps = 1e-6: '//scheme//' keeps order '//achar(48 + p)// &
+              ' on the differential variable (>= '//smin//')'//trim(lab))
    endsubroutine vdp
 
-   subroutine robertson(selah)
-   !< Robertson to t = 40 by radau-iia-3, the prototype's steps.
+   subroutine robertson(scheme, selah)
+   !< Robertson to t = 40 by a stiffly accurate scheme (radau-iia-3, radau-iia-4), the prototype's steps.
+   character(*), intent(in) :: scheme !< Scheme.
    logical,   intent(in) :: selah !< SELAH's solve, else the caller's.
    real(R_P), parameter :: YREF(3) = [0.7158270687193587_R_P, 9.185534764557e-6_R_P, 0.2841637457458767_R_P]
    type(firk_run)       :: fr
@@ -152,7 +170,7 @@ contains
    logical              :: done
 
    y = [1._R_P, 0._R_P, 0._R_P] ; t = 0._R_P ; h = 1.e-6_R_P ; nsteps = 0
-   call fr_open(fr, 'radau-iia-3', P_ROB, 3_I4P, y, selah) ! one stepper for every step, the step growing
+   call fr_open(fr, scheme, P_ROB, 3_I4P, y, selah) ! one stepper for every step, the step growing
    do while (t < 40._R_P - 1.e-12_R_P)
       h = min(h, 40._R_P - t)
       call fr_start(fr, t, h)
@@ -167,12 +185,13 @@ contains
    y = fr%y
    call fr_close(fr)
    rel = maxval(abs(y - YREF) / YREF)
-   print '(8X,A,A,3ES25.17)', 'checksum Robertson, radau-iia-3, t = 40', trim(merge(' (SELAH''s solve)', '                ', &
-         selah))//':', y
+   print '(8X,A,A,3ES25.17)', 'checksum Robertson, '//scheme//', t = 40', trim(merge(' (SELAH''s solve)', &
+         '                ', selah))//':', y
    print '(8X,A,I5,A,3ES22.13,A,ES9.2,A,ES9.2)', 'Robertson, t = 40, ', nsteps, ' steps:', y, '; relative error', &
          rel, '; |sum - 1|', abs(sum(y) - 1._R_P)
-   if (vv_report() .and. .not. selah) write(us, '(A,I6,2ES14.6)') 'robertson', nsteps, rel, abs(sum(y) - 1._R_P)
-   call check(rel <= 1.e-12_R_P, 'Robertson, t = 40: radau-iia-3 within 1e-12 relative of the reference'// &
+   if (vv_report() .and. .not. selah) write(us, '(A,I6,2ES14.6)') &
+      trim(merge('robertson  ', 'robertson-4', scheme == 'radau-iia-3')), nsteps, rel, abs(sum(y) - 1._R_P)
+   call check(rel <= 1.e-12_R_P, 'Robertson, t = 40: '//scheme//' within 1e-12 relative of the reference'// &
               trim(merge(' (SELAH''s solve)', '                ', selah)))
    call check(abs(sum(y) - 1._R_P) <= 1.e-14_R_P, 'Robertson, t = 40: the mass conserved within 1e-14'// &
               trim(merge(' (SELAH''s solve)', '                ', selah)))
@@ -226,6 +245,7 @@ contains
    print '(8X,A,I5,A,ES10.2)', 'Robertson, radau-iia-3, ', k, ' steps: SELAH''s solve against the coupled block', d
    call check(d <= 1.e-14_R_P, 'Robertson: SELAH''s transformed solve gives the coupled block''s iterates (1e-14)')
    do n=1, size(FIRK_SCHEMES)
+      if (registers_needed(trim(FIRK_SCHEMES(n)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle ! the four-stage step: #19 2.3
       y(1) = 1._R_P
       d = lockstep(trim(FIRK_SCHEMES(n)), P_SQ, 1_I4P, y(1:1), 0._R_P, 0.125_R_P, 8_I4P)
       call check(d <= 1.e-14_R_P, trim(FIRK_SCHEMES(n))//": y' = -y^3, SELAH's solve gives the coupled block's iterates")

@@ -340,6 +340,8 @@ contains
    enddo
    ! v19: the fully implicit schemes of #17 with SELAH's transformed solve
    do s=1, size(FIRK_SCHEMES)
+      ! the four-stage schemes (12 registers) enter with the next golden file (#19, G2)
+      if (registers_needed(trim(FIRK_SCHEMES(s)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle
       call record('firk '//trim(FIRK_SCHEMES(s))//' solve', firk_solve_run(trim(FIRK_SCHEMES(s))))
    enddo
    endsubroutine compute_all

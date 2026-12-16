@@ -55,6 +55,7 @@ call widths(LAYOUT_V_LAST)
 block
    integer(I4P) :: k
    do k=1, size(FIRK_SCHEMES)
+      if (registers_needed(trim(FIRK_SCHEMES(k)), FORM_FULLY_IMPLICIT) > 9_I4P) cycle ! the four-stage step: #19 2.2
       call firk_widths(LAYOUT_V_FIRST, trim(FIRK_SCHEMES(k)))
       call firk_widths(LAYOUT_V_LAST, trim(FIRK_SCHEMES(k)))
    enddo

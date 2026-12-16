@@ -43,8 +43,12 @@ a_im(i,1:i)), "b_im", "b_hat_im", and "type" (I, II or ARS); "symbols" names alg
 "root(6,-18,9,-1; 0.43)" (the root of 6x^3 - 18x^2 + 9x - 1 nearest 0.43), that the coefficients may use
 ("-3/2*g**2+4*g-1/4"). A fully implicit tableau (notes/methods/firk/<name>.json, SELAH issue #17) has
 "fully_implicit": true and every row of "a" full (s entries): its A-stability takes the poles of R from A's
-eigenvalues, and its algebraic stability (b >= 0, M = BA + A^T B - bb^T >= 0) is checked against "stated". Exit
-status: 0 when every tableau passes (and every "expect": "fail" fails), 1 otherwise.
+eigenvalues, and its algebraic stability (b >= 0, M = BA + A^T B - bb^T >= 0) is checked against "stated". A fully
+implicit tableau that no source prints (the four-stage ones of SELAH issue #19) has "construction" in place of "a"
+and "b": "collocation" (Gauss, Radau IIA: C(s) and B(s) on the nodes "c") or "lobatto-iiic" (a_i1 = b_1, C(s-1),
+B(s)), and is built in 100 digits from its nodes; the construction is first checked against every printed fully
+implicit tableau, rebuilt from its own nodes within 1e-60. Exit status: 0 when every tableau passes (and every
+"expect": "fail" fails), 1 otherwise.
 """
 
 from __future__ import annotations
@@ -168,6 +172,51 @@ def coupling_count(order: int) -> int:
     return sum(1 for f in forms if colours_used(f) == {EXPLICIT, IMPLICIT})
 
 
+# ------------------------------------------------------------------------------------------------ constructions
+FAMILIES = {'gauss': 'collocation', 'radau-iia': 'collocation', 'lobatto-iiic': 'lobatto-iiic'}
+
+
+def construct(kind: str, c: list) -> tuple[list, list]:
+    """A and b of a fully implicit tableau from its nodes (SELAH issue #19), in the working precision.
+
+    collocation: B(s) and C(s), the Gauss and Radau IIA methods on their nodes (Hairer & Wanner IV.5, Theorem 5.2);
+    lobatto-iiic: B(s), a_i1 = b_1 and C(s-1) (Chipman 1971; Hairer & Wanner IV.5, (5.12))."""
+    s = len(c)
+    c = [to_mp(x) for x in c]
+    v = mp.matrix([[c[j] ** k for j in range(s)] for k in range(s)])
+    b = mp.lu_solve(v, mp.matrix([mp.mpf(1) / (k + 1) for k in range(s)]))
+    a = [[mp.mpf(0)] * s for _ in range(s)]
+    for i in range(s):
+        if kind == 'collocation':
+            row = mp.lu_solve(v, mp.matrix([c[i] ** (k + 1) / (k + 1) for k in range(s)]))
+            a[i] = [row[j] for j in range(s)]
+        elif kind == 'lobatto-iiic':
+            m = mp.matrix([[c[j] ** k for j in range(1, s)] for k in range(s - 1)])
+            row = mp.lu_solve(m, mp.matrix([c[i] ** (k + 1) / (k + 1) - b[0] * c[0] ** k for k in range(s - 1)]))
+            a[i] = [b[0]] + [row[j] for j in range(s - 1)]
+        else:
+            raise ValueError(f'construction {kind!r}: collocation or lobatto-iiic')
+    return a, [b[j] for j in range(s)]
+
+
+def construction_selftest() -> list[str]:
+    """Each printed fully implicit tableau rebuilt from its own nodes: A and b within 1e-60, else a failure line."""
+    out = []
+    for f in sorted(DATA.glob('firk/*.json')):
+        d = json.loads(f.read_text())
+        if d.get('construction'):
+            continue
+        sc = Scheme(d)
+        t = sc.tab[IMPLICIT]
+        kind = next(v for k, v in FAMILIES.items() if d['name'].startswith(k + '-'))
+        a, b = construct(kind, t['c'])
+        err = max([abs(a[i][j] - t['am'][i, j]) for i in range(sc.s) for j in range(sc.s)] +
+                  [abs(b[j] - t['wm']['b'][j]) for j in range(sc.s)])
+        if err > EXACT_TOL:
+            out.append(f"construction {kind} of {d['name']}'s nodes: off the printed tableau by {mp.nstr(err, 3)}  FAIL")
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ tableaux
 class Scheme:
     """A DIRK (one tableau, colour I) or an additive pair (E and I) as published."""
@@ -190,6 +239,19 @@ class Scheme:
 
     def read(self, data, sfx, strict):
         s = self.s
+        if data.get('construction'):  # built from its nodes (#19): no printed A or b
+            if 'a' in data or 'b' in data:
+                raise ValueError(f'{self.name}: a constructed tableau has no printed a or b')
+            c = [parse(x, self.symbols) for x in data['c']]
+            if len(c) != s or len({to_mp(x) for x in c}) != s:
+                raise ValueError(f'{self.name}: a construction needs {s} distinct nodes')
+            a, b = construct(data['construction'], c)
+            t = {'a': a, 'c': c, 'w': {'b': b}}
+            t['all'] = [x for r in a for x in r] + t['c'] + b
+            t['am'] = mp.matrix(a)
+            t['cm'] = [to_mp(x) for x in t['c']]
+            t['wm'] = {'b': list(b)}
+            return t
         rows = data['a' + sfx]
         full = bool(data.get('fully_implicit'))
         want = [s if full else (i if strict else i + 1) for i in range(s)]
@@ -886,11 +948,12 @@ module selah_schemes_firk
 !< SELAH, L0: the fully implicit Runge–Kutta tableaux of issue #17 (generated: do not edit).
 !<
 !< Written by `python3 -I notes/dirk-imex-check.py --module-firk > src/lib/selah_schemes_firk.F90` from the published
-!< coefficients in `notes/methods/firk/<name>.json`, after it has checked each tableau against every order condition up
-!< to its order in 100-digit arithmetic (and its stage order, stiff accuracy, stiff limits and algebraic stability
-!< against what its source states). Rationals whose numerator and denominator are exact in single precision are typed
-!< p/q; every other coefficient as 40 significant digits, rounded once by the compiler. A is full: every stage couples
-!< every other. The scheme names and FIRK_SCHEMES live in selah_schemes, whose `butcher` reaches `butcher_firk`.
+!< coefficients in `notes/methods/firk/<name>.json` (the four-stage tableaux of #19, which no source prints: A and b
+!< built from the nodes by the family's defining conditions), after it has checked each tableau against every order
+!< condition up to its order in 100-digit arithmetic (and its stage order, stiff accuracy, stiff limits and algebraic
+!< stability against what its source states). Rationals whose numerator and denominator are exact in single precision
+!< are typed p/q; every other coefficient as 40 significant digits, rounded once by the compiler. A is full: every stage
+!< couples every other. The scheme names and FIRK_SCHEMES live in selah_schemes, whose `butcher` reaches `butcher_firk`.
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
 use selah_tableaux, only : butcher_tableau
@@ -992,12 +1055,15 @@ def main() -> int:
         print('no tableau found')
         return 1
     bad = 0
+    built = construction_selftest()
+    print('\n'.join(built) if built else 'construction: every printed fully implicit tableau rebuilt from its nodes '
+          'within 1e-60')
     for d in data:
         good, lines = check(d)
         print('\n'.join(lines))
         bad += not good
     print(f'{len(data)} tableaux, {len(data) - bad} as expected, {bad} not')
-    return 1 if bad else 0
+    return 1 if bad or built else 0
 
 
 if __name__ == '__main__':

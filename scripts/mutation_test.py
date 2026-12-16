@@ -464,6 +464,10 @@ MUTANTS = [
      'if (all(self%bt%a(s,:) == self%bt%b)) then', 'if (.true.) then'),
     ('firk-window-state', L + 'selah_stepper.F90', 'subroutine begin_iteration_r5(self, it, bx, q, mask, mask_comp)',
      'call selah_axpy_to(bx, 1._R_P, self%regs', 'call selah_axpy_to(bx, 0.5_R_P, self%regs'),
+    # #19 phase 1: the four-stage tableaux built from their nodes (G1); firk-stiffly-shortcut-gauss covers gauss-4
+    ('firk4-radau-node', L + 'selah_schemes_firk.F90', "case('radau-iia-4')", 'bt%c(2) = ', 'bt%c(2) = 1.0001_R_P * '),
+    ('firk4-lobatto-first-column', L + 'selah_schemes_firk.F90', "case('lobatto-iiic-4')", 'bt%a(2,1) = ',
+     'bt%a(2,1) = 0._R_P * '),
     # #17 phase 2: SELAH's transformed solve (G2)
     ('firk-transform-swap', L + 'selah_stepper.F90', 'subroutine solve_iteration(', 'self%fi_t, self%fi_ti,',
      'self%fi_ti, self%fi_t,'),

@@ -81,9 +81,10 @@ steps), use the [scheme picker](/#pick-a-scheme) on the home page.
     `sspirk-143`, `sspirk-153`, `sspirk-163` (not A-stable).
 - **[Fully implicit Runge–Kutta](/reference/schemes#fully-implicit-runge–kutta-schemes)**: the $s$ stages one coupled
   system; their tableaux (#17), run by the stepper's iteration window, solved by you or by SELAH per cell.
-  - *Gauss*: `gauss-2`, `gauss-3` (orders 4 and 6, A-stable, symplectic).
-  - *Radau IIA*: `radau-iia-2`, `radau-iia-3` (orders 3 and 5, L-stable, stiffly accurate).
-  - *Lobatto IIIC*: `lobatto-iiic-2`, `lobatto-iiic-3` (orders 2 and 4, L-stable, stiffly accurate).
+  - *Gauss*: `gauss-2`, `gauss-3`, `gauss-4` (orders 4, 6 and 8, A-stable, symplectic).
+  - *Radau IIA*: `radau-iia-2`, `radau-iia-3`, `radau-iia-4` (orders 3, 5 and 7, L-stable, stiffly accurate).
+  - *Lobatto IIIC*: `lobatto-iiic-2`, `lobatto-iiic-3`, `lobatto-iiic-4` (orders 2, 4 and 6, L-stable, stiffly
+    accurate). The four-stage members (#19) run with your solver; SELAH's per-cell solve covers up to three stages.
 - **[IMEX pairs](/reference/schemes#imex-schemes)**: $y' = R^{\mathrm E} + R^{\mathrm I}$, a non-stiff term explicit and
   a stiff one implicit on the same stages; the implicit part solved as a DIRK's ([IMEX pairs](/cookbook/imex)).
   - *Ascher, Ruuth and Spiteri*: `ars-111` (forward–backward Euler), `ars-121`, `ars-122`, `ars-222`, `ars-232`,

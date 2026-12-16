@@ -1002,10 +1002,13 @@ pr-ssp3-332        imex      True       -0.129103  no
 pr-ssp3-433        imex      True       -0.154973  no
 gauss-2            firk      True             0.0  yes
 gauss-3            firk      True    -1.37511e-62  yes
+gauss-4            firk      True    -1.69078e-61  yes
 lobatto-iiic-2     firk      True     3.88938e-62  yes
 lobatto-iiic-3     firk      True     2.43087e-63  yes
+lobatto-iiic-4     firk      True    -1.20683e-61  yes
 radau-iia-2        firk      True     9.72346e-63  yes
 radau-iia-3        firk      True    -1.02908e-62  yes
+radau-iia-4        firk      True    -2.28778e-61  yes
 backward-euler, gauss-1, and Gauss, Radau IIA and Lobatto IIIC algebraically stable, trapezoid not (Hairer & Wanner II, IV.12); crouzeix-3 computed stable (M singular, lambda_min 0 to 60 digits), kept as a check; a planted b_2 < 0 rejected: ok
 
 168 tableaux, 64 with C > 0: alexander-2, backward-euler, euler, gauss-1, heun-2, heun-euler-21, pkd-53-3s, ralston-2, rdpk-32-3s, ssp-104, ssp-22, ssp-33, ssp-43, ssp-53, ssp-54, ssp-63, sspirk-102, sspirk-103, sspirk-112, sspirk-113, sspirk-122, sspirk-123, sspirk-132, sspirk-133, sspirk-142, sspirk-143, sspirk-152, sspirk-153, sspirk-162, sspirk-163, sspirk-22, sspirk-23, sspirk-32, sspirk-33, sspirk-42, sspirk-43, sspirk-52, sspirk-53, sspirk-62, sspirk-63, sspirk-72, sspirk-73, sspirk-82, sspirk-83, sspirk-92, sspirk-93, ssprk-102, ssprk-112, ssprk-122, ssprk-132, ssprk-142, ssprk-152, ssprk-162, ssprk-163, ssprk-32, ssprk-42, ssprk-52, ssprk-62, ssprk-72, ssprk-82, ssprk-92, ssprk-93, tr-bdf2, trapezoid

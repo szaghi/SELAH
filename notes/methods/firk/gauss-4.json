@@ -1,0 +1,29 @@
+{
+ "name": "gauss-4",
+ "title": "The four-stage Gauss method, order 8",
+ "source": "Butcher, Implicit Runge-Kutta processes, Math. Comp. 18 (1964) 50-64",
+ "provenance": "Constructed from the family's defining conditions (no table of four stages is printed in Hairer & Wanner IV.5): the nodes are the zeros of the shifted Legendre polynomial P_4 (nested surds), A and b the collocation conditions C(4) and B(4), built in 100 digits by notes/dirk-imex-check.py.",
+ "fully_implicit": true,
+ "construction": "collocation",
+ "exact": true,
+ "digits": null,
+ "stages": 4,
+ "order": 8,
+ "embedded_order": 0,
+ "c": [
+  "(1-sqrt((3+2*sqrt(6/5))/7))/2",
+  "(1-sqrt((3-2*sqrt(6/5))/7))/2",
+  "(1+sqrt((3-2*sqrt(6/5))/7))/2",
+  "(1+sqrt((3+2*sqrt(6/5))/7))/2"
+ ],
+ "stated": {
+  "stage_order": 4,
+  "stiffly_accurate": false,
+  "A_stable": true,
+  "L_stable": false,
+  "R_inf": "1",
+  "algebraically_stable": true
+ },
+ "note": "Symplectic and symmetric; R(-inf) = 1.",
+ "cite": "Butcher (1964); Hairer & Wanner (1996), IV.5"
+}

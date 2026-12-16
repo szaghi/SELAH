@@ -110,7 +110,9 @@ def fmt(x: float) -> str:
 
 
 def orders(steps: list[int], errs: list[float]) -> list[float]:
-    return [math.log(errs[i] / errs[i + 1]) / math.log(steps[i + 1] / steps[i]) for i in range(len(errs) - 1)]
+    """The observed order of each refinement; nan where an error is exactly 0 (gauss-4 at 64 steps, #19)."""
+    return [math.log(errs[i] / errs[i + 1]) / math.log(steps[i + 1] / steps[i]) if errs[i] > 0 and errs[i + 1] > 0
+            else math.nan for i in range(len(errs) - 1)]
 
 
 def pairs(r: list[str], start: int, count: int) -> tuple[list[int], list[float]]:
@@ -1003,7 +1005,7 @@ class Figures:
 
     def firk(self) -> None:
         """A14: the fully implicit schemes with the caller's solve: orders on two non-stiff problems, and radau-iia-3
-        on van der Pol (eps = 1e-6), differential and algebraic variables (R8P report data)."""
+        and radau-iia-4 (#19) on van der Pol (eps = 1e-6), differential and algebraic variables (R8P report data)."""
         if not self.has('firk-orders.dat', 'firk-stiff.dat'):
             return
         colours = LINES_DARK if self.dark else LINES_LIGHT
@@ -1015,11 +1017,13 @@ class Figures:
             err = [ffloat(r[4 + 2 * k]) for k in range(6)]
             label = "y' = y cos t" if prob == 'cos' else "y' = -y^3"
             obs = orders(steps, err)
-            last = next((o for s, e, o in zip(steps[1:][::-1], err[1:][::-1], obs[::-1]) if e > 1e-12), obs[-1])
+            floor = 1e-13 if name.endswith('-4') else 1e-12  # the four-stage schemes: one halving further (#19)
+            last = next((o for s, e, o in zip(steps[1:][::-1], err[1:][::-1], obs[::-1]) if e > floor), obs[-1])
             body.append([f'`{name}`', label, str(p), fmt(err[0]), fmt(err[-1]), f'{last:.2f}'])
-            if prob == 'cube':  # the family the colour, two stages dashed, three solid
+            if prob == 'cube':  # the family the colour, two stages dashed, three solid, four dotted
                 fam = {'gauss': 0, 'radau': 3, 'lobat': 1}[name[:5]]
-                axs[0].loglog(steps, err, {0: 'o', 3: '^', 1: 's'}[fam] + ('--' if name.endswith('-2') else '-'), color=colours[fam],
+                line = {'2': '--', '3': '-', '4': ':'}[name[-1]]
+                axs[0].loglog(steps, err, {0: 'o', 3: '^', 1: 's'}[fam] + line, color=colours[fam],
                               mfc='none', ms=4, lw=1.0, label=f'{name} (order {p})')
         axs[0].set_title("$y' = -y^3$ on $[0, 1]$: error at $t = 1$", fontsize=10)
         axs[0].set_xlabel('steps')
@@ -1028,13 +1032,17 @@ class Figures:
         axs[0].legend(fontsize=7)
         rows = self.rows('firk-stiff.dat')
         vdp = [r for r in rows if r[0] == 'vdp']
+        vdp4 = [r for r in rows if r[0] == 'vdp-4']  # radau-iia-4 (#19, 1.2)
         steps = [int(r[1]) for r in vdp]
         for k, (col, lab) in enumerate(((2, 'differential $y_1$'), (3, 'algebraic $y_2$'))):
             axs[1].loglog(steps, [ffloat(r[col]) for r in vdp], 'os'[k] + '-', color=colours[k], mfc='none', ms=5,
-                          lw=1.0, label=lab)
+                          lw=1.0, label=f'radau-iia-3, {lab}')
+            if vdp4:
+                axs[1].loglog([int(r[1]) for r in vdp4], [ffloat(r[col]) for r in vdp4], 'os'[k] + ':',
+                              color=colours[k], mfc='none', ms=5, lw=1.0, label=f'radau-iia-4, {lab}')
         slope_guide(axs[1], steps, ffloat(vdp[0][2]), 5, 'order 5')
         slope_guide(axs[1], steps, ffloat(vdp[0][3]), 3, 'order 3')
-        axs[1].set_title(r'van der Pol, $\varepsilon = 10^{-6}$, radau-iia-3, against 20480 steps', fontsize=10)
+        axs[1].set_title(r'van der Pol, $\varepsilon = 10^{-6}$, Radau IIA, against 20480 steps', fontsize=10)
         axs[1].set_xlabel('steps on $[0, 1/2]$')
         axs[1].set_ylabel('error at $t = 1/2$')
         axs[1].grid(alpha=0.3, which='both')
@@ -1046,12 +1054,14 @@ class Figures:
             ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
         self.save(fig, 'firk')
         self.table('firk-orders', ['Scheme', 'Problem', 'Order', 'Error at 2 steps', 'Error at 64 steps',
-                                   'Observed (last halving above 1e-12)'], body,
+                                   'Observed (last halving above 1e-12; four stages 1e-13)'], body,
                    'The caller solves the coupled stages by simplified Newton through the iteration window '
                    '(`selah_vv_firk`).')
         sb = [['van der Pol, radau-iia-3', r[1], fmt(ffloat(r[2])), fmt(ffloat(r[3]))] for r in vdp]
-        sb += [['Robertson to t = 40, radau-iia-3', r[1], f'{fmt(ffloat(r[2]))} (relative, against the reference)',
-                f'{fmt(ffloat(r[3]))} (mass)'] for r in rows if r[0] == 'robertson']
+        sb += [['van der Pol, radau-iia-4', r[1], fmt(ffloat(r[2])), fmt(ffloat(r[3]))] for r in vdp4]
+        for key, name in (('robertson', 'radau-iia-3'), ('robertson-4', 'radau-iia-4')):
+            sb += [[f'Robertson to t = 40, {name}', r[1], f'{fmt(ffloat(r[2]))} (relative, against the reference)',
+                    f'{fmt(ffloat(r[3]))} (mass)'] for r in rows if r[0] == key]
         self.table('firk-stiff', ['Case', 'Steps', 'Error, y1', 'Error, y2'], sb,
                    'Stiff problems with the caller\'s Newton (`selah_vv_firk`, R8P).')
 
