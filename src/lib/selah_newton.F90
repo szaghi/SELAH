@@ -31,6 +31,7 @@ module selah_newton
 !< last one). Every array is device resident in a device build; no mask (a masked cell's residual is the caller's).
 use penf, only : I4P
 use selah_kind_parameters, only : R_P
+use selah_schemes_firk_transform, only : FIRK_MAX_STAGES
 use selah_box, only : box, component_dim, LAYOUT_V_LAST
 implicit none
 private
@@ -248,8 +249,10 @@ contains
    type(box),    intent(in)           :: bx                   !< Box.
    integer(I4P), intent(in)           :: s                    !< Stages, 2 or 3.
    real(R_P),    intent(in)           :: dt                   !< Time step.
-   real(R_P),    intent(in)           :: t(3,3), ti(3,3)      !< T and T^-1 (the leading s x s part).
-   real(R_P),    intent(in)           :: gam, alp, bet        !< Lambda's real eigenvalue (s = 3) and complex pair.
+   real(R_P),    intent(in)           :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES)  !< T (the leading s x s part).
+   real(R_P),    intent(in)           :: ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES) !< T^-1 (the leading s x s part).
+   real(R_P),    intent(in)           :: gam                  !< Lambda's real eigenvalue (s = 3).
+   real(R_P),    intent(in)           :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2) !< Its complex pairs (the first).
    real(R_P),    intent(inout)        :: z(SELAH_BOUNDS,1:)   !< Stage increments, updated.
    real(R_P),    intent(in)           :: r(SELAH_BOUNDS,1:)   !< Residuals R(Y_j).
    real(R_P),    intent(in)           :: y(SELAH_BOUNDS,1:)   !< Stage states Y_j.

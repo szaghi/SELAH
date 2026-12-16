@@ -671,7 +671,8 @@ eigenvalues of $A^{-1}$ (Butcher 1976; Hairer & Wanner II, IV.8): $T^{-1}A^{-1}T
 real eigenvalue $\gamma$ (three stages) and one complex pair $\alpha \pm i\beta$. A simplified Newton iteration is then
 one real $m \times m$ system $(\gamma/\Delta t\,I - J)$ and one complex one $((\alpha - i\beta)/\Delta t\,I - J)$ per cell,
 in place of one $sm \times sm$ system. `firk_transformation(name, t, ti, gam, alp, bet, ok)` gives $T$, $T^{-1}$ and the
-eigenvalues, computed in 100 digits by `notes/fully-implicit-check.py` ($T^{-1}A^{-1}T - \Lambda$ below $10^{-30}$ there,
+eigenvalues (`t` and `ti` of `FIRK_MAX_STAGES` × `FIRK_MAX_STAGES`, the pairs `alp(k)` and `bet(k)` of
+`FIRK_MAX_STAGES/2`, the leading parts set; #19, 0.1), computed in 100 digits by `notes/fully-implicit-check.py` ($T^{-1}A^{-1}T - \Lambda$ below $10^{-30}$ there,
 and below $2\cdot10^{-16}$ relative with the values rounded to double precision) and typed into
 `selah_schemes_firk_transform.F90`: nothing is decomposed at run time.
 

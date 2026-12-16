@@ -252,7 +252,7 @@ use selah_storage
 use selah_box
 use selah_kernels
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
-use selah_schemes_firk_transform, only : firk_transformation
+use selah_schemes_firk_transform, only : FIRK_MAX_STAGES, firk_transformation
 use selah_newton, only : newton_firk_update
 use selah_kernels_constraint, only : step_constraint_box
 use selah_kernels_box, only : axpy_chain_box, shu_osher_2r_start_box, shu_osher_2r_start_err_box, &
@@ -420,11 +420,11 @@ type :: stepper
    integer(I4P)                :: fi_last = 0_I4P         !< The last window closed in the step, 0 before the first.
    real(R_P),    pointer       :: fi_w_d(:) => null()     !< The update's weights d = A^-T b over the Z_i, device.
    integer(I4P)                :: fi_m = 0_I4P            !< SELAH's solve: windows allowed per step; 0: the caller's.
-   real(R_P)                   :: fi_t(3,3) = 0._R_P      !< T of T^-1 A^-1 T = Lambda (firk_transformation).
-   real(R_P)                   :: fi_ti(3,3) = 0._R_P     !< T^-1.
+   real(R_P)                   :: fi_t(FIRK_MAX_STAGES,FIRK_MAX_STAGES) = 0._R_P !< T of T^-1 A^-1 T = Lambda (firk_transformation).
+   real(R_P)                   :: fi_ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES) = 0._R_P !< T^-1.
    real(R_P)                   :: fi_gam = 0._R_P         !< Lambda's real eigenvalue (3 stages).
-   real(R_P)                   :: fi_alp = 0._R_P         !< Lambda's complex pair alp +- i bet.
-   real(R_P)                   :: fi_bet = 0._R_P         !< Its imaginary part, > 0.
+   real(R_P)                   :: fi_alp(FIRK_MAX_STAGES/2) = 0._R_P !< Lambda's complex pairs alp +- i bet.
+   real(R_P)                   :: fi_bet(FIRK_MAX_STAGES/2) = 0._R_P !< Their imaginary parts, > 0.
    real(R_P)                   :: fi_dt = 0._R_P          !< The step's dt, from its first solve_iteration; 0 before.
    contains
       procedure, pass(self) :: initialize

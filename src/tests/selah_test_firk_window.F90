@@ -52,10 +52,11 @@ do n=1, size(FIRK_SCHEMES)
    call transformation(trim(FIRK_SCHEMES(n)))
 enddo
 block
-   real(R_P) :: t(3,3), ti(3,3), gam, alp, bet
+   real(R_P) :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES), ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES), gam
+   real(R_P) :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2)
    logical   :: ok
    call firk_transformation('radau-iia-x', t, ti, gam, alp, bet, ok)
-   call check(.not. ok .and. all(t == 0._R_P) .and. bet == 0._R_P, &
+   call check(.not. ok .and. all(t == 0._R_P) .and. all(bet == 0._R_P), &
               'firk_transformation of a name that is not a FIRK: ok false, every value zero')
 endblock
 if (failures > 0) error stop 'selah_test_firk_window: failed'
@@ -176,9 +177,11 @@ contains
    !< T^-1 A^-1 T = Lambda and T T^-1 = I for the typed transformation of one scheme (#17, 2.1).
    character(*), intent(in) :: scheme !< Scheme.
    type(butcher_tableau)    :: bt
-   real(R_P)                :: t(3,3), ti(3,3), gam, alp, bet, lam(3,3), e(3), err, ide
+   real(R_P)                :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES), ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES), gam, err, ide
+   real(R_P)                :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2)
+   real(R_P)                :: lam(FIRK_MAX_STAGES,FIRK_MAX_STAGES), e(FIRK_MAX_STAGES)
    real(R_P), allocatable   :: ainv(:,:), r(:,:)
-   integer(I4P)             :: s, jj, o
+   integer(I4P)             :: s, jj, o, k
    logical                  :: ok
 
    bt = butcher(scheme)
@@ -190,9 +193,11 @@ contains
       call solve_lin(bt%a, e(1:s), ainv(:,jj))
    enddo
    lam = 0._R_P
-   o = s - 2_I4P
-   if (s == 3_I4P) lam(1,1) = gam
-   lam(o+1,o+1) = alp ; lam(o+1,o+2) = bet ; lam(o+2,o+1) = -bet ; lam(o+2,o+2) = alp
+   if (mod(s, 2_I4P) == 1_I4P) lam(1,1) = gam ! the real eigenvalue first, then the pairs (#19, 0.1)
+   do k=1, s / 2_I4P
+      o = mod(s, 2_I4P) + 2_I4P * (k - 1_I4P)
+      lam(o+1,o+1) = alp(k) ; lam(o+1,o+2) = bet(k) ; lam(o+2,o+1) = -bet(k) ; lam(o+2,o+2) = alp(k)
+   enddo
    r = matmul(ti(1:s,1:s), matmul(ainv, t(1:s,1:s))) - lam(1:s,1:s)
    err = maxval(abs(r)) / maxval(abs(lam))
    r = matmul(t(1:s,1:s), ti(1:s,1:s))
@@ -200,7 +205,8 @@ contains
       r(jj,jj) = r(jj,jj) - 1._R_P
    enddo
    ide = maxval(abs(r))
-   call check(ok .and. bet > 0._R_P .and. err <= 64._R_P * epsilon(1._R_P) .and. ide <= 64._R_P * epsilon(1._R_P) .and. &
+   call check(ok .and. all(bet(1:s/2) > 0._R_P) .and. err <= 64._R_P * epsilon(1._R_P) .and. &
+              ide <= 64._R_P * epsilon(1._R_P) .and. &
               all(t(s+1:,:) == 0._R_P) .and. all(t(:,s+1:) == 0._R_P), &
               scheme//': the typed T^-1 A^-1 T = Lambda and T T^-1 = I within 64 eps (bet > 0)')
    endsubroutine transformation

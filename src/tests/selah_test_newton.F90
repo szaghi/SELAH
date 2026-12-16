@@ -176,7 +176,8 @@ contains
    real(R_P), pointer       :: jac(:,:,:,:,:,:)=>null()
    real(R_P), allocatable   :: hz(:,:,:,:,:,:), hz0(:,:,:,:,:,:), hr(:,:,:,:,:,:), hy(:,:,:,:,:,:), hj(:,:,:,:,:,:)
    real(R_P), allocatable   :: ainv(:,:), big(:,:), rhs(:), e(:)
-   real(R_P)                :: t(3,3), ti(3,3), gam, alp, bet, dmax, dref, err, scl, x
+   real(R_P)                :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES), ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES), gam
+   real(R_P)                :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2), dmax, dref, err, scl, x
    integer(I4P)             :: i, n, c, v, w, ii, jj, s, nn, ierr, ub(5), ro, co
    logical                  :: last, ok
 

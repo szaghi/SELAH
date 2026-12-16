@@ -1763,6 +1763,8 @@ EXAMPLES_EXEMPT: dict[str, str] = {
     'firk_transformation': "#17 2.1: the typed T, T^-1 and eigenvalues of a fully implicit scheme, which "
                            "stepper%solve_iteration reads; Schemes tabulates them, and a caller needs them only to "
                            "write its own transformed solve",
+    'FIRK_MAX_STAGES': "#19 0.1: the size of firk_transformation's and newton_firk_update's arrays, for a caller "
+                       "that writes its own transformed solve (as firk_transformation itself)",
     'downwind_ssp_coefficient': "#16 1.3: the stepper calls it for a downwind scheme's ssp_coefficient(), which the "
                                 "downwind example prints",
     'R4P': "PENF's single-precision kind, re-exported for the caller's declarations; no SELAH procedure takes it (the "

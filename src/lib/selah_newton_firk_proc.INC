@@ -5,8 +5,10 @@
    ! the elimination unrolled; 8 and 16 the classes above, the loops to the box's nc).
    type(box),    intent(in)    :: bx                     !< Box.
    real(R_P),    intent(in)    :: dt                     !< Time step.
-   real(R_P),    intent(in)    :: t(3,3), ti(3,3)        !< T and T^-1 (the leading FK_S x FK_S part).
-   real(R_P),    intent(in)    :: gam, alp, bet          !< Lambda's real eigenvalue and complex pair.
+   real(R_P),    intent(in)    :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES)  !< T (the leading FK_S x FK_S part).
+   real(R_P),    intent(in)    :: ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES) !< T^-1.
+   real(R_P),    intent(in)    :: gam                    !< Lambda's real eigenvalue.
+   real(R_P),    intent(in)    :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2) !< Its complex pairs.
    real(R_P),    intent(in)    :: atol, rtol             !< Tolerances of the correction's scale.
    real(R_P),    intent(inout) :: z(SELAH_BOUNDS,1:)     !< Stage increments Z_j, updated.
    real(R_P),    intent(in)    :: r(SELAH_BOUNDS,1:)     !< Residuals R(Y_j).
@@ -57,7 +59,7 @@
    if (size(z, dim=6) < FK_S .or. size(r, dim=6) < FK_S .or. size(y, dim=6) < FK_S) &
       error stop 'selah_newton: z, r and y need one register per stage'
    ! p = Lambda T^-1 / dt; the pair's rows of Lambda are [alp bet; -bet alp], the real eigenvalue's [gam 0 0]
-   gdt = gam / dt ; adt = alp / dt ; bdt = bet / dt
+   gdt = gam / dt ; adt = alp(1) / dt ; bdt = bet(1) / dt
 #if FK_S == 3
    t11 = t(1,1) ; t12 = t(1,2) ; t13 = t(1,3) ; t21 = t(2,1) ; t22 = t(2,2) ; t23 = t(2,3)
    t31 = t(3,1) ; t32 = t(3,2) ; t33 = t(3,3)

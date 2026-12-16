@@ -9,23 +9,30 @@ module selah_schemes_firk_transform
 !< eigenvector of gam (3 stages) and the real and imaginary parts of the eigenvector of alp + i bet, each with last entry
 !< 1. With them, SELAH's per-cell solve of the coupled stages (selah_newton, #17's 2.2) is one real m x m system per
 !< real eigenvalue, (gam/dt - J), and one complex one, ((alp - i bet)/dt - J). Every value as 40 significant digits,
-!< rounded once by the compiler (D2 of #14: no eigen-decomposition at run time).
+!< rounded once by the compiler (D2 of #14: no eigen-decomposition at run time). The arrays are sized by
+!< FIRK_MAX_STAGES (#19, 0.1): T and T^-1 FIRK_MAX_STAGES x FIRK_MAX_STAGES, the pairs' alp(k) and bet(k)
+!< FIRK_MAX_STAGES/2, so that a caller declaring its arrays with it is unchanged when more stages enter.
+use penf, only : I4P
 use selah_kind_parameters, only : R_P
 implicit none
 private
+public :: FIRK_MAX_STAGES
 public :: firk_transformation
+
+integer(I4P), parameter :: FIRK_MAX_STAGES = 4_I4P !< The most stages of a scheme with a typed transformation.
 
 contains
    pure subroutine firk_transformation(scheme, t, ti, gam, alp, bet, ok)
-   !< T, T^-1 (the leading s x s part of 3 x 3 arrays, zero elsewhere) and Lambda's gam (0 for 2 stages), alp and bet of
-   !< one of these schemes; ok false (and every value zero) if the name is not one of them.
-   character(*), intent(in)  :: scheme  !< Scheme name.
-   real(R_P),    intent(out) :: t(3,3)  !< T.
-   real(R_P),    intent(out) :: ti(3,3) !< T^-1.
-   real(R_P),    intent(out) :: gam     !< The real eigenvalue of A^-1 (3 stages; 0 for 2).
-   real(R_P),    intent(out) :: alp     !< Real part of the complex pair.
-   real(R_P),    intent(out) :: bet     !< Imaginary part of the complex pair, > 0.
-   logical,      intent(out) :: ok      !< The scheme is one of these.
+   !< T, T^-1 (the leading s x s part, zero elsewhere), Lambda's real eigenvalue gam (0 for an even s) and its complex
+   !< pairs alp(k) +- i bet(k) (the first s/2, zero elsewhere) of one of these schemes; ok false (and every value zero)
+   !< if the name is not one of them.
+   character(*), intent(in)  :: scheme                                 !< Scheme name.
+   real(R_P),    intent(out) :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES)    !< T.
+   real(R_P),    intent(out) :: ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES)   !< T^-1.
+   real(R_P),    intent(out) :: gam                                    !< The real eigenvalue of A^-1 (odd s; else 0).
+   real(R_P),    intent(out) :: alp(FIRK_MAX_STAGES/2)                 !< Real parts of the complex pairs.
+   real(R_P),    intent(out) :: bet(FIRK_MAX_STAGES/2)                 !< Imaginary parts of the pairs, > 0.
+   logical,      intent(out) :: ok                                     !< The scheme is one of these.
 
    t = 0._R_P
    ti = 0._R_P
@@ -38,8 +45,8 @@ contains
       ! T^-1 A^-1 T = Lambda in 100 digits (Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5)
       ok = .true.
       gam = 0._R_P
-      alp = 3.0_R_P
-      bet = 1.732050807568877293527446341505872366943_R_P
+      alp(1) = 3.0_R_P
+      bet(1) = 1.732050807568877293527446341505872366943_R_P
       t(1,1) = 0._R_P
       t(1,2) = -0.2679491924311227064725536584941276330572_R_P
       t(2,1) = 1.0_R_P
@@ -52,8 +59,8 @@ contains
       ! T^-1 A^-1 T = Lambda in 100 digits (Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5)
       ok = .true.
       gam = 4.644370709252171185822941421408063969863_R_P
-      alp = 3.677814645373914407088529289295968015068_R_P
-      bet = 3.508761919567443321903661209182446413835_R_P
+      alp(1) = 3.677814645373914407088529289295968015068_R_P
+      bet(1) = 3.508761919567443321903661209182446413835_R_P
       t(1,1) = 0.07215185205520017032081769924397448153886_R_P
       t(1,2) = -0.08224123057363067064866206597516279862662_R_P
       t(1,3) = 0.06012073861930850173085948921438791619994_R_P
@@ -76,8 +83,8 @@ contains
       ! T^-1 A^-1 T = Lambda in 100 digits (Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5)
       ok = .true.
       gam = 0._R_P
-      alp = 1.0_R_P
-      bet = 1.0_R_P
+      alp(1) = 1.0_R_P
+      bet(1) = 1.0_R_P
       t(1,1) = 0._R_P
       t(1,2) = -1.0_R_P
       t(2,1) = 1.0_R_P
@@ -90,8 +97,8 @@ contains
       ! T^-1 A^-1 T = Lambda in 100 digits (Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5)
       ok = .true.
       gam = 2.625816818958466716011888933765283331279_R_P
-      alp = 1.68709159052076664199405553311735833436_R_P
-      bet = 2.508731754924880510838743672432351514192_R_P
+      alp(1) = 1.68709159052076664199405553311735833436_R_P
+      bet(1) = 2.508731754924880510838743672432351514192_R_P
       t(1,1) = 0.455410041101028467211172034828748294958_R_P
       t(1,2) = -0.602705020550514233605586017414374147479_R_P
       t(1,3) = 0.4309321229203225731070721341350345638889_R_P
@@ -114,8 +121,8 @@ contains
       ! T^-1 A^-1 T = Lambda in 100 digits (Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5)
       ok = .true.
       gam = 0._R_P
-      alp = 2.0_R_P
-      bet = 1.41421356237309504880168872420969807857_R_P
+      alp(1) = 2.0_R_P
+      bet(1) = 1.41421356237309504880168872420969807857_R_P
       t(1,1) = 0.1111111111111111111111111111111111111111_R_P
       t(1,2) = -0.3142696805273544552892641609354884619044_R_P
       t(2,1) = 1.0_R_P
@@ -128,8 +135,8 @@ contains
       ! T^-1 A^-1 T = Lambda in 100 digits (Hairer & Wanner, Solving ODEs II (2nd ed., Springer 1996), Section IV.5)
       ok = .true.
       gam = 3.637834252744495732208418513577775797946_R_P
-      alp = 2.681082873627752133895790743211112101027_R_P
-      bet = 3.050430199247410569426377624787567904441_R_P
+      alp(1) = 2.681082873627752133895790743211112101027_R_P
+      bet(1) = 3.050430199247410569426377624787567904441_R_P
       t(1,1) = 0.09443876248897524148749007950641658628681_R_P
       t(1,2) = -0.1412552950209542084279903838077973094093_R_P
       t(1,3) = 0.03002919410514742449186111708905386666838_R_P
