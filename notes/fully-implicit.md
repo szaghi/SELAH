@@ -91,7 +91,8 @@ $T$'s condition grows with $s$ (about 116 for `gauss-4`, 72 for `radau-iia-4`, 2
 
 SELAH's solve keeps the transformed blocks in registers: on the A30 (CUDA 12.9, job 1373796) the per-cell kernel has
 no stack frame at widths 1 to 5, for 62 to 186 registers, where the prototype's loop form had 720 B at $m = 5$ and the
-real Newton block of the same widths has up to 240 B ([Performance](../docs/reference/performance.md)). Per accuracy,
+real Newton block of the same widths had up to 240 B (0 B since it shares the unrolled elimination, 2026-12-17)
+([Performance](../docs/reference/performance.md)). Per accuracy,
 on two stiff problems of 1M cells with a local stiff part (job 1373832), `radau-iia-3` reaches $10^{-6}$ and $10^{-9}$
 in 0.33 to 0.65 of the time of the best DIRK of #13 (`kc-esdirk-5`, `wso-744`); `gauss-3` is faster still on van der Pol
 (order 6; started on the slow manifold, nothing fast to damp) and takes 36 times Radau IIA's time on the heat problem,

@@ -29,7 +29,7 @@ blind to.
 | axpy-sign, lincomb-beta, stage-state-dt, step-update-dq-zero, shu-osher-2r-swap | a kernel body |
 | lincomb-to-alpha | the out-of-place combination (#15 2.1) with β for α |
 | term-list-negative, fsal-parity-no-flip, axpy-chain-first-slot, fused-start-no-save | #15's phase 2: the nonzero-term lists, the FSAL parity, ab-k's one-pass dense output, the fused two-register start |
-| newton-exact-pivot, nordsieck-pascal-scalar | #15's phase 3: the exact-width Newton kernel's row swap, the Nordsieck form's unrolled Pascal update |
+| newton-exact-pivot, nordsieck-pascal-scalar | #15's phase 3: the exact-width Newton kernel's row swap (in `selah_kernel_newton_lu_col.INC`, shared with the fully implicit kernels since 2026-12-17), the Nordsieck form's unrolled Pascal update |
 | williamson-a0-reads | the 2N stage with $A = 0$ reads its register again |
 | mask-sign | the mask's sign convention inverted in one kernel |
 | box-ghost-bound | the box's allocation lower bound off by one |
@@ -99,7 +99,7 @@ blind to.
 | fsal-copy-slot, reuse-on-rejection | first same as last: the last-but-one stage's residual copied; a step begun again never reusing stage 1's residual |
 | hermite-h10, ab-interpolant, dense-horner | dense output: a Hermite basis coefficient, the `ab-k` interpolant's divisor, one Horner term dropped |
 | event-direction, event-resume | event location: a direction test that drops zero crossings of one sign; the resumed bracket from the wrong end |
-| newton-elimination, newton-diagonal | `newton_solver`: the block elimination's sign, the diagonal form's denominator sign |
+| newton-elimination, newton-diagonal | `newton_solver`: the block elimination's sign (the shared `selah_kernel_newton_lu_col.INC`), the diagonal form's denominator sign |
 | anderson-dG, anderson-backsolve | `anderson_mixing`: the residual difference's sign, the back substitution's sign |
 | gmres-jv, gmres-orthogonalise, constraint-ratio | `newton_krylov`: the Jacobian-vector product's sign, the Gram–Schmidt sign; `step_constraint`'s ratio with the wrong sign |
 | nordsieck-pascal, nordsieck-correct, nordsieck-rescale, nordsieck-retract, nordsieck-adams-l, nordsieck-bdf-l, nordsieck-order-up, nordsieck-estimate, nordsieck-cap, nordsieck-detection | the Nordsieck form: the Pascal prediction one column short, the correction's sign, the rescaling, the inverse Pascal of a rejection, the Adams and BDF vectors $l$, the order rise's new column, the error estimate scaled by 0.01, the stability cap, the stability-limit test reversed |
@@ -131,6 +131,11 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**218 of 218 mutants killed** (2026-12-17: the Newton block's exact-width kernels share the fully implicit kernels'
+unrolled elimination, and the two mutants of its code follow it into `selah_kernel_newton_lu_col.INC`, by `--only`,
+`notes/mutation-run-2026-12-17-newton-lu.txt`: the row swap that never fires (`newton-exact-pivot`, killed by
+`selah_test_newton`), the elimination's sign (`newton-elimination`, killed by `selah_test_newton` and `selah_vv_firk`)).
+Before it:
 **218 of 218 mutants killed** (2026-12-16, #19's G2: the three mutants of the four-stage solve, two complex blocks
 per cell, by `--only` on the code of phase 2, `notes/mutation-run-2026-12-16-firk4-p2.txt`: the second block given the
 first pair's shift (`firk4-pair-shift`), its $\beta_2$ sign flipped (`firk4-beta2-sign`), $T$'s columns 3 and 4

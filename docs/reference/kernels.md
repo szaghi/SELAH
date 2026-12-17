@@ -58,7 +58,7 @@ on the A30 ([Performance](./performance#audit-base), jobs 1372980 and 1372982):
 
 | Per-cell kernel | `LAYOUT_V_FIRST` / `LAYOUT_V_LAST` time |
 |---|---|
-| `newton_solver` 5 × 5 block update | 1.42 |
+| `newton_solver` 5 × 5 block update | 1.42; 1.10 since its elimination is unrolled ([Performance](./performance#the-newton-block-unrolled), jobs 1374076 and 1374077) |
 | `magnus_stepper` dense exponential, 5 × 5 | 1.03: no difference on the A30 (29 GB/s in both: its time is not in its field loads, [#12](https://github.com/szaghi/SELAH/issues/12)) |
 
 **The fully implicit step** (`newton_firk_update`, `stepper%solve_iteration`; #17, 2.2) is a per-cell kernel too: one
@@ -67,10 +67,10 @@ transformed right-hand sides, eliminates one real and one complex $m\times m$ bl
 partial pivoting, and writes the $s$ corrections. With four stages (#19, 2.2) there are two complex blocks and no
 real one: the kernel keeps $-J$ in registers, read once, and forms the two blocks from it one after the other in the
 same private array, each eliminated before the next (#19's D3 = A), so that what is live is three stages' $m^2 + 2m^2$
-reals. Like the Newton block it has one instance per layout and exact width 1 to 5 (every loop bound a constant, the
-elimination's columns and rows unrolled by the preprocessor as #12's exact-size exponential,
-`selah_kernel_newton_lu.INC`) and the classes 8 and 16, here also per stage count (2, 3 or 4), with the same
-operations in every instance.
+reals. Like the Newton block, whose elimination it shares (`selah_kernel_newton_lu.INC`), it has one instance per
+layout and exact width 1 to 5 (every loop bound a constant, the elimination's columns and rows unrolled by the
+preprocessor as #12's exact-size exponential) and the classes 8 and 16, here also per stage count (2, 3 or 4), with
+the same operations in every instance.
 
 ### Fields of rank 1 to 4
 

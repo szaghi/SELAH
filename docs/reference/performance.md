@@ -338,20 +338,23 @@ register, the caller's work, not timed):
 A30 build with the device compiler's report (`--varset iac-ptxinfo`, CUDA 12.9, job 1373796, the tree of 2.2): every
 kernel's stack frame and registers, both layouts, against the real Newton block of the same build (#15 3.1):
 
-| Block width | complex kernel, 2 stages: stack [B], registers | 3 stages (real + complex): stack [B], registers | 4 stages (two complex, #19): stack [B], registers | Newton block: stack [B], registers |
-|---|---|---|---|---|
-| 1 | 0, 62–68 | 0, 68–69 | 0, 76 | 0, 44 |
-| 2 | 0, 78–94 | 0, 86–87 | 0, 100–103 | 0, 54–55 |
-| 3 | 0, 96–99 | 0, 109–115 | 0, 137–139 | 96, 100–104 |
-| 4 | 0, 125–130 | 0, 141–144 | 0, 182–188 | 160, 102–108 |
-| 5 | 0, 164 | 0, 184–186 | 0, 242–244 | 240, 106–108 |
-| up to 8 | 1,152, 177–208 | 1,728, 180–182 | 1,792, 182–184 | 576, 102–107 |
-| up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 |
+| Block width | complex kernel, 2 stages: stack [B], registers | 3 stages (real + complex): stack [B], registers | 4 stages (two complex, #19): stack [B], registers | Newton block: stack [B], registers | Newton block unrolled (job 1374072): stack [B], registers |
+|---|---|---|---|---|---|
+| 1 | 0, 62–68 | 0, 68–69 | 0, 76 | 0, 44 | 0, 44 |
+| 2 | 0, 78–94 | 0, 86–87 | 0, 100–103 | 0, 54–55 | 0, 54–55 |
+| 3 | 0, 96–99 | 0, 109–115 | 0, 137–139 | 96, 100–104 | 0, 66–68 |
+| 4 | 0, 125–130 | 0, 141–144 | 0, 182–188 | 160, 102–108 | 0, 86 |
+| 5 | 0, 164 | 0, 184–186 | 0, 242–244 | 240, 106–108 | 0, 114 |
+| up to 8 | 1,152, 177–208 | 1,728, 180–182 | 1,792, 182–184 | 576, 102–107 | 576, 104–107 |
+| up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 | 2,176, 104–107 |
 
 - **No local memory at the exact widths.** The elimination's columns and rows unrolled by the preprocessor (#12 2.4's
   form) leave every index a constant, so the real and complex blocks stay in registers, at most 186 of the 255: 2.2's
   gate (0 B at widths 1 and 2, at most the Newton block's 96 / 160 / 240 B at 3 to 5) holds with D4's `complex(R_P)`
   blocks at every width, and the real $2m \times 2m$ form (D4's B) was not needed.
+- **The Newton block now shares the elimination** (the last column; [below](#the-newton-block-unrolled)): with
+  `selah_kernel_newton_lu.INC` its frames at widths 3 to 5 go from 96 / 160 / 240 B to 0 B, for fewer registers at
+  widths 3 and 4.
 - **Four stages fit too** (#19's 2.2, job 1373960, the same build's report). The two complex blocks formed one after the
   other from $-J$ kept in registers (#19's D3 = A) leave no frame at widths 1 to 5, for 76 to 244 registers: at width 5
   eleven short of the 255, about 12 % occupancy. #19's gate (0 B at widths 1 and 2, at most the Newton block's at 3 to
@@ -514,6 +517,7 @@ cost more than the bytes it moved.
   it (D5's second option, a team per cell, is not bitwise: the owner decides).
   - **Not tried in this step.** Without `!$acc loop seq` the compiler keeps the 5 × 5 block in registers, but it then
     spreads the elimination's inner loops over vector lanes, with a reduction: that is D5's B.
+  - **Met since** by the preprocessor's unrolling ([below](#the-newton-block-unrolled)): 744 GB/s.
 - **3.2, the Nordsieck form.** Its prediction and retraction keep the 14 columns in scalars, the Pascal updates
   unrolled under the order's guards in the same order. The local memory goes (112 B to 0 B), and Adams-12 runs 2.3
   times faster: the local array was the cause, as [3] supposed.
@@ -524,6 +528,33 @@ cost more than the bytes it moved.
   `initial_step_*` allocates nothing per call.
   - **The Krylov, Anderson and Magnus coefficients** are still uploaded per iteration. nvfortran 26.9 compiles a
     `firstprivate` 17-element array as an `update device` per launch, so passing them by value saves nothing.
+
+### The Newton block unrolled
+
+#17's §7 follow-up (2026-12-17). The block kernel's elimination and back substitution are now
+`selah_kernel_newton_lu.INC`, the fully implicit kernels' elimination: in the exact-width instances every pivot
+column and back-substitution row is unrolled by the preprocessor (#12 2.4's form), and every index of the private
+block becomes a constant. The operations and their order are unchanged, so the results are bitwise the same (the
+golden values written by gfortran, nvfortran and ifx equal the base's on every line). The A30 report (job 1374072)
+gives no stack frame at widths 1 to 5, where the loop form kept 96 / 160 / 240 B at widths 3 to 5
+([the table above](#the-fully-implicit-solve)). The classes 8 and 16 are unchanged.
+
+Base `ff138b4` (v0.8.0) and the unrolled tree, one node (gnode21), `selah_bench_stepper 256 3`, the median of three
+passes:
+
+| Operation | Base [ms] | Unrolled [ms] | Ratio | GB/s |
+|---|---|---|---|---|
+| `newton_solver` 5 × 5 block update, `LAYOUT_V_LAST` | 0.828 | 0.507 | 0.612 | 456 → 744 |
+| the same, `LAYOUT_V_FIRST` | 1.052 | 0.561 | 0.533 | 362 → 672 |
+| `alexander-3` step, 2 Newton 5 × 5 updates a stage | 7.642 | 5.737 | 0.751 | |
+| `kc-ark-3` step, 2 Newton 5 × 5 updates a stage | 8.504 | 6.597 | 0.776 | |
+
+- **#15 3.1's target is met.** That step asked for 0.9 of the diagonal update's rate (469 GB/s); the 5 × 5 update now
+  streams at 744 GB/s, above the diagonal form's 518 of the same run.
+- **The layouts move closer.** `LAYOUT_V_FIRST` costs 1.10 times `LAYOUT_V_LAST` (1.25 in the base run; 1.42 at the
+  audit base).
+- **Nothing else moves.** The other 47 operations of the benchmark lie within 3 % of the base (worst 1.016).
+  Jobs 1374076 (base) and 1374077.
 
 ## Host OpenMP builds
 
