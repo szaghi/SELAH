@@ -1,6 +1,6 @@
    ! The body of a block-diagonal Newton step of SELAH (selah_newton), once per layout and block width: nw_cell(v) names
    ! the element of component v of the cell (ia, ib, ic, id), nw_last is defined when the components are the last
-   ! dimension, nw_w is the width of the private block (#15 3.1: 1 to 8 exact, nw_exact defined and every loop to nw_w,
+   ! dimension, nw_w is the width of the private block (#15 3.1: 1 to 14 exact, nw_exact defined and every loop to nw_w,
    ! the elimination unrolled; 16 the class above, the loops to the box's nc).
    type(box), intent(in)    :: bx                    !< Box.
    real(R_P), intent(in)    :: gam, atol, rtol       !< gamma, tolerances.

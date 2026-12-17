@@ -346,7 +346,7 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 | 4 | 0, 125–130 | 0, 141–144 | 0, 182–188 | 160, 102–108 | 0, 86 |
 | 5 | 0, 164 | 0, 184–186 | 0, 242–244 | 240, 106–108 | 0, 114 |
 | up to 8 | 1,152, 177–208 | 1,728, 180–182 | 1,792, 182–184 | 576, 102–107 | exact 6 / 7 / 8 (job 1374087): 0, 150 / 186–198 / 224–226 |
-| up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 | 2,176, 104–107 |
+| up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 | exact 9 / 10 / 11–14 (job 1374103): 0 / 56–120 / 456–1,648, 244–255; the class (15, 16) 2,176, 104–107 |
 
 - **No local memory at the exact widths.** The elimination's columns and rows unrolled by the preprocessor (#12 2.4's
   form) leave every index a constant, so the real and complex blocks stay in registers, at most 186 of the 255: 2.2's
@@ -577,8 +577,39 @@ per width and layout, the fields sized to about 2 GB at every width (`bench-newt
 - **Rounding, not bitwise, outside gfortran.** With gfortran the exact instances give the class kernel's results bit for
   bit. nvfortran and ifx round the unrolled code and the class kernel's run-time loops differently (contraction and
   reassociation are on by default): at widths 6 to 8 at most 24 ulp (nvfortran) and 48 ulp (ifx) in one update.
-- **The class 16 is the next gap.** It serves widths 9 to 16 at 54 to 81 GB/s with 2,176 B of local memory; an exact
-  width 9 would pass the 255 registers that width 8 nearly fills.
+
+**Widths 9 to 14** (2026-12-17, the third night). Two probes against the class 16 (base 1eba30b with the benchmark at
+every width, job 1374097; all three on gnode23):
+
+- **Exact instances 9 to 16** (job 1374098, the report job 1374096): width 9 still fits (0 B, 244 registers, against
+  this section's earlier guess that it would not); width 10 spills 56 B; widths 11 to 14 spill 456 to 1,448 B of frame
+  at constant offsets and still run 2 to 6 times faster than the class; widths 15 and 16 spill 3,800 and 4,416 B, more
+  than the class's 2,176 B, and gain 5 % (15) or lose 6.5 % (16, `LAYOUT_V_LAST`).
+- **One gang per cell** (job 1374100): the block in the gang's shared memory, the formation, the row swap, the
+  elimination's rows and the update over the vector lanes, the same operations per element as the class kernel.
+  **Slower at every width**, 2.8 times the class's time at width 9 and 1.07 at width 16: the pivot search and the back
+  substitution stay on one lane, every vector phase ends in a barrier, and a gang's lanes read addresses a field
+  apart. Not kept.
+
+The exact instances now reach width 14; the class 16 serves 15 and 16 (job 1374105 against 1374097):
+
+| Width | `LAYOUT_V_LAST`: class → exact [ms] | GB/s | `LAYOUT_V_FIRST`: class → exact [ms] | GB/s |
+|---|---|---|---|---|
+| 9 | 17.793 → 3.539 | 122 → 612 | 19.491 → 2.980 | 111 → 727 |
+| 10 | 20.911 → 3.683 | 103 → 585 | 23.162 → 3.460 | 93 → 623 |
+| 11 | 23.802 → 4.396 | 90 → 487 | 26.329 → 5.888 | 81 → 364 |
+| 12 | 26.425 → 4.913 | 81 → 434 | 28.317 → 7.334 | 75 → 291 |
+| 13 | 29.232 → 12.085 | 73 → 176 | 32.249 → 15.032 | 66 → 141 |
+| 14 | 31.984 → 13.579 | 66 → 156 | 35.414 → 16.206 | 60 → 131 |
+| 15 | 34.560 → 34.548 (class) | 61 | 39.481 → 39.226 (class) | 54 |
+| 16 | 36.575 → 36.566 (class) | 58 | 39.137 → 39.080 (class) | 54 |
+
+- **Widths 9 to 12 run 3.9 to 6.7 times faster, 13 and 14 2.1 to 2.4 times.** Widths 1 to 8, 15 and 16 are
+  unchanged (within 1 %).
+- **The same rounding story.** gfortran: the class kernel's results bit for bit. nvfortran and ifx: at widths 9 to 14 at
+  most $3.9\cdot10^{-16}$ and $7.1\cdot10^{-14}$ of the update's largest value.
+- **15 and 16 are left.** Their exact instances spill more than the class's array; a kernel of another shape (several
+  threads per cell without the gang's barriers, or the block split across registers and shared memory) is what remains.
 
 ## Host OpenMP builds
 

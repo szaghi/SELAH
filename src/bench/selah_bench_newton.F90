@@ -7,7 +7,7 @@ program selah_bench_newton
 !<
 !< One `newton_solver%update` (NEWTON_BLOCK) per launch: per cell the m x m matrix I - gam J is formed from the
 !< cell's block, eliminated with partial pivoting and the correction applied to y (the kernels of
-!< selah_kernel_newton_block.INC: exact widths and the class 16). Per width m (1 to 8, 12, 16) and layout
+!< selah_kernel_newton_block.INC: exact widths and the class 16). Per width m (1 to 16) and layout
 !< (LAYOUT_V_LAST, LAYOUT_V_FIRST): a field of NB x NI cells (no ghosts), NI chosen so that the fields E, R, Y and the
 !< m columns of J take about BUDGET bytes at every width; E = 1, R = 1/2, Y = 1 and a block J that is diagonally
 !< dominant with every off-diagonal entry nonzero (the elimination pivots on the diagonal, the same operations as any
@@ -23,8 +23,8 @@ use fundal, only : dev_init
 use penf, only : I4P, I8P, R8P
 use selah
 implicit none
-integer(I4P), parameter :: NW = 10, NB = 256, WARM = 3, TRIALS = 7, LAUNCHES = 20
-integer(I4P), parameter :: WIDTHS(NW) = [1, 2, 3, 4, 5, 6, 7, 8, 12, 16]
+integer(I4P), parameter :: NW = 16, NB = 256, WARM = 3, TRIALS = 7, LAUNCHES = 20
+integer(I4P), parameter :: WIDTHS(NW) = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 real(R8P),    parameter :: BUDGET = 2.e9_R8P, GAM = 0.25_R8P
 integer(I4P)            :: shrink, i, lay
 character(16)           :: arg

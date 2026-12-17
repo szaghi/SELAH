@@ -1,5 +1,5 @@
    ! NL_M x = NL_D per cell by Gaussian elimination with partial pivoting, x over NL_D (selah_newton's fully implicit
-   ! kernels, #17 2.2): in the exact-width instances (NW_EXACT, NW_W <= 8) every column and row unrolled by the
+   ! kernels, #17 2.2): in the exact-width instances (NW_EXACT, NW_W <= 14) every column and row unrolled by the
    ! preprocessor (#12 2.4's form; the last row has no entry to its right), in the classes 8 and 16 loops over the box's
    ! nc; the same operations in both.
 #ifdef NW_EXACT
@@ -37,6 +37,74 @@
 #define NL_L 7
 #include "selah_kernel_newton_lu_col.INC"
 #undef NL_L
+#endif
+#if NW_W > 8
+#define NL_L 8
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 9
+#define NL_L 9
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 10
+#define NL_L 10
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 11
+#define NL_L 11
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 12
+#define NL_L 12
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 13
+#define NL_L 13
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W == 14
+   NL_D(14) = NL_D(14) / NL_M(14,14)
+#endif
+#if NW_W == 13
+   NL_D(13) = NL_D(13) / NL_M(13,13)
+#elif NW_W > 13
+#define NL_R 13
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
+#endif
+#if NW_W == 12
+   NL_D(12) = NL_D(12) / NL_M(12,12)
+#elif NW_W > 12
+#define NL_R 12
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
+#endif
+#if NW_W == 11
+   NL_D(11) = NL_D(11) / NL_M(11,11)
+#elif NW_W > 11
+#define NL_R 11
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
+#endif
+#if NW_W == 10
+   NL_D(10) = NL_D(10) / NL_M(10,10)
+#elif NW_W > 10
+#define NL_R 10
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
+#endif
+#if NW_W == 9
+   NL_D(9) = NL_D(9) / NL_M(9,9)
+#elif NW_W > 9
+#define NL_R 9
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
 #endif
 #if NW_W == 8
    NL_D(8) = NL_D(8) / NL_M(8,8)

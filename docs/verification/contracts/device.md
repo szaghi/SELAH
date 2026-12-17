@@ -118,6 +118,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1374073 (gnode21, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 | 1374087 (gnode23, 2026-12-17) | exact Newton blocks of widths 6, 7 and 8 (`selah_test_newton` with width 7), OpenACC with the device compiler's report: no frame up to width 8, at most 226 registers; every `selah_vv_*` log job 1374072's bit for bit | 64/64: 54 passed, 10 expected failures |
 | 1374092 (gnode23, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1374103 (gnode23, 2026-12-17) | exact Newton blocks of widths 9 to 14 (`selah_test_newton` at every width 1 to 16), OpenACC with the device compiler's report: no frame at width 9, 56 to 1,648 B at 10 to 14; every `selah_vv_*` log job 1374087's bit for bit | 64/64: 54 passed, 10 expected failures |
+| 1374104 (gnode23, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
