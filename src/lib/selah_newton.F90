@@ -197,7 +197,7 @@ contains
 
    function update_block_first(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
    !< The block form's step, the components first (v, i, j, k, b): the cells are (i, j, k, b); the kernel of the box's
-   !< block width (#15 3.1, D5 = A: exact widths 1 to 5, classes 8 and 16).
+   !< block width (#15 3.1, D5 = A: exact widths 1 to 8 since 2026-12-17, the class 16 above).
    type(box), intent(in)    :: bx                    !< Box.
    real(R_P), intent(in)    :: gam, atol, rtol       !< gamma, tolerances.
    real(R_P), intent(in)    :: e(SELAH_BOUNDS)       !< Explicit part.
@@ -212,7 +212,9 @@ contains
    case(3) ; dmax = update_block_first_w3(bx, gam, atol, rtol, e, r, y, jac)
    case(4) ; dmax = update_block_first_w4(bx, gam, atol, rtol, e, r, y, jac)
    case(5) ; dmax = update_block_first_w5(bx, gam, atol, rtol, e, r, y, jac)
-   case(6:8) ; dmax = update_block_first_w8(bx, gam, atol, rtol, e, r, y, jac)
+   case(6) ; dmax = update_block_first_w6(bx, gam, atol, rtol, e, r, y, jac)
+   case(7) ; dmax = update_block_first_w7(bx, gam, atol, rtol, e, r, y, jac)
+   case(8) ; dmax = update_block_first_w8(bx, gam, atol, rtol, e, r, y, jac)
    case default ; dmax = update_block_first_w16(bx, gam, atol, rtol, e, r, y, jac)
    endselect
    endfunction update_block_first
@@ -234,7 +236,9 @@ contains
    case(3) ; dmax = update_block_last_w3(bx, gam, atol, rtol, e, r, y, jac)
    case(4) ; dmax = update_block_last_w4(bx, gam, atol, rtol, e, r, y, jac)
    case(5) ; dmax = update_block_last_w5(bx, gam, atol, rtol, e, r, y, jac)
-   case(6:8) ; dmax = update_block_last_w8(bx, gam, atol, rtol, e, r, y, jac)
+   case(6) ; dmax = update_block_last_w6(bx, gam, atol, rtol, e, r, y, jac)
+   case(7) ; dmax = update_block_last_w7(bx, gam, atol, rtol, e, r, y, jac)
+   case(8) ; dmax = update_block_last_w8(bx, gam, atol, rtol, e, r, y, jac)
    case default ; dmax = update_block_last_w16(bx, gam, atol, rtol, e, r, y, jac)
    endselect
    endfunction update_block_last
@@ -400,12 +404,40 @@ contains
 #undef NW_CELL
    endfunction update_block_first_w5
 
+   function update_block_first_w6(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
+   !< The block step, components first, block width 6 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define NW_W 6
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_block_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef NW_CELL
+   endfunction update_block_first_w6
+
+   function update_block_first_w7(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
+   !< The block step, components first, block width 7 (exact).
+#define NW_CELL(v) v,ia,ib,ic,id
+#define NW_W 7
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_block_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef NW_CELL
+   endfunction update_block_first_w7
+
    function update_block_first_w8(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
-   !< The block step, components first, block width 8 (up to).
+   !< The block step, components first, block width 8 (exact).
 #define NW_CELL(v) v,ia,ib,ic,id
 #define NW_W 8
-#define NW_N nc
+#define NW_EXACT
+#define NW_N NW_W
 #include "selah_newton_block_proc.INC"
+#undef NW_EXACT
 #undef NW_N
 #undef NW_W
 #undef NW_CELL
@@ -497,13 +529,45 @@ contains
 #undef NW_CELL
    endfunction update_block_last_w5
 
+   function update_block_last_w6(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
+   !< The block step, components last, block width 6 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define NW_W 6
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_block_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef NW_LAST
+#undef NW_CELL
+   endfunction update_block_last_w6
+
+   function update_block_last_w7(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
+   !< The block step, components last, block width 7 (exact).
+#define NW_CELL(v) ia,ib,ic,id,v
+#define NW_LAST
+#define NW_W 7
+#define NW_EXACT
+#define NW_N NW_W
+#include "selah_newton_block_proc.INC"
+#undef NW_EXACT
+#undef NW_N
+#undef NW_W
+#undef NW_LAST
+#undef NW_CELL
+   endfunction update_block_last_w7
+
    function update_block_last_w8(bx, gam, atol, rtol, e, r, y, jac) result(dmax)
-   !< The block step, components last, block width 8 (up to).
+   !< The block step, components last, block width 8 (exact).
 #define NW_CELL(v) ia,ib,ic,id,v
 #define NW_LAST
 #define NW_W 8
-#define NW_N nc
+#define NW_EXACT
+#define NW_N NW_W
 #include "selah_newton_block_proc.INC"
+#undef NW_EXACT
 #undef NW_N
 #undef NW_W
 #undef NW_LAST

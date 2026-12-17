@@ -345,7 +345,7 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 | 3 | 0, 96–99 | 0, 109–115 | 0, 137–139 | 96, 100–104 | 0, 66–68 |
 | 4 | 0, 125–130 | 0, 141–144 | 0, 182–188 | 160, 102–108 | 0, 86 |
 | 5 | 0, 164 | 0, 184–186 | 0, 242–244 | 240, 106–108 | 0, 114 |
-| up to 8 | 1,152, 177–208 | 1,728, 180–182 | 1,792, 182–184 | 576, 102–107 | 576, 104–107 |
+| up to 8 | 1,152, 177–208 | 1,728, 180–182 | 1,792, 182–184 | 576, 102–107 | exact 6 / 7 / 8 (job 1374087): 0, 150 / 186–198 / 224–226 |
 | up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 | 2,176, 104–107 |
 
 - **No local memory at the exact widths.** The elimination's columns and rows unrolled by the preprocessor (#12 2.4's
@@ -362,8 +362,9 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 - **The prototype's 720 B is gone.** `notes/fully-implicit-ptx.F90` measured 0 B and 110 registers at $m = 2$, 720 B at
   $m = 5$ for its loop form; the unrolled kernel has 0 B at $m = 5$ for 50 % more registers (fewer threads per SM: 29 %
   occupancy at 110 registers, about 17 % at 186).
-- **The classes 8 and 16 spill** their private arrays to local memory, as the Newton block's do; they serve blocks
-  above five components.
+- **The classes 8 and 16 spill** their private arrays to local memory, as the Newton block's class 16 does; they serve
+  blocks above five components. The real Newton block has exact instances up to width 8 instead
+  ([below](#the-newton-block-unrolled)): its single real block fits the registers where the complex ones do not.
 
 #17's 2.4: what the fully implicit schemes cost per accuracy against the DIRKs of #13, on the A30 (job 1373832, gnode02,
 driver 560.28.03, `SELAH_MODE=bench-firk-nvf-oac`, `src/bench/selah_bench_firk.F90`, the median of three passes). Two
@@ -534,10 +535,10 @@ cost more than the bytes it moved.
 #17's §7 follow-up (2026-12-17). The block kernel's elimination and back substitution are now
 `selah_kernel_newton_lu.INC`, the fully implicit kernels' elimination: in the exact-width instances every pivot
 column and back-substitution row is unrolled by the preprocessor (#12 2.4's form), and every index of the private
-block becomes a constant. The operations and their order are unchanged, so the results are bitwise the same (the
-golden values written by gfortran, nvfortran and ifx equal the base's on every line). The A30 report (job 1374072)
-gives no stack frame at widths 1 to 5, where the loop form kept 96 / 160 / 240 B at widths 3 to 5
-([the table above](#the-fully-implicit-solve)). The classes 8 and 16 are unchanged.
+block becomes a constant. The operations and their order are unchanged, so the results are bitwise the same: one
+update per width and layout with its result compared bit for bit, gfortran and nvfortran, widths 1 to 5 (the golden
+file does not call the block). The A30 report (job 1374072) gives no stack frame at widths 1 to 5, where the loop
+form kept 96 / 160 / 240 B at widths 3 to 5 ([the table above](#the-fully-implicit-solve)).
 
 Base `ff138b4` (v0.8.0) and the unrolled tree, one node (gnode21), `selah_bench_stepper 256 3`, the median of three
 passes:
@@ -555,6 +556,29 @@ passes:
   audit base).
 - **Nothing else moves.** The other 47 operations of the benchmark lie within 3 % of the base (worst 1.016).
   Jobs 1374076 (base) and 1374077.
+
+**Widths 6 to 8** (2026-12-17, the night after). The class "up to 8" gave way to exact instances of widths 6, 7 and 8,
+the same unrolled elimination. The A30 report (job 1374087) gives no stack frame (the class kept 576 B) for 150,
+186–198 and 224–226 registers, under the 255 of a thread. `src/bench/selah_bench_newton.F90` times one block update
+per width and layout, the fields sized to about 2 GB at every width (`bench-newton-nvf-oac`, gnode23, the median of
+7 trials of 20 updates; the bandwidth counts $8m(m + 4)$ bytes per cell):
+
+| Width | `LAYOUT_V_LAST`: base → exact [ms] | GB/s | `LAYOUT_V_FIRST`: base → exact [ms] | GB/s |
+|---|---|---|---|---|
+| 5 | 2.852 → 2.852 | 789 | 2.811 → 2.808 | 801 |
+| 6 | 8.551 → 3.004 | 260 → 740 | 9.830 → 2.748 | 226 → 809 |
+| 7 | 11.730 → 2.902 | 188 → 758 | 12.667 → 2.789 | 174 → 789 |
+| 8 | 13.746 → 3.250 | 159 → 671 | 15.617 → 3.044 | 140 → 717 |
+| 12 | 26.470 → 26.448 | 81 | 28.308 → 28.277 | 75 |
+| 16 | 36.591 → 36.578 | 58 | 39.178 → 39.103 | 54 |
+
+- **Widths 6 to 8 run 2.8 to 5.1 times faster**, at the rate of the narrower widths. Widths 1 to 5 and the class 16
+  are unchanged (within 1 %). Jobs 1374093 (base, d524e7d with the benchmark) and 1374094.
+- **Rounding, not bitwise, outside gfortran.** With gfortran the exact instances give the class kernel's results bit for
+  bit. nvfortran and ifx round the unrolled code and the class kernel's run-time loops differently (contraction and
+  reassociation are on by default): at widths 6 to 8 at most 24 ulp (nvfortran) and 48 ulp (ifx) in one update.
+- **The class 16 is the next gap.** It serves widths 9 to 16 at 54 to 81 GB/s with 2,176 B of local memory; an exact
+  width 9 would pass the 255 registers that width 8 nearly fills.
 
 ## Host OpenMP builds
 

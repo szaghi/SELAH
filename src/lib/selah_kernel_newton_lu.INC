@@ -1,5 +1,5 @@
    ! NL_M x = NL_D per cell by Gaussian elimination with partial pivoting, x over NL_D (selah_newton's fully implicit
-   ! kernels, #17 2.2): in the exact-width instances (NW_EXACT, NW_W <= 5) every column and row unrolled by the
+   ! kernels, #17 2.2): in the exact-width instances (NW_EXACT, NW_W <= 8) every column and row unrolled by the
    ! preprocessor (#12 2.4's form; the last row has no entry to its right), in the classes 8 and 16 loops over the box's
    ! nc; the same operations in both.
 #ifdef NW_EXACT
@@ -22,6 +22,42 @@
 #define NL_L 4
 #include "selah_kernel_newton_lu_col.INC"
 #undef NL_L
+#endif
+#if NW_W > 5
+#define NL_L 5
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 6
+#define NL_L 6
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W > 7
+#define NL_L 7
+#include "selah_kernel_newton_lu_col.INC"
+#undef NL_L
+#endif
+#if NW_W == 8
+   NL_D(8) = NL_D(8) / NL_M(8,8)
+#elif NW_W > 8
+#define NL_R 8
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
+#endif
+#if NW_W == 7
+   NL_D(7) = NL_D(7) / NL_M(7,7)
+#elif NW_W > 7
+#define NL_R 7
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
+#endif
+#if NW_W == 6
+   NL_D(6) = NL_D(6) / NL_M(6,6)
+#elif NW_W > 6
+#define NL_R 6
+#include "selah_kernel_newton_lu_row.INC"
+#undef NL_R
 #endif
 #if NW_W == 5
    NL_D(5) = NL_D(5) / NL_M(5,5)

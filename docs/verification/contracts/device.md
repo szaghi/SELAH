@@ -114,6 +114,10 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1373961 (2026-12-16) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 | 1373964 (gnode01), 1373975 (gnode11) (2026-12-16) | SELAH's four-stage solve verified (#19 2.3): `selah_vv_firk`'s four-stage cases with `solve_iteration` and the lockstep of `radau-iia-4` (3.9e-15, 5.6e-17); its 44 checksums within $4.3\cdot10^{-16}$ of gfortran's host build, OpenMP offload OpenACC's bit for bit | 64/64 each: 54 passed, 10 expected failures |
 | 1373974 (gnode16, 2026-12-16) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1374072 (gnode21, 2026-12-17) | the real Newton block through the unrolled elimination (`selah_kernel_newton_lu.INC`), OpenACC with the device compiler's report: no frame at widths 1 to 5 ([Performance](/reference/performance#the-newton-block-unrolled)); every `selah_vv_*` log job 1374000's bit for bit | 64/64: 54 passed, 10 expected failures |
+| 1374073 (gnode21, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1374087 (gnode23, 2026-12-17) | exact Newton blocks of widths 6, 7 and 8 (`selah_test_newton` with width 7), OpenACC with the device compiler's report: no frame up to width 8, at most 226 registers; every `selah_vv_*` log job 1374072's bit for bit | 64/64: 54 passed, 10 expected failures |
+| 1374092 (gnode23, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the

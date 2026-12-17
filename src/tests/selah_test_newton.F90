@@ -16,7 +16,7 @@ program selah_test_newton
 !<  am-1 (the trapezoid), 100 steps: dR/du by one difference quotient per iteration; the closed-form trapezoid step
 !<  (docs/examples/src/cookbook_implicit.F90's Newton) within 1e-12, at most 4 iterations per step.
 !<+ **Every block kernel width (#15 3.1).** One update of 2 cells for each block size of an instance and at its
-!<  bounds (1 to 5 exact, 6 and 8 of the class 8, 9 and 16 of the class 16), both layouts, a block whose (1,1) entry
+!<  bounds (1 to 8 exact, 9 and 16 of the class 16), both layouts, a block whose (1,1) entry
 !<  of I - gam J is about 0, so that the elimination must pivot: the test's own elimination with partial pivoting, the
 !<  same operations, within 1e-13 (R4P: 1e-4).
 !<+ **The fully implicit step (#17 2.2).** newton_firk_update for every scheme of FIRK_SCHEMES, every block size of an
@@ -67,7 +67,7 @@ contains
    subroutine widths(layout)
    !< One block update per block size, against the test's own elimination with partial pivoting (#15 3.1).
    integer(I4P), intent(in) :: layout
-   integer(I4P), parameter  :: SIZES(9) = [1, 2, 3, 4, 5, 6, 8, 9, 16], NCL = 2_I4P
+   integer(I4P), parameter  :: SIZES(10) = [1, 2, 3, 4, 5, 6, 7, 8, 9, 16], NCL = 2_I4P
    real(R_P),    parameter  :: GAM = 0.7_R_P
    type(newton_solver)      :: nw
    type(box)                :: bx

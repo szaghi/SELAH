@@ -67,8 +67,8 @@ transformed right-hand sides, eliminates one real and one complex $m\times m$ bl
 partial pivoting, and writes the $s$ corrections. With four stages (#19, 2.2) there are two complex blocks and no
 real one: the kernel keeps $-J$ in registers, read once, and forms the two blocks from it one after the other in the
 same private array, each eliminated before the next (#19's D3 = A), so that what is live is three stages' $m^2 + 2m^2$
-reals. Like the Newton block, whose elimination it shares (`selah_kernel_newton_lu.INC`), it has one instance per
-layout and exact width 1 to 5 (every loop bound a constant, the elimination's columns and rows unrolled by the
+reals. Like the Newton block (exact widths 1 to 8, the class 16 above), whose elimination it shares
+(`selah_kernel_newton_lu.INC`), it has one instance per layout and exact width 1 to 5 (every loop bound a constant, the elimination's columns and rows unrolled by the
 preprocessor as #12's exact-size exponential) and the classes 8 and 16, here also per stage count (2, 3 or 4), with
 the same operations in every instance.
 

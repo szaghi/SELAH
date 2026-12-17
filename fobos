@@ -46,6 +46,7 @@ modes = static-gnu shared-gnu static-gideon-gnu
         tests-intel tests-intel-debug
         tests-lfortran
         bench-nvf-oac bench-gnu bench-gnu-omp bench-nvf-omp bench-stepper-nvf-oac bench-stepper-gnu bench-firk-nvf-oac bench-firk-gnu
+        bench-newton-nvf-oac bench-newton-gnu
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
         tests-gnu-r4 tests-gnu-debug-r4 tests-nvf-r4 tests-nvf-oac-r4 tests-intel-r4
 
@@ -278,6 +279,18 @@ lflags    = -acc -gpu=$GPU_CC
 help      = Benchmark of the fully implicit schemes, gfortran, host (a build check; a smoke run: selah_bench_firk 1 256)
 template  = template-bench-firk template-gnu template-release
 
+# ── benchmark: src/bench/selah_bench_newton.F90 (newton_solver's block update at every width) into exe-bench/ ──
+[bench-newton-nvf-oac]
+help      = Benchmark, nvfortran, OpenACC on the GPU ($GPU_CC; medooza: --varset iac): the Newton block per width
+template  = template-bench-newton template-nvf template-release
+preproc   = -DFUNDAL_NO_MPI -DDEV_OAC -DCOMPILER_NVF
+cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel
+lflags    = -acc -gpu=$GPU_CC
+
+[bench-newton-gnu]
+help      = Benchmark of the Newton block per width, gfortran, host (a build check; a smoke run: selah_bench_newton 1000)
+template  = template-bench-newton template-gnu template-release
+
 # ── single precision (R4P): PENF's R_P chosen by -D_R_P_IS_R4P for SELAH and PENF alike ──
 # Own build directories and library name, so that an R4P build never mixes with the R8P one.
 [static-gnu-r4]
@@ -432,6 +445,12 @@ src       = src/lib/ src/bench/ src/tests/
 build_dir = exe-bench/
 target    = src/bench/selah_bench_firk.F90
 output    = selah_bench_firk
+
+[template-bench-newton]
+src       = src/lib/ src/bench/ src/tests/
+build_dir = exe-bench/
+target    = src/bench/selah_bench_newton.F90
+output    = selah_bench_newton
 
 [template-tests]
 src       = src/lib/ src/tests/

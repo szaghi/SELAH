@@ -3,7 +3,7 @@
    ! magnitude, NL_T a swap temporary and NL_P the multiplier, of NL_M's type (real or complex). NL_L a preprocessor
    ! constant in the exact-width kernels (every loop bound then constant: the block stays in registers, as #12 2.4's
    ! selah_magnus_expm_lu.INC), a loop counter otherwise; the row swapped chosen by comparison in both, so that every
-   ! instance does the same operations in the same order (bitwise).
+   ! instance does the same operations in the same order (bitwise with gfortran: selah_kernel_newton_block.INC).
    piv = NL_L ; pm = NL_ABS(NL_M(NL_L,NL_L))
    !$acc loop seq
    do v=NL_L + 1, NL_N

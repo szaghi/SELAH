@@ -6,7 +6,8 @@
    ! width: nw_w for an exact-width instance (#15 3.1: constant trip counts, the pivot row swapped by comparison; the
    ! elimination's columns and rows unrolled by the preprocessor, #12 2.4's form, so that every index of m and d is a
    ! constant and the block stays in registers), nc otherwise. The same operations in the same order in every
-   ! instance: bitwise.
+   ! instance: bitwise with gfortran. nvfortran and ifx (contraction, reassociation by default) round the unrolled and
+   ! the run-time-bound loops differently: widths 6 to 8 against the class kernel, at most 24 and 48 ulp (2026-12-17).
    !$acc parallel loop independent collapse(4) DEVICEVAR(y, e, r, jac) private(m, d, v, w NW_LU NW_LC) &
    !$acc reduction(max:dmax) SELAH_ACC_DEV
    !$omp OMPLOOP collapse(4) DEVICEPTR(y, e, r, jac) private(m, d, v, w NW_LU NW_LC) reduction(max:dmax) SELAH_OMP_DEV
