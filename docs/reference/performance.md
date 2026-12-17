@@ -611,6 +611,28 @@ The exact instances now reach width 14; the class 16 serves 15 and 16 (job 13741
 - **15 and 16 are left.** Their exact instances spill more than the class's array; a kernel of another shape (several
   threads per cell without the gang's barriers, or the block split across registers and shared memory) is what remains.
 
+**Widths 15 and 16: shared memory is out of OpenACC's reach** (2026-12-17, the fourth night). The probe put the blocks
+of a gang's cells in gang-private arrays laid out cell-first, `ms(c, v, w)`, one cell per vector lane, the class's
+operations unchanged, so that the run-time indices would land in shared memory instead of each thread's local memory.
+nvfortran 26.9 does not place them there:
+
+- **A gang-private array goes to global memory, one copy per gang, or into every thread's frame.** In the library build
+  the 16-cell variant got a 34,816 B frame per thread, and its benchmark failed with out-of-memory at launch (job
+  1374132; its tests passed on small boxes, job 1374121).
+- **`!$acc cache(ms, ds)` inside the gang loop asks for shared memory, below 16 KB a gang** (12 KB yes, 16 KB no, in a
+  reproducer). With 6 cells a gang (12 KB) the compiler reports "CUDA shared memory used", but the kernel's PTX keeps a
+  13,056 B local copy and caches only some accesses (57 local loads and 47 local stores against 20 shared loads and
+  12 shared stores). The benchmark ran 16 to 18 times slower than the class at widths 15 and 16 (job 1374133 against
+  1374131, gnode16).
+- **The class is near what any memory gives.** A 16 × 16 elimination does about 1,365 multiply-adds, each reading two
+  values and writing one: about 33 KB of traffic per cell wherever the block lives, about 27 GB over 822,272 cells,
+  about 30 ms at the A30's bandwidth against the 36.6 ms measured. Only registers or shared memory remove that traffic:
+  the registers overflow at these widths (the exact instances above), and shared memory needs CUDA Fortran, outside
+  D4's OpenACC-only rule ([#12](https://github.com/szaghi/SELAH/issues/12)).
+
+The class 16 stays for widths 15 and 16. In these runs the exact widths' times moved by up to 15 % between jobs at
+width 13 (`LAYOUT_V_FIRST`, the same code), the spread of one node over an evening.
+
 ## Host OpenMP builds
 
 #15's 4.1 and 4.2, on a medooza node (Ice Lake), host OpenMP, 64 blocks. The box kernels ran `collapse(5)`, which
