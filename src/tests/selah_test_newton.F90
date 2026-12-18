@@ -168,7 +168,7 @@ contains
    !< One fully implicit step per block size against the coupled sm x sm system solved in the test (#17 2.2).
    integer(I4P), intent(in) :: layout
    character(*), intent(in) :: scheme
-   integer(I4P), parameter  :: SIZES(9) = [1, 2, 3, 4, 5, 6, 8, 9, 16], NCL = 2_I4P
+   integer(I4P), parameter  :: SIZES(16) = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], NCL = 2_I4P
    real(R_P),    parameter  :: H = 0.5_R_P, ATOL = 1.e-6_R_P, RTOL = 1.e-4_R_P
    type(butcher_tableau)    :: bt
    type(box)                :: bx

@@ -1,6 +1,6 @@
    ! NL_M x = NL_D per cell by Gaussian elimination with partial pivoting, x over NL_D (selah_newton's fully implicit
    ! kernels, #17 2.2): in the exact-width instances (NW_EXACT, NW_W <= 14) every column and row unrolled by the
-   ! preprocessor (#12 2.4's form; the last row has no entry to its right), in the classes 8 and 16 loops over the box's
+   ! preprocessor (#12 2.4's form; the last row has no entry to its right), in the class 16 loops over the box's
    ! nc; the same operations in both.
    ! The NW_EXACT section is written by scripts/gen_newton_lu.py --width 14: edit the script, not the section.
 #ifdef NW_EXACT

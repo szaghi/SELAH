@@ -345,7 +345,7 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 | 3 | 0, 96–99 | 0, 109–115 | 0, 137–139 | 96, 100–104 | 0, 66–68 |
 | 4 | 0, 125–130 | 0, 141–144 | 0, 182–188 | 160, 102–108 | 0, 86 |
 | 5 | 0, 164 | 0, 184–186 | 0, 242–244 | 240, 106–108 | 0, 114 |
-| up to 8 | 1,152, 177–208 | 1,728, 180–182 | 1,792, 182–184 | 576, 102–107 | exact 6 / 7 / 8 (job 1374087): 0, 150 / 186–198 / 224–226 |
+| up to 8 | exact 6 / 7 / 8 (job 1374155): 0 / 0 / 344–544, 240–255 | exact 6 / 7 / 8: 0 / 184 / 552–584, 254–255 | exact 6 / 7 / 8: 184–216 / 592–632 / 1,176–1,200, 255 | 576, 102–107 | exact 6 / 7 / 8 (job 1374087): 0, 150 / 186–198 / 224–226 |
 | up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 | exact 9 / 10 / 11–14 (job 1374103): 0 / 56–120 / 456–1,648, 244–255; the class (15, 16) 2,176, 104–107 |
 
 - **No local memory at the exact widths.** The elimination's columns and rows unrolled by the preprocessor (#12 2.4's
@@ -362,9 +362,39 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 - **The prototype's 720 B is gone.** `notes/fully-implicit-ptx.F90` measured 0 B and 110 registers at $m = 2$, 720 B at
   $m = 5$ for its loop form; the unrolled kernel has 0 B at $m = 5$ for 50 % more registers (fewer threads per SM: 29 %
   occupancy at 110 registers, about 17 % at 186).
-- **The classes 8 and 16 spill** their private arrays to local memory, as the Newton block's class 16 does; they serve
-  blocks above five components. The real Newton block has exact instances up to width 8 instead
-  ([below](#the-newton-block-unrolled)): its single real block fits the registers where the complex ones do not.
+- **The class 16 spills** its private arrays to local memory, as the Newton block's does. Above width 5 the fully
+  implicit kernels now have exact instances too ([below](#beyond-width-5)), like the real Newton block
+  ([its section](#the-newton-block-unrolled)).
+
+### Beyond width 5
+
+The night of 2026-12-17 gave the fully implicit kernels exact instances above width 5: up to width 10 with 2 stages
+and up to 8 with 3 and 4 (the class "up to 8" gone, the class 16 above). Their frames (the table above) stay below the
+class's 1,152 to 1,792 B, and at constant offsets. `selah_bench_newton`'s second table times one `newton_firk_update`
+per width and layout (`gauss-2`, `radau-iia-3`, `radau-iia-4`; Z, R, Y and $J$'s columns about 2 GB; jobs 1374151, the
+base `710d5dd` with the benchmark, and 1374152, gnode18):
+
+| Stages (scheme) | Width | `LAYOUT_V_LAST`: class → exact [ms] (ratio) | `LAYOUT_V_FIRST`: class → exact [ms] (ratio) |
+|---|---|---|---|
+| 2 (`gauss-2`) | 6 | 12.03 → 4.71 (0.39) | 11.21 → 3.98 (0.35) |
+| 2 (`gauss-2`) | 7 | 15.17 → 4.47 (0.29) | 16.73 → 4.07 (0.24) |
+| 2 (`gauss-2`) | 8 | 19.38 → 10.91 (0.56) | 19.74 → 7.75 (0.39) |
+| 2 (`gauss-2`) | 9 | 23.83 → 18.08 (0.76) | 26.06 → 18.52 (0.71) |
+| 2 (`gauss-2`) | 10 | 29.64 → 21.09 (0.71) | 35.05 → 21.40 (0.61) |
+| 3 (`radau-iia-3`) | 6 | 16.87 → 4.68 (0.28) | 17.57 → 4.36 (0.25) |
+| 3 (`radau-iia-3`) | 7 | 21.50 → 7.44 (0.35) | 23.65 → 5.40 (0.23) |
+| 3 (`radau-iia-3`) | 8 | 24.56 → 16.02 (0.65) | 27.12 → 16.88 (0.62) |
+| 4 (`radau-iia-4`) | 6 | 16.75 → 12.54 (0.75) | 18.35 → 12.70 (0.69) |
+| 4 (`radau-iia-4`) | 7 | 23.65 → 17.01 (0.72) | 26.03 → 17.68 (0.68) |
+| 4 (`radau-iia-4`) | 8 | 28.93 → 21.60 (0.75) | 30.30 → 21.77 (0.72) |
+
+- **Two stages at widths 6 and 7 and three stages at width 6 run 2.6 to 4.2 times faster**, with no frame. The spilling
+  instances still beat the class: 1.3 to 2.6 times at widths 8 to 10 with 2 stages; 2.9 to 4.3 times at width 7 (a
+  184 B frame) and 1.5 to 1.6 times at width 8 with 3; 1.3 to 1.5 times at widths 6 to 8 with 4 (two complex blocks
+  spill first). Widths 1 to 5 and 16 are unchanged.
+- **The same rounding story** as the Newton block: gfortran gives the class kernel's results bit for bit (widths 5 to
+  11, one update per scheme, width and layout compared by its bits); nvfortran and ifx differ at the new exact widths
+  by at most $1.9\cdot10^{-16}$ of the update's largest value.
 
 #17's 2.4: what the fully implicit schemes cost per accuracy against the DIRKs of #13, on the A30 (job 1373832, gnode02,
 driver 560.28.03, `SELAH_MODE=bench-firk-nvf-oac`, `src/bench/selah_bench_firk.F90`, the median of three passes). Two

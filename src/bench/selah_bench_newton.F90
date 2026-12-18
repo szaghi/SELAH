@@ -15,6 +15,12 @@ program selah_bench_newton
 !< the median per update. The bandwidth counts what a cell moves, 8 m (m + 4) bytes: E, R, Y and the m columns read,
 !< Y written.
 !<
+!< A second table times `newton_firk_update` (the fully implicit schemes' per-cell solve, SELAH's selah_kernel_newton_firk.INC)
+!< for 2, 3 and 4 stages (gauss-2, radau-iia-3, radau-iia-4: one complex block, a real and a complex one, two complex
+!< ones per cell) at widths 1 to 14 and 16, both layouts: Z, R, Y of s registers each and J's m columns about BUDGET
+!< bytes, Z = 0, R = 1/2, Y = 1 and the same J, dt = 1/4; the bandwidth counts 8 m (4 s + m) bytes per cell (Z, R, Y
+!< and the m columns read, Z written).
+!<
 !< Usage: selah_bench_newton [SHRINK]   (default 1: the budget divided by SHRINK, a smoke test on the host)
 use fundal, only : dev_alloc, dev_free
 #if defined DEV_OAC || defined DEV_OMP
@@ -26,7 +32,11 @@ implicit none
 integer(I4P), parameter :: NW = 16, NB = 256, WARM = 3, TRIALS = 7, LAUNCHES = 20
 integer(I4P), parameter :: WIDTHS(NW) = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 real(R8P),    parameter :: BUDGET = 2.e9_R8P, GAM = 0.25_R8P
-integer(I4P)            :: shrink, i, lay
+integer(I4P), parameter :: NF = 15, NS = 3
+integer(I4P), parameter :: FWIDTHS(NF) = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]
+character(SCHEME_NAME_LEN), parameter :: FSCHEMES(NS) = [character(SCHEME_NAME_LEN) :: 'gauss-2', 'radau-iia-3', &
+                                                         'radau-iia-4']
+integer(I4P)            :: shrink, i, lay, k
 character(16)           :: arg
 
 #if defined DEV_OAC || defined DEV_OMP
@@ -41,6 +51,16 @@ print '(A)', '|---|---|---|---|---|'
 do lay=1, 2
    do i=1, NW
       call width(WIDTHS(i), merge(LAYOUT_V_LAST, LAYOUT_V_FIRST, lay == 1))
+   enddo
+enddo
+print '(A)', ''
+print '(A)', '| scheme | stages | width | layout | cells | time [ms] | GB/s |'
+print '(A)', '|---|---|---|---|---|---|---|'
+do k=1, NS
+   do lay=1, 2
+      do i=1, NF
+         call firk_width(trim(FSCHEMES(k)), FWIDTHS(i), merge(LAYOUT_V_LAST, LAYOUT_V_FIRST, lay == 1))
+      enddo
    enddo
 enddo
 
@@ -87,6 +107,80 @@ contains
          ms, ' | ', 8._R8P * m * (m + 4) * cells / (ms * 1.e-3_R8P) / 1.e9_R8P, ' |'
    call dev_free(y) ; call dev_free(e) ; call dev_free(r) ; call dev_free(jac)
    endsubroutine width
+
+   subroutine firk_width(scheme, m, layout)
+   !< newton_firk_update of width m in one layout for a scheme: its median time per update and bandwidth.
+   character(*), intent(in) :: scheme
+   integer(I4P), intent(in) :: m, layout
+   type(box)                :: bx
+   type(butcher_tableau)    :: bt
+   real(R8P), pointer       :: z(:,:,:,:,:,:)=>null(), r(:,:,:,:,:,:)=>null(), y(:,:,:,:,:,:)=>null()
+   real(R8P), pointer       :: jac(:,:,:,:,:,:)=>null()
+   real(R8P)                :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES), ti(FIRK_MAX_STAGES,FIRK_MAX_STAGES), gam
+   real(R8P)                :: alp(FIRK_MAX_STAGES/2), bet(FIRK_MAX_STAGES/2)
+   real(R8P)                :: tt(TRIALS), dmax, ms, cells
+   integer(I8P)             :: c0, c1, rate
+   integer(I4P)             :: ni, ierr, k, l, s
+   logical                  :: last, ok
+
+   bt = butcher(scheme)
+   s = bt%stages
+   call firk_transformation(scheme, t, ti, gam, alp, bet, ok)
+   if (.not. ok) error stop 'selah_bench_newton: no transformation for the scheme'
+   last = layout == LAYOUT_V_LAST
+   ni = max(1_I4P, int(BUDGET / shrink / (8._R8P * m * (3 * s + m) * NB), I4P))
+   bx = box_interior(layout, m, ni, 1_I4P, 1_I4P, 0_I4P, NB)
+   call dev_alloc(fptr_dev=z, ubounds=[bx%hi, s], lbounds=[bx%lo, 1_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=r, ubounds=[bx%hi, s], lbounds=[bx%lo, 1_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=y, ubounds=[bx%hi, s], lbounds=[bx%lo, 1_I4P], ierr=ierr)
+   call dev_alloc(fptr_dev=jac, ubounds=[bx%hi, m], lbounds=[bx%lo, 1_I4P], ierr=ierr)
+   if (.not. (associated(z) .and. associated(r) .and. associated(y) .and. associated(jac))) &
+      error stop 'selah_bench_newton: device allocation failed'
+   do k=1, s
+      call fill(y(:,:,:,:,:,k), z(:,:,:,:,:,k), r(:,:,:,:,:,k), jac, m, last)
+   enddo
+   call zero(z)
+   do k=1, WARM
+      dmax = newton_firk_update(bx, s, 0.25_R8P, t, ti, gam, alp, bet, z, r, y, jac)
+   enddo
+   do l=1, TRIALS
+      !$acc wait
+      call system_clock(c0, rate)
+      do k=1, LAUNCHES
+         dmax = newton_firk_update(bx, s, 0.25_R8P, t, ti, gam, alp, bet, z, r, y, jac)
+      enddo
+      !$acc wait
+      call system_clock(c1)
+      tt(l) = real(c1 - c0, R8P) / real(rate, R8P) * 1.e3_R8P / LAUNCHES
+   enddo
+   ms = median(tt)
+   cells = real(ni, R8P) * NB
+   print '(A,A,A,I0,A,I0,A,A,A,I0,A,F9.3,A,F7.1,A)', '| ', scheme, ' | ', s, ' | ', m, ' | ', &
+         merge('V_LAST ', 'V_FIRST', last), ' | ', ni * NB, ' | ', ms, ' | ', &
+         8._R8P * m * (4 * s + m) * cells / (ms * 1.e-3_R8P) / 1.e9_R8P, ' |'
+   call dev_free(z) ; call dev_free(r) ; call dev_free(y) ; call dev_free(jac)
+   endsubroutine firk_width
+
+   subroutine zero(z)
+   !< Z = 0.
+   real(R8P), intent(inout) :: z(:,:,:,:,:,:)
+   integer(I4P)             :: i1, i2, i3, i4, i5, i6
+
+   !$acc parallel loop collapse(6) DEVICEVAR(z)
+   do i6=1, size(z, 6)
+      do i5=1, size(z, 5)
+         do i4=1, size(z, 4)
+            do i3=1, size(z, 3)
+               do i2=1, size(z, 2)
+                  do i1=1, size(z, 1)
+                     z(i1,i2,i3,i4,i5,i6) = 0._R8P
+                  enddo
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   endsubroutine zero
 
    subroutine fill(y, e, r, jac, m, last)
    !< E = 1, R = 1/2, Y = 1; J(v,w) = -2 m on the diagonal, 1/(1 + |v - w|) off it: I - gam J diagonally dominant.

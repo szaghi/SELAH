@@ -1,8 +1,9 @@
    ! The body of a transformed per-cell Newton step of a fully implicit scheme (selah_newton, #17 2.2), once per layout,
    ! stage count and block width: nw_cell(v) names the element of component v of the cell (ia, ib, ic, id), nw_last is
    ! defined when the components are the last dimension, FK_S is the stages (2: one complex pair; 3: one real eigenvalue
-   ! and one pair; 4: two pairs, #19 2.2), nw_w the width of the private blocks (1 to 5 exact, nw_exact defined and
-   ! every loop to nw_w, the elimination unrolled; 8 and 16 the classes above, the loops to the box's nc).
+   ! and one pair; 4: two pairs, #19 2.2), nw_w the width of the private blocks (exact up to 10 for 2 stages and up to 8
+   ! for 3 and 4 since 2026-12-17, nw_exact defined and every loop to nw_w, the elimination unrolled; 16 the class above,
+   ! the loops to the box's nc).
    type(box),    intent(in)    :: bx                     !< Box.
    real(R_P),    intent(in)    :: dt                     !< Time step.
    real(R_P),    intent(in)    :: t(FIRK_MAX_STAGES,FIRK_MAX_STAGES)  !< T (the leading FK_S x FK_S part).
