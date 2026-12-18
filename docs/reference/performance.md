@@ -346,7 +346,7 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 | 4 | 0, 125–130 | 0, 141–144 | 0, 182–188 | 160, 102–108 | 0, 86 |
 | 5 | 0, 164 | 0, 184–186 | 0, 242–244 | 240, 106–108 | 0, 114 |
 | up to 8 | exact 6 / 7 / 8 (job 1374155): 0 / 0 / 344–544, 240–255 | exact 6 / 7 / 8: 0 / 184 / 552–584, 254–255 | exact 6 / 7 / 8: 184–216 / 592–632 / 1,176–1,200, 255 | 576, 102–107 | exact 6 / 7 / 8 (job 1374087): 0, 150 / 186–198 / 224–226 |
-| up to 16 | 4,352, 177–208 | 6,528, 180–182 | 6,656, 182–184 | 2,176, 102–107 | exact 9 / 10 / 11–14 (job 1374103): 0 / 56–120 / 456–1,648, 244–255; the class (15, 16) 2,176, 104–107 |
+| up to 16 | exact 9–10 / 11 / 12 / 13 (job 1374157, `LAYOUT_V_LAST`): 1,072–1,760 / 2,144 / 2,824 / 3,448, 255; the class (14–16) 4,352, 208 | exact 9 / 10 / 11: 976 / 1,384 / 2,304, 255; the class (12–16) 6,528, 180 | exact 9 / 10: 2,160 / 2,904, 255; the class (11–16) 6,656, 182 | 2,176, 102–107 | exact 9 / 10 / 11–14 (job 1374103): 0 / 56–120 / 456–1,648, 244–255; the class (15, 16) 2,176, 104–107 |
 
 - **No local memory at the exact widths.** The elimination's columns and rows unrolled by the preprocessor (#12 2.4's
   form) leave every index a constant, so the real and complex blocks stay in registers, at most 186 of the 255: 2.2's
@@ -368,8 +368,8 @@ kernel's stack frame and registers, both layouts, against the real Newton block 
 
 ### Beyond width 5
 
-The night of 2026-12-17 gave the fully implicit kernels exact instances above width 5: up to width 10 with 2 stages
-and up to 8 with 3 and 4 (the class "up to 8" gone, the class 16 above). Their frames (the table above) stay below the
+The night of 2026-12-17 gave the fully implicit kernels exact instances above width 5: first up to width 10 with 2
+stages and up to 8 with 3 and 4 (the class "up to 8" gone, the class 16 above), then up to 13, 11 and 10 (below). Their frames (the table above) stay below the
 class's 1,152 to 1,792 B, and at constant offsets. `selah_bench_newton`'s second table times one `newton_firk_update`
 per width and layout (`gauss-2`, `radau-iia-3`, `radau-iia-4`; Z, R, Y and $J$'s columns about 2 GB; jobs 1374151, the
 base `710d5dd` with the benchmark, and 1374152, gnode18):
@@ -395,6 +395,32 @@ base `710d5dd` with the benchmark, and 1374152, gnode18):
 - **The same rounding story** as the Newton block: gfortran gives the class kernel's results bit for bit (widths 5 to
   11, one update per scheme, width and layout compared by its bits); nvfortran and ifx differ at the new exact widths
   by at most $1.9\cdot10^{-16}$ of the update's largest value.
+
+**Further** (the same night, step 02). Exact instances past those widths, against the class 16, both built and timed in
+one job on one node (job 1374161, gnode16; the trees alternated, A B A B, the lower of each tree's two passes):
+
+| Stages (scheme) | Width | `LAYOUT_V_LAST`: class → exact [ms] (ratio) | `LAYOUT_V_FIRST`: class → exact [ms] (ratio) | Kept |
+|---|---|---|---|---|
+| 2 (`gauss-2`) | 11 | 34.94 → 25.84 (0.74) | 40.75 → 24.80 (0.61) | exact |
+| 2 (`gauss-2`) | 12 | 39.54 → 32.65 (0.83) | 41.48 → 30.84 (0.74) | exact |
+| 2 (`gauss-2`) | 13 | 44.51 → 41.00 (0.92) | 50.24 → 38.79 (0.77) | exact |
+| 2 (`gauss-2`) | 14 | 49.48 → 76.98 (1.56) | 56.12 → 83.00 (1.48) | class |
+| 3 (`radau-iia-3`) | 9 | 30.46 → 19.46 (0.64) | 34.25 → 20.44 (0.60) | exact |
+| 3 (`radau-iia-3`) | 10 | 36.60 → 23.65 (0.65) | 44.01 → 24.57 (0.56) | exact |
+| 3 (`radau-iia-3`) | 11 | 47.62 → 27.81 (0.58) | 54.01 → 29.19 (0.54) | exact |
+| 3 (`radau-iia-3`) | 12 | 55.44 → 60.72 (1.09) | 57.70 → 62.90 (1.09) | class |
+| 4 (`radau-iia-4`) | 9 | 36.97 → 27.11 (0.73) | 41.10 → 27.61 (0.67) | exact |
+| 4 (`radau-iia-4`) | 10 | 46.29 → 32.52 (0.70) | 47.67 → 34.01 (0.71) | exact |
+| 4 (`radau-iia-4`) | 11 | 54.78 → 73.04 (1.33) | 60.83 → 76.13 (1.25) | class |
+| 4 (`radau-iia-4`) | 12 | 62.15 → 91.90 (1.48) | 63.47 → 94.17 (1.48) | class |
+
+- **Kept where they win:** widths 11 to 13 with 2 stages (1.1 to 1.6 times faster), 9 to 11 with 3 (1.5 to 1.9), 9 and
+  10 with 4 (1.4 to 1.5). Past those the spill outgrows the class's own array (width 14 with 2 stages, 12 with 3, 11
+  and 12 with 4: 1.09 to 1.56 times slower), and the class 16 keeps them.
+- **The spread:** the Newton table, the same code in both trees, moved by up to 6 % between the trees in this job;
+  width 13 with 2 stages (0.92 with `LAYOUT_V_LAST`) is kept on its `LAYOUT_V_FIRST` ratio, 0.77.
+- **Rounding:** gfortran bit for bit at widths 9 to 14; nvfortran and ifx differ at the new exact widths by at most
+  $3.7\cdot10^{-16}$ of the update's largest value, the widths the class keeps unchanged.
 
 #17's 2.4: what the fully implicit schemes cost per accuracy against the DIRKs of #13, on the A30 (job 1373832, gnode02,
 driver 560.28.03, `SELAH_MODE=bench-firk-nvf-oac`, `src/bench/selah_bench_firk.F90`, the median of three passes). Two
