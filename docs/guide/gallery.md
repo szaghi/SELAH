@@ -7,9 +7,10 @@ aside: false
 
 # Gallery
 
-<p class="selah-lead">Every figure and animation these pages show, 47 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
+<p class="selah-lead">Every figure and animation these pages show, 50 figures and 2 animations, by category. Each card opens the page that explains it, at the section that shows it. Every figure follows the site's light and dark theme: the dark one is a silver-ink twin drawn by the same script, not an inverted copy.</p>
 
 <ul class="selah-gallery-cats">
+<li><a href="#amos-oracles">AMOS Oracles <span>3</span></a></li>
 <li><a href="#accuracy">Accuracy <span>18</span></a></li>
 <li><a href="#properties">Properties <span>9</span></a></li>
 <li><a href="#contracts">Contracts <span>3</span></a></li>
@@ -22,6 +23,20 @@ aside: false
 ## Verification
 
 The figures of the verification cases, by group: each drawn from the data its program writes (`scripts/run_vv.sh`), each card opening its case.
+
+### AMOS Oracles
+
+External-oracle 3-D PDE stage-time orders, 4-grid Roache GCI and cold-plasma particle-pusher verification against AMOS.
+
+<div class="selah-gallery selah-gallery-wide">
+
+[![Observed convergence orders and 4-grid Roache GCI coverage across SELAH x AMOS oracles](/verification/amos-vv-ledger.png)<strong>Methodology & GCI</strong><span>Observed convergence orders and 4-grid Roache GCI coverage across SELAH x AMOS oracles</span>](/verification/methodology#results)
+
+[![Observed convergence orders on 3-D oblique Maxwell-Whistler and 3-D GLM-MHD non-autonomous stage-time forcing](/verification/amos-pde-stages.png)<strong>AM1 3-D PDE stages & GCI</strong><span>Observed convergence orders on 3-D oblique Maxwell-Whistler and 3-D GLM-MHD non-autonomous stage-time forcing</span>](/verification/amos/pde-stages#results)
+
+[![Second-order 3-D oblique Whistler particle convergence and relativistic force-free ExB momentum drift](/verification/amos-pic-pushers.png)<strong>AM2 EM particle pushers</strong><span>Second-order 3-D oblique Whistler particle convergence and relativistic force-free ExB momentum drift</span>](/verification/amos/pic-pushers#results)
+
+</div>
 
 ### Accuracy
 

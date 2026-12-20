@@ -34,7 +34,7 @@
 <td><b>💾 Low storage, same answer</b><br><sub>Two-register, Williamson 2N, Ketcheson, Kennedy–Carpenter–Lewis and minimum-storage forms in 2 registers instead of s + 1 (3 with an error estimate; 4 or 5 for the Kennedy–Carpenter–Lewis pairs and the minimum-storage pairs), equal to the Butcher form to round-off. SSP(10,4) runs in two registers with half the residual evaluations of SSP(5,4) per unit time at the strong-stability limit. <a href="https://szaghi.github.io/SELAH/verification/contracts/forms">Storage forms</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verification you can read</b><br><sub>Seventy-five programs (65 tests and 10 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 30528 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 223 of 223 mutants. Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
+<td><b>🔬 Verification you can read</b><br><sub>Seventy-six programs (66 tests and 10 expected failures), also the test suite: order conditions, observed orders in every storage form, stability regions, strong stability, long-time energy of the splittings, conservation, a golden file of 30528 values, positivity under a limiter, particle pushers against the literature, Gauss's law with stage currents; the mutation runs killed 223 of 223 mutants. Figures and animations on every case page. <a href="https://szaghi.github.io/SELAH/verification/">Verification</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/mutation">Mutation testing</a></sub></td>
 <td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision; built with FoBiS or fpm. One kernel source for the host, OpenMP, OpenACC and OpenMP offload through FUNDAL: the OpenACC and the OpenMP-offload builds pass on an NVIDIA A30 and an RTX 4070; the step's kernels can join your OpenACC queue, or stay on the host in a device build. <a href="https://szaghi.github.io/SELAH/guide/installation#where-it-runs">Where it runs</a> · <a href="https://szaghi.github.io/SELAH/verification/contracts/device">Device</a></sub></td>
 </tr>
 </table>
@@ -58,7 +58,7 @@
 
 ```bash
 git clone https://github.com/szaghi/SELAH && cd SELAH
-fobis fetch                                                   # PENF, FUNDAL (and GIDEON, for the tests)
+fobis fetch                                                   # PENF, FUNDAL (and GIDEON, AMOS for the tests)
 fobis build --mode static-gnu                                 # lib/gnu/static/libselah.a
 fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the verification programs
 ```

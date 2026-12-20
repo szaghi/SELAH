@@ -172,7 +172,8 @@ from pathlib import Path
 LIB = 'src/lib'
 TESTS = 'src/tests'
 DEVICE_PAGE = 'docs/verification/contracts/device.md'
-CASE_DIRS = ('docs/verification/accuracy', 'docs/verification/properties', 'docs/verification/contracts')
+CASE_DIRS = ('docs/verification/accuracy', 'docs/verification/properties', 'docs/verification/contracts',
+             'docs/verification/amos')
 PUBLIC = 'docs/public'  # VitePress's public directory: an absolute image path /x.png is the file docs/public/x.png
 EXPORT_DIRS = ('docs/guide', 'docs/reference', 'docs/start')
 REDIRECTS = 'docs/.vitepress/theme/redirects.ts'
@@ -411,7 +412,7 @@ def check_backends(root: Path) -> list[str]:
             if row is None or 'Backends' not in row:
                 out.append(f'backends: {rel}: the header table has no Backends column')
                 continue
-            if not re.search(r'\bGPU\b|\bdevice\b|\bA30\b', row['Backends'], re.IGNORECASE):
+            if not re.search(r'\bGPU\b|\bdevice\b|\bA30\b|\bRTX\s*4070\b', row['Backends'], re.IGNORECASE):
                 continue
             named = re.findall(r'`([\w*]+)`', row.get('Program', ''))
             names = sorted({p for n in named for p in progs if fnmatch.fnmatch(p, n)})
@@ -799,7 +800,7 @@ MUTATION_PAGE = 'docs/verification/contracts/mutation.md'
 GOLDEN_PAGE = 'docs/verification/contracts/golden.md'
 GOLDEN_TEST = 'src/tests/selah_test_golden.F90'
 # a case of the sidebar: { text: 'A1 Order conditions', link: '/verification/accuracy/order-conditions' }
-SIDEBAR_CASE = re.compile(r"""\{\s*text:\s*'([ACP]\d+)\s+([^']+?)'\s*,\s*link:\s*'([^']+)'\s*\}""")
+SIDEBAR_CASE = re.compile(r"""\{\s*text:\s*'((?:AM|[ACP])\d+)\s+([^']+?)'\s*,\s*link:\s*'([^']+)'\s*\}""")
 # the keys of facts.json that --write regenerates; the others are records (runs, the fixed names and labels), checked
 DERIVED_KEYS = ('release', 'previousRelease', 'programs', 'modes', 'stepCalls', 'forms', 'schemes', 'cases',
                 'mutants', 'golden')

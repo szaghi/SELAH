@@ -79,6 +79,8 @@ RETIRED: dict[str, str] = {
 
 # (heading, its group heading or None, the page sections it gathers, its one-line introduction), in page order
 CATEGORIES: list[tuple[str, str | None, tuple[str, ...], str]] = [
+    ('AMOS Oracles', 'Verification', ('verification/amos', 'verification/methodology'),
+     'External-oracle 3-D PDE stage-time orders, 4-grid Roache GCI and cold-plasma particle-pusher verification against AMOS.'),
     ('Accuracy', 'Verification', ('verification/accuracy',),
      'Orders of accuracy, stability regions and amplification factors, each against its closed form.'),
     ('Properties', 'Verification', ('verification/properties',),

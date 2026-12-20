@@ -1,13 +1,21 @@
 ---
-title: Verification
+title: Executive Ledger
 ---
 
-# Verification
+# Verification & Validation — Executive Ledger
 
 <SelahLadder />
 
+SELAH organizes its verification and validation evidence into **four orthogonal pillars**:
+
+1. **Executive Ledger & Methodology** ([Executive Ledger](./), [Methodology & GCI](./methodology), [Test programs](./unit-tests)) — dual-regime Code-Verification ($\hat{p} \pm \sigma_p$, $R_{\text{asym}}$, $U_{\text{floor}}$) and 4-grid non-tautological Roache Solution-Verification ($\mathrm{GCI}_{21}$, $F_s = 1.25$) reporting standards;
+2. **AMOS External Oracles** ([Overview](./amos/), [AM1](./amos/pde-stages), [AM2](./amos/pic-pushers)) — 3-D multi-block Maxwell–Whistler, 9-component GLM-MHD, 3-D viscous Burgers $\mathrm{GCI}_{21}$, and cold-plasma PIC pushers verified against [AMOS](https://github.com/szaghi/AMOS) with [GIDEON](https://github.com/szaghi/GIDEON) spatial operators;
+3. **Internal Suite** ([Accuracy](./accuracy/) `A1`–`A14`, [Properties](./properties/) `P1`–`P8`) — rooted-tree order conditions in quadruple precision, stability regions, SSP/TVD bounds, conservation telescoping, order reduction, and controller stability;
+4. **Contracts & Regression** ([Contracts](./contracts/) `C1`–`C9`, [Regression](./regression)) — ADAM bitwise equivalence, storage-form parity, stage contracts, 30528-value golden file, GPU device parity, and 223-mutant sensitivity.
+
 Each verification case is a Fortran program in `src/tests/` that runs the library and asserts the result against
 something that shares no code with it:
+- an external 3-D analytical or manufactured oracle ([AMOS](https://github.com/szaghi/AMOS));
 - an exact solution;
 - a closed form;
 - a theorem;
@@ -69,6 +77,22 @@ The findings that change how SELAH should be used, each documented on its page:
 - **In single precision some schemes lose their exact stability properties at round-off.** rk4, for instance, keeps
   its imaginary-axis interval only to within about 1e-8 of $|R| = 1$ ([A5](./accuracy/stability),
   [C7](./contracts/precision)).
+
+## AMOS External-Oracle Ledger
+
+![Observed convergence orders and 4-grid Roache GCI coverage across SELAH x AMOS oracles](/verification/amos-vv-ledger.png)
+
+*Observed log-log OLS orders $\hat{p} \pm \sigma_p$, 4-grid Roache $\mathrm{GCI}_{21}$ discretization bounds ($F_s = 1.25$), and exact Whistler error coverage across the external-oracle `selah_vv_amos` suite.*
+
+<!--@include: ./_tables/amos-executive-ledger.md-->
+
+<div class="selah-gallery selah-catalog">
+
+[![AM1 3-D PDE stages & GCI](/verification/amos-pde-stages.png)<strong>AM1 3-D PDE stages & GCI</strong><span>8-block 3-D oblique Maxwell–Whistler orders across 5 forms, 9-component GLM-MHD stage-time forcing up to p=5, 4-grid Roache GCI</span><em>physics</em>](./amos/pde-stages)
+
+[![AM2 EM particle pushers](/verification/amos-pic-pushers.png)<strong>AM2 EM particle pushers</strong><span>Boris, relativistic Boris, Vay and Higuera–Cary on 3-D oblique Whistler orbits and gamma_0=12 relativistic ExB drift invariance</span><em>physics</em>](./amos/pic-pushers)
+
+</div>
 
 ## Accuracy
 
@@ -167,7 +191,7 @@ Equivalences, the stage contract, pinned values, the device and the suite's own 
 ## Running it
 
 ```bash
-fobis fetch                                   # PENF, FUNDAL and GIDEON
+fobis fetch                                   # PENF, FUNDAL, GIDEON and AMOS
 fobis build --mode tests-gnu && bash scripts/run_tests.sh
 bash scripts/run_vv.sh                        # report mode: data, figures, tables, casts
 python3 scripts/mutation_test.py              # C6: a rebuild and the suite per mutant, hours

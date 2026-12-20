@@ -51,6 +51,8 @@ const rungs = [
       onNew ? { cls: 'ok', text: `${onNew} of ${mutants.count} mutants on ${release}'s additions` }
         : { cls: 'gap', text: `no mutant on ${release} code` },
     ] },
+  { key: 'amos', title: 'Verified against AMOS oracles', group: 'AMOS Oracles',
+    text: 'External-oracle 3-D oblique Maxwell–Whistler, 9-component GLM-MHD stage-time forcing, 4-grid Roache GCI, and relativistic particle pushers.' },
   { key: 'contracts', title: 'Keeps its contracts', group: 'Contracts',
     text: 'What a caller relies on: the stage contract, ADAM bitwise, storage forms to round-off, precision.' },
   { key: 'properties', title: 'Has its properties', group: 'Properties',

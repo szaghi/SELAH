@@ -1,6 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { createLogger } from 'vite'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+
+const viteLogger = createLogger()
+const origInfo = viteLogger.info.bind(viteLogger)
+viteLogger.info = (msg, options) => {
+  if (msg.includes('optimized dependencies changed') && msg.includes('debug')) return
+  origInfo(msg, options)
+}
 
 // formal's sidebar of the API pages (docs/api/_sidebar.json, written by `npm run docs:api`), when the API has been
 // generated; its one group (the source directory, src/lib) is shown open, as "Modules"
@@ -79,7 +87,7 @@ export default withMermaid({
       { text: 'Tutorial',     link: '/tutorial/' },
       { text: 'Cookbook',     link: '/cookbook/' },
       { text: 'Reference',    link: '/reference/' },
-      { text: 'Verification', link: '/verification/' },
+      { text: 'V&V',          link: '/verification/' },
       { text: 'API',          link: '/api/' },
       { text: 'GitHub',       link: 'https://github.com/szaghi/SELAH' },
     ],
@@ -163,41 +171,44 @@ export default withMermaid({
           { text: 'Precision',   link: '/reference/precision' },
           { text: 'Performance', link: '/reference/performance' },
         ] },
-        { text: 'Verification', collapsed: true, items: [
-          { text: 'Catalogue',     link: '/verification/' },
-          { text: 'Test programs', link: '/verification/unit-tests' },
-          { text: 'Regression',    link: '/verification/regression' },
+        { text: 'V&V: Executive Ledger', collapsed: false, items: [
+          { text: 'Executive Ledger',  link: '/verification/' },
+          { text: 'Methodology & GCI', link: '/verification/methodology' },
+          { text: 'Test programs',     link: '/verification/unit-tests' },
         ] },
-        { text: 'Verification: Accuracy', collapsed: true, items: [
-          { text: 'Overview',                      link: '/verification/accuracy/' },
-          { text: 'A1 Order conditions',           link: '/verification/accuracy/order-conditions' },
-          { text: 'A2 Orders on scalar ODEs',      link: '/verification/accuracy/scalar-orders' },
-          { text: 'A3 Orders through the stepper', link: '/verification/accuracy/stepper-orders' },
-          { text: 'A4 Splittings',                 link: '/verification/accuracy/splittings' },
-          { text: 'A5 Linear stability',           link: '/verification/accuracy/stability' },
-          { text: 'A6 Additive splitting',         link: '/verification/accuracy/additive-splitting' },
-          { text: 'A7 Particle sub-flows',         link: '/verification/accuracy/particle-flows' },
-          { text: 'A8 Particle pushers',           link: '/verification/accuracy/pushers' },
-          { text: 'A9 Leapfrog',                   link: '/verification/accuracy/leapfrog' },
-          { text: 'A10 Magnus schemes',            link: '/verification/accuracy/magnus' },
-          { text: 'A11 DIRK schemes',              link: '/verification/accuracy/dirk' },
-          { text: 'A12 IMEX pairs',                link: '/verification/accuracy/imex' },
-          { text: 'A13 Runge–Kutta–Chebyshev',     link: '/verification/accuracy/rkc' },
+        { text: 'V&V: AMOS Oracles', collapsed: false, items: [
+          { text: 'Overview',                   link: '/verification/amos/' },
+          { text: 'AM1 3-D PDE stages & GCI',   link: '/verification/amos/pde-stages' },
+          { text: 'AM2 EM particle pushers',    link: '/verification/amos/pic-pushers' },
+        ] },
+        { text: 'V&V: Internal Suite', collapsed: true, items: [
+          { text: 'Accuracy overview',              link: '/verification/accuracy/' },
+          { text: 'A1 Order conditions',            link: '/verification/accuracy/order-conditions' },
+          { text: 'A2 Orders on scalar ODEs',       link: '/verification/accuracy/scalar-orders' },
+          { text: 'A3 Orders through the stepper',  link: '/verification/accuracy/stepper-orders' },
+          { text: 'A4 Splittings',                  link: '/verification/accuracy/splittings' },
+          { text: 'A5 Linear stability',            link: '/verification/accuracy/stability' },
+          { text: 'A6 Additive splitting',          link: '/verification/accuracy/additive-splitting' },
+          { text: 'A7 Particle sub-flows',          link: '/verification/accuracy/particle-flows' },
+          { text: 'A8 Particle pushers',            link: '/verification/accuracy/pushers' },
+          { text: 'A9 Leapfrog',                    link: '/verification/accuracy/leapfrog' },
+          { text: 'A10 Magnus schemes',             link: '/verification/accuracy/magnus' },
+          { text: 'A11 DIRK schemes',               link: '/verification/accuracy/dirk' },
+          { text: 'A12 IMEX pairs',                 link: '/verification/accuracy/imex' },
+          { text: 'A13 Runge–Kutta–Chebyshev',      link: '/verification/accuracy/rkc' },
           { text: 'A14 Fully implicit Runge–Kutta', link: '/verification/accuracy/firk' },
+          { text: 'Properties overview',            link: '/verification/properties/' },
+          { text: 'P1 Strong stability (TVD)',      link: '/verification/properties/ssp-tvd' },
+          { text: 'P2 SSP coefficients',            link: '/verification/properties/ssp-coefficients' },
+          { text: 'P3 Splitting energy',            link: '/verification/properties/splitting-energy' },
+          { text: 'P4 Conservation',                link: '/verification/properties/conservation' },
+          { text: 'P5 Exact decay',                 link: '/verification/properties/decay' },
+          { text: 'P6 Leapfrog filter',             link: '/verification/properties/leapfrog' },
+          { text: 'P7 Order reduction',             link: '/verification/properties/order-reduction' },
+          { text: 'P8 Controller stability',        link: '/verification/properties/controller-stability' },
         ] },
-        { text: 'Verification: Properties', collapsed: true, items: [
-          { text: 'Overview',                  link: '/verification/properties/' },
-          { text: 'P1 Strong stability (TVD)', link: '/verification/properties/ssp-tvd' },
-          { text: 'P2 SSP coefficients',       link: '/verification/properties/ssp-coefficients' },
-          { text: 'P3 Splitting energy',       link: '/verification/properties/splitting-energy' },
-          { text: 'P4 Conservation',           link: '/verification/properties/conservation' },
-          { text: 'P5 Exact decay',            link: '/verification/properties/decay' },
-          { text: 'P6 Leapfrog filter',        link: '/verification/properties/leapfrog' },
-          { text: 'P7 Order reduction',        link: '/verification/properties/order-reduction' },
-          { text: 'P8 Controller stability',   link: '/verification/properties/controller-stability' },
-        ] },
-        { text: 'Verification: Contracts', collapsed: true, items: [
-          { text: 'Overview',                 link: '/verification/contracts/' },
+        { text: 'V&V: Contracts & Regression', collapsed: true, items: [
+          { text: 'Contracts overview',       link: '/verification/contracts/' },
           { text: 'C1 Equivalence with ADAM', link: '/verification/contracts/adam-equivalence' },
           { text: 'C2 Storage forms',         link: '/verification/contracts/forms' },
           { text: 'C3 Stage contract',        link: '/verification/contracts/stage-contract' },
@@ -207,6 +218,7 @@ export default withMermaid({
           { text: 'C7 Precision',             link: '/verification/contracts/precision' },
           { text: 'C8 Companion states',      link: '/verification/contracts/companion' },
           { text: 'C9 Stage currents',        link: '/verification/contracts/stage-currents' },
+          { text: 'Regression',               link: '/verification/regression' },
         ] },
         { text: 'Project', collapsed: true, items: [
           { text: 'Sources',      link: '/guide/sources' },
@@ -231,6 +243,10 @@ export default withMermaid({
   mermaid: {},
 
   vite: {
+    customLogger: viteLogger,
+    esbuild: {
+      target: 'es2022',
+    },
     // Build with an explicit modern JS target so the docs compile regardless of
     // which mermaid/vitepress/esbuild versions npm resolves. Vite's default
     // es2020 target forces esbuild to down-level modern syntax (e.g. the
@@ -246,10 +262,10 @@ export default withMermaid({
     },
     // The dev server pre-bundles the dependencies with its own esbuild target (es2020), ignoring build.target:
     // without this, `vitepress dev` dies on the destructuring of mark.js and @vueuse. Bundling mermaid whole also
-    // covers the CJS dependencies vitepress-plugin-mermaid does not list (fastdom since mermaid 11.17), which leave
+    // covers the CJS dependencies vitepress-plugin-mermaid does not list (fastdom, cytoscape-fcose), which leave
     // a white dev page otherwise.
     optimizeDeps: {
-      include: ['mermaid'],
+      include: ['mermaid', 'fastdom', 'cytoscape-fcose'],
       esbuildOptions: {
         target: 'es2022',
       },

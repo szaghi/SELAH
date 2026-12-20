@@ -21,7 +21,7 @@ Then [check the install](#check-the-install), [run the tests](#run-the-tests), a
 | **Fortran compiler** | Fortran 2018: gfortran 16.2.0, nvfortran 26.9 (NVIDIA HPC SDK) or Intel ifx (oneAPI 2026.2) | The versions of the CI's toolchain images (`gnu-16.2`, `nvhpc-26.9`, `oneapi-2026.2`), which build and run the tests on every push ([Where it runs](#where-it-runs)). gfortran 16.2.0 and nvfortran 26.9 are also the development toolchains. Older versions are not tested. |
 | **Operating system** | Linux | The CI runs in Linux images; development is on Linux (WSL 2) and on a Linux cluster. macOS and Windows are not tested. |
 | **Build system** | [FoBiS](https://github.com/szaghi/FoBiS) 3.8+ (`fobis`) or [fpm](https://fpm.fortran-lang.org) | On the development machine: FoBiS 3.19.2 and fpm 0.13.0; the release check of v0.3.0 installed with FoBiS 3.16.9 and fpm 0.13.0. The one-line installer installs FoBiS itself when it is missing (a private virtual environment, Python 3.11+). No CMake or make build is shipped: the repository and the release tarball carry `fobos` and `fpm.toml` only. |
-| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) and [FUNDAL](https://github.com/szaghi/FUNDAL) (device memory, the portable loop directives) are compiled into SELAH's library. [GIDEON](https://github.com/szaghi/GIDEON) supplies the space operators of the tests and the documentation examples; SELAH's library never compiles it (`static-gideon-gnu` and `static-gideon-nvf-oac` build it for the examples). `fobis fetch` clones all three into `src/third_party/`, fpm fetches them itself, and the release tarball carries them. |
+| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) and [FUNDAL](https://github.com/szaghi/FUNDAL) (device memory, the portable loop directives) are compiled into SELAH's library. [GIDEON](https://github.com/szaghi/GIDEON) (the space operators) and [AMOS](https://github.com/szaghi/AMOS) (the external 3-D analytical and manufactured V&V oracles) serve the tests and the documentation examples only; SELAH's library never compiles them (`static-gideon-gnu` and `static-gideon-nvf-oac` build GIDEON for the examples). `fobis fetch` clones all four into `src/third_party/`, fpm fetches them itself, and the release tarball carries them. |
 | **GPU** (optional) | an NVIDIA GPU and nvfortran 26.9 with OpenACC | The OpenACC library `static-nvf-oac` ([The OpenACC library](#the-openacc-library)), and the OpenACC test and benchmark modes ([Build modes](#build-modes)). |
 
 ## Where it runs
@@ -33,26 +33,26 @@ those the build has: the expected failures count as passed when they stop with t
 
 The records behind the cells:
 
-1. **gfortran, host R8P and R4P:** 2026-12-19, on the development machine: the night gate of the device golden test
-   (golden v21, `selah_test_golden_device`), `75/75 passed` and `71/71 passed`.
-2. **nvfortran and ifx, host R8P and R4P:** 2026-12-19, on the development machine, the same tree:
-   `tests-nvf` and `tests-intel` printed `75/75 passed`, `tests-nvf-r4` and `tests-intel-r4` `71/71 passed`. CI's
+1. **gfortran, host R8P and R4P:** 2026-12-20, on the development machine: the night gate of the AMOS external-oracle
+   V&V suite (`selah_vv_amos`), `76/76 passed` and `72/72 passed`.
+2. **nvfortran and ifx, host R8P and R4P:** 2026-12-20, on the development machine, the same tree:
+   `tests-nvf` and `tests-intel` printed `76/76 passed`, `tests-nvf-r4` and `tests-intel-r4` `72/72 passed`. CI's
    `Matrix` workflow runs the three compilers in both precisions on every push; it passed on e74c257 (run
    47635097269).
 3. **A30, R8P:** 2026-12-19, medooza job 1375357 (the code of the device golden test): 55 passed, 10 expected failures ([C5 Device](/verification/contracts/device)).
 4. **A30, R4P:** 2026-12-19, medooza job 1375358 (the same code): 53 passed, 10 expected failures
    ([C7 Precision](/verification/contracts/precision)).
-5. **RTX 4070:** 2026-12-19, the development machine (`--varset wsl`, driver 610.88), the night gate of the device golden test:
-   R8P 65/65 and R4P 63/63 ([C5 Device](/verification/contracts/device)).
-6. **gfortran, host OpenMP:** 2026-12-19, on the development machine: 75/75 with 4 threads. Up to v0.3.0
+5. **RTX 4070:** 2026-12-20, the development machine (`--varset wsl`, driver 610.88), the night gate of the AMOS external-oracle V&V suite:
+   R8P 65/65 and R4P 63/63 (plus standalone OpenACC `-DDEV_OAC` `selah_vv_amos` verified on device, [C5 Device](/verification/contracts/device)).
+6. **gfortran, host OpenMP:** 2026-12-20, on the development machine: 76/76 with 4 threads. Up to v0.3.0
    `selah_test_companion` failed some of its bitwise checks from 3 threads on: its own sums over the particles were
    OpenMP reductions, whose partial sums combine in an order that depends on the threads. They are now sequential
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many
    threads as the machine has hardware threads, gfortran's waiting threads spin: on this 8-core, 16-thread machine the
    program takes 583 s at 16 threads, 2.2 s at 8, and 12.5 s at 16 with `OMP_WAIT_POLICY=passive`.
-7. **LFortran:** 2026-12-19, on the development machine, `tests-lfortran` in the `lfortran-0.71` image of
-   fortran-toolchains (LFortran 0.71.0-165-g5bce0e36a): `74/74 passed`, in double precision only (no single-precision
-   mode), `selah_test_golden` included. LFortran still fails LLVM verification when UBOUND or LBOUND of an array is
+7. **LFortran:** 2026-12-20, on the development machine, `tests-lfortran` in the `lfortran-0.71` image of
+   fortran-toolchains (LFortran 0.71.0-165-g5bce0e36a): `76/76 passed`, in double precision only (no single-precision
+   mode), `selah_test_golden` and `selah_vv_amos` included. LFortran still fails LLVM verification when UBOUND or LBOUND of an array is
    passed to an explicit-shape dummy ([lfortran#18495](https://github.com/lfortran/lfortran/issues/18495), open), so the
    golden test's five calls of that kind pass named arrays; until 2026-12-19 it was left out of the mode. CI's `Matrix`
    workflow runs this job on every push, beside the three compilers.
@@ -64,7 +64,7 @@ The kernels' loops carry FUNDAL's portable directives (`fundal.H`); the build's 
 | Backend | How | Status |
 |---|---|---|
 | host, serial | every mode without `-fopenmp` or `-acc` | [Where it runs](#where-it-runs) |
-| host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 75 with 4 threads, on the development machine and in CI's matrix ([6](#where-it-runs)) |
+| host, OpenMP | `tests-gnu-omp` (`-fopenmp`): the kernels' loops become `!$omp parallel do` | all 76 with 4 threads, on the development machine and in CI's matrix ([6](#where-it-runs)) |
 | GPU, OpenACC | the library `static-nvf-oac`; the tests `tests-nvf-oac`, `tests-nvf-oac-r4` (`-acc -DDEV_OAC -DCOMPILER_NVF`) | the tests: NVIDIA A30 and GeForce RTX 4070 ([C5 Device](/verification/contracts/device)); the library: [Tutorial 9](/tutorial/09-gpu#running-it)'s program on the RTX 4070 |
 | GPU, OpenMP offload | the tests `tests-nvf-omp` (`-mp=gpu -DDEV_OMP -DCOMPILER_NVF`; FUNDAL's `DEV_OMP` macros) | NVIDIA A30, 65/65 (job 1375359, 2026-12-19), and GeForce RTX 4070, 59/59 with `OMP_TARGET_OFFLOAD=MANDATORY` (2026-12-14) ([C5 Device](/verification/contracts/device)); since FUNDAL#13 and GIDEON#3 |
 
@@ -151,7 +151,7 @@ sources (`-I src/third_party/FUNDAL/src/lib`).
 
 ```bash
 git clone https://github.com/szaghi/SELAH && cd SELAH
-fobis fetch                      # PENF, FUNDAL and GIDEON into src/third_party/
+fobis fetch                      # PENF, FUNDAL, GIDEON and AMOS into src/third_party/
 fobis build                      # the first mode, static-gnu: lib/gnu/static/libselah.a, modules in lib/gnu/static/mod/
 ```
 
@@ -315,8 +315,8 @@ SELAH = { git = "https://github.com/szaghi/SELAH", branch = "main" }
 `use selah` in your sources; `fpm build` fetches SELAH, PENF and FUNDAL (from SELAH's own manifest) and compiles them
 with your project. Build with `-DFUNDAL_NO_MPI` unless your program uses FUNDAL's MPI handler.
 
-In a clone of SELAH, `fpm build` builds the library and `fpm test` runs the 55 test programs that `fpm.toml` lists:
-the regular ones, since fpm counts the expected failures' non-zero exit as a failure. GIDEON is a dev-dependency,
+In a clone of SELAH, `fpm build` builds the library and `fpm test` runs the 66 test programs that `fpm.toml` lists:
+the regular ones, since fpm counts the expected failures' non-zero exit as a failure. GIDEON and AMOS are dev-dependencies,
 fetched for the tests only. CI runs `fpm test` and `fpm build --profile release` with gfortran 16.2 on every push.
 Through the one-line installer (`--build fpm`) the library is `libSELAH.a`, and its module files go into the
 prefix's `include/` (fpm ignores the installer's include directory for them); pkg-config gives the right flags.
@@ -347,12 +347,12 @@ The third-order scheme misses $e^{-0.1}$ by the first term it drops, $\Delta t^4
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 67/67 passed
-fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 63/63 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 76/76 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 72/72 passed
 ```
 
-`tests-gnu` builds 67 programs: 60 regular ones and 7 expected failures (`selah_test_xfail_*`), which must stop with
-their error. `tests-gnu-r4` builds 63: the R4P build leaves out the three programs that compare with ADAM's double-precision
+`tests-gnu` builds 76 programs: 66 regular ones and 10 expected failures (`selah_test_xfail_*`), which must stop with
+their error. `tests-gnu-r4` builds 72: the R4P build leaves out the three programs that compare with ADAM's double-precision
 code and the long-time energy check of the high-order splittings. `scripts/run_tests.sh` runs every program of `exe/` (or
 of `--exe-dir`), prints `PASS`, `FAIL`, `XFAIL` (an expected failure that failed) or `XPASS` (one that did not) for
 each, the output of each failure, then the count, and exits with the number of failures:
@@ -367,8 +367,8 @@ each, the output of each failure, then the count, and exits with the number of f
   ...
   PASS  selah_vv_stability
 
-67/67 passed
+76/76 passed
 ```
 
-On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 57 programs
+On a GPU node, `fobis build --mode tests-nvf-oac --varset <varset> && bash scripts/run_tests.sh` runs the 65 programs
 of the device build. What each program checks: [Test programs](/verification/unit-tests).
