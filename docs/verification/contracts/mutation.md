@@ -30,6 +30,7 @@ blind to.
 | lincomb-to-alpha | the out-of-place combination (#15 2.1) with β for α |
 | term-list-negative, fsal-parity-no-flip, axpy-chain-first-slot, fused-start-no-save | #15's phase 2: the nonzero-term lists, the FSAL parity, ab-k's one-pass dense output, the fused two-register start |
 | newton-exact-pivot, nordsieck-pascal-scalar | #15's phase 3: the exact-width Newton kernel's row swap (in `selah_kernel_newton_lu_col.INC`, shared with the fully implicit kernels since 2026-12-17), the Nordsieck form's unrolled Pascal update |
+| newton-exact-skip-column, newton-exact-row-guard, newton-exact-last-diagonal, newton-dispatch-block-w13, firk-dispatch-s3-w11 | the exact-width kernels' own code (2026-12-20): in the generated section of `selah_kernel_newton_lu.INC`, column 9's elimination skipped at width 10, row 7's division never reached at width 7, width 14's last row divided by $M_{14,13}$; in `selah_newton.F90`'s dispatch, a block of width 13 sent to the width-12 instance and a three-stage block of width 11 to the width-10 one |
 | williamson-a0-reads | the 2N stage with $A = 0$ reads its register again |
 | mask-sign | the mask's sign convention inverted in one kernel |
 | box-ghost-bound | the box's allocation lower bound off by one |
@@ -131,6 +132,13 @@ python3 scripts/mutation_test.py [--only NAME ...]     # one rebuild and suite p
 
 ## Results
 
+**223 of 223 mutants killed** (2026-12-20: the five mutants of the exact-width kernels' own code, which only their
+instances carry (the class kernels share `selah_kernel_newton_lu_col.INC`), with the two of the shared elimination,
+by `--only`, `notes/mutation-run-2026-12-20-unrolled.txt`: 7 of 7. Each is killed by `selah_test_newton` (the
+reference elimination at every width) and by golden v21's Newton lines, in `selah_test_golden` and
+`selah_test_golden_device`; `newton-elimination` by `selah_vv_firk` too. On 2026-12-17 the two shared mutants were
+killed by `selah_test_newton` alone (and `selah_vv_firk`): the golden file now sees the per-cell kernels.)
+Before it:
 **218 of 218 mutants killed** (2026-12-17: the Newton block's exact-width kernels share the fully implicit kernels'
 unrolled elimination, and the two mutants of its code follow it into `selah_kernel_newton_lu_col.INC`, by `--only`,
 `notes/mutation-run-2026-12-17-newton-lu.txt`: the row swap that never fires (`newton-exact-pivot`, killed by

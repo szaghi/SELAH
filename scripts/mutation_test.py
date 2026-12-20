@@ -279,6 +279,15 @@ MUTANTS = [
      'self%g_right = self%g_left'),
     ('newton-elimination', L + 'selah_kernel_newton_lu_col.INC', 'NL_P = NL_M(v,NL_L) / NL_M(NL_L,NL_L)',
      'NL_D(v) = NL_D(v) - NL_P * NL_D(NL_L)', 'NL_D(v) = NL_D(v) + NL_P * NL_D(NL_L)'),
+    # the exact-width kernels' own code (2026-12-20): the generated section of selah_kernel_newton_lu.INC and the width
+    # dispatch, which only the exact instances carry (the class kernels share selah_kernel_newton_lu_col.INC above)
+    ('newton-exact-skip-column', L + 'selah_kernel_newton_lu.INC', '#define NL_L 8', '#if NW_W > 9', '#if NW_W > 10'),
+    ('newton-exact-row-guard', L + 'selah_kernel_newton_lu.INC', '#define NL_R 8', '#if NW_W == 7', '#if NW_W == 70'),
+    ('newton-exact-last-diagonal', L + 'selah_kernel_newton_lu.INC', '#if NW_W == 14', 'NL_M(14,14)', 'NL_M(14,13)'),
+    ('newton-dispatch-block-w13', L + 'selah_newton.F90', 'case(12) ; dmax = update_block_first_w12',
+     'update_block_first_w13(', 'update_block_first_w12('),
+    ('firk-dispatch-s3-w11', L + 'selah_newton.F90', 'case(10) ; dmax = firk_last_s3_w10', 'firk_last_s3_w11(',
+     'firk_last_s3_w10('),
     ('newton-diagonal', L + 'selah_newton.F90', 'function update_diagonal(', '/ (1._R_P - gam * dj)',
      '/ (1._R_P + gam * dj)'),
     ('anderson-dG', L + 'selah_anderson.F90', 'subroutine iterate_kernel(', '= g - regs(i1,i2,i3,i4,i5,2)',

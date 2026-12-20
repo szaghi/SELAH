@@ -2078,7 +2078,7 @@
   {"id": "C8", "title": "Companion states", "group": "Contracts", "link": "/verification/contracts/companion", "new": false},
   {"id": "C9", "title": "Stage currents", "group": "Contracts", "link": "/verification/contracts/stage-currents", "new": false}
  ],
- "mutants": {"count": 218, "killed": 218, "date": "2026-12-17", "onPreviousRelease": 204},
+ "mutants": {"count": 223, "killed": 223, "date": "2026-12-20", "onPreviousRelease": 204},
  "golden": {
   "file": "selah_golden_v21.txt",
   "version": 21,

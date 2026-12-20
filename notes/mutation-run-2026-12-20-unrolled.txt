@@ -1,0 +1,11 @@
+# python3 scripts/mutation_test.py --only newton-exact-pivot newton-elimination newton-exact-skip-column newton-exact-row-guard newton-exact-last-diagonal newton-dispatch-block-w13 firk-dispatch-s3-w11
+# (2026-12-20, tests-gnu: the five mutants of the exact-width kernels' own code, with the two of the shared elimination)
+baseline green in /tmp/selah-mutants-unrolled
+newton-exact-pivot           killed by selah_test_golden, selah_test_golden_device, selah_test_newton
+newton-elimination           killed by selah_test_golden, selah_test_golden_device, selah_test_newton, selah_vv_firk
+newton-exact-skip-column     killed by selah_test_golden, selah_test_golden_device, selah_test_newton
+newton-exact-row-guard       killed by selah_test_golden, selah_test_golden_device, selah_test_newton
+newton-exact-last-diagonal   killed by selah_test_golden, selah_test_golden_device, selah_test_newton
+newton-dispatch-block-w13    killed by selah_test_golden, selah_test_golden_device, selah_test_newton
+firk-dispatch-s3-w11         killed by selah_test_golden, selah_test_golden_device, selah_test_newton
+7 of 7 mutants killed
