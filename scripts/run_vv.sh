@@ -56,6 +56,8 @@ for p in "${PROGRAMS[@]}"; do
 done
 if [[ $FIGURES == 1 ]]; then
   "$PY" docs/scripts/make_doc_figures.py --data "$DATA_ABS" --out docs/public/verification --tables docs/verification/_tables
+  "$PY" docs/scripts/make_vv_tables.py --data "$DATA_ABS" --tables docs/verification/_tables
+  "$PY" docs/scripts/make_vv_figures.py --data "$DATA_ABS" --out docs/public/verification
   "$PY" docs/scripts/make_doc_animations.py --data "$DATA_ABS" --out docs/public/verification/casts
   "$PY" docs/scripts/make_convention_figures.py --out docs/public/guide
   "$PY" docs/scripts/make_performance_figures.py --out docs/public/guide
