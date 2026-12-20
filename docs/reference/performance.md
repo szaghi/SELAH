@@ -593,7 +593,7 @@ cost more than the bytes it moved.
 column and back-substitution row is unrolled by the preprocessor (#12 2.4's form), and every index of the private
 block becomes a constant. The operations and their order are unchanged, so the results are bitwise the same: one
 update per width and layout with its result compared bit for bit, gfortran and nvfortran, widths 1 to 5 (the golden
-file does not call the block). The A30 report (job 1374072) gives no stack frame at widths 1 to 5, where the loop
+file did not call the block before v21). The A30 report (job 1374072) gives no stack frame at widths 1 to 5, where the loop
 form kept 96 / 160 / 240 B at widths 3 to 5 ([the table above](#the-fully-implicit-solve)).
 
 Base `ff138b4` (v0.8.0) and the unrolled tree, one node (gnode21), `selah_bench_stepper 256 3`, the median of three

@@ -2080,10 +2080,10 @@
  ],
  "mutants": {"count": 218, "killed": 218, "date": "2026-12-17", "onPreviousRelease": 204},
  "golden": {
-  "file": "selah_golden_v20.txt",
-  "version": 20,
-  "cases": 728,
-  "values": 23296,
+  "file": "selah_golden_v21.txt",
+  "version": 21,
+  "cases": 954,
+  "values": 30528,
   "kinds": {
    "rk": 219,
    "split": 4,
@@ -2100,7 +2100,8 @@
    "magnus": 9,
    "dirk": 106,
    "imex": 106,
-   "firk": 9
+   "firk": 9,
+   "newton": 226
   }
  },
  "goldenMissing": [],

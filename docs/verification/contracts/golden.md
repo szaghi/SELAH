@@ -18,17 +18,17 @@ exact decay (`decay=`), the stage currents (`lookahead`, `stage_current`), each 
 since v4 the Runge–Kutta schemes ported from FOODIE (#10), then the multistep schemes (v5, v6), the tableaux of #11
 (v7), the Nordsieck form (v8), the second-order systems (v9), the Magnus schemes (v10), the diagonally implicit
 schemes (v11), the IMEX pairs (v12), the low-storage IMEX form with the schemes added after v12 (v13), and the schemes
-of #14's phase 2 with the KCL and 3S* forms (v14), the Runge–Kutta–Chebyshev schemes of its phase 3 (v15), and its IMEX multistep schemes (v16), the downwind SSP schemes of #16 (v17), the extrapolation and deferred-correction schemes of #18 (v18), and the fully implicit schemes of #17 with SELAH's solve (v19), and their four-stage members of #19 (v20).
+of #14's phase 2 with the KCL and 3S* forms (v14), the Runge–Kutta–Chebyshev schemes of its phase 3 (v15), and its IMEX multistep schemes (v16), the downwind SSP schemes of #16 (v17), the extrapolation and deferred-correction schemes of #18 (v18), and the fully implicit schemes of #17 with SELAH's solve (v19), and their four-stage members of #19 (v20); since v21 the per-cell Newton kernels at every block width, the Newton block update and `newton_firk_update`, which no earlier case reached.
 
 ## Setup
 
 | Item | Value |
 |---|---|
-| Cases | 728: v2's 41, v3's 76, v4's 43, then those of v5 to v20 (the Findings say what each adds); by kind `rk` 219, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 106, `firk` 9. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
+| Cases | 954: v2's 41, v3's 76, v4's 43, then those of v5 to v21 (the Findings say what each adds); by kind `rk` 219, `split` 4, `box` 28, `flat` 9, `leapfrog` 6, `decay` 20, `current` 36, `push` 24, `multistep` 97, `nordsieck` 17, `nystrom` 6, `stormer` 32, `magnus` 9, `dirk` 106, `imex` 106, `firk` 9, `newton` 226. v2's: every Runge–Kutta scheme in every form it has (3 steps of a periodic linear system, 32 values; its operator is 0.25 times GIDEON's centred second derivative plus 0.125 u); every splitting (3 steps of a partitioned linear system); every kernel, box V_FIRST unmasked and V_LAST masked, and flat. v3's: in the table below |
 | Inputs | exact in binary: dyadic values $((37i + 11s) \bmod 61 - 30)/32$ and dyadic coefficients, rates and steps (no libm, no random numbers), so the inputs are the same bits on every compiler and option. The library's own constants (the tableaux, the leapfrog's $\nu = 0.2$, $\alpha = 0.53$) are part of what is pinned |
-| Files | `src/tests/golden/selah_golden_v20.txt` (R8P) and `selah_golden_r4_v20.txt` (R4P), 23296 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v19's 725 lines are v20's first 725, byte for byte (copied from v19, for the reason that follows), as v18's 719 are v19's first 719, byte for byte (copied from v18: a fresh write of today's code moves the nine Magnus lines by one or two units in the last place, #12 2.4's rounding, within the tolerance), as v17's 710 are v18's first 710, byte for byte, as v16's 707 are v17's first 707, byte for byte, as v15's 693 are v16's first 693, byte for byte, as v14's 633 are v15's first 633, byte for byte, as v13's 474 are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v19.txt`, `selah_golden_r4_v19.txt`, 23200 values; v18's, 23008; v17's, 22720; v16's, 22624; v15's, 22176; v14's, 20256; v13's, 15168; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
+| Files | `src/tests/golden/selah_golden_v21.txt` (R8P) and `selah_golden_r4_v21.txt` (R4P), 30528 values each, written by gfortran 16.2 `-O3` (compiler and options in the header). v21 is a fresh write: v20's 728 lines are v21's first 728, byte for byte, but for the nine Magnus lines, which v19 and v20 had copied from v18 and which take today's values (one or two units in the last place, #12 2.4's rounding). Before v21, v19's 725 lines were v20's first 725, byte for byte (copied from v19, for the reason just given), as v18's 719 are v19's first 719, byte for byte (copied from v18: a fresh write of today's code moves the nine Magnus lines by one or two units in the last place, #12 2.4's rounding, within the tolerance), as v17's 710 are v18's first 710, byte for byte, as v16's 707 are v17's first 707, byte for byte, as v15's 693 are v16's first 693, byte for byte, as v14's 633 are v15's first 633, byte for byte, as v13's 474 are v14's first 474, byte for byte, as v12's 410 are v13's first 410, byte for byte, as v11's 378 are v12's first 378, as v10's 340 are v11's first 340, as v9's 331 are v10's first 331, as v8's 293 are v9's first 293, as v7's 276 are v8's first 276, v6's 230 v7's first 230, v5's 192 v6's first 192, v4's 160 v5's first 160, v3's 117 v4's first 117 and v2's 41 v3's first 41. The older files (`selah_golden_v20.txt`, `selah_golden_r4_v20.txt`, 23296 values; v19's, 23200; v18's, 23008; v17's, 22720; v16's, 22624; v15's, 22176; v14's, 20256; v13's, 15168; v12's, 13120; v11's, 12096; v10's, 10880; v9's, 10592; v8's, 9376; v7's, 8832; v6's, 7360; v5's, 6144; v4's, 5120; v3's, 3744; v2's, 1312) are kept, never edited, and no longer read |
 | Tolerance | $1000\,\varepsilon(R_P)$ relative to $\max(|v|, 1)$; every computed case must be in the file and every line of the file computed |
-| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v20) and a new default path in the test |
+| Rule | a golden file is never edited. `selah_test_golden write FILE` refuses to overwrite one. A deliberate change of results, or new cases, get a new file (the next is v22) and a new default path in the test |
 
 The cases v3 adds, each a line of 32 values:
 
@@ -49,15 +49,38 @@ The cases v4 adds, each a line of 32 values, for the ten Runge–Kutta schemes o
 | `decay <scheme>` | 12 | the exact decay through each scheme's Butcher form | as v3's |
 | `current <scheme>` | 12 | the stage currents of `lsrk-64`, `lsrk-74`, `heun-euler-21` and `cash-karp-54`. Each $J_k$ is divided by $a_{k+1,k}$, so the stage currents amplify a rounding, and between gfortran and nvfortran (#10, G1) the sums of the $J_k$ differed by 822, 266 and 72 ε for `lsrk-144`, `lsrk-134` and `lsrk-124`, beyond $1000\,\varepsilon$ for `feagin-108` in R4P and for `lssp-13-1` ($a_{k+1,k} = 1/2$: $2^s$), against at most 33 ε for the four kept. `dopri-54` and `calvo-65` have none ($b_s = 0$) | as v3's |
 
+The cases v21 adds, the per-cell Newton kernels (`src/tests/selah_golden_newton.INC`, its fields through FUNDAL's
+`dev_alloc`); every block width 1 to 16, both layouts, 2 cells of dyadic inputs:
+
+| Cases | Lines | What they pin | Inputs |
+|---|---|---|---|
+| `newton block w<n> <layout>` | 32 | one `newton_solver` NEWTON_BLOCK update: $y - (I - \gamma J)^{-1}(y - E - \gamma R)$, $2n$ values. Widths 1 to 14 run the exact-width kernels, 15 and 16 the class | $\gamma = 1/2$; $J_{11} = 1/\gamma$, so the (1,1) entry of $I - \gamma J$ is 0 and column 1 grows with the row: the elimination pivots |
+| `newton firk <scheme> w<n> <layout> <part>` | 194 | one `newton_firk_update` with `gauss-2`, `radau-iia-3` and `radau-iia-4` (the kernels of 2, 3 and 4 stages): $Z$ after it, $2sn$ values, 32 a line (`<part>` 1 to 4). Exact up to 13, 11 and 10, the class above | $\Delta t = 1/2$; column 1 of $J$ grows with the row (the complex blocks pivot); with 3 stages $J_{11} = \gamma/\Delta t$, so the real block's (1,1) entry is 0 |
+
 ## Program
 
 ```bash
 ./exe/selah_test_golden                                    # from the source root, or with SELAH_SRC set
-./exe/selah_test_golden write src/tests/golden/selah_golden_v20.txt   # only for a deliberate change, new file
-./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v20.txt   # its R4P twin, from a tests-*-r4 build
+./exe/selah_test_golden write src/tests/golden/selah_golden_v22.txt   # only for a deliberate change, new file
+./exe-r4/selah_test_golden write src/tests/golden/selah_golden_r4_v22.txt   # its R4P twin, from a tests-*-r4 build
 ```
 
 ## Results
+
+Measured on 2026-12-19, v21 (30528 values), optimised builds, the night gate of v21 on the development machine (every
+build's suite passed, 74/74 in R8P and 70/70 in R4P):
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| gfortran 16.2 (the writer), R8P and R4P | 30528 / 30528 | 0 |
+| gfortran 16.2, OpenMP, 4 threads | 30516 / 30528 (the two Krylov Magnus cases: their reductions' order) | $7.8\cdot10^{-16}$ |
+| ifx 2026.2 | 24864 / 30528 | $4.3\cdot10^{-15}$ |
+| nvfortran 26.9 | 20143 / 30528 | $2.2\cdot10^{-14}$ |
+| ifx 2026.2, R4P | 24984 / 30528 | $2.2\cdot10^{-6}$ |
+| nvfortran 26.9, R4P | 20240 / 30528 | $7.4\cdot10^{-6}$ |
+
+The fresh write ends the copied Magnus lines: gfortran is bitwise again on every line. v21's 226 Newton lines bring no
+larger difference: each build's worst is the one it had on v20.
 
 Measured on 2026-12-16, v20 (23296 values), optimised builds, the code of #19's G2 (its night's gate on the G2 tree;
 every build's suite passed, 74/74 in R8P and 70/70 in R4P). As at v19, the nine Magnus lines are v18's, which today's

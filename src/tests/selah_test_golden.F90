@@ -87,7 +87,14 @@ program selah_test_golden
 !< convergence test: the same work on every compiler), y ('firk <name> solve').
 !< v20 (2026-12-16, #19 G2): v19's 728 lines unchanged and first, then the four-stage fully implicit schemes of #19
 !< (gauss-4, radau-iia-4, lobatto-iiic-4: two complex blocks per cell) as v19's case ('firk <name> solve').
-!< The golden file is src/tests/golden/selah_golden_v20.txt (R8P) or selah_golden_r4_v20.txt (R4P), looked up from the
+!< v21 (2026-12-19): a fresh write of today's code. v20's 728 cases first, in v20's order (the nine Magnus lines, which
+!< v19 and v20 copied from v18, at today's values; the other 719 lines byte for byte v20's), then the per-cell Newton
+!< kernels, which no case reached before (selah_golden_newton.INC, the fields through dev_alloc): one NEWTON_BLOCK
+!< update of 2 cells for every block width 1 to 16, both layouts ('newton block w<n> <layout>', y: 2 n values, the
+!< elimination pivoting), and one newton_firk_update of 2 cells for every width 1 to 16, both layouts, with gauss-2,
+!< radau-iia-3 and radau-iia-4 (the kernels of 2, 3 and 4 stages; 'newton firk <scheme> w<n> <layout> <part>', Z: 2 s n
+!< values, 32 a line), dyadic inputs.
+!< The golden file is src/tests/golden/selah_golden_v21.txt (R8P) or selah_golden_r4_v21.txt (R4P), looked up from the
 !< working directory, then from $SELAH_SRC. Tolerance: 1000 eps(R_P), relative to max(|value|, 1). A deliberate change
 !< of results, or new cases, get a new file (v3, ...) and a new default path here; an existing file is never edited.
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
@@ -95,12 +102,13 @@ use selah
 use selah_test_tools, only : check, failures
 use selah_kernels_exp, only : stage_state_exp_box, step_update_exp_box
 use gideon, only : gideon_fd_d2_c2
+use fundal, only : dev_alloc, dev_free, dev_memcpy_to_device, dev_memcpy_from_device
 implicit none
 integer(I4P), parameter   :: N=32
 real(R_P),    parameter   :: TOL = 1000._R_P * epsilon(1._R_P)
-character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v20.txt'
-character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v20.txt'
-integer,      parameter   :: MAXREC=800
+character(*), parameter   :: GOLDEN_R8 = 'src/tests/golden/selah_golden_v21.txt'
+character(*), parameter   :: GOLDEN_R4 = 'src/tests/golden/selah_golden_r4_v21.txt'
+integer,      parameter   :: MAXREC=1000
 integer,      parameter   :: RK_V13=63 !< The explicit Runge–Kutta schemes of v7 .. v13: RK_SCHEMES(1:63).
 integer,      parameter   :: RK_V14=103 !< The explicit Runge–Kutta schemes up to v14: RK_SCHEMES(1:103).
 integer,      parameter   :: RK_V17=106 !< The explicit Runge–Kutta schemes up to v17: RK_SCHEMES(1:106).
@@ -350,7 +358,12 @@ contains
       if (registers_needed(trim(FIRK_SCHEMES(s)), FORM_FULLY_IMPLICIT) <= 9_I4P) cycle
       call record('firk '//trim(FIRK_SCHEMES(s))//' solve', firk_solve_run(trim(FIRK_SCHEMES(s))))
    enddo
+   ! v21: the per-cell Newton kernels, every block width, after v20's lines
+   call newton_v21
    endsubroutine compute_all
+
+#include "selah_golden_newton.INC"
+
 
    function imex_lmm_run(name, solve) result(v)
    !< 6 steps of imex_run's y' = L y - 4 y, dt = 1/16, by an IMEX multistep scheme (FORM_MULTISTEP), its start-up
