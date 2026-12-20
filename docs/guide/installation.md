@@ -50,12 +50,12 @@ The records behind the cells:
    ([issue #9](https://github.com/szaghi/SELAH/issues/9)), and CI's matrix runs this mode with 4 threads. With as many
    threads as the machine has hardware threads, gfortran's waiting threads spin: on this 8-core, 16-thread machine the
    program takes 583 s at 16 threads, 2.2 s at 8, and 12.5 s at 16 with `OMP_WAIT_POLICY=passive`.
-7. **LFortran:** 2026-12-15, `scripts/ci/matrix.sh` in the `lfortran-0.69` image of fortran-toolchains (LFortran
-   0.69.0-1421-g4c7b34fa2), `tests-lfortran`: `68/68 passed`, in double precision only (no single-precision mode).
-   `selah_test_golden` is left out of the mode: it does not compile, UBOUND or LBOUND of an array passed to an
-   explicit-shape dummy failing LLVM verification
-   ([lfortran#18495](https://github.com/lfortran/lfortran/issues/18495)). CI's `Matrix` workflow runs this job on every
-   push, beside the three compilers.
+7. **LFortran:** 2026-12-19, on the development machine, `tests-lfortran` in the `lfortran-0.71` image of
+   fortran-toolchains (LFortran 0.71.0-165-g5bce0e36a): `74/74 passed`, in double precision only (no single-precision
+   mode), `selah_test_golden` included. LFortran still fails LLVM verification when UBOUND or LBOUND of an array is
+   passed to an explicit-shape dummy ([lfortran#18495](https://github.com/lfortran/lfortran/issues/18495), open), so the
+   golden test's five calls of that kind pass named arrays; until 2026-12-19 it was left out of the mode. CI's `Matrix`
+   workflow runs this job on every push, beside the three compilers.
 
 ## Backends
 

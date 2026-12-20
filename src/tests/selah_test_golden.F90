@@ -533,12 +533,14 @@ contains
    type(magnus_stepper)           :: mg
    type(box)                      :: bx
    integer(I4P)                   :: step, i
+   integer(I4P)                   :: lb5(5), ub5(5)
 
    allocate(y(1:2, 1:N/2, 1:1, 1:1, 1:1))
    y(1,:,1,1,1) = [(dyadic(i, 5), i=1, N/2)] ; y(2,:,1,1,1) = [(dyadic(i, 6), i=1, N/2)]
    yp => y
    bx%lb = 1_I4P ; bx%lo = 1_I4P ; bx%hi = [2_I4P, int(N/2, I4P), 1_I4P, 1_I4P, 1_I4P]
-   call mg%initialize(name, lbound(y), ubound(y), MAGNUS_DENSE, ncomp=2_I4P)
+   lb5 = lbound(y) ; ub5 = ubound(y) ! named arrays: LFortran's UBOUND to an explicit-shape dummy (lfortran#18495)
+   call mg%initialize(name, lb5, ub5, MAGNUS_DENSE, ncomp=2_I4P)
    do step=1, 3
       call mg%begin_step(bx, 0.0625_R_P, yp)
       do while (mg%request() /= MAGNUS_DONE)
@@ -564,12 +566,14 @@ contains
    type(box)                      :: bx
    real(R_P)                      :: t, c
    integer(I4P)                   :: step, i, k
+   integer(I4P)                   :: lb5(5), ub5(5)
 
    allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; y = 0._R_P
    y(1,1:N,1,1,1) = [(dyadic(i, 7), i=1, N)]
    yp => y
    bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
-   call mg%initialize(name, lbound(y), ubound(y), MAGNUS_KRYLOV)
+   lb5 = lbound(y) ; ub5 = ubound(y) ! named arrays: LFortran's UBOUND to an explicit-shape dummy (lfortran#18495)
+   call mg%initialize(name, lb5, ub5, MAGNUS_KRYLOV)
    do step=1, 3
       t = (step - 1) * 0.0625_R_P
       call mg%begin_step(bx, 0.0625_R_P, yp)
@@ -598,11 +602,13 @@ contains
    type(nystrom_stepper)          :: ns
    type(box)                      :: bx
    integer(I4P)                   :: step, k, i
+   integer(I4P)                   :: lb5(5), ub5(5)
 
    allocate(q(1:1, 0:N+1, 0:2, 0:2, 1:1), p(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; q = 0._R_P ; p = 0._R_P
    q(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)] ; p = 0.5_R_P * q
    bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
-   call ns%initialize(name, lb=lbound(q), ub=ubound(q))
+   lb5 = lbound(q) ; ub5 = ubound(q) ! named arrays: LFortran's UBOUND to an explicit-shape dummy (lfortran#18495)
+   call ns%initialize(name, lb=lb5, ub=ub5)
    do step=1, 3
       call ns%begin_step
       do k=1, ns%stages()
@@ -627,11 +633,13 @@ contains
    type(stormer_stepper)          :: ss
    type(box)                      :: bx
    integer(I4P)                   :: step, k, i, j
+   integer(I4P)                   :: lb5(5), ub5(5)
 
    allocate(q(1:1, 0:N+1, 0:2, 0:2, 1:1), w(1:1, 0:N+1, 0:2, 0:2, 1:1)) ; q = 0._R_P ; w = 0._R_P
    q(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)]
    bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
-   call ss%initialize(name, lb=lbound(q), ub=ubound(q))
+   lb5 = lbound(q) ; ub5 = ubound(q) ! named arrays: LFortran's UBOUND to an explicit-shape dummy (lfortran#18495)
+   call ss%initialize(name, lb=lb5, ub=ub5)
    h => ss%history(0_I4P) ; h = q
    do j=1, ss%k - 1
       h => ss%history(j) ; w = q ; call linear_residual(w, h)
@@ -672,12 +680,14 @@ contains
    type(nordsieck_stepper)        :: ns
    type(box)                      :: bx
    integer(I4P)                   :: step, k, i, j
+   integer(I4P)                   :: lb5(5), ub5(5)
 
    allocate(y(1:1, 0:N+1, 0:2, 0:2, 1:1), w(1:1, 0:N+1, 0:2, 0:2, 1:1), hf(1:1, 0:N+1, 0:2, 0:2, 1:1))
    y = 0._R_P ; w = 0._R_P ; hf = 0._R_P
    y(1,1:N,1,1,1) = [(dyadic(i, 3), i=1, N)]
    bx = box_interior(LAYOUT_V_FIRST, 1_I4P, N, 1_I4P, 1_I4P, 1_I4P, 1_I4P)
-   call ns%initialize(family, lb=lbound(y), ub=ubound(y), qmax=nq)
+   lb5 = lbound(y) ; ub5 = ubound(y) ! named arrays: LFortran's UBOUND to an explicit-shape dummy (lfortran#18495)
+   call ns%initialize(family, lb=lb5, ub=ub5, qmax=nq)
    w = y
    call linear_residual(w, hf)                       ! L y0
    hf = HS(1) * hf

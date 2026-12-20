@@ -169,10 +169,6 @@ template  = template-tests template-gnu template-release
 [tests-lfortran]
 help      = Tests, LFortran (fortran-toolchains matrix: family lfortran)
 template  = template-tests template-lfortran template-release
-# selah_test_golden does not compile at LFortran 0.69.0-1421: UBOUND or LBOUND of an array passed to an explicit-shape
-# dummy fails LLVM verification (lfortran/lfortran#18495); fobis builds nothing after a failed compilation, so the
-# program is left out until the fix reaches the image: the other programs still run
-exclude   = src/tests/selah_test_golden.F90
 
 [tests-gnu-debug]
 help      = Tests, gfortran, all checks on

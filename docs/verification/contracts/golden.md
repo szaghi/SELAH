@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C4 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised; R8P and R4P) | no | `selah_test_golden` |
+| C4 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised; R8P and R4P; LFortran, R8P) | no | `selah_test_golden` |
 
 ## Case and scope
 

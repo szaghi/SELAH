@@ -14,7 +14,7 @@
   "tests-nvf-omp": 64,
   "tests-intel": 74,
   "tests-intel-debug": 74,
-  "tests-lfortran": 73,
+  "tests-lfortran": 74,
   "tests-gnu-r4": 70,
   "tests-gnu-debug-r4": 70,
   "tests-nvf-r4": 70,
