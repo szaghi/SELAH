@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C5 | Contracts | C | GPU (NVIDIA A30, nvfortran 26.9 OpenACC, `tests-nvf-oac --varset iac`; NVIDIA GeForce RTX 4070, `--varset wsl`) | no | `selah_test_device_kernels`, `selah_test_device_adam`, `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_vv_stability`; since v0.3.0 also `selah_test_additive_splitting`, `selah_test_companion`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous`; since v0.6.0 `selah_test_dirk`, `selah_vv_dirk`, `selah_test_imex`, `selah_vv_imex`; every program of the device build (54) in the records below |
+| C5 | Contracts | C | GPU (NVIDIA A30, nvfortran 26.9 OpenACC, `tests-nvf-oac --varset iac`; NVIDIA GeForce RTX 4070, `--varset wsl`) | no | `selah_test_device_kernels`, `selah_test_device_adam`, `selah_test_stepper`, `selah_test_stepper_options`, `selah_test_stepper_ranks`, `selah_vv_stability`; since v0.3.0 also `selah_test_additive_splitting`, `selah_test_companion`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous`; since v0.6.0 `selah_test_dirk`, `selah_vv_dirk`, `selah_test_imex`, `selah_vv_imex`; since 2026-12-19 `selah_test_golden_device`; every program of the device build (65) in the records below |
 
 ## Case and scope
 
@@ -27,6 +27,7 @@ build `dev_init(require_device=.true.)` forbids a silent fallback to the host.
 | `selah_test_additive_splitting`, `selah_test_particle_flows`, `selah_test_pushers`, `selah_test_decay`, `selah_test_leapfrog`, `selah_test_companion`, `selah_test_rk_particles`, `selah_test_stage_current`, `selah_test_stage_euler`, `selah_test_nonautonomous` (v0.3.0) | the stepper's fields and the companions in device memory: the additive splitting, the particle sub-flows and pushers, `decay=`, the leapfrog form and its filter, the companion states, the stage currents, the forward-Euler fractions, the stage times ([A6](../accuracy/additive-splitting), [A7](../accuracy/particle-flows), [A8](../accuracy/pushers), [P5](../properties/decay), [A9](../accuracy/leapfrog), [P6](../properties/leapfrog), [C8](./companion), [C9](./stage-currents)) |
 | `selah_test_dirk`, `selah_vv_dirk`, `selah_test_imex`, `selah_vv_imex` | the implicit and IMEX stages on device memory: the caller's solve and the fixed-point stages, the low-storage IMEX form against the Butcher form, the observed orders, order reduction, Kaps' and Van der Pol's problems, advection–diffusion by `newton_krylov` and the stiff relaxation (the PDE residuals in private window copies: [B3 of the compiler-bug tracker](https://github.com/szaghi/SELAH/issues/1)) |
 | `selah_test_host_instance` (#15 5.1) | a stepper with `on_device=.false.` beside a device stepper: every Runge–Kutta scheme in the Butcher form and five two-register schemes, 3 steps; the host instance within 1000 ε of the device instance (the bitwise count printed); the device instance bitwise the one run alone; `host N`: N steps of the host instance alone, for a profiler |
+| `selah_test_golden_device` (2026-12-19) | the golden file ([C4](./golden)) on the device: its 507 lines that run through the device kernels (every `rk <scheme> <form>`, `dirk <scheme> fixed-point`, `firk <scheme> solve`, and v21's 226 `newton` lines), computed with every field in device memory and compared with the same file, by label, to its tolerance (1000 ε relative). The caller's residual is computed on the host from the stage state copied out, so the device runs the stepper's and the Newton kernels and the host program's arithmetic does the rest; in a host build the values are `selah_test_golden`'s, bit for bit |
 | `selah_test_xfail_*` | the expected failures: each stops with its error on the device build too |
 | `selah_vv_stability`, the L0 programs | the coefficient checks, built by nvfortran with OpenACC |
 
@@ -120,6 +121,8 @@ ssh medooza 'sbatch --export=ALL,SELAH_TARBALL=/ifs/hpc/home/szaghi/selah-tests/
 | 1374092 (gnode23, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
 | 1374103 (gnode23, 2026-12-17) | exact Newton blocks of widths 9 to 14 (`selah_test_newton` at every width 1 to 16), OpenACC with the device compiler's report: no frame at width 9, 56 to 1,648 B at 10 to 14; every `selah_vv_*` log job 1374087's bit for bit | 64/64: 54 passed, 10 expected failures |
 | 1374104 (gnode23, 2026-12-17) | the same, single precision (`tests-nvf-oac-r4`) | 62/62: 52 passed, 10 expected failures |
+| 1375357, 1375359 (gnode01, 2026-12-19) | the golden file on the device: `selah_test_golden_device`'s 507 lines of golden v21 (every `rk` and `dirk ... fixed-point` line, the `firk` solves, the 226 `newton` lines) computed with device fields, OpenACC and OpenMP offload: 10374 of 16224 values bitwise, the worst $2.2\cdot10^{-14}$ relative (nvfortran's host build: $2.2\cdot10^{-14}$ on the whole file), the two builds alike | 65/65 each: 55 passed, 10 expected failures |
+| 1375358 (gnode01, 2026-12-19) | the same, single precision (`tests-nvf-oac-r4`): 10332 of 16224 values bitwise, the worst $8.9\cdot10^{-6}$ | 63/63: 53 passed, 10 expected failures |
 
 The Runge–Kutta–Chebyshev form (#14 3.2) first ran on the device in jobs 1372717 and 1372718 on gnode01 (NVIDIA A30,
 driver 575.51.03) on 2026-12-11: 55/55 and, in single precision, 53/53; the RTX 4070 passed 55/55 and 53/53 on the
@@ -143,7 +146,10 @@ schemes (#17 1.2) ran on the NVIDIA A30 (driver 545.23.08) in jobs 1373757 (Open
 each, the checksums the host's within $4.3\cdot10^{-16}$ (G1 asks $10^{-13}$); in single precision job 1373764
 (NVIDIA A30) passed 61/61. SELAH's solve of the coupled stages (#17 2.2, `newton_firk_update`) ran on the NVIDIA A30
 (driver 575.51.03) in jobs 1373796 (OpenACC) and 1373798 (OpenMP offload) on 2026-12-15: 64/64 each; in single
-precision job 1373797 (NVIDIA A30) passed 62/62.
+precision job 1373797 (NVIDIA A30) passed 62/62. The golden file on the device (`selah_test_golden_device`) ran on the
+NVIDIA A30 (driver 575.51.03) in jobs 1375357 (OpenACC) and 1375359 (OpenMP offload) on 2026-12-19: 65/65 each; in
+single precision job 1375358 (NVIDIA A30) passed 63/63. The RTX 4070 (`--varset wsl`, driver 610.88) passed 65/65 and
+63/63 on the same code the same day, `selah_test_golden_device`'s counts the A30's.
 
 The checks added on 2026-11-18 (the stage window and the stage coefficients, `selah_test_stepper` 248 → 314; the
 fields of rank 1 to 4, `selah_test_stepper_ranks`, 848) ran on an NVIDIA GeForce RTX 4070 (WSL,

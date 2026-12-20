@@ -2187,8 +2187,8 @@ def self_test(src: Path) -> int:
                                              f'{f["splittings"]} splittings, {f["forms"]} storage forms, '
                                              f'{f["mutants"]} of {f["mutants"]} mutants.\n'), False),
         'install-correct': (lambda r: _plant_mode(r), False),
-        'figures-correct': (lambda r: (_edit(r / CASE_DIRS[2] / 'golden.md', '| no | `selah_test_golden` |',
-                                             '| yes | `selah_test_golden` |'),
+        'figures-correct': (lambda r: (_edit(r / CASE_DIRS[2] / 'golden.md', '| no | `selah_test_golden`,',
+                                             '| yes | `selah_test_golden`,'),
                                        _append(r / CASE_DIRS[2] / 'golden.md',
                                                '\n![Forms](/verification/forms.png)\n\n'
                                                '[a linked figure, not an embed](/verification/planted.png)\n')), False),

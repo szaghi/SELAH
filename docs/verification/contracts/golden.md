@@ -7,7 +7,7 @@ icon: selah
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C4 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised; R8P and R4P; LFortran, R8P) | no | `selah_test_golden` |
+| C4 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised; R8P and R4P; LFortran, R8P); GPU (NVIDIA A30 and RTX 4070, OpenACC; A30, OpenMP offload), the lines of the device kernels | no | `selah_test_golden`, `selah_test_golden_device` |
 
 ## Case and scope
 
@@ -78,6 +78,22 @@ build's suite passed, 74/74 in R8P and 70/70 in R4P):
 | nvfortran 26.9 | 20143 / 30528 | $2.2\cdot10^{-14}$ |
 | ifx 2026.2, R4P | 24984 / 30528 | $2.2\cdot10^{-6}$ |
 | nvfortran 26.9, R4P | 20240 / 30528 | $7.4\cdot10^{-6}$ |
+| LFortran 0.71.0-165 (the `lfortran-0.71` image), R8P | 30501 / 30528 | $7.8\cdot10^{-16}$ |
+
+On the device, `selah_test_golden_device` computes the file's 507 lines that run through the device kernels (every
+`rk <scheme> <form>`, `dirk <scheme> fixed-point`, `firk <scheme> solve`, and the 226 `newton` lines: 16224 values)
+with every field in device memory, and compares them with the same file to the same tolerance; the caller's residual
+is computed on the host, as in `selah_test_golden`. In a host build its values are `selah_test_golden`'s, bit for bit
+(gfortran: 16224 / 16224). 2026-12-19, the code of the night's step 3:
+
+| Build | Bitwise | Largest relative difference |
+|---|---|---|
+| NVIDIA A30, OpenACC (job 1375357) and OpenMP offload (job 1375359), R8P | 10374 / 16224 | $2.2\cdot10^{-14}$ |
+| NVIDIA A30, OpenACC, R4P (job 1375358) | 10332 / 16224 | $8.9\cdot10^{-6}$ |
+| GeForce RTX 4070, OpenACC, R8P and R4P (`--varset wsl`) | the A30's counts | the A30's |
+
+The GPU's worst values ($2.19\cdot10^{-14}$, $8.88\cdot10^{-6}$) sit at the level of nvfortran's host build on the
+whole file ($2.18\cdot10^{-14}$, $7.42\cdot10^{-6}$), ten times inside the tolerance.
 
 The fresh write ends the copied Magnus lines: gfortran is bitwise again on every line. v21's 226 Newton lines bring no
 larger difference: each build's worst is the one it had on v20.

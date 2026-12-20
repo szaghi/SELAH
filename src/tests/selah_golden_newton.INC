@@ -1,4 +1,4 @@
-!< The per-cell Newton kernels' golden cases (v21) of selah_test_golden.
+!< The per-cell Newton kernels' golden cases (v21), shared by selah_test_golden and selah_test_golden_device.
 !<
 !< The host program provides N (values per line), record(label, v), str(i) and the kinds; the fields go through FUNDAL's
 !< dev_alloc and dev_memcpy (host memory in a host build, device memory in a device build): the cases run unchanged
